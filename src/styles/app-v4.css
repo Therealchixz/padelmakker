@@ -604,13 +604,12 @@ button.pm-notif-v4-item { cursor: pointer; }
    loebe ind under "Åben"/"LIVE" (saas paa smalle skaerme). */
 .pm-kampe-v2-list-card-top > .pm-kampe-v2-list-badges { grid-column: 3; }
 
-/* Find makker: listerne med spillerkort (en kolonne paa telefonen). */
+/* Find makker: listen med spillere (en kolonne). */
 .pm-makker-cardlist {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.pm-makker-cardlist--tight { gap: 8px; }
 
 /* Profil: kolonnerne findes kun paa computer. Paa telefonen er de usynlige, saa siden
    er praecis som foer (een kolonne med 12 px mellem delene). */
@@ -660,18 +659,6 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] { display: flex; flex-direction: column; }
   .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] > .pm-kampe-v2-list-card { flex: 1 1 auto; }
   .pm-dash-main--wide .pm-kampe-v2-list-card > .pm-kampe-v2-list-card-bottom { margin-top: auto; }
-
-  /* Find makker, listerne: to spillerkort ved siden af hinanden; det bedste match staar
-     over begge. */
-  .pm-dash-main--wide .pm-makker-cardlist {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    align-items: stretch;
-  }
-  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-card--featured,
-  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-lrows,
-  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-cardlist-full { grid-column: 1 / -1; }
 
   /* Kampe og Find makker med kort: kortet til venstre, arket og panelerne til hoejre. */
   .pm-kampe-split:has(> .pm-kort-over),

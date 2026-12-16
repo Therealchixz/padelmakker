@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
-import { theme, btn, inputStyle, tag } from '../lib/platformTheme';
+import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
 import { fetchEloStatsBatchByUserIds } from '../lib/eloHistoryUtils';
-import { Search, MapPin, SlidersHorizontal, X, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -28,11 +28,9 @@ import { seekingActivityLabelDisplay } from '../lib/seekingActivityLabel';
 import {
   normalizeMakkerSearchPrefs,
   isMakkerFilterActive,
-  countSeekersMatchingMakkerFilter,
   describeMakkerFilter,
 } from '../lib/makkerSearchFilterUtils';
 import { ActiveSeekingPanel } from '../components/ActiveSeekingPanel';
-import { PillTabs } from '../components/PillTabs';
 import { FILTER_RETURN_MAKKERE } from '../lib/filterReturnNavigation';
 import {
   loadFavoritesForUser,
@@ -44,7 +42,6 @@ import { formatProfileLocationLine, distanceBetweenProfiles } from '../lib/profi
 import { formatApproxKm } from '../lib/geoDistance.js';
 import { loadInviteMatchOptions } from '../lib/inviteMatchOptions';
 import { openPlayerChat, prefetchBeskedTabChunk } from '../lib/playerChat';
-import { kampeCount } from '../lib/danishCount';
 
 const isSeekingActive = (p) => isSeekingActiveProfile(p);
 
@@ -56,113 +53,8 @@ function readDismissedSugg(userId) {
   if (!key) return new Set();
   try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch { return new Set(); }
 }
-function writeDismissedSugg(userId, set) {
-  const key = dismissedSuggKey(userId);
-  if (!key) return;
-  try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* quota */ }
-}
 
 const MakkerMapLazy = lazy(() => import('../components/MakkerMap'));
-
-// ----- Suggested player card -----
-
-/**
- * `featured`: det bedste forslag vises som et lime kort (H-designet), saa det er
- * tydeligt, hvem man skal skrive til foerst. Lime har altid moerk tekst ovenpaa.
- */
-export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage, onDismiss, displayEloFor, displayGamesFor, featured = false }) {
-  const { profile: p, breakdown } = suggestion;
-  const reason = matchReason(breakdown, p, viewer);
-  const ink = 'var(--pm-on-lime)';
-  const chip = featured ? tag(ink, 'var(--pm-lime)') : tag(theme.surfaceMuted, theme.text);
-
-  return (
-    <div
-      className={`pm-ui-card${featured ? ' pm-makker-card--featured' : ''}`}
-      style={{
-        padding: '14px 16px', margin: '0 18px', position: 'relative',
-        ...(featured ? { background: 'var(--pm-lime)', color: ink, borderColor: 'transparent' } : {}),
-      }}
-    >
-      {featured ? (
-        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>Bedste match lige nu</div>
-      ) : null}
-      {onDismiss ? (
-        <button
-          type="button"
-          onClick={() => onDismiss(p.id)}
-          aria-label="Skjul forslag"
-          style={{ position: 'absolute', top: 0, right: 0, width: 44, height: 44, borderRadius: '50%', border: 'none', background: 'transparent', color: featured ? ink : theme.textLight, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, lineHeight: 1 }}
-        >
-          <X size={18} aria-hidden />
-        </button>
-      ) : null}
-      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-        <div onClick={() => onView(p)} style={{ cursor: 'pointer', flexShrink: 0 }}>
-          <AvatarCircle
-            avatar={p.avatar} name={p.full_name || p.name}
-            size={50}
-            emojiSize="16px"
-            // Paa det lime kort er billedet altid lyst med moerk ketsjer, ogsaa i moerk tilstand.
-            style={featured ? { background: 'var(--pm-on-accent)', color: ink, border: '1px solid transparent' } : { background: theme.surfaceAlt, border: '1px solid ' + theme.border }}
-          />
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0, paddingRight: onDismiss ? 36 : 0 }}>
-          <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span
-              onClick={() => onView(p)}
-              style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.2px', cursor: 'pointer' }}
-            >
-              {p.full_name || p.name}
-            </span>
-            <span style={chip}>
-              ELO {Math.round(Number(displayEloFor ? displayEloFor(p) : p.elo_rating) || 1000)}
-            </span>
-            {p.level != null && p.level !== '' ? (
-              <span style={chip}>Niveau {formatPlaytomicLevel(p.level)}</span>
-            ) : null}
-          </div>
-          <div style={{ fontSize: 12, color: featured ? ink : theme.textLight, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <MapPin size={10} />
-            {[
-              formatProfileLocationLine(viewer, p),
-              (() => {
-                const n = displayGamesFor ? displayGamesFor(p) : (p.games_played || 0);
-                return n ? kampeCount(n) : null;
-              })(),
-            ].filter(Boolean).join(' · ')}
-          </div>
-        </div>
-      </div>
-
-      {/* Hvorfor I passer (fx "Tæt på dig · Samme spilledage") + handlinger. Før stod der
-          "Stærkt match" på næsten alle kort, og det sagde ikke noget (ejeren 16. dec. 2026). */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginTop: '11px', paddingTop: '11px',
-        borderTop: '1px solid ' + (featured ? 'color-mix(in srgb, var(--pm-on-lime) 25%, transparent)' : theme.border),
-        gap: 8,
-      }}>
-        <span style={{
-          flex: '1 1 auto', minWidth: 0,
-          fontSize: 12, fontWeight: 600, color: featured ? ink : theme.textMid,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>
-          {reason}
-        </span>
-        <div style={{ display: 'flex', gap: 8, flexShrink: 0, justifyContent: 'flex-end' }}>
-          <button onClick={() => onMessage(p)} style={{ ...btn(false), padding: '7px 12px', fontSize: '12px', minHeight: 44, ...(featured ? { background: 'transparent', color: ink, borderColor: ink } : {}) }}>
-            Besked
-          </button>
-          <button onClick={() => onInvite(p)} style={{ ...btn(true), padding: '7px 12px', fontSize: '12px', minHeight: 44, ...(featured ? { background: ink, color: 'var(--pm-lime)', borderColor: ink, boxShadow: 'none' } : {}) }}>
-            Invitér
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ----- Hoved-komponent -----
 
@@ -190,11 +82,11 @@ export function MakkereTab({ user, showToast }) {
   const [viewPlayer, setViewPlayer]   = useState(null);
   const [inviteTarget, setInviteTarget] = useState(null);
   const [favorites, setFavorites]     = useState(() => readLocalFavoritesSet(user?.id));
-  const [dismissedSugg, setDismissedSugg] = useState(() => readDismissedSugg(user?.id));
+  // Spillere, man tidligere har skjult fra forslagene, holdes stadig ude af kortet.
+  const [dismissedSugg] = useState(() => readDismissedSugg(user?.id));
+  // Listevisningen (efter "Se alle"): én liste med alle spillere; Favoritter er et filter.
+  // Kortet er skjult imens, så den samme spiller ikke står to gange (ejeren 16. dec. 2026).
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
-  // Listevisningen (efter "Se alle"): Forslag, Alle spillere eller Favoritter. Kortet er skjult imens,
-  // så den samme spiller ikke står to gange (ejeren 16. dec. 2026).
-  const [listTab, setListTab] = useState('forslag');
   const [telemetryVersion, setTelemetryVersion] = useState(0);
   /** Aggregeret kamp-historik mod hver anden spiller — fodres til matchmakingen
       for at booste skjul-makker-kemi og fair-modstander-match. */
@@ -208,19 +100,6 @@ export function MakkereTab({ user, showToast }) {
     [user],
   );
   const makkerFilterOn = isMakkerFilterActive(makkerFilterPrefs, user);
-  const [filterSeekerCount, setFilterSeekerCount] = useState(null);
-
-  useEffect(() => {
-    if (!user?.id || !makkerFilterOn) {
-      setFilterSeekerCount(null);
-      return;
-    }
-    let cancelled = false;
-    countSeekersMatchingMakkerFilter(user, makkerFilterPrefs, user.id)
-      .then((n) => { if (!cancelled) setFilterSeekerCount(n); })
-      .catch(() => { if (!cancelled) setFilterSeekerCount(0); });
-    return () => { cancelled = true; };
-  }, [user, makkerFilterPrefs, makkerFilterOn]);
 
   useEffect(() => {
     const pid = new URLSearchParams(location.search).get('profile');
@@ -245,7 +124,6 @@ export function MakkereTab({ user, showToast }) {
     setShowFilters(true);
     setPage(0);
     setShowAllSuggestions(true);
-    setListTab('all');
   }, [shouldShowSeekingFromUrl]);
 
   useEffect(() => {
@@ -392,11 +270,6 @@ export function MakkereTab({ user, showToast }) {
     return stats != null ? stats.elo : eloOf(player);
   }, [statsById]);
 
-  const displayGames = useCallback((player) => {
-    const stats = statsById[String(player.id)];
-    return stats != null ? stats.games : (player.games_played || 0);
-  }, [statsById]);
-
   const eloByUserId = useMemo(() => {
     const map = {};
     players.forEach((player) => {
@@ -444,19 +317,10 @@ export function MakkereTab({ user, showToast }) {
     () => activeSuggestions,
     [activeSuggestions]
   );
-  const dismissSuggestion = useCallback((id) => {
-    setDismissedSugg((prev) => {
-      const next = new Set(prev);
-      next.add(String(id));
-      writeDismissedSugg(user.id, next);
-      return next;
-    });
-  }, [user.id]);
 
-  // "Se alle" (og "spillere der matcher dit filter") åbner listen i stedet for kortet.
+  // "Se alle" åbner listen i stedet for kortet.
   const listTopRef = useRef(null);
-  const openMakkerList = useCallback((tab) => {
-    setListTab(tab);
+  const openMakkerList = useCallback(() => {
     setShowAllSuggestions(true);
     window.setTimeout(() => {
       listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -464,7 +328,6 @@ export function MakkereTab({ user, showToast }) {
   }, []);
   const hasSuggestionSheet = activeSuggestions.length > 0;
   const makkerListMode = showAllSuggestions || !hasSuggestionSheet;
-  const effectiveListTab = !hasSuggestionSheet && listTab === 'forslag' ? 'all' : listTab;
 
   useEffect(() => {
     if (!user?.id || visibleSuggestions.length === 0) return;
@@ -556,7 +419,7 @@ export function MakkereTab({ user, showToast }) {
 
   const activeFilterCount = [
     filterElo !== 'all', filterArea !== 'all', filterStyle !== 'all',
-    filterIntent !== 'all', filterCourtSide !== 'all', filterSeeking, filterFav,
+    filterIntent !== 'all', filterCourtSide !== 'all', filterSeeking,
   ].filter(Boolean).length;
 
   const PAGE_SIZE = 20;
@@ -650,7 +513,7 @@ export function MakkereTab({ user, showToast }) {
                 <h2 id="pm-makker-sheet-title">
                   {count === 1 ? '1 makker på dit niveau' : `${count} makkere på dit niveau`}
                 </h2>
-                <button type="button" className="pm-makker-sheet-link" onClick={() => openMakkerList('forslag')}>
+                <button type="button" className="pm-makker-sheet-link" onClick={() => openMakkerList()}>
                   Se alle
                 </button>
               </div>
@@ -665,7 +528,8 @@ export function MakkereTab({ user, showToast }) {
                   />
                   <span className="pm-makker-best-copy">
                     <span className="pm-makker-best-kicker">
-                      {isSeekingActiveProfile(tp) ? 'Søger makker nu' : 'Bedste match lige nu'}
+                      {/* Samme ord som i listen ("Søger makker" / "Søger kamp"), ikke altid "makker". */}
+                      {isSeekingActiveProfile(tp) ? `${seekingActivityLabelDisplay(tp)} nu` : 'Bedste match lige nu'}
                     </span>
                     <span className="pm-makker-best-name">
                       {tp.full_name || tp.name}
@@ -727,38 +591,9 @@ export function MakkereTab({ user, showToast }) {
         </div>
       ) : null}
 
-      {(!makkerListMode || !hasSuggestionSheet) && makkerFilterOn && filterSeekerCount != null && filterSeekerCount > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            setFilterSeeking(true);
-            setShowFilters(true);
-            setPage(0);
-            openMakkerList('all');
-          }}
-          style={{
-            width: '100%',
-            textAlign: 'left',
-            background: theme.accentBg,
-            border: `1px solid color-mix(in srgb, ${theme.accent} 35%, ${theme.border})`,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '12px 14px',
-            marginBottom: 16,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-          }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>
-            {filterSeekerCount} {filterSeekerCount === 1 ? 'spiller' : 'spillere'} matcher dit makker-filter
-          </div>
-          <div style={{ fontSize: 11, color: theme.textMid, marginTop: 4 }}>
-            Vis spillere der søger makker nu
-          </div>
-        </button>
-      )}
       </div>
 
-      {/* Listevisningen: forslag, alle spillere eller favoritter. Kortet er skjult imens. */}
+      {/* Listevisningen: alle spillere, bedste match først. Kortet er skjult imens. */}
       {makkerListMode ? (
       <div ref={listTopRef} style={{ scrollMarginTop: '86px' }}>
       {hasSuggestionSheet ? (
@@ -770,11 +605,9 @@ export function MakkereTab({ user, showToast }) {
         </div>
       ) : null}
       <div ref={seekingResultsRef} style={{ margin: '0 18px 8px', scrollMarginTop: '86px' }}>
-        <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>Søg makker</h3>
+        <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>Alle spillere</h3>
         <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
-          {effectiveListTab === 'forslag'
-            ? 'De spillere, der passer bedst til dig lige nu. Skjul dem, du ikke vil se igen.'
-            : 'Alle spillere på appen, rangeret efter hvor godt I passer — tæt på først, længere væk længere nede.'}
+          Bedste match først. Tæt på dig står øverst.
         </p>
       </div>
 
@@ -801,11 +634,7 @@ export function MakkereTab({ user, showToast }) {
         <Search size={15} color={theme.textLight} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
         <input
           value={search}
-          onChange={e => {
-            // Søgning gælder alle spillere, så den skifter væk fra Forslag.
-            if (effectiveListTab === 'forslag') setListTab('all');
-            handleFilterChange(() => setSearch(e.target.value));
-          }}
+          onChange={e => handleFilterChange(() => setSearch(e.target.value))}
           placeholder="Søg efter navn eller by…"
           aria-label="Søg efter makker på navn eller by"
           style={{ ...inputStyle, paddingLeft: '36px' }}
@@ -813,24 +642,17 @@ export function MakkereTab({ user, showToast }) {
       </div>
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-        {/* Fanerne står øverst i hele bredden; kriterier og nulstil står under dem. */}
-        <PillTabs
-          tabs={[
-            ...(hasSuggestionSheet ? [{ id: 'forslag', label: 'Forslag' }] : []),
-            { id: 'all', label: 'Alle spillere' },
-            { id: 'fav', label: '★ Favoritter' },
-          ]}
-          value={effectiveListTab}
-          onChange={(id) => {
-            setListTab(id);
-            handleFilterChange(() => setFilterFav(id === 'fav'));
-          }}
-          ariaLabel="Vis spillere"
-          size="sm"
-          className="pm-pill-tabs--fill"
-          style={{ width: '100%', flex: '1 1 100%' }}
-        />
-        {effectiveListTab !== 'forslag' ? (
+        {/* Favoritter er et filter på den samme liste, ikke en fane for sig (ejeren 16. dec. 2026). */}
+        <button
+          type="button"
+          onClick={() => handleFilterChange(() => setFilterFav((v) => !v))}
+          className={`pm-ui-btn-chip pm-hit-44 ${filterFav ? 'pm-ui-btn-chip-active' : ''}`}
+          aria-pressed={filterFav}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', fontSize: '13px' }}
+        >
+          <Star size={13} fill={filterFav ? 'currentColor' : 'none'} aria-hidden />
+          Favoritter
+        </button>
         <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
@@ -855,8 +677,7 @@ export function MakkereTab({ user, showToast }) {
             </span>
           )}
         </button>
-        ) : null}
-        {activeFilterCount > 0 && effectiveListTab !== 'forslag' && (
+        {(activeFilterCount > 0 || filterFav) && (
           <button
             type="button"
             onClick={resetCriteria}
@@ -877,7 +698,7 @@ export function MakkereTab({ user, showToast }) {
         )}
       </div>
 
-      {showFilters && effectiveListTab !== 'forslag' && (
+      {showFilters && (
         <div className="pm-filter-panel">
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <select value={filterElo} onChange={e => handleFilterChange(() => setFilterElo(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
@@ -932,42 +753,15 @@ export function MakkereTab({ user, showToast }) {
         </div>
       )}
 
-      {effectiveListTab !== 'forslag' && rankedSearch.length > 0 && (
+      {rankedSearch.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', fontSize: '13px', color: theme.textMid }}>
           <span>
             {rankedSearch.length} {rankedSearch.length === 1 ? 'spiller' : 'spillere'}
             {totalPages > 1 ? ` · side ${safePage + 1} af ${totalPages}` : ''}
-            {' · tættest og bedst match først'}
           </span>
         </div>
       )}
 
-      {effectiveListTab === 'forslag' ? (
-        <>
-          {suggestionResult.relaxed && visibleSuggestions.some(s => s.beyondPreferredRadius) && (
-            <p style={{ margin: '0 18px 10px', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
-              Der er få spillere tæt på dig lige nu, så vi har udvidet søgningen. Afstanden står på hvert forslag.
-            </p>
-          )}
-          {/* Computer: to kort ved siden af hinanden; det bedste match står over begge. */}
-          <div className="pm-makker-cardlist pm-makker-cardlist--tight">
-            {visibleSuggestions.map((s, idx) => (
-              <SuggestionCard
-                key={s.profile.id}
-                featured={idx === 0}
-                suggestion={s}
-                viewer={user}
-                displayEloFor={displayElo}
-                displayGamesFor={displayGames}
-                onView={setViewPlayer}
-                onInvite={setInviteTarget}
-                onMessage={(p) => openPlayerChat(navigate, p)}
-                onDismiss={dismissSuggestion}
-              />
-            ))}
-          </div>
-        </>
-      ) : (
       <div className="pm-makker-cardlist">
         {/* Korte rækker som på kortsiden (ejeren 16. dec. 2026): tryk på en spiller for at
             se profilen og skrive eller invitere. Stjernen gemmer spilleren som favorit. */}
@@ -1018,27 +812,40 @@ export function MakkereTab({ user, showToast }) {
           <div className="pm-makker-cardlist-full" style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>
             <div style={{ fontSize: '15px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
-              {activeFilterCount > 0 || search.trim()
-                ? 'Ingen spillere matcher dine kriterier'
-                : 'Ingen spillere at vise'}
+              {filterFav && favorites.size === 0
+                ? 'Ingen favoritter endnu'
+                : activeFilterCount > 0 || filterFav || search.trim()
+                  ? 'Ingen spillere matcher dine kriterier'
+                  : 'Ingen spillere at vise'}
             </div>
             <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
-              {activeFilterCount > 0 || search.trim()
-                ? 'Prøv at ændre kriterier eller søg med et andet navn.'
-                : 'Der er endnu få spillere — prøv igen senere.'}
+              {filterFav && favorites.size === 0
+                ? 'Tryk på stjernen ved en spiller for at gemme vedkommende som favorit.'
+                : activeFilterCount > 0 || filterFav || search.trim()
+                  ? 'Prøv at ændre kriterier eller søg med et andet navn.'
+                  : 'Der er endnu få spillere — prøv igen senere.'}
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_MAKKERE } })}
-              style={{ ...btn(true), marginTop: '14px', fontSize: '13px' }}
-            >
-              Justér makker-kriterier
-            </button>
+            {filterFav && favorites.size === 0 ? (
+              <button
+                type="button"
+                onClick={() => handleFilterChange(() => setFilterFav(false))}
+                style={{ ...btn(true), marginTop: '14px', fontSize: '13px' }}
+              >
+                Vis alle spillere
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_MAKKERE } })}
+                style={{ ...btn(true), marginTop: '14px', fontSize: '13px' }}
+              >
+                Justér makker-kriterier
+              </button>
+            )}
           </div>
         )}
       </div>
-      )}
-      {effectiveListTab !== 'forslag' && totalPages > 1 && (
+      {totalPages > 1 && (
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '16px' }}>
           <button
             onClick={() => setPage(p => Math.max(0, p - 1))}

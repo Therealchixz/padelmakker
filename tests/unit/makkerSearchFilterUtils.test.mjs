@@ -57,7 +57,7 @@ test('makkere-søg rangerer alle spillere og skjuler ikke pga. synlig-som-makker
   assert.match(core, /profileFitsMakkerSearchFrame/);
   assert.match(mm, /export function rankMakkerSearchResults/);
   assert.match(tab, /rankMakkerSearchResults/);
-  assert.match(tab, /Søg makker/);
+  assert.match(tab, />Alle spillere</);
   assert.doesNotMatch(tab, /profileFitsMakkerSearchFrame/);
   assert.doesNotMatch(tab, /profileMatchesMakkerFilter/);
 });

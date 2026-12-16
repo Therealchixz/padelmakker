@@ -47,7 +47,8 @@ test('Profil, Kampe og Find makker har kolonner, som kun findes på computer', a
   assert.match(kampe, /className=\{isMine \? undefined : 'pm-kampe-split'\}/);
   const makkere = await src('src/dashboard/MakkereTab.jsx');
   assert.match(makkere, /className="pm-makker-split"/);
-  assert.match(makkere, /className="pm-makker-cardlist pm-makker-cardlist--tight"/);
+  // Find makker har én liste med korte rækker (ejeren 16. dec. 2026), ikke store kort i to kolonner.
+  assert.doesNotMatch(makkere, /pm-makker-cardlist--tight/);
 
   const css = await src('src/styles/app-v4.css');
   // Telefon: kolonnerne er usynlige, så Profil er som før.
@@ -61,7 +62,6 @@ test('Profil, Kampe og Find makker har kolonner, som kun findes på computer', a
     '.pm-dash-main--wide .pm-kampe-v2-list {',
     '.pm-kampe-split:has(> .pm-kort-over),',
     '.pm-makker-split:has(> .pm-makker-map) {',
-    '.pm-dash-main--wide .pm-makker-cardlist {',
   ]) {
     assert.ok(desk.includes(sel), `mangler ${sel}`);
   }
