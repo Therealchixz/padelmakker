@@ -18,8 +18,8 @@ test('"Stærkt match" er væk; kortene siger i stedet, hvorfor I passer', async 
   const s = await src('src/dashboard/MakkereTab.jsx');
   assert.doesNotMatch(s, /makkerMatchBadge/);
   assert.doesNotMatch(s, /quality\.label/);
-  // Forslagskortet viser grunden (fx "Tæt på dig · Samme spilledage").
-  assert.match(s, /\{reason\}\s*<\/span>/);
+  // Rækkerne viser grunden (fx "Tæt på dig · Samme spilledage").
+  assert.match(s, /\{matchReason\(item\.breakdown, p, user\)\}/);
 });
 
 test('rækkerne har stil til stjerne og "søger nu"', async () => {
