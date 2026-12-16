@@ -72,9 +72,12 @@ import {
 import {
   parseKampeDetailRoute,
   buildKampe2v2DetailPath,
+  buildKampeAmericanoDetailPath,
+  buildKampeLigaDetailPath,
   buildKampeListPath,
   resolveLegacyKampeFocusRedirect,
 } from '../lib/kampeDetailRoutes';
+import { fetchMineOtherItems } from '../lib/mineKampeOtherFormats';
 import { DateTime } from 'luxon';
 import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, Users, BarChart3, RotateCcw, Pencil, Check, AlertTriangle, X, Wrench, Map as MapIcon } from 'lucide-react';
 import '../styles/kampe-v4.css';
@@ -3041,6 +3044,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const { cardState } = getMatchCardBundle(m);
         return {
           id: m.id,
+          kind: 'match',
+          sortKey: `${String(m.date || '').slice(0, 10)} ${fmtClock(m.time) || ''}`,
           inLabel: diff == null ? '' : diff === 0 ? 'I dag' : diff === 1 ? 'I morgen' : diff > 1 ? `Om ${diff} dage` : '',
           whenLabel: `${cap(dayWord(m.date, false))} kl. ${fmtClock(m.time) || '—'}`,
           court: m.court_name || '',
@@ -3093,6 +3098,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const elo = eloChangesByMatchId[String(m.id)]?.[myUidStr];
       return {
         id: m.id,
+        kind: 'match',
+        sortKey: `${String(m.date || '').slice(0, 10)} ${fmtClock(m.time) || ''}`,
         result: winner && myTeam ? (winner === myTeam ? 'win' : 'loss') : 'none',
         score: score.replace(/-/g, '–').replace(/, /g, ' · '),
         meta: [partner ? `Med ${firstName(partner.user_name)}` : null, m.court_name, dt.isValid ? dt.setLocale('da').toFormat('d. LLL') : null].filter(Boolean).join(' · '),
@@ -3101,6 +3108,31 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     });
     return { upcoming, needsResult, played };
   }, [isMine, openMatches, activeMatches, completedMatches, matchPlayers, matchResults, eloChangesByMatchId, myUidStr, getStatus, getMatchCardBundle]);
+
+  // Mine kampe for alle formater (ejeren 16. dec. 2026): dine turneringer og ligakampe
+  // står sammen med 2v2-kampene, ligesom "Dine kommende" på Hjem.
+  const [mineOther, setMineOther] = useState({ upcoming: [], played: [] });
+  useEffect(() => {
+    if (!tabActive || !isMine || !user?.id) return undefined;
+    let cancelled = false;
+    fetchMineOtherItems(user.id)
+      .then((res) => { if (!cancelled) setMineOther(res); })
+      .catch((err) => { console.warn('Mine kampe: turneringer og liga', err?.message || err); });
+    return () => { cancelled = true; };
+  }, [tabActive, isMine, user?.id]);
+  const mineCombined = useMemo(() => {
+    if (!mineData) return null;
+    const upcoming = [...mineData.upcoming, ...mineOther.upcoming]
+      .sort((a, b) => String(a.sortKey || '').localeCompare(String(b.sortKey || '')));
+    const played = [...mineData.played, ...mineOther.played]
+      .sort((a, b) => String(b.sortKey || '').localeCompare(String(a.sortKey || '')));
+    return { upcoming, played, needsResult: mineData.needsResult };
+  }, [mineData, mineOther]);
+  const openMineItem = useCallback((id, item) => {
+    if (item?.kind === 'americano') navigate(buildKampeAmericanoDetailPath(id));
+    else if (item?.kind === 'liga') navigate(buildKampeLigaDetailPath(id));
+    else open2v2Detail(id);
+  }, [navigate, open2v2Detail]);
 
   const renderPadelListItem = useCallback((m) => {
     const bundle = getMatchCardBundle(m);
@@ -3178,10 +3210,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // Antal aktive filtre paa Filter-knappen: soegning, "kun mine" og listefiltrene for det valgte format.
   // Ved 2v2 vises "Mine kampe" allerede som valgt knap over kortet, saa det taeller ikke med igen.
   const trimmedSearch = searchQuery.trim();
-  const scopeShownAsSwitch = kampeFormat === "padel";
   const filterCount =
     (trimmedSearch ? 1 : 0)
-    + (kampeScope === "mine" && !scopeShownAsSwitch ? 1 : 0)
     + (kampeListFilter.regionId ? 1 : 0)
     + (kampeFormat === "padel"
       ? (kampeListFilter.eloBandId ? 1 : 0)
@@ -3197,13 +3227,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         label: `“${trimmedSearch.length > 18 ? `${trimmedSearch.slice(0, 17)}…` : trimmedSearch}” ×`,
         ariaLabel: `Fjern søgningen ${trimmedSearch}`,
         onClick: () => setSearchQuery(""),
-      });
-    }
-    if (kampeScope === "mine" && !scopeShownAsSwitch) {
-      chips.push({
-        id: "scope",
-        label: "Kun mine ×",
-        onClick: () => onScopeChange("alle"),
       });
     }
     if (kampeListFilter.regionId) {
@@ -3235,7 +3258,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     // "Søger kamp ×" er fjernet: krydset lignede, at man fjernede et filter, men det åbnede
     // filtret, og det samme står nederst som "Besked om nye kampe" (ejeren 16. dec. 2026).
     return chips;
-  }, [kampeFormat, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange, scopeShownAsSwitch]);
+  }, [kampeFormat, kampeListFilter, myLevel, onListFilterChange, trimmedSearch]);
   // Kortet kan kun vises, når der er åbne kampe at sætte på det, eller vi kender spillerens by.
   // Ellers vises listen direkte, så man altid kan se kampene.
   const padelMapAvailable =
@@ -3245,6 +3268,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     (kampeFormat === "padel" && showCreate) ||
     (kampeFormat === "americano" && showAmericanoCreate) ||
     (kampeFormat === "liga" && showLigaCreate);
+  // "Mine kampe" er én liste for alle formater, så formatfanerne og filteret skjules imens.
+  const showUnifiedMine = isMine && !isOnKampeDetailPage && !showCreatePanel;
 
   useEffect(() => {
     onCreatePanelChange?.(showCreatePanel);
@@ -3301,37 +3326,44 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               setFilterSheetOpen(false);
               if (isOnKampeDetailPage) navigate(buildKampeListPath(nextFormat));
             }}
-            onFilterOpen={() => setFilterSheetOpen(true)}
+            onFilterOpen={showUnifiedMine ? undefined : () => setFilterSheetOpen(true)}
+            hideFormats={showUnifiedMine}
             filterCount={filterCount}
             filterChips={activeFilterChips}
             onCourts={() => navigate("/dashboard/baner")}
-            scopeSwitch={kampeFormat === 'padel' ? (
+            scopeSwitch={(
+              // Samme knap på 2v2, Americano og Liga: "Mine kampe" viser alt, du skal spille.
               <div className="pm-kort-scope pm-kort-scope--inline" role="group" aria-label="Hvilke kampe">
                 <button type="button" aria-pressed={!isMine} onClick={() => onScopeChange('alle')}>Alle kampe</button>
                 <button type="button" aria-pressed={isMine} onClick={() => onScopeChange('mine')}>Mine kampe</button>
               </div>
-            ) : null}
+            )}
           />
 
-          {kampeFormat === 'padel' && (isMine || !showPadelList) && (
+          {showUnifiedMine && mineCombined ? (
+            <Suspense fallback={null}>
+              <MineKampeLazy
+                upcoming={mineCombined.upcoming}
+                played={mineCombined.played}
+                needsResult={mineCombined.needsResult}
+                initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
+                onViewChange={(v) => onViewTabChange(v === 'spillede' ? 'completed' : 'open')}
+                onOpen={openMineItem}
+                onCreate={() => {
+                  setKampeFormat(KAMPE_FORMAT_PADEL);
+                  setShowCreate(true);
+                }}
+              />
+            </Suspense>
+          ) : null}
+
+          {kampeFormat === 'padel' && !isMine && !showPadelList && (
             // Computer: kortet til venstre og kampene, "Jeg vil spille" og beskeder til højre.
-            <div className={isMine ? undefined : 'pm-kampe-split'}>
+            <div className="pm-kampe-split">
               {/* Kort-siden (H-designet): er der åbne kampe, vises de som nåle med klokkeslæt og et ark
                   under kortet. Er der ingen, vises kortet over baner i nærheden i stedet.
                   "Vis liste" skifter til hele listen (uden kortet), så ingen kamp står to gange. */}
-              {isMine && mineData ? (
-                <Suspense fallback={null}>
-                  <MineKampeLazy
-                    upcoming={mineData.upcoming}
-                    played={mineData.played}
-                    needsResult={mineData.needsResult}
-                    initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
-                    onViewChange={(v) => onViewTabChange(v === 'spillede' ? 'completed' : 'open')}
-                    onOpen={(id) => open2v2Detail(id)}
-                    onCreate={() => setShowCreate(true)}
-                  />
-                </Suspense>
-              ) : loadingMatches ? (
+              {loadingMatches ? (
                 /* Mens kampene hentes: en rolig pladsholder i stedet for kortet over baner, som
                    ellers blinkede frem et øjeblik, før kampene kom (ejeren 17. nov. 2026). */
                 <div className="pm-kort-over pm-kort-loading" aria-busy="true" aria-label="Henter kampe">
@@ -3369,24 +3401,20 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                   </div>
                 </Suspense>
               ) : null}
-              {!isMine ? (
-                <>
-                  {/* Samme "Jeg vil spille" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
-                  <PlayIntentPanel
-                    user={user}
-                    showToast={showToast}
-                    onMatchCreated={() => void loadData()}
-                    style={{ margin: '0 0 12px' }}
-                  />
-                  <ActiveSeekingPanel
-                    variant="compact"
-                    channel="kamp"
-                    user={user}
-                    showToast={showToast}
-                    filterReturnTo={FILTER_RETURN_KAMPE}
-                  />
-                </>
-              ) : null}
+              {/* Samme "Jeg vil spille" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
+              <PlayIntentPanel
+                user={user}
+                showToast={showToast}
+                onMatchCreated={() => void loadData()}
+                style={{ margin: '0 0 12px' }}
+              />
+              <ActiveSeekingPanel
+                variant="compact"
+                channel="kamp"
+                user={user}
+                showToast={showToast}
+                filterReturnTo={FILTER_RETURN_KAMPE}
+              />
             </div>
           )}
         </>
@@ -3395,8 +3423,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       <KampeFilterSheet
         open={filterSheetOpen}
         onClose={() => setFilterSheetOpen(false)}
-        scope={kampeScope}
-        onScopeChange={onScopeChange}
         listFilter={kampeListFilter}
         onListFilterChange={onListFilterChange}
         myLevel={myLevel}
@@ -3493,7 +3519,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         />
       ) : null}
 
-      {kampeFormat === "liga" && (
+      {kampeFormat === "liga" && !showUnifiedMine && (
         <Suspense
           fallback={
             <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: "14px" }}>
@@ -3509,7 +3535,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             onCreateOpenChange={setShowLigaCreate}
             embedInKampe
             tabActive={tabActive && kampeFormat === "liga"}
-            scope={kampeScope}
+            scope="alle"
             onScopeChange={onScopeChange}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
@@ -3542,7 +3568,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         </div>
       )}
 
-      {kampeFormat === "americano" && (
+      {kampeFormat === "americano" && !showUnifiedMine && (
         <Suspense fallback={
           <div className="pm-state-card pm-state-card--loading">
             <div className="pm-spinner pm-state-spinner" />
@@ -3557,7 +3583,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           tabActive={tabActive && kampeFormat === "americano"}
           createOpen={showAmericanoCreate}
           onCreateOpenChange={setShowAmericanoCreate}
-            scope={kampeScope}
+            scope="alle"
             onScopeChange={onScopeChange}
             searchQuery={searchQuery}
             listRegionFilter={kampeListFilter.regionId}

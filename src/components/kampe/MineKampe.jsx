@@ -1,5 +1,7 @@
 /**
  * "Mine kampe" (H-designet): vises på Kampe-siden, når man har valgt "Mine kampe".
+ * Alle formater i én liste (ejeren 16. dec. 2026): 2v2-kampe med ansigter og "Mangler N",
+ * og turneringer og ligakampe med et lille mærke (Americano, Mexicano, Liga).
  * Kommende kampe som kort, et lime banner når et resultat skal indtastes eller bekræftes
  * (og et roligt banner, når man venter på modstanderne), og de spillede kampe som rækker
  * med Vundet/Tabt, score og ELO-ændring. Al data kommer fra Kampe-siden; denne fil er ren visning.
@@ -52,8 +54,22 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
       {!showPlayed ? (
         upcoming.length > 0 ? (
           <div className="pm-mine-list">
-            {upcoming.map((m) => (
-              <button key={m.id} type="button" className="pm-mine-card" onClick={() => onOpen(m.id)}>
+            {upcoming.map((m) => (m.kind && m.kind !== 'match' ? (
+              <button key={m.key} type="button" className="pm-mine-card" onClick={() => onOpen(m.id, m)}>
+                <span className="pm-mine-card-top">
+                  {m.inLabel ? <small>{m.inLabel}</small> : null}
+                  <b>{m.whenLabel}</b>
+                  <span>{m.title}</span>
+                  {m.subtitle ? <small>{m.subtitle}</small> : null}
+                </span>
+                <span className="pm-mine-card-bottom">
+                  <span className="pm-mine-tag">{m.tag}</span>
+                  <span className="pm-mine-card-status">{m.status}</span>
+                  <span className="pm-mine-card-go">Åbn</span>
+                </span>
+              </button>
+            ) : (
+              <button key={m.id} type="button" className="pm-mine-card" onClick={() => onOpen(m.id, m)}>
                 <span className="pm-mine-card-top">
                   {m.inLabel ? <small>{m.inLabel}</small> : null}
                   <b>{m.whenLabel}</b>
@@ -74,7 +90,7 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
                   <span className="pm-mine-card-go">Åbn</span>
                 </span>
               </button>
-            ))}
+            )))}
           </div>
         ) : (
           <div className="pm-mine-empty">
@@ -85,7 +101,7 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
       ) : played.length > 0 ? (
         <div className="pm-mine-played">
           {played.map((m) => (
-            <button key={m.id} type="button" className="pm-mine-row" onClick={() => onOpen(m.id)}>
+            <button key={m.key || m.id} type="button" className="pm-mine-row" onClick={() => onOpen(m.id, m)}>
               <span className="pm-mine-res" data-res={m.result}>
                 {m.result === 'win' ? 'Vundet' : m.result === 'loss' ? 'Tabt' : 'Spillet'}
               </span>

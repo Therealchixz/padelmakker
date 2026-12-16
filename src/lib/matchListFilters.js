@@ -66,8 +66,10 @@ export function buildKampeMatchLists({
       // Mine kampe: både dem, du har oprettet, og dem du har meldt dig til (ejeren 16. dec.
       // 2026; før stod kun dine egne, så kampe du var med i manglede).
       if (isMine && String(match.creator_id) !== currentUserKey && !joinedIds.has(String(match.id))) return false;
-      if (!matchesSearch(match, searchIndex, searchQuery)) return false;
-      if (!matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
+      // Mine kampe viser alle dine kampe: søgning og filtre gælder kun "Alle kampe" (Filter er
+      // skjult under Mine kampe, så et glemt filter ikke gemmer dine egne kampe).
+      if (!isMine && !matchesSearch(match, searchIndex, searchQuery)) return false;
+      if (!isMine && !matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
       return true;
     })
     // Tidligste kamp først (dato og tid), som man forventer i en kalender. Før stod de
@@ -81,8 +83,8 @@ export function buildKampeMatchLists({
   const activeMatches = matches.filter((match) => {
     if (getMatchStatus(match) !== 'in_progress') return false;
     if (isMine && !joinedIds.has(String(match.id))) return false;
-    if (!matchesSearch(match, searchIndex, searchQuery)) return false;
-    if (!matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
+    if (!isMine && !matchesSearch(match, searchIndex, searchQuery)) return false;
+    if (!isMine && !matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
     return true;
   });
 
@@ -90,8 +92,8 @@ export function buildKampeMatchLists({
     .filter((match) => {
       if (getMatchStatus(match) !== 'completed') return false;
       if (isMine && !joinedIds.has(String(match.id))) return false;
-      if (!matchesSearch(match, searchIndex, searchQuery)) return false;
-      if (!matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
+      if (!isMine && !matchesSearch(match, searchIndex, searchQuery)) return false;
+      if (!isMine && !matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
       return true;
     })
     .sort((a, b) => completedSortMs(b, matchResults) - completedSortMs(a, matchResults));

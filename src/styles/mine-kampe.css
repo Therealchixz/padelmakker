@@ -104,6 +104,16 @@
 .pm-mine-face:first-child { margin-left: 0; }
 .pm-mine-face--empty { background: var(--pm-surface); border: 2px dashed #7A879D; }
 .pm-mine-card-status { flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--pm-text); }
+/* Turneringer og ligakampe i Mine kampe: et lille maerke i stedet for ansigterne. */
+.pm-mine-tag {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface-muted);
+  color: var(--pm-text);
+  font-size: 13px;
+  font-weight: 700;
+}
 .pm-mine-card-go {
   flex-shrink: 0;
   display: grid;
