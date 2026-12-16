@@ -1,4 +1,4 @@
-import { Plus, SlidersHorizontal, ChevronLeft, Info } from 'lucide-react';
+import { MapPin, SlidersHorizontal, ChevronLeft, Info } from 'lucide-react';
 import '../../styles/kampe-v4.css';
 import { ScreenHeader } from '../ScreenHeader';
 
@@ -21,27 +21,19 @@ export function KampeRedesignToolbar({
   onFilterOpen,
   filterCount = 0,
   filterChips = [],
-  onCreate,
-  createLabel = 'Opret kamp',
-  createBusy = false,
+  onCourts,
   scopeSwitch = null,
 }) {
   return (
     <div className="pm-kampe-v2-toolbar pm-kampe-v4">
+      {/* "+ Opret" er væk: Spil-knappen i bundmenuen opretter kampe. I stedet ligger Baner
+          her, så man finder ledige baner, hvor man leder efter kampe (ejeren 16. dec. 2026). */}
       <ScreenHeader
         title="Kampe"
-        actions={onCreate ? (
-          <button
-            type="button"
-            className="pm-kampe-v2-create pm-kampe-v4-create"
-            onClick={onCreate}
-            disabled={createBusy}
-            aria-label={createLabel}
-            title={createLabel}
-          >
-            {/* Redesign v4: synlig tekst, saa man ikke skal gaette, hvad plusset goer. */}
-            <Plus size={16} strokeWidth={2.5} aria-hidden />
-            <span>Opret</span>
+        actions={onCourts ? (
+          <button type="button" className="pm-kampe-v4-courts" onClick={onCourts}>
+            <MapPin size={16} strokeWidth={2.25} aria-hidden />
+            <span>Baner</span>
           </button>
         ) : null}
       />

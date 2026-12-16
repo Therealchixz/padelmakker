@@ -33,5 +33,5 @@ test('Beskeder: én liste med streger, ikke kort inde i kortet', async () => {
   const css = await src('src/styles/app-v4.css');
   assert.match(css, /\.pm-chat-v2-inbox-row:last-child \{ border-bottom: 0; \}/);
   const dash = await src('src/dashboard/DashboardPage.jsx');
-  assert.match(dash, /const moreTabIds = \["mere", "baner", "ranking", "profil", "admin"\];/);
+  assert.match(dash, /const moreTabIds = \["mere", "ranking", "profil", "admin"\];/);
 });

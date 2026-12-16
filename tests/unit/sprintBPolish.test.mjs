@@ -7,12 +7,15 @@ import { dirname, join } from 'node:path';
 const dir = dirname(fileURLToPath(import.meta.url));
 const read = (rel) => readFileSync(join(dir, rel), 'utf8');
 
-test('Redesign v4: Baner og Rangliste ligger under Profil; Beskeder i toplinjen', () => {
+test('Baner åbnes fra Kampe og hører til Kampe i bundmenuen; Beskeder i toplinjen', () => {
   const dash = read('../../src/dashboard/DashboardPage.jsx');
   const mere = read('../../src/dashboard/MereTab.jsx');
-  assert.match(dash, /moreTabIds = \["mere", "baner", "ranking", "profil", "admin"\]/);
-  assert.match(mere, /label="Rangliste"[\s\S]*label="Baner"/);
+  assert.match(dash, /moreTabIds = \["mere", "ranking", "profil", "admin"\]/);
+  assert.match(dash, /id === "kampe" \? \(tab === "kampe" \|\| tab === "baner"\)/);
+  assert.doesNotMatch(mere, /label="Baner"/);
   assert.doesNotMatch(mere, /label="Beskeder"/);
+  assert.match(read('../../src/dashboard/BanerTab.jsx'), /<ScreenHeader title="Baner" back="mobile" backTo="\/dashboard\/kampe" \/>/);
+  assert.match(read('../../src/dashboard/KampeTab.jsx'), /onCourts=\{\(\) => navigate\("\/dashboard\/baner"\)\}/);
 });
 
 test('Sprint B: Americano create labels are aligned', () => {

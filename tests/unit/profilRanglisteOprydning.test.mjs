@@ -4,12 +4,19 @@ import { readFile } from 'node:fs/promises';
 
 const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
-test('Profil: ingen dobbelte genveje (Beskeder, Liga, Americano, Se forsiden)', async () => {
+test('Profil: ingen dobbelte genveje (Beskeder, Liga, Americano, Se forsiden, Rangliste, Baner, Events)', async () => {
   const s = await src('src/dashboard/MereTab.jsx');
-  for (const label of ['Beskeder', 'Liga', 'Americano', 'Se forsiden']) {
+  // Rangliste står på ELO-kortet, Baner ligger på Kampe, Events var den offentlige side,
+  // og "Rediger profil" er knappen øverst (ejeren 16. dec. 2026).
+  for (const label of ['Beskeder', 'Liga', 'Americano', 'Se forsiden', 'Rangliste', 'Baner', 'Events', 'Rediger profil', 'Notifikationer']) {
     assert.doesNotMatch(s, new RegExp(`label="${label}"`), `${label} står stadig på Profil`);
   }
-  assert.match(s, /label="Rangliste"[\s\S]*label="Baner"[\s\S]*label="Events"/);
+  assert.doesNotMatch(s, /aria-label="Genveje"/);
+  // Første 200 kun mens kampagnen kører; Installér appen kun når appen ikke er installeret.
+  assert.match(s, /\{campaignRunning \? <MereRow icon=\{<Gift size=\{18\} \/>\} label="Første 200: regler"/);
+  assert.match(s, /setCampaignRunning\(Boolean\(c\?\.found && !c\.draw_completed && c\.status !== 'drawn'\)\)/);
+  assert.match(s, /\{appInstalled \? null : <MereRow icon=\{<Smartphone size=\{18\} \/>\} label="Installér appen"/);
+  assert.match(s, /const appInstalled = useMemo\(\(\) => isInStandalone\(\), \[\]\);/);
   const dash = await src('src/dashboard/DashboardPage.jsx');
   assert.doesNotMatch(dash, /onShowLanding=/);
   // Ulæste beskeder står på besked-knappen i toplinjen, ikke på Profil.

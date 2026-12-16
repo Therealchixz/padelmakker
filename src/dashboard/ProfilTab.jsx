@@ -4,10 +4,8 @@ import { RankedinButton, RankedinSheet } from '../components/RankedinSheet';
 import { parseRankedinId } from '../lib/rankedin.js';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
-import { font, theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
+import { theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
 import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platformUtils';
-import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
-import { mergeLigaSessionPrefs, openMineLigaerFromProfile } from '../lib/ligaSessionPrefs';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
 import { REGIONS, PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
@@ -18,7 +16,7 @@ import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory,
 import { useAmericanoPartnerOpponentStats } from '../lib/americanoRelationStats';
 import { americanoOutcomeColors } from '../features/americano/americanoOutcomeColors';
 import { EloGraph } from '../components/EloGraph';
-import { Settings, Swords, Trophy, Save, X, TrendingUp, TrendingDown } from 'lucide-react';
+import { Settings, Save, X, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { profileFormState } from './profileTabHelpers';
@@ -45,7 +43,6 @@ import {
   TOURNAMENT_ELO_GRAPH_LABEL,
   TOURNAMENT_ELO_LABEL,
   TOURNAMENT_MODE_LABEL,
-  TOURNAMENT_RANKING_LABEL,
 } from '../lib/tournamentCopy';
 import { fetchUsersIBlocked, unblockUser } from '../lib/userModeration';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
@@ -102,15 +99,6 @@ function formatUpdatedAtDa(value) {
   const hh = String(date.getHours()).padStart(2, "0");
   const mm = String(date.getMinutes()).padStart(2, "0");
   return `${day} kl. ${hh}:${mm}`;
-}
-
-function persistRankingModeForProfile(mode) {
-  if (typeof localStorage === "undefined" || mode === "liga") return;
-  try {
-    localStorage.setItem("pm-rank-mode", mode === "americano" ? "americano" : "2v2");
-  } catch {
-    // Ignore storage issues in private mode / quota exceeded.
-  }
 }
 
 const PROFILE_MODE_LABELS = {
@@ -656,12 +644,6 @@ export function ProfilTab({ user, showToast, setTab }) {
   const americanoRounds = americanoWins + americanoDraws + americanoLosses;
   const americanoWinPct = americanoRounds > 0 ? Math.round((americanoWins / americanoRounds) * 100) : 0;
   const ligaWinPct = ligaStats.matches > 0 ? Math.round((ligaStats.wins / ligaStats.matches) * 100) : 0;
-  const twoVTwoOverviewCards = [
-    { label: "Kampe spillet", value: games, color: theme.text },
-    { label: "Sejrsprocent", value: games > 0 ? winPct + "%" : "—", color: theme.text },
-    { label: "Sejre i træk", value: twoV2CurrentStreak > 0 ? `🔥 ${twoV2CurrentStreak}` : twoV2CurrentStreak, color: twoV2CurrentStreak > 0 ? theme.warm : theme.textLight },
-    { label: "Turneringer", value: americanoPlayed || 0, color: theme.text },
-  ];
   const americanoOverviewCards = [
     { label: TOURNAMENT_ELO_LABEL, value: americanoElo, color: theme.text },
     { label: "Americano/Mexicano", value: americanoPlayed, color: theme.text },
@@ -679,12 +661,14 @@ export function ProfilTab({ user, showToast, setTab }) {
     { label: "Uafgjort", value: ligaStats.draws, color: theme.textLight },
     { label: "Vundet", value: ligaStats.matches > 0 ? ligaWinPct + "%" : "--", color: theme.text },
   ];
+  // 2v2-tallene (kampe, sejre, procent, i træk) står allerede på Profil, så her vises kun
+  // Americano- og liga-tallene, som ikke står andre steder (ejeren 16. dec. 2026).
   const activeOverviewCards =
     overviewMode === "americano"
       ? americanoOverviewCards
       : overviewMode === "liga"
         ? ligaOverviewCards
-        : twoVTwoOverviewCards;
+        : [];
   const is2v2Mode = overviewMode === "2v2";
   const isAmericanoMode = overviewMode === "americano";
   const isLigaMode = overviewMode === "liga";
@@ -695,7 +679,8 @@ export function ProfilTab({ user, showToast, setTab }) {
   const activeEloGraphEmptyText = isAmericanoMode
     ? TOURNAMENT_ELO_GRAPH_EMPTY
     : `Spil mindst 2 kampe for at se din ${TWO_V_TWO_ELO_LABEL}-graf.`;
-  const showPerformanceSection = is2v2Mode || isAmericanoMode;
+  // Højdepunkterne findes kun for 2v2; for Americano stod overskriften alene uden indhold.
+  const showPerformanceSection = is2v2Mode;
   const show2v2RelationsSection =
     is2v2Mode
     && !statsLoading
@@ -955,11 +940,12 @@ export function ProfilTab({ user, showToast, setTab }) {
           ) : (
           <>
           {/* Kun hvornår tallene sidst blev opdateret; "Datakilde: …" var teknisk sprog. */}
-          {activeOverviewUpdatedAt !== 'ukendt' ? (
+          {activeOverviewCards.length > 0 && activeOverviewUpdatedAt !== 'ukendt' ? (
             <div style={{ fontSize: 11, color: theme.textLight, marginBottom: 10, lineHeight: 1.45 }}>
               Opdateret {activeOverviewUpdatedAt}
             </div>
           ) : null}
+          {activeOverviewCards.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11, marginBottom: 20 }}>
             {activeOverviewCards.map((s, i) => (
               <div key={i} style={{ textAlign: 'center', padding: '13px 15px', background: 'var(--pm-surface-muted)', borderRadius: 'var(--pm-radius-sm)', border: '1px solid var(--pm-americano-tie-border)' }}>
@@ -978,6 +964,7 @@ export function ProfilTab({ user, showToast, setTab }) {
               </div>
             ))}
           </div>
+          ) : null}
           {/* Turnerings-ELO som graf. 2v2-ELO'en og dens graf står på Profil, så den ikke står to steder
               (ejeren 16. dec. 2026). */}
           {isAmericanoMode && (
@@ -1052,9 +1039,10 @@ export function ProfilTab({ user, showToast, setTab }) {
           return (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
               {statCard(<>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Sejre i træk</div>
-                <div className="pm-v4-num" style={{ fontSize: "32px", color: theme.warm }}>{currentStreak > 0 ? `🔥 ${currentStreak}` : "0"}</div>
-                <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>Bedste: {bestStreak} i træk</div>
+                {/* Din bedste stime er det nye her; stimen lige nu står også på Profil. */}
+                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Flest sejre i træk</div>
+                <div className="pm-v4-num" style={{ fontSize: "32px", color: theme.text }}>{bestStreak}</div>
+                <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>Lige nu: {currentStreak} i træk</div>
               </>)}
               {statCard(<>
                 <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Bedste måned</div>
@@ -1393,58 +1381,6 @@ export function ProfilTab({ user, showToast, setTab }) {
           </>
         )}
 
-        <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
-          Genveje · {activeModeLabel}
-        </div>
-        {/* Quick links — matcher valgt format i Overblik */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
-          {is2v2Mode ? (
-            <button onClick={() => { mergeKampeSessionPrefs(user.id, { format: "padel", view: "completed", scope: "mine" }); setTab("kampe"); }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Swords size={18} color={theme.textMid} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>Mine 2v2-kampe</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{games} spillet</div>
-            </button>
-          ) : null}
-          {isAmericanoMode ? (
-            <button onClick={() => { mergeKampeSessionPrefs(user.id, { format: "americano", americanoView: "completed", scope: "mine" }); setTab("kampe"); }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Swords size={18} color={theme.textMid} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>Mine Americano/Mexicano</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{americanoPlayed} deltaget</div>
-            </button>
-          ) : null}
-          {isLigaMode ? (
-            <button onClick={() => openMineLigaerFromProfile(user.id, setTab)} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Swords size={18} color={theme.textMid} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>Mine ligaer</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{ligaStats.leagues} liga{ligaStats.leagues === 1 ? "" : "er"}</div>
-            </button>
-          ) : null}
-          {is2v2Mode ? (
-            <button onClick={() => { persistRankingModeForProfile("2v2"); setTab("ranking"); }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Trophy size={18} color={theme.warm} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>2v2-rangliste</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{TWO_V_TWO_ELO_LABEL} {elo}</div>
-            </button>
-          ) : null}
-          {isAmericanoMode ? (
-            <button onClick={() => { persistRankingModeForProfile("americano"); setTab("ranking"); }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Trophy size={18} color={theme.warm} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>{TOURNAMENT_RANKING_LABEL}</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{TOURNAMENT_ELO_LABEL} {americanoElo}</div>
-            </button>
-          ) : null}
-          {isLigaMode ? (
-            <button onClick={() => {
-              mergeLigaSessionPrefs(user.id, { ligaView: 'completed', ligaScope: 'mine' });
-              mergeKampeSessionPrefs(user.id, { format: 'liga', scope: 'mine' });
-              setTab('kampe');
-            }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
-              <Trophy size={18} color={theme.warm} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>Liga i Kampe</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{kampeCount(ligaStats.matches)}</div>
-            </button>
-          ) : null}
-        </div>
         </div>
       </div>
       ) : (
