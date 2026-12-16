@@ -3,24 +3,16 @@ import { AvatarCircle } from '../AvatarCircle';
 import { matchTimeLabel } from '../../lib/matchDisplayUtils';
 import { getKampeListStatusBadge } from '../../lib/kampeListCardStatus';
 import { formatMatchLevelRangeParts } from '../../lib/padelLevelUtils';
+import { EventListCard } from './EventListCard';
 
-const DA_MONTHS_SHORT = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const MIDDOT = '\u00B7';
 const MINUS_SIGN = '\u2212';
 const ARROW_RIGHT = '\u2192';
 const DEFAULT_LIST_AVATAR = '\u{1F3BE}';
 
-function badgeToneClass(tone) {
-  if (tone === 'live') return 'pm-kampe-v2-badge--live';
-  if (tone === 'open') return 'pm-kampe-v2-badge--open';
-  if (tone === 'full') return 'pm-kampe-v2-badge--full';
-  if (tone === 'closed') return 'pm-kampe-v2-badge--closed';
-  if (tone === 'warm') return 'pm-kampe-v2-badge--warm';
-  if (tone === 'green') return 'pm-kampe-v2-badge--green';
-  if (tone === 'danger') return 'pm-kampe-v2-badge--danger';
-  if (tone === 'lost') return 'pm-kampe-v2-badge--lost';
-  return 'pm-kampe-v2-badge--neutral';
-}
+/** Over 3 timer er "N min spillet" ikke længere nyttigt (fx "2880 min spillet", når et
+ *  resultat aldrig blev indtastet). Så vises kampens tidspunkt i stedet. */
+const LIVE_MINUTES_MAX = 180;
 
 function computeSetScoreStr(mr) {
   if (!mr) return null;
@@ -100,16 +92,14 @@ export function KampeMatchListCard({
   const filledCount = rawT1.length + rawT2.length;
   const maxPlayers = match?.max_players || 4;
   const timeLabel = matchTimeLabel(match);
-  const badgeDate = match.date ? new Date(String(match.date).slice(0, 10) + 'T00:00:00') : null;
-  const badgeDay = badgeDate ? badgeDate.getDate() : null;
-  const badgeMon = badgeDate ? DA_MONTHS_SHORT[badgeDate.getMonth()] : null;
   const isCompleted = status === 'completed';
   const isInProgress = status === 'in_progress';
   const minutesPlayed = (() => {
     if (!isInProgress || !match.started_at) return null;
     const ms = Date.now() - new Date(match.started_at).getTime();
     if (!Number.isFinite(ms) || ms < 0) return null;
-    return Math.floor(ms / 60000);
+    const mins = Math.floor(ms / 60000);
+    return mins <= LIVE_MINUTES_MAX ? mins : null;
   })();
   const showMyEloDelta =
     isCompleted && joined && myEloChange != null && Number.isFinite(Number(myEloChange));
@@ -179,63 +169,32 @@ export function KampeMatchListCard({
   const displayBadge = isCompleted && completedBadge ? completedBadge : statusBadge;
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      className={`pm-kampe-v2-list-card${dull ? ' pm-kampe-v2-list-card--dull' : ''}${unreadCount ? ' pm-kampe-v2-list-card--unread' : ''}`}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } }}
-      aria-label={`\u00C5bn kamp: ${venue}`}
-    >
-      <div className="pm-kampe-v2-list-card-top">
-        {badgeDay != null ? (
-          <div className="pm-kampe-v2-list-date-badge">
-            <b>{badgeDay}</b>
-            <span>{badgeMon}</span>
-          </div>
-        ) : null}
-        <div className="pm-kampe-v2-list-card-main">
-          <div className="pm-kampe-v2-list-datetime pm-kampe-v2-list-datetime--primary">
-            {venue}
-          </div>
-          <div className="pm-kampe-v2-list-meta">
-            <div className="pm-kampe-v2-list-meta-time">
-              {isInProgress && minutesPlayed != null ? (
-                <span className="pm-kampe-v2-list-meta-live">
-                  {minutesPlayed > 0 ? `${minutesPlayed} min spillet` : 'Netop startet'}
-                </span>
-              ) : (
-                <>Kl. {timeLabel}</>
-              )}
-              {match.duration ? (
-                <span className="pm-kampe-v2-list-meta-duration">{match.duration} min</span>
-              ) : null}
-            </div>
-            {!isCompleted && levelRangeParts ? (
-              <div className="pm-kampe-v2-list-meta-levels">
-                <span className="pm-kampe-v2-list-meta-chip pm-kampe-v2-list-meta-chip--niveau">{levelRangeParts.niveau}</span>
-              </div>
-            ) : null}
-          </div>
-        </div>
-        <div className="pm-kampe-v2-list-badges">
-          <span className={`pm-kampe-v2-badge ${badgeToneClass(displayBadge.tone)}`}>
-            {displayBadge.tone === 'live' ? <span className="pm-live-dot" /> : null}
-            {displayBadge.label}
-          </span>
-          {unreadCount > 0 ? (
-            <span className="pm-kampe-v2-list-unread">{unreadCount > 9 ? '9+' : unreadCount}</span>
+    <EventListCard
+      date={match.date}
+      title={venue}
+      meta={(
+        <>
+          {isInProgress && minutesPlayed != null ? (
+            <span className="pm-kampe-v2-list-meta-live">
+              {minutesPlayed > 0 ? `${minutesPlayed} min spillet` : 'Netop startet'}
+            </span>
+          ) : (
+            <>Kl. {timeLabel}</>
+          )}
+          {match.duration ? (
+            <span className="pm-kampe-v2-list-meta-duration">{match.duration} min</span>
           ) : null}
-        </div>
-      </div>
-
-      {attentionReason || statusNote ? (
-        <div className={`pm-kampe-v2-list-note${attentionReason ? ' pm-kampe-v2-list-note--danger' : ''}`}>
-          <span className="pm-kampe-v2-list-note-dot" aria-hidden />
-          {attentionReason || statusNote}
-        </div>
-      ) : null}
-
+        </>
+      )}
+      chips={!isCompleted && levelRangeParts ? [{ label: levelRangeParts.niveau, tone: 'niveau' }] : []}
+      badge={displayBadge}
+      unreadCount={unreadCount}
+      note={attentionReason || statusNote}
+      noteDanger={Boolean(attentionReason)}
+      dull={dull}
+      ariaLabel={`\u00C5bn kamp: ${venue}`}
+      onClick={onClick}
+    >
       {setScoreStr ? (
         <div style={{
           display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
@@ -319,6 +278,6 @@ export function KampeMatchListCard({
           </div>
         ) : null}
       </div>
-    </div>
+    </EventListCard>
   );
 }

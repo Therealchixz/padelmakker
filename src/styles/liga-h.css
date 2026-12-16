@@ -1,42 +1,6 @@
 /* Liga i H-stil (prototyperne "H · Ligaer" og "H · Tilmeld dit hold"). */
 .pm-lh { display: flex; flex-direction: column; gap: 12px; }
 
-.pm-lh-open {
-  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
-  padding: 16px 18px 18px; border-radius: var(--pm-radius-xl);
-  background: var(--pm-ink); color: #FFFFFF;
-}
-.pm-lh-open-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pm-lh-chip {
-  padding: 5px 11px; border-radius: var(--pm-radius-pill); background: var(--pm-lime); color: var(--pm-on-lime);
-  font-size: 12px; font-weight: 800; white-space: nowrap;
-}
-.pm-lh-open-deadline { font-size: 13px; font-weight: 600; color: #E3ECFF; text-align: right; }
-.pm-lh-open-name {
-  margin: 8px 0 0; font-family: var(--pm-font-display); font-size: 30px; font-weight: 800;
-  letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere;
-}
-.pm-lh-open-meta { margin: 0; font-size: 14px; font-weight: 500; color: #E3ECFF; }
-.pm-lh-slots { display: grid; gap: 5px; margin-top: 10px; }
-.pm-lh-slots > span {
-  height: 34px; box-sizing: border-box; border-radius: 10px; display: grid; place-items: center;
-  font-size: 11px; font-weight: 800; color: var(--pm-on-lime);
-}
-.pm-lh-slots > .is-taken { background: #FFFFFF; }
-.pm-lh-slots > .is-free { border: 2px dashed rgba(255, 255, 255, 0.75); }
-.pm-lh-open-count { margin: 4px 0 0; font-size: 13px; font-weight: 700; }
-.pm-lh-open-cta {
-  margin-top: 8px; min-height: 54px; border: 0; border-radius: var(--pm-radius-pill);
-  background: var(--pm-lime); color: var(--pm-on-lime); font-family: var(--pm-font-display);
-  font-size: 18px; font-weight: 800; cursor: pointer;
-}
-.pm-lh-open-cta--ghost { background: transparent; color: #FFFFFF; border: 1.5px solid rgba(255, 255, 255, 0.55); }
-.pm-lh-open-link {
-  align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none;
-  color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .pm-lh-empty, .pm-lh-how {
   padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); color: var(--pm-text);
 }
@@ -55,20 +19,8 @@
   background: var(--pm-accent-solid); color: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 800;
 }
 
-.pm-lh-list { display: flex; flex-direction: column; gap: 8px; }
+.pm-lh-list { display: flex; flex-direction: column; gap: 12px; }
 .pm-lh-list-title { margin: 8px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--pm-text); }
-.pm-lh-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 4px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); }
-.pm-lh-row-main {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; text-align: left;
-  border: 0; background: none; color: var(--pm-text); font: inherit; cursor: pointer;
-}
-.pm-lh-row-eyebrow { font-size: 12px; font-weight: 700; color: var(--pm-text-mid); }
-.pm-lh-row-title { font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pm-lh-row-meta { font-size: 13px; color: var(--pm-text-mid); }
-.pm-lh-row-action {
-  flex-shrink: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 2px; padding: 0 8px;
-  border: 0; background: none; color: var(--pm-accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
-}
 .pm-lh-foot { margin: 4px 0 8px; text-align: center; font-size: 13px; color: var(--pm-text-mid); }
 
 /* ── Tilmeld dit hold (fuld skaerm) ── */
