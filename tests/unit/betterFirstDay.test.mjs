@@ -98,8 +98,9 @@ test('svaret gemmes ved oprettelse (begge veje) og kan rettes i profilen', () =>
   assert.match(read('src/dashboard/profileTabHelpers.jsx'), /intent_now: p\.intent_now \|\| ""/);
 });
 
-test('svaret vises på spillerkort og profil', () => {
-  assert.match(read('src/dashboard/MakkereTab.jsx'), /intentDisplayLabel\(p\.intent_now\)/);
+// Find makker-listen har korte rækker (ejeren 16. dec. 2026), så svaret står på
+// spillerens profil, som åbner, når man trykker på en række.
+test('svaret vises på spillerens profil', () => {
   assert.match(read('src/dashboard/PlayerProfileModal.jsx'), /intentDisplayLabel\(pRef\.intent_now\)/);
 });
 

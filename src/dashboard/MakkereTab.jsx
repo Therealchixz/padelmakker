@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
-import { theme, btn, inputStyle, tag, makkerMatchBadge } from '../lib/platformTheme';
-import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES, intentDisplayLabel } from '../lib/platformConstants';
+import { theme, btn, inputStyle, tag } from '../lib/platformTheme';
+import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
 import { fetchEloStatsBatchByUserIds } from '../lib/eloHistoryUtils';
-import { Search, MapPin, SlidersHorizontal, X, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon } from 'lucide-react';
+import { Search, MapPin, SlidersHorizontal, X, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star } from 'lucide-react';
+// Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
+import '../styles/makker-map.css';
 import { ScreenHeader } from '../components/ScreenHeader';
 
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -46,96 +48,6 @@ import { kampeCount } from '../lib/danishCount';
 
 const isSeekingActive = (p) => isSeekingActiveProfile(p);
 
-/** Maks. synlige linjer før "Vis mere" på Find makker-kort. */
-const BIO_COLLAPSED_LINES = 3;
-/** Lange tekster uden linjeskift foldes også ud ved tegn-grænse. */
-const BIO_COLLAPSE_MIN_CHARS = 200;
-
-/** Fjerner tomme linjer fra textarea (\\n\\n) så udfoldet tekst ikke får “blank” mellemrum. */
-function normalizeBioParagraphs(text) {
-  return String(text || '')
-    .trim()
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
-function bioNeedsCollapse(paragraphs) {
-  if (!paragraphs.length) return false;
-  const joined = paragraphs.join('\n');
-  if (joined.length >= BIO_COLLAPSE_MIN_CHARS) return true;
-  return paragraphs.length > BIO_COLLAPSED_LINES;
-}
-
-function PlayerBioPreview({ bio }) {
-  const [expanded, setExpanded] = useState(false);
-  const paragraphs = normalizeBioParagraphs(bio);
-  if (!paragraphs.length) return null;
-
-  const collapsible = bioNeedsCollapse(paragraphs);
-
-  return (
-    <div
-      style={{ marginTop: '8px' }}
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <div
-        style={{
-          fontSize: '12px',
-          color: theme.textMid,
-          lineHeight: 1.5,
-          wordBreak: 'break-word',
-          ...(collapsible && !expanded
-            ? {
-                display: '-webkit-box',
-                WebkitLineClamp: BIO_COLLAPSED_LINES,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }
-            : {}),
-        }}
-      >
-        {paragraphs.map((part, index) => (
-          <p
-            key={index}
-            style={{
-              margin: 0,
-              marginTop: index === 0 ? 0 : '6px',
-            }}
-          >
-            {part}
-          </p>
-        ))}
-      </div>
-      {collapsible && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setExpanded((v) => !v);
-          }}
-          style={{
-            marginTop: '6px',
-            padding: 0,
-            border: 'none',
-            background: 'none',
-            color: theme.accent,
-            fontSize: '12px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            textDecoration: 'underline',
-            textUnderlineOffset: '2px',
-          }}
-        >
-          {expanded ? 'Vis mindre' : 'Vis mere'}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function dismissedSuggKey(userId) {
   return userId ? `pm_makker_dismissed_v1_${userId}` : null;
 }
@@ -159,9 +71,8 @@ const MakkerMapLazy = lazy(() => import('../components/MakkerMap'));
  * tydeligt, hvem man skal skrive til foerst. Lime har altid moerk tekst ovenpaa.
  */
 export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage, onDismiss, displayEloFor, displayGamesFor, featured = false }) {
-  const { profile: p, score, breakdown } = suggestion;
+  const { profile: p, breakdown } = suggestion;
   const reason = matchReason(breakdown, p, viewer);
-  const quality = makkerMatchBadge(score);
   const ink = 'var(--pm-on-lime)';
   const chip = featured ? tag(ink, 'var(--pm-lime)') : tag(theme.surfaceMuted, theme.text);
 
@@ -225,7 +136,8 @@ export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage
         </div>
       </div>
 
-      {/* Match-kvalitet + handlinger */}
+      {/* Hvorfor I passer (fx "Tæt på dig · Samme spilledage") + handlinger. Før stod der
+          "Stærkt match" på næsten alle kort, og det sagde ikke noget (ejeren 16. dec. 2026). */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         marginTop: '11px', paddingTop: '11px',
@@ -233,17 +145,13 @@ export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage
         gap: 8,
       }}>
         <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: '5px',
-          background: featured ? 'transparent' : quality.bg, color: featured ? ink : quality.color,
-          border: '1px solid ' + (featured ? 'transparent' : quality.border),
-          borderRadius: '6px', padding: '3px 8px',
-          fontSize: '11px', fontWeight: 700,
-          whiteSpace: 'nowrap', flexShrink: 0,
+          flex: '1 1 auto', minWidth: 0,
+          fontSize: 12, fontWeight: 600, color: featured ? ink : theme.textMid,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
-          {quality.dot && !featured ? <span aria-hidden style={{ width: '6px', height: '6px', borderRadius: '50%', background: quality.dot, flexShrink: 0 }} /> : null}
-          {quality.label}
+          {reason}
         </span>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 8, flexShrink: 0, justifyContent: 'flex-end' }}>
           <button onClick={() => onMessage(p)} style={{ ...btn(false), padding: '7px 12px', fontSize: '12px', minHeight: 44, ...(featured ? { background: 'transparent', color: ink, borderColor: ink } : {}) }}>
             Besked
           </button>
@@ -1061,84 +969,51 @@ export function MakkereTab({ user, showToast }) {
         </>
       ) : (
       <div className="pm-makker-cardlist">
-        {paginated.map((item) => {
-          const p = item.profile;
-          const quality = makkerMatchBadge(item.score);
-          const reason = matchReason(item.breakdown, p, user);
-          return (
-            <div key={p.id} style={{ background: theme.surface, borderRadius: theme.radius, padding: '14px 16px', boxShadow: theme.shadow, border: '1px solid ' + theme.border }}>
-              <div onClick={() => setViewPlayer(p)} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', cursor: 'pointer' }}>
-                <AvatarCircle
-                  avatar={p.avatar}
-                  size={50}
-                  emojiSize="16px"
-                  style={{ background: theme.surfaceAlt, border: '1px solid ' + theme.border, flexShrink: 0 }}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.2px' }}>{p.full_name || p.name}</span>
-                    <span style={tag(theme.surfaceMuted, theme.text)}>
-                      ELO {Math.round(Number(displayElo(p)) || 1000)}
+        {/* Korte rækker som på kortsiden (ejeren 16. dec. 2026): tryk på en spiller for at
+            se profilen og skrive eller invitere. Stjernen gemmer spilleren som favorit. */}
+        {paginated.length > 0 ? (
+          <ul className="pm-makker-lrows">
+            {paginated.map((item) => {
+              const p = item.profile;
+              const name = p.full_name || p.name || 'Spiller';
+              const lv = p.level != null && p.level !== '' ? formatPlaytomicLevel(p.level) : null;
+              const km = distanceBetweenProfiles(user, p);
+              const fav = favorites.has(String(p.id));
+              return (
+                <li key={p.id} className="pm-makker-lrow">
+                  <button type="button" className="pm-makker-row" onClick={() => setViewPlayer(p)}>
+                    <AvatarCircle
+                      avatar={p.avatar}
+                      size={40}
+                      emojiSize="14px"
+                      style={{ background: theme.surfaceAlt, border: '1px solid ' + theme.border, flexShrink: 0 }}
+                    />
+                    <span className="pm-makker-row-copy">
+                      <span className="pm-makker-row-name">{name}</span>
+                      <span className="pm-makker-row-info">
+                        {isSeekingActive(p) ? (
+                          <span className="pm-makker-row-seeking">{seekingActivityLabelDisplay(p)}</span>
+                        ) : null}
+                        {matchReason(item.breakdown, p, user)}
+                      </span>
                     </span>
-                    {p.level != null && p.level !== '' ? (
-                      <span style={tag(theme.surfaceMuted, theme.text)}>Niveau {formatPlaytomicLevel(p.level)}</span>
-                    ) : null}
-                    {isSeekingActive(p) && (
-                      <span style={tag(theme.greenBg, theme.green)}>{seekingActivityLabelDisplay(p)}</span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 12, color: theme.textLight, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <MapPin size={10} />
-                    {[
-                      formatProfileLocationLine(user, p),
-                      kampeCount(displayGames(p)),
-                      p.court_side,
-                      intentDisplayLabel(p.intent_now),
-                    ].filter(Boolean).join(' · ')}
-                  </div>
-                  {p.bio && <PlayerBioPreview bio={p.bio} />}
-                </div>
-              </div>
-              <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                marginTop: 11, paddingTop: 11,
-                borderTop: '1px solid ' + theme.border,
-                gap: 8, flexWrap: 'wrap',
-              }}>
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '5px',
-                  background: quality.bg, color: quality.color,
-                  border: '1px solid ' + quality.border,
-                  borderRadius: '6px', padding: '3px 8px',
-                  fontSize: '11px', fontWeight: 700,
-                  whiteSpace: 'nowrap', flexShrink: 0,
-                }}>
-                  {quality.dot ? <span aria-hidden style={{ width: '6px', height: '6px', borderRadius: '50%', background: quality.dot, flexShrink: 0 }} /> : null}
-                  {quality.label}
-                </span>
-                <span style={{ fontSize: 12, color: theme.textMid, flex: '1 1 140px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {reason}
-                </span>
-                <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
+                    {lv ? <span className="pm-makker-row-lvl">{lv}</span> : null}
+                    <span className="pm-makker-row-km">{km != null ? formatApproxKm(km) : ''}</span>
+                  </button>
                   <button
+                    type="button"
+                    className={'pm-makker-row-fav' + (fav ? ' is-on' : '')}
+                    aria-pressed={fav}
+                    aria-label={fav ? `Fjern ${name} fra favoritter` : `Gem ${name} som favorit`}
                     onClick={() => toggleFavorite(p.id)}
-                    title={favorites.has(String(p.id)) ? 'Fjern fra favoritter' : 'Tilføj til favoritter'}
-                    aria-label={favorites.has(String(p.id)) ? 'Fjern fra favoritter' : 'Tilføj til favoritter'}
-                    style={{ ...btn(false), padding: '8px 11px', fontSize: '14px', minHeight: 44, minWidth: 44 }}
                   >
-                    {favorites.has(String(p.id)) ? '★' : '☆'}
+                    <Star size={18} fill={fav ? 'currentColor' : 'none'} aria-hidden />
                   </button>
-                  <button onClick={() => openPlayerChat(navigate, p)} style={{ ...btn(false), padding: '8px 14px', fontSize: '12px', minHeight: 44 }}>
-                    Besked
-                  </button>
-                  <button onClick={() => setInviteTarget(p)} style={{ ...btn(true), padding: '8px 14px', fontSize: '12px', minHeight: 44 }}>
-                    Invitér
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
         {rankedSearch.length === 0 && !loadError && (
           <div className="pm-makker-cardlist-full" style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>

@@ -632,6 +632,7 @@ button.pm-notif-v4-item { cursor: pointer; }
     align-items: stretch;
   }
   .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-card--featured,
+  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-lrows,
   .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-cardlist-full { grid-column: 1 / -1; }
 
   /* Kampe og Find makker med kort: kortet til venstre, arket og panelerne til hoejre. */
