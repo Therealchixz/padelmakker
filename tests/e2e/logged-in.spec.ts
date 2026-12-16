@@ -100,9 +100,13 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(nav.getByRole('button', { name: /Spil/ })).toBeVisible({ timeout: 20_000 })
     await nav.getByRole('button', { name: /^Profil/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible({ timeout: 20_000 })
-    for (const name of ['Beskeder', 'Rangliste', 'Baner']) {
+    // Beskeder har knappen i toplinjen; Liga og Americano har fanerne under Kampe
+    // (ejeren 16. dec. 2026), så Profil viser kun Rangliste, Baner og Events.
+    for (const name of ['Rangliste', 'Baner']) {
       await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: new RegExp(name) })).toBeVisible()
     }
+    await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('link', { name: /Events/ })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: /Beskeder/ })).toHaveCount(0)
     await page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: /Baner/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Baner' })).toBeVisible({ timeout: 20_000 })
     // Spil lader brugeren vaelge, hvilken slags kamp der oprettes.
