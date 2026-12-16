@@ -1245,7 +1245,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
   }, [isAdmin, isMobileView, tab]);
 
   // Beskeder åbnes fra toplinjen og hører ikke længere under Profil, så Profil lyser ikke op der.
-  const moreTabIds = ["mere", "baner", "ranking", "profil", "admin"];
+  // Baner åbnes fra Kampe (ejeren 16. dec. 2026), så Kampe lyser i bundmenuen på Baner.
+  const moreTabIds = ["mere", "ranking", "profil", "admin"];
   // Ulæste beskeder tælles på besked-knappen i toplinjen, ikke på Profil (der er ingen
   // Beskeder-genvej på Profil længere). Profil viser kun admin-opgaver.
   const mereBadge = isAdmin && adminAttentionCount > 0 ? adminAttentionCount : 0;
@@ -1261,7 +1262,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
     () => ({ unread: unreadMessages, open: () => setTab('beskeder') }),
     [unreadMessages, setTab],
   );
-  const isNavTabActive = (id) => (id === "mere" ? moreTabIds.includes(tab) : tab === id);
+  const isNavTabActive = (id) => (
+    id === "mere" ? moreTabIds.includes(tab) : id === "kampe" ? (tab === "kampe" || tab === "baner") : tab === id
+  );
   // Spil lader brugeren vaelge: 2v2-kamp, Americano/Mexicano eller Liga.
   const openSpil = () => setSpilChooserOpen(true);
   const pickSpil = (search) => {

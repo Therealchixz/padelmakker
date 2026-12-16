@@ -2,26 +2,28 @@
    Kun udseende: alle funktioner i kortene og formularen er de samme som foer.
    Vaelgerne er praefikset med .pm-kampe-v4 / .pm-kampe-v4-root, saa de vinder over responsive.css. */
 
-/* "+ Opret" med synlig tekst. Samme hoejde (44 px) som de runde knapper ved siden af. */
-.pm-kampe-v4 .pm-kampe-v4-create {
+/* "Baner" i toplinjen: hvid pille med samme hoejde (44 px) og farve som de runde knapper
+   ved siden af, saa den ikke konkurrerer med Spil-knappen (ejeren 16. dec. 2026). */
+.pm-kampe-v4 .pm-kampe-v4-courts {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   width: auto;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 16px 0 14px;
   border: 0;
   border-radius: var(--pm-radius-pill);
-  background: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
+  background: var(--pm-surface);
+  color: var(--pm-text);
   font: inherit;
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
   box-shadow: none;
-  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out, background-color 150ms ease-out;
 }
-.pm-kampe-v4 .pm-kampe-v4-create:active { transform: scale(0.96); }
+.pm-kampe-v4 .pm-kampe-v4-courts:active { transform: scale(0.96); }
 
 /* 2v2 · Americano · Liga som en delt vaelger */
 .pm-kampe-v4 .pm-kampe-v2-format-row {
@@ -214,14 +216,15 @@ label.pm-kampe-v2-sheet-label { display: block; }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pm-kampe-v4 .pm-kampe-v4-create:hover { background: color-mix(in srgb, var(--pm-accent-solid) 86%, black); }
+  .pm-kampe-v4 .pm-kampe-v4-courts:hover { background: color-mix(in srgb, var(--pm-surface) 90%, var(--pm-text)); }
   .pm-kampe-v4 .pm-kampe-v2-format-pill:not(.pm-kampe-v2-format-pill--active):hover { color: var(--pm-text); }
   .pm-kampe-v4-root .pm-kampe-v2-list-card:hover { border-color: var(--pm-text-light); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pm-kampe-v4 .pm-kampe-v4-create,
+  .pm-kampe-v4 .pm-kampe-v4-courts,
   .pm-kampe-v4 .pm-kampe-v2-format-pill { transition: none; }
+  .pm-kampe-v4 .pm-kampe-v4-courts:active { transform: none; }
 }
 
 /* Kort-siden: kortet oeverst. Sektionen er bygget til Hjem (med 18px indryk), her flugter den med listen. */

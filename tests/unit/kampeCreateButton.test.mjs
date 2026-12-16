@@ -1,4 +1,7 @@
 /**
+ * (16. dec. 2026: "+ Opret" er fjernet fra Kampe; Spil i bundmenuen opretter kampe.
+ * Guiden aabnes stadig fra fx Mine kampe og tom-tilstanden, saa de to sidste tests gaelder.)
+ *
  * Plusset paa Kampe-fanen dukkede op forsinket: knappen var slet ikke i DOM'en
  * mens kampene blev hentet, og poppede ind naar de ankom.
  *
@@ -21,14 +24,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const kampe = readFileSync(join(root, 'src/dashboard/KampeTab.jsx'), 'utf8');
 const toolbar = readFileSync(join(root, 'src/components/kampe/KampeRedesignToolbar.jsx'), 'utf8');
 
-test('plusset afhaenger ikke af om kampene er hentet', () => {
-  const m = /const handleToolbarCreate = ([^\n]*)/.exec(kampe);
-  assert.ok(m, 'fandt ikke handleToolbarCreate');
-  assert.doesNotMatch(
-    m[1],
-    /loadingMatches/,
-    'handleToolbarCreate afhaenger igen af loadingMatches - saa forsvinder plusset under indlaesning',
-  );
+test('"+ Opret" er væk fra Kampe; Spil i bundmenuen opretter kampe', () => {
+  // Ejeren 16. dec. 2026: to knapper til det samme var forvirrende. Baner står i stedet.
+  assert.doesNotMatch(kampe, /handleToolbarCreate/);
+  assert.doesNotMatch(toolbar, /onCreate/);
+  assert.match(toolbar, /actions=\{onCourts \? \(/);
 });
 
 test('guiden kan vises mens listen stadig hentes', () => {
@@ -47,8 +47,3 @@ test('skelettet viger for guiden', () => {
   );
 });
 
-test('vaerktoejslinjen skjuler knappen naar onCreate mangler', () => {
-  // Den anden halvdel af aarsagen. Staar her saa sammenhaengen er dokumenteret
-  // hvis nogen senere aendrer komponenten.
-  assert.match(toolbar, /\{onCreate \? \(/);
-});

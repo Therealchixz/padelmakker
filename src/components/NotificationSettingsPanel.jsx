@@ -194,8 +194,9 @@ export function NotificationSettingsPanel() {
  * notifikationssiden (telefon) og i klokke-menuen (computer), så
  * indstillingerne ikke skubber selve beskederne ud af syne.
  */
-export function NotificationSettingsDisclosure({ variant = 'menu' } = {}) {
-  const [open, setOpen] = useState(false);
+export function NotificationSettingsDisclosure({ variant = 'menu', defaultOpen = false } = {}) {
+  // Fra "Indstillinger for beskeder" på Profil står indstillingerne åbne med det samme.
+  const [open, setOpen] = useState(defaultOpen);
   // Paa notifikationssiden er det et kort som resten af H; i klokke-menuen en raekke.
   const wrap = variant === 'page'
     ? { margin: '0 16px 8px', borderRadius: 'var(--pm-radius-lg)', overflow: 'hidden', background: theme.surface }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Bell, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
@@ -23,6 +23,8 @@ import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifi
 export function NotifikationerPage({ onBack }) {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const openSettings = Boolean(location.state?.openSettings);
   const userId = authUser?.id;
   const [notifs, setNotifs] = useState([]);
   const [unreadTotal, setUnreadTotal] = useState(0);
@@ -243,7 +245,7 @@ export function NotifikationerPage({ onBack }) {
       />
 
       {/* På telefonen findes indstillingerne kun her (klokken åbner denne side). */}
-      <NotificationSettingsDisclosure variant="page" />
+      <NotificationSettingsDisclosure variant="page" defaultOpen={openSettings} />
 
       {/* Samme rolige rækker som i klokken (ejeren 16. dec. 2026): prik for ulæst, titel,
           tekst, en lille blå "Se kampen →" og tid. Svip til venstre for at slette; før stod

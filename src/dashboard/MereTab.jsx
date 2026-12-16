@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Trophy, MapPin, CalendarDays, ChevronRight, Moon, Compass,
-  Bell, UserRound, Bug, LifeBuoy, Info, Shield, BookOpen, Smartphone, CircleHelp,
+  ChevronRight, Moon, Compass,
+  Bell, Bug, LifeBuoy, Info, Shield, BookOpen, Smartphone, CircleHelp,
   Gift, ShieldCheck, LogOut,
 } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -11,22 +11,9 @@ import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { EloGraph } from '../components/EloGraph';
 import { supabase } from '../lib/supabase';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats } from '../lib/eloHistoryUtils';
+import { fetchGrowthCampaignPublic } from '../lib/growthCampaign';
+import { isInStandalone } from '../lib/iosInstallPrompt';
 import '../styles/mere.css';
-
-/** Et felt i gitteret oeverst (genvej til en side der ikke har sin egen plads i bundmenuen). */
-function MereTile({ icon, label, badge = 0, onClick, to }) {
-  const content = (
-    <>
-      <span className="pm-mere-tile-icon" aria-hidden>{icon}</span>
-      <span className="pm-mere-tile-label">{label}</span>
-      {badge > 0 ? (
-        <span className="pm-mere-tile-badge" aria-label={`${badge} ulæste`}>{badge > 99 ? '99+' : badge}</span>
-      ) : null}
-    </>
-  );
-  if (to) return <Link className="pm-mere-tile" to={to}>{content}</Link>;
-  return <button type="button" className="pm-mere-tile" onClick={onClick}>{content}</button>;
-}
 
 /** En linje i en gruppe. `value` vises til hoejre (fx "Til"/"Fra"). */
 function MereRow({ icon, label, value, onClick, to, pressed, danger = false }) {
@@ -144,6 +131,18 @@ export function MereTab({
   }, [matchIdsKey]);
   const maxVenue = venueCounts[0]?.count || 1;
 
+  // "Første 200: regler" vises kun, mens kampagnen kører (indtil lodtrækningen er sket).
+  const [campaignRunning, setCampaignRunning] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchGrowthCampaignPublic().then((c) => {
+      if (!cancelled) setCampaignRunning(Boolean(c?.found && !c.draw_completed && c.status !== 'drawn'));
+    });
+    return () => { cancelled = true; };
+  }, []);
+  // "Installér appen" giver kun mening i browseren, ikke når appen allerede er installeret.
+  const appInstalled = useMemo(() => isInStandalone(), []);
+
   const { partnerOpponentStats } = usePartnerOpponentStats(user?.id, ratedRows);
   const bestPartner = partnerOpponentStats?.partners?.[0] || null;
   const whereLine = [user?.city || user?.area || null, user?.court_side ? `spiller ${String(user.court_side).toLowerCase()}` : null]
@@ -224,29 +223,24 @@ export function MereTab({
       </div>
 
       <div className="pm-mere-col pm-mere-col--side">
-      {/* Kun genveje, der ikke findes andre steder (ejeren 16. dec. 2026): Beskeder har
-          knappen i toplinjen, Liga og Americano har deres faner under Kampe, og "Se forsiden"
-          er fjernet. */}
-      <nav className="pm-mere-tiles" aria-label="Genveje">
-        <MereTile icon={<Trophy size={22} />} label="Rangliste" onClick={() => setTab('ranking')} />
-        <MereTile icon={<MapPin size={22} />} label="Baner" onClick={() => setTab('baner')} />
-        <MereTile icon={<CalendarDays size={22} />} label="Events" to="/events" />
-      </nav>
-
+      {/* Ingen genveje her længere (ejeren 16. dec. 2026): Rangliste står på ELO-kortet,
+          Baner ligger på Kampe, og Events var den offentlige side, som Americano under Kampe
+          allerede dækker. */}
       <MereGroup title="App">
         <MereRow icon={<Moon size={18} />} label="Mørk tilstand" value={dark ? 'Til' : 'Fra'} pressed={dark} onClick={onToggleDark} />
         <MereRow icon={<Compass size={18} />} label="Start guide" onClick={onStartTour} />
       </MereGroup>
 
+      {/* "Rediger profil" er knappen "Rediger" øverst. Notifikationerne selv er klokken i
+          toplinjen; her åbner indstillingerne direkte. */}
       <MereGroup title="Konto">
-        <MereRow icon={<UserRound size={18} />} label="Rediger profil" onClick={() => setTab('profil', { state: { edit: true } })} />
-        <MereRow icon={<Bell size={18} />} label="Notifikationer" onClick={() => setTab('notifikationer')} />
+        <MereRow icon={<Bell size={18} />} label="Indstillinger for beskeder" onClick={() => setTab('notifikationer', { state: { openSettings: true } })} />
       </MereGroup>
 
       <MereGroup title="PadelMakker">
         <MereRow icon={<BookOpen size={18} />} label="Sådan virker ELO" to="/elo" />
-        <MereRow icon={<Gift size={18} />} label="Første 200: regler" to="/kampagne/forste-200" />
-        <MereRow icon={<Smartphone size={18} />} label="Installér appen" to="/app" />
+        {campaignRunning ? <MereRow icon={<Gift size={18} />} label="Første 200: regler" to="/kampagne/forste-200" /> : null}
+        {appInstalled ? null : <MereRow icon={<Smartphone size={18} />} label="Installér appen" to="/app" />}
         <MereRow icon={<CircleHelp size={18} />} label="FAQ" to="/faq" />
       </MereGroup>
 

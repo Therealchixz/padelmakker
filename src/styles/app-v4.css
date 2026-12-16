@@ -645,7 +645,6 @@ button.pm-notif-v4-item { cursor: pointer; }
     gap: 12px;
     min-width: 0;
   }
-  .pm-mere-col--side .pm-mere-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   /* Lister med kort (2v2, Americano, Liga): to kort ved siden af hinanden, og knapperne
      staar paa samme hoejde i hver raekke. */
