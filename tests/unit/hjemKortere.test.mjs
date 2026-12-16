@@ -22,7 +22,8 @@ test('"Jeg vil spille" står kun som knap, når der ingen åbne kampe er', async
   assert.match(panel, /export function PlayIntentPanel\(\{[^}]*showStart = true \}\)/);
   // Kampforslag (også fra en notifikation) og dine egne spilletider vises stadig.
   assert.match(panel, /const showStartBlock = showStart \|\| intents\.length > 0;/);
-  assert.match(panel, /if \(!showStartBlock && proposals\.length === 0 && !focusId && !viewPlayer\) return null;/);
+  // Valget af tid kan åbnes fra Spil-menuen, så panelet skjuler sig ikke, mens det er åbent.
+  assert.match(panel, /if \(!showStartBlock && proposals\.length === 0 && !focusId && !viewPlayer && !open\) return null;/);
 });
 
 test('kortere lister: højst 2 kampe under din næste kamp, aktivitet 3 ad gangen', async () => {

@@ -1267,9 +1267,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
   );
   // Spil lader brugeren vaelge: 2v2-kamp, Americano/Mexicano eller Liga.
   const openSpil = () => setSpilChooserOpen(true);
-  const pickSpil = (search) => {
+  const pickSpil = (search, tabId = "kampe") => {
     setSpilChooserOpen(false);
-    setTab("kampe", { search });
+    setTab(tabId, { search });
   };
 
   const openAdminPanel = async () => {
