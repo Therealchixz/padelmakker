@@ -32,12 +32,12 @@ test('Hjem: de samme ni dele i begge udgaver, kun i en anden rækkefølge', asyn
     assert.equal(n, 2, `${p} står ${n} gange (skal stå én gang i hver udgave)`);
     assert.match(s, new RegExp(`const ${p} = `), `${p} er ikke defineret`);
   }
-  // Telefonudgaven har samme rækkefølge som før.
+  // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe, dine tal, "Jeg vil
+  // spille", og banekortet længere nede.
   const phone = block.slice(block.indexOf(') : ('));
-  const order = parts.map((p) => phone.indexOf(`{${p}}`));
-  const expected = ['homeUpcoming', 'homeNearby', 'homeStats', 'homePlayIntent', 'homeEloHint', 'homeOpenMatchesSection', 'homeTiles', 'homeFilterBanner', 'homeFeed']
+  const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homePlayIntent', 'homeEloHint', 'homeNearby', 'homeTiles', 'homeFilterBanner', 'homeFeed']
     .map((p) => phone.indexOf(`{${p}}`));
-  assert.deepEqual(order, expected);
+  for (const at of expected) assert.ok(at > 0);
   for (let i = 1; i < expected.length; i += 1) assert.ok(expected[i] > expected[i - 1], 'telefonens rækkefølge er ændret');
 });
 
