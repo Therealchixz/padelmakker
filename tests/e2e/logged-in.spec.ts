@@ -48,7 +48,8 @@ test.describe('Logged-in dashboard flows', () => {
   test('kan skifte til Kampe og se 2v2-overblik', async ({ page }) => {
     await page.goto('/dashboard')
     await page.getByRole('button', { name: /^Kampe/ }).first().click()
-    await expect(page.getByRole('button', { name: /Opret kamp/i }).first()).toBeVisible({ timeout: 20_000 })
+    // "+ Opret" er væk (Spil opretter kampe); i stedet står Baner i toplinjen (ejeren 16. dec. 2026).
+    await expect(page.getByRole('button', { name: 'Baner', exact: true })).toBeVisible({ timeout: 20_000 })
     // Soegningen ligger i filterarket bag Filter-knappen.
     await page.getByRole('button', { name: /^Filter og søgning/ }).first().click()
     await expect(page.getByPlaceholder(/Søg spiller, bane/i).first()).toBeVisible({ timeout: 20_000 })
@@ -101,14 +102,16 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(nav.getByRole('button', { name: /Spil/ })).toBeVisible({ timeout: 20_000 })
     await nav.getByRole('button', { name: /^Profil/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible({ timeout: 20_000 })
-    // Beskeder har knappen i toplinjen; Liga og Americano har fanerne under Kampe
-    // (ejeren 16. dec. 2026), så Profil viser kun Rangliste, Baner og Events.
-    for (const name of ['Rangliste', 'Baner']) {
-      await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: new RegExp(name) })).toBeVisible()
-    }
-    await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('link', { name: /Events/ })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: /Beskeder/ })).toHaveCount(0)
-    await page.getByRole('navigation', { name: 'Genveje' }).getByRole('button', { name: /Baner/ }).click()
+    // Profil har ingen genveje længere (ejeren 16. dec. 2026): Rangliste står på ELO-kortet,
+    // og Baner ligger på Kampe. "Indstillinger for beskeder" åbner indstillingerne direkte.
+    await expect(page.getByRole('navigation', { name: 'Genveje' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Rediger profil' })).toHaveCount(0)
+    await page.getByRole('button', { name: /Indstillinger for beskeder/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Notifikationer' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('button', { name: 'Indstillinger for beskeder' })).toHaveAttribute('aria-expanded', 'true')
+    // Baner åbnes fra Kampe.
+    await page.goto('/dashboard/kampe')
+    await page.getByRole('button', { name: 'Baner', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Baner' })).toBeVisible({ timeout: 20_000 })
     // Spil lader brugeren vaelge, hvilken slags kamp der oprettes.
     await nav.getByRole('button', { name: /Spil/ }).click()

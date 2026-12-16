@@ -3244,20 +3244,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     return () => onCreatePanelChange?.(false);
   }, [showCreatePanel, onCreatePanelChange]);
 
-  const canCreateInFormat =
-    kampeFormat === "padel"
-    || kampeFormat === "americano"
-    || (kampeFormat === "liga" && isAdmin);
-  // Maa IKKE afhaenge af loadingMatches: knappen forsvandt helt under
-  // indlaesningen og poppede ind bagefter. At oprette en kamp kraever ikke at
-  // listen er hentet - guiden er uafhaengig af den.
-  const handleToolbarCreate = !showCreatePanel && canCreateInFormat
-    ? () => {
-        if (kampeFormat === "padel") setShowCreate(true);
-        else if (kampeFormat === "americano") setShowAmericanoCreate(true);
-        else if (kampeFormat === "liga") setShowLigaCreate(true);
-      }
-    : undefined;
   const toolbarCreateLabel =
     kampeFormat === "padel"
       ? "Opret kamp"
@@ -3311,8 +3297,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             onFilterOpen={() => setFilterSheetOpen(true)}
             filterCount={filterCount}
             filterChips={activeFilterChips}
-            onCreate={handleToolbarCreate}
-            createLabel={toolbarCreateLabel}
+            onCourts={() => navigate("/dashboard/baner")}
             scopeSwitch={kampeFormat === 'padel' ? (
               <div className="pm-kort-scope pm-kort-scope--inline" role="group" aria-label="Hvilke kampe">
                 <button type="button" aria-pressed={!isMine} onClick={() => onScopeChange('alle')}>Alle kampe</button>

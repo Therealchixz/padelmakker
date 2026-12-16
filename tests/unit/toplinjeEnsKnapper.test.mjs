@@ -32,11 +32,16 @@ test('Beskeder, klokken og "Ny besked" er den samme runde knap med det samme tal
   assert.doesNotMatch(css, /\.pm-header-chat-btn \{[^}]*background: var\(--pm-text\)/);
 });
 
-test('"Opret" på Kampe har samme højde som de runde knapper', async () => {
+test('"Baner" på Kampe er en hvid pille med samme højde som de runde knapper', async () => {
   const css = await src('src/styles/kampe-v4.css');
-  const rule = /\.pm-kampe-v4 \.pm-kampe-v4-create \{([^}]*)\}/.exec(css);
+  const rule = /\.pm-kampe-v4 \.pm-kampe-v4-courts \{([^}]*)\}/.exec(css);
   assert.ok(rule);
   assert.match(rule[1], /min-height: 44px;/);
+  assert.match(rule[1], /background: var\(--pm-surface\);/);
+  // "+ Opret" er væk fra Kampe: Spil-knappen i bundmenuen opretter kampe.
+  const bar = await src('src/components/kampe/KampeRedesignToolbar.jsx');
+  assert.doesNotMatch(bar, /pm-kampe-v4-create/);
+  assert.match(bar, /<span>Baner<\/span>/);
 });
 
 test('Rangliste: regionen vælges ved perioden, og toplinjen er som på de andre sider', async () => {

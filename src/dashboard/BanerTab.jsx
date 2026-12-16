@@ -463,7 +463,7 @@ export function BanerTab() {
 
   return (
     <div className="pm-baner-page">
-      <ScreenHeader title="Baner" back="mobile" />
+      <ScreenHeader title="Baner" back="mobile" backTo="/dashboard/kampe" />
 
       <div className="pm-baner-search-row">
         <div className="pm-baner-search-wrap">

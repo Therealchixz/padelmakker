@@ -128,7 +128,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
       </div>
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '16px 18px 0' }}>
       <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 20 }}>
-        Vælg hvilke kampe du vil have besked om. Du slår beskederne til og fra på Hjem eller Kampe.
+        Vælg hvilke kampe du vil have besked om. Du slår beskederne til og fra på Kampe.
       </p>
 
       <div
