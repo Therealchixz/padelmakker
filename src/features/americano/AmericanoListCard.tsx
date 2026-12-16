@@ -1,7 +1,12 @@
-import { CalendarDays, MapPin } from 'lucide-react'
-import { Check } from 'lucide-react';
+import { Check, TrendingDown, TrendingUp } from 'lucide-react'
 import { AvatarCircle } from '../../components/AvatarCircle'
-import { formatMatchDateHeadlineDa, formatTimeSlotDa } from '../../lib/matchDisplayUtils'
+import {
+  EventListCard,
+  ListCardCta,
+  ListRosterCount,
+  ListSlots,
+} from '../../components/kampe/EventListCard'
+import { formatTimeSlotDa } from '../../lib/matchDisplayUtils'
 import {
   getAmericanoTournamentMeta,
   getTournamentFormatLabel,
@@ -64,6 +69,11 @@ function priceLabel(t: AmericanoTournament): string {
   return p % 1 === 0 ? `${p} kr.` : `${p.toFixed(2).replace('.', ',')} kr.`
 }
 
+/**
+ * Americano/Mexicano i listen på Kampe. Samme slags kort som 2v2-kampene (EventListCard):
+ * dato til venstre, navn og tid/sted, mærker for format, niveau og pris, status til
+ * højre, pladserne som små felter og én knap (ejeren 16. dec. 2026).
+ */
 export function AmericanoListCard({
   tournament,
   courtName,
@@ -81,11 +91,9 @@ export function AmericanoListCard({
   const filled = participants.length
   const isCompleted = status === 'completed'
   const isPlaying = status === 'playing'
-  const isMexicano = (tournament.format ?? 'americano') === 'mexicano'
   const formatLabel = getTournamentFormatLabel(tournament.format)
   const activeRound = roundProgress?.liveRound ?? liveRound
 
-  const dateHeadline = formatMatchDateHeadlineDa(tournament.tournament_date)
   const startTime = formatTimeSlotDa(tournament.time_slot)
   const endTime = endTimeLabel(tournament.time_slot, tournament.duration_minutes)
   const timeRange = endTime ? `${startTime}–${endTime}` : startTime
@@ -97,131 +105,104 @@ export function AmericanoListCard({
   const visibleParticipants = participants.slice(0, MAX_AVATARS)
   const overflow = Math.max(0, filled - MAX_AVATARS)
   const isFull = tournamentFull || (maxPlayers > 0 && filled >= maxPlayers)
+  const left = maxPlayers > 0 ? Math.max(0, maxPlayers - filled) : 0
 
-  // Format-chip: Mexicano = amber/navy-tekst, Americano = navy/hvid (matcher mockup chip-mex/chip-ame)
-  const formatChip = isMexicano
-    ? { bg: 'var(--pm-amber)', color: 'var(--pm-navy-deep)', border: 'none' }
-    : { bg: 'var(--pm-navy-deep)', color: 'var(--pm-on-accent)', border: '1px solid rgba(255,255,255,0.32)' }
+  // Samme status-mærker som på 2v2-kortene.
+  const badge = isPlaying
+    ? { label: 'LIVE', tone: 'live' }
+    : isCompleted
+      ? { label: 'Afsluttet', tone: 'warm' }
+      : isFull
+        ? { label: 'Fuld', tone: 'full' }
+        : left === 1
+          ? { label: '1 plads', tone: 'warm' }
+          : { label: 'Åben', tone: 'open' }
 
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      id={`pm-americano-${tournament.id}`}
-      onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.() } }}
-      aria-label={`Åbn ${formatLabel}: ${tournament.name}`}
-      style={{
-        display: 'block',
-        width: '100%',
-        textAlign: 'left',
-        border: '1px solid var(--pm-border)',
-        borderRadius: 'var(--pm-radius-sm)',
-        overflow: 'hidden',
-        background: 'var(--pm-surface)',
-        boxShadow: 'var(--pm-shadow-soft)',
-        cursor: 'pointer',
-        marginBottom: 14,
-        scrollMarginTop: '88px',
-      }}
-    >
-      {/* Smalt format-bånd — beholder Americano-identiteten uden at koste et helt hero-felt */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', background: 'linear-gradient(135deg, var(--pm-navy-deep) 0%, var(--pm-navy) 100%)', padding: '8px 14px' }}>
-        <span style={{ background: formatChip.bg, color: formatChip.color, border: formatChip.border, fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 5 }}>
-          {formatLabel}
-        </span>
-        <span style={{ background: 'rgba(255,255,255,0.93)', color: 'var(--pm-navy-deep)', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 5 }}>
-          {levelLabel(tournament)}
-        </span>
-        {isPlaying ? (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(220,38,38,0.9)', color: 'var(--pm-on-accent)', fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 5, letterSpacing: '0.6px', marginLeft: 'auto' }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--pm-on-accent)' }} />
-            LIVE
-          </span>
-        ) : null}
-        {isCompleted ? (
-          <span style={{ background: 'rgba(255,255,255,0.15)', color: 'var(--pm-on-accent)', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 5, border: '1px solid rgba(255,255,255,0.25)', marginLeft: 'auto' }}>
-            Afsluttet
-          </span>
-        ) : null}
-      </div>
+  const chips = isCompleted
+    ? [{ label: formatLabel, tone: 'neutral' as const }]
+    : [
+        { label: formatLabel, tone: 'neutral' as const },
+        { label: levelLabel(tournament), tone: 'niveau' as const },
+        ...(status === 'registration' ? [{ label: priceLabel(tournament), tone: 'neutral' as const }] : []),
+      ]
 
-      {/* Body */}
-      <div style={{ padding: '12px 14px' }}>
-        <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--pm-text)', letterSpacing: '-0.2px', marginBottom: 7 }}>
-          {tournament.name}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--pm-text-light)', marginBottom: 3 }}>
-          <CalendarDays size={13} strokeWidth={2} aria-hidden />
-          {dateHeadline} · {timeRange}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--pm-text-light)' }}>
-          <MapPin size={13} strokeWidth={2} aria-hidden />
-          {courtName}
-        </div>
-
-        {/* Footer — varierer pr. tilstand */}
-        {status === 'registration' ? (
-          <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12, paddingTop: 11, borderTop: '1px solid var(--pm-border)' }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--pm-text-light)', marginBottom: 1 }}>Pris</div>
-                <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--pm-text)' }}>{priceLabel(tournament)}</div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--pm-text-light)', marginBottom: 1 }}>Pladser</div>
-                <div style={{ fontWeight: 700, fontSize: 15, color: isFull ? 'var(--pm-red)' : 'var(--pm-text)' }}>
-                  {isFull ? 'Fuldt' : `${filled} / ${maxPlayers}`}
-                </div>
-              </div>
-            </div>
-            <div
-              style={{
-                // Flex holder fluebenet på linje med teksten (ikoner er ellers blokke i appen).
-                marginTop: 12, padding: 12, borderRadius: 'var(--pm-radius-pill)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                fontWeight: 700, fontSize: 13,
-                background: joined ? 'var(--pm-surface)' : isFull ? 'var(--pm-surface-muted)' : 'var(--pm-navy)',
-                color: joined ? 'var(--pm-navy)' : isFull ? 'var(--pm-text-light)' : 'var(--pm-on-accent)',
-                border: joined ? '1.5px solid var(--pm-border)' : 'none',
-              }}
-            >
-              {joined ? <><Check size={14} strokeWidth={3} aria-hidden />Tilmeldt</> : isFull ? 'Fyldt op' : 'Tilmeld'}
-            </div>
-          </>
-        ) : (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 11, borderTop: '1px solid var(--pm-border)', gap: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--pm-text-mid)' }}>
-              {isPlaying
-                ? (activeRound != null && totalRounds > 0 ? `Runde ${activeRound} af ${totalRounds}` : 'I gang')
-                : `${countLabel(totalRounds, 'runde', 'runder')} · ${countLabel(filled, 'spiller', 'spillere')}`}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ display: 'flex' }} aria-hidden>
-                {visibleParticipants.map((p, idx) => (
-                  <AvatarCircle
-                    key={p.user_id}
-                    avatar={p.avatar || playerInitials(p.display_name)}
-                    size={26}
-                    emojiSize="11px"
-                    style={{ marginLeft: idx > 0 ? -8 : 0, border: '2px solid var(--pm-surface)', zIndex: idx + 1 }}
-                  />
-                ))}
-                {overflow > 0 ? (
-                  <span style={{ marginLeft: -8, width: 26, height: 26, borderRadius: '50%', background: 'var(--pm-surface-muted)', border: '2px solid var(--pm-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: 'var(--pm-text-mid)' }}>
-                    +{overflow}
-                  </span>
-                ) : null}
-              </div>
-              {showMyEloDelta ? (
-                <span style={{ fontSize: 12, fontWeight: 700, color: eloDelta! >= 0 ? 'var(--pm-success)' : 'var(--pm-danger)' }}>
-                  Elo {eloDelta! >= 0 ? '+' : '−'}{Math.abs(eloDelta!)}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        )}
+  const avatarPill = filled > 0 ? (
+    <div className="pm-kampe-v2-list-teams">
+      <div className="pm-kampe-v2-list-team pm-kampe-v2-list-team--pill pm-kampe-v2-list-team--t1" aria-hidden>
+        {visibleParticipants.map((p) => (
+          <AvatarCircle
+            key={p.user_id}
+            avatar={p.avatar || playerInitials(p.display_name)}
+            size={28}
+            emojiSize="11px"
+          />
+        ))}
+        {overflow > 0 ? <span className="pm-list-more">+{overflow}</span> : null}
       </div>
     </div>
+  ) : null
+
+  return (
+    <EventListCard
+      id={`pm-americano-${tournament.id}`}
+      date={tournament.tournament_date}
+      title={tournament.name}
+      meta={(
+        <>
+          <span>Kl. {timeRange}</span>
+          {courtName ? <span className="pm-kampe-v2-list-meta-place">{courtName}</span> : null}
+        </>
+      )}
+      chips={chips}
+      badge={badge}
+      ariaLabel={`Åbn ${formatLabel}: ${tournament.name}`}
+      onClick={onClick}
+      style={{ scrollMarginTop: '88px' }}
+    >
+      <div className="pm-kampe-v2-list-card-bottom pm-kampe-v2-list-card-bottom--open">
+        {status === 'registration' ? (
+          <>
+            <div className="pm-kampe-v2-list-roster">
+              <ListSlots
+                taken={filled}
+                max={maxPlayers}
+                mine={joined ? 1 : 0}
+                label={`${filled} af ${maxPlayers} pladser taget${joined ? ', heraf din' : ''}`}
+              />
+              <ListRosterCount filled={filled} max={maxPlayers} full={isFull && !joined} />
+            </div>
+            {joined ? (
+              <ListCardCta secondary label="Tilmeldt" icon={<Check size={15} strokeWidth={3} aria-hidden />} />
+            ) : isFull ? (
+              <ListCardCta secondary label="Fyldt op" />
+            ) : (
+              <ListCardCta label="Tilmeld" />
+            )}
+          </>
+        ) : (
+          <>
+            <div className="pm-kampe-v2-list-roster">
+              {avatarPill}
+              <div className="pm-kampe-v2-list-roster-meta">
+                <span className="pm-kampe-v2-list-roster-count">
+                  {isPlaying
+                    ? `${activeRound != null && totalRounds > 0 ? `Runde ${activeRound} af ${totalRounds}` : 'I gang'} · ${countLabel(filled, 'spiller', 'spillere')}`
+                    : `${countLabel(totalRounds, 'runde', 'runder')} · ${countLabel(filled, 'spiller', 'spillere')}`}
+                </span>
+              </div>
+            </div>
+            {showMyEloDelta && eloDelta != null ? (
+              <div className="pm-kampe-v2-list-roster-meta pm-kampe-v2-list-roster-meta--center">
+                <span className={`pm-kampe-v2-list-elo-result${eloDelta >= 0 ? ' pm-kampe-v2-list-elo-result--up' : ' pm-kampe-v2-list-elo-result--down'}`}>
+                  {eloDelta >= 0 ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
+                  Elo {eloDelta >= 0 ? '+' : '−'}{Math.abs(eloDelta)}
+                </span>
+              </div>
+            ) : null}
+            <ListCardCta secondary label={isPlaying ? 'Se stillingen' : 'Se detaljer →'} />
+          </>
+        )}
+      </div>
+    </EventListCard>
   )
 }

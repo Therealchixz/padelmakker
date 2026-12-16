@@ -1290,66 +1290,6 @@ export function AmericanoTab({
         </div>
       ) : !embedDetailId ? (
         <>
-      <div className="pm-help-box" style={{ marginBottom: 16 }}>
-        <button
-          className="pm-hit-44"
-          type="button"
-          onClick={() => setAmericanoHelpOpen((v) => !v)}
-          aria-expanded={americanoHelpOpen}
-          style={{
-            width: '100%',
-            border: 'none',
-            background: 'transparent',
-            padding: 0,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            textAlign: 'left',
-          }}
-        >
-          <span className="pm-help-box-title">Sådan fungerer Americano & Mexicano</span>
-          <span className="pm-help-box-chevron">
-            {americanoHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </span>
-        </button>
-        {americanoHelpOpen ? (
-          <div className="pm-help-box-content" style={{ marginTop: 8 }}>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>1.</span>
-              <span><strong>Americano er et af de mest udbredte formater</strong> og er lavet til social, hurtig afvikling med mange kampe.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>2.</span>
-              <span>Du har ikke fast makker: der spilles double, og du får <strong>skiftende makkere og modstandere</strong> fra runde til runde.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>3.</span>
-              <span>Kampe spilles typisk til et fast antal point (fx 16/24/32) eller på tid. Hvert point tæller i resultatet.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>4.</span>
-              <span>Stillingen er <strong>individuel</strong>: dine kamp-point lægges sammen, og spilleren med flest point vinder Americano/Mexicano.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>5.</span>
-              <span><strong>Americano:</strong> Hele rundeplanen laves når Americano startes — alle kampe er kendt på forhånd.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>6.</span>
-              <span><strong>Mexicano:</strong> Runde 1 ved start; derefter parres næste kamp ud fra stilling (1.+4. vs 2.+3. på banen). Nye runder genereres når resultater er gemt.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>7.</span>
-              <span>
-                Antal baner pr. runde betyder: på hver bane spiller <strong>4 (2v2)</strong>, og resten sidder over pr. runde (i Mexicano kan det være forskellige spillere fra runde til runde).
-              </span>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
       <PillTabs
         tabs={americanoSubTabs}
         value={americanoView}
@@ -1432,6 +1372,67 @@ export function AmericanoTab({
           })}
         </div>
       )}
+
+      {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
+      <div className="pm-help-box" style={{ marginTop: 16 }}>
+        <button
+          className="pm-hit-44"
+          type="button"
+          onClick={() => setAmericanoHelpOpen((v) => !v)}
+          aria-expanded={americanoHelpOpen}
+          style={{
+            width: '100%',
+            border: 'none',
+            background: 'transparent',
+            padding: 0,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            textAlign: 'left',
+          }}
+        >
+          <span className="pm-help-box-title">Sådan fungerer Americano & Mexicano</span>
+          <span className="pm-help-box-chevron">
+            {americanoHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </span>
+        </button>
+        {americanoHelpOpen ? (
+          <div className="pm-help-box-content" style={{ marginTop: 8 }}>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>1.</span>
+              <span><strong>Americano er et af de mest udbredte formater</strong> og er lavet til social, hurtig afvikling med mange kampe.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>2.</span>
+              <span>Du har ikke fast makker: der spilles double, og du får <strong>skiftende makkere og modstandere</strong> fra runde til runde.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>3.</span>
+              <span>Kampe spilles typisk til et fast antal point (fx 16/24/32) eller på tid. Hvert point tæller i resultatet.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>4.</span>
+              <span>Stillingen er <strong>individuel</strong>: dine kamp-point lægges sammen, og spilleren med flest point vinder Americano/Mexicano.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>5.</span>
+              <span><strong>Americano:</strong> Hele rundeplanen laves når Americano startes — alle kampe er kendt på forhånd.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>6.</span>
+              <span><strong>Mexicano:</strong> Runde 1 ved start; derefter parres næste kamp ud fra stilling (1.+4. vs 2.+3. på banen). Nye runder genereres når resultater er gemt.</span>
+            </div>
+            <div className="pm-help-box-item">
+              <span style={{ flexShrink: 0 }}>7.</span>
+              <span>
+                Antal baner pr. runde betyder: på hver bane spiller <strong>4 (2v2)</strong>, og resten sidder over pr. runde (i Mexicano kan det være forskellige spillere fra runde til runde).
+              </span>
+            </div>
+          </div>
+        ) : null}
+      </div>
         </>
       ) : null}
 
