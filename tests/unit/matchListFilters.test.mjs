@@ -41,7 +41,8 @@ test('buildKampeMatchLists keeps open matches with players and sorts them by dat
   assert.deepEqual(lists.completedMatches.map((match) => match.id), ['completed-new', 'completed-old']);
 });
 
-test('buildKampeMatchLists applies mine scope like the dashboard does today', () => {
+// Mine kampe viser både kampe, du har oprettet, og kampe du har meldt dig til (ejeren 16. dec. 2026).
+test('buildKampeMatchLists: Mine kampe tager både oprettede og tilmeldte kampe', () => {
   const lists = buildKampeMatchLists({
     matches,
     matchPlayers,
@@ -51,7 +52,7 @@ test('buildKampeMatchLists applies mine scope like the dashboard does today', ()
     completedSortMs: (match) => match.id === 'completed-new' ? 200 : 100,
   });
 
-  assert.deepEqual(lists.openMatches.map((match) => match.id), ['new-open']);
+  assert.deepEqual(lists.openMatches.map((match) => match.id), ['new-open', 'joined-open']);
   assert.deepEqual(lists.activeMatches.map((match) => match.id), ['active-mine']);
   assert.deepEqual(lists.completedMatches.map((match) => match.id), ['completed-new', 'completed-old']);
 });

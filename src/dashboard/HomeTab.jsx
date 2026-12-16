@@ -1259,7 +1259,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '18px 0 10px' }}>
           <h2 className="pm-home-h">Dine kommende</h2>
           {!upcomingLoading && upcomingItems.length > 0 && (
-            <button type="button" onClick={() => setTab('kampe')} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
+            // "Se alle" viser dine egne kampe, ikke alle kampe (ejeren 16. dec. 2026).
+            <button type="button" onClick={() => setTab('kampe', { search: 'format=padel&scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
           )}
         </div>
         {upcomingLoadError ? (
