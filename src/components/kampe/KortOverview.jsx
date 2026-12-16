@@ -51,7 +51,10 @@ export default function KortOverview({ me, matches, onOpen, onShowList }) {
   }, [matches, myCoords]);
   const pins = useMemo(() => items.filter((m) => m.coords), [items]);
   const [selectedId, setSelectedId] = useState(null);
-  const selected = items.find((m) => String(m.id) === String(selectedId)) || items[0] || null;
+  // Uden valg vises den nærmeste kamp, man kan melde sig til, øverst; ikke ens egen
+  // kamp eller en fuld kamp (ejeren 16. dec. 2026).
+  const firstJoinable = items.find((m) => !m.joined && m.left > 0) || items[0] || null;
+  const selected = items.find((m) => String(m.id) === String(selectedId)) || firstJoinable;
   const rest = items.filter((m) => m !== selected).slice(0, 3);
 
   const containerRef = useRef(null);

@@ -101,7 +101,6 @@ import {
 import { KampeFilterSheet } from '../components/kampe/KampeFilterSheet';
 import { KampeMatchListCard } from '../components/kampe/KampeMatchListCard';
 import { KampeMatchDetailSheet } from '../components/kampe/KampeMatchDetailSheet';
-import { isProfileMatchFeedVisible } from '../lib/seekingFeedTtl';
 import { ActiveSeekingPanel } from '../components/ActiveSeekingPanel';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
 import { matchJoinPushContent } from '../lib/matchJoinNotice';
@@ -3225,16 +3224,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         });
       });
     }
-    if (kampeFormat === "padel" && isProfileMatchFeedVisible(user)) {
-      chips.push({
-        id: "seeking",
-        label: "Søger kamp ×",
-        tone: "accent",
-        onClick: () => setFilterSheetOpen(true),
-      });
-    }
+    // "Søger kamp ×" er fjernet: krydset lignede, at man fjernede et filter, men det åbnede
+    // filtret, og det samme står nederst som "Besked om nye kampe" (ejeren 16. dec. 2026).
     return chips;
-  }, [kampeFormat, user, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange, scopeShownAsSwitch]);
+  }, [kampeFormat, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange, scopeShownAsSwitch]);
   // Kortet kan kun vises, når der er åbne kampe at sætte på det, eller vi kender spillerens by.
   // Ellers vises listen direkte, så man altid kan se kampene.
   const padelMapAvailable =
