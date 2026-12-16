@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { buildKampeMatchLists } from '../../src/lib/matchListFilters.js';
 
 const matches = [
-  { id: 'old-open', status: 'open', creator_id: 'other', created_at: '2026-01-01T10:00:00Z', court_name: 'Skansen Padel', description: 'Morgenkamp', level_range: '800-1200' },
-  { id: 'joined-open', status: 'open', creator_id: 'other', created_at: '2026-01-01T09:00:00Z', court_name: 'Racket Club', description: 'Svedig kamp', level_range: '1000-1400' },
-  { id: 'new-open', status: 'full', creator_id: 'me', created_at: '2026-01-02T10:00:00Z', court_name: 'Skansen Padel', description: 'Aftenkamp', level_range: '900-1300' },
+  { id: 'old-open', status: 'open', creator_id: 'other', created_at: '2026-01-01T10:00:00Z', date: '2026-01-20', time: '09:00', court_name: 'Skansen Padel', description: 'Morgenkamp', level_range: '800-1200' },
+  { id: 'joined-open', status: 'open', creator_id: 'other', created_at: '2026-01-01T09:00:00Z', date: '2026-01-22', time: '18:00', court_name: 'Racket Club', description: 'Svedig kamp', level_range: '1000-1400' },
+  { id: 'new-open', status: 'full', creator_id: 'me', created_at: '2026-01-02T10:00:00Z', date: '2026-01-20', time: '19:30', court_name: 'Skansen Padel', description: 'Aftenkamp', level_range: '900-1300' },
   { id: 'empty-open', status: 'open', creator_id: 'me', created_at: '2026-01-03T10:00:00Z', court_name: 'Tom bane', description: '', level_range: '' },
   { id: 'active-mine', status: 'in_progress', creator_id: 'other', created_at: '2026-01-04T10:00:00Z', court_name: 'Skansen Padel', description: '', level_range: '' },
   { id: 'active-other', status: 'in_progress', creator_id: 'other', created_at: '2026-01-05T10:00:00Z', court_name: 'Skansen Padel', description: '', level_range: '' },
@@ -25,7 +25,9 @@ const matchPlayers = {
   'completed-new': [{ user_id: 'me', user_name: 'Mig' }],
 };
 
-test('buildKampeMatchLists keeps open matches with players and sorts joined matches first', () => {
+// Ejeren 16. dec. 2026: åbne kampe står med den tidligste først (dato og tid), ikke
+// efter hvornår de blev oprettet, og ikke med ens egne kampe først.
+test('buildKampeMatchLists keeps open matches with players and sorts them by date and time', () => {
   const lists = buildKampeMatchLists({
     matches,
     matchPlayers,
@@ -34,7 +36,7 @@ test('buildKampeMatchLists keeps open matches with players and sorts joined matc
     completedSortMs: (match) => match.id === 'completed-new' ? 200 : 100,
   });
 
-  assert.deepEqual(lists.openMatches.map((match) => match.id), ['joined-open', 'new-open', 'old-open']);
+  assert.deepEqual(lists.openMatches.map((match) => match.id), ['old-open', 'new-open', 'joined-open']);
   assert.deepEqual(lists.activeMatches.map((match) => match.id), ['active-mine', 'active-other']);
   assert.deepEqual(lists.completedMatches.map((match) => match.id), ['completed-new', 'completed-old']);
 });
@@ -80,4 +82,15 @@ test('buildKampeMatchLists searches players, court name, description and level r
   assert.deepEqual(byPlayer.openMatches.map((match) => match.id), ['new-open']);
   assert.deepEqual(byCourt.openMatches.map((match) => match.id), ['joined-open']);
   assert.deepEqual(byLevel.openMatches.map((match) => match.id), ['old-open']);
+});
+
+test('compareMatchWhen: kampe uden dato står sidst, ellers dato og tid', async () => {
+  const { compareMatchWhen } = await import('../../src/lib/matchListFilters.js');
+  const list = [
+    { id: 'c', date: null },
+    { id: 'b', date: '2026-12-18', time: '10:00' },
+    { id: 'a', date: '2026-12-17', time: '19:00:00' },
+    { id: 'd', date: '2026-12-18', time: '08:30' },
+  ];
+  assert.deepEqual([...list].sort(compareMatchWhen).map((m) => m.id), ['a', 'd', 'b', 'c']);
 });

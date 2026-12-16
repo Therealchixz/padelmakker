@@ -23,6 +23,23 @@ function matchesSearch(match, searchIndex, searchQuery) {
   return (searchIndex[String(match.id)] || '').includes(query);
 }
 
+/** "2026-12-17 19:00" til sortering; kampe uden dato til sidst. */
+function matchWhenKey(match) {
+  const date = String(match?.date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const time = String(match?.time || '').slice(0, 5);
+  return `${date} ${/^\d{2}:\d{2}$/.test(time) ? time : '99:99'}`;
+}
+
+export function compareMatchWhen(a, b) {
+  const ka = matchWhenKey(a);
+  const kb = matchWhenKey(b);
+  if (ka && kb) return ka < kb ? -1 : ka > kb ? 1 : 0;
+  if (ka) return -1;
+  if (kb) return 1;
+  return 0;
+}
+
 export function buildKampeMatchLists({
   matches = [],
   matchPlayers = {},
@@ -51,10 +68,11 @@ export function buildKampeMatchLists({
       if (!matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
       return true;
     })
+    // Tidligste kamp først (dato og tid), som man forventer i en kalender. Før stod de
+    // efter, hvornår de blev oprettet, så datoerne hoppede (ejeren 16. dec. 2026).
     .sort((a, b) => {
-      const aJoined = joinedIds.has(String(a.id)) ? 1 : 0;
-      const bJoined = joinedIds.has(String(b.id)) ? 1 : 0;
-      if (bJoined !== aJoined) return bJoined - aJoined;
+      const byWhen = compareMatchWhen(a, b);
+      if (byWhen !== 0) return byWhen;
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
 
