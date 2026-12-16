@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ChevronRight, Moon, Compass,
   Bell, Bug, LifeBuoy, Info, Shield, BookOpen, Smartphone, CircleHelp,
-  Gift, ShieldCheck, LogOut,
+  Gift, ShieldCheck, LogOut, UserPlus,
 } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats } from '../lib/eloHistoryUtils';
 import { fetchGrowthCampaignPublic } from '../lib/growthCampaign';
 import { isInStandalone } from '../lib/iosInstallPrompt';
+import { shareInviteFriendToApp, shareResultToastMessage } from '../lib/shareUtils';
 import '../styles/mere.css';
 
 /** En linje i en gruppe. `value` vises til hoejre (fx "Til"/"Fra"). */
@@ -67,6 +68,7 @@ export function MereTab({
   onOpenFeedback,
   onOpenAdmin,
   onLogout,
+  showToast,
 }) {
   const hasLevel = user?.level != null && user.level !== '';
 
@@ -238,6 +240,15 @@ export function MereTab({
       </MereGroup>
 
       <MereGroup title="PadelMakker">
+        {/* Del et link til appen (beskeder, Messenger, sms …), så venner kan oprette en profil. */}
+        <MereRow
+          icon={<UserPlus size={18} />}
+          label="Invitér venner"
+          onClick={async () => {
+            const msg = shareResultToastMessage(await shareInviteFriendToApp());
+            if (msg) showToast?.(msg);
+          }}
+        />
         <MereRow icon={<BookOpen size={18} />} label="Sådan virker ELO" to="/elo" />
         {campaignRunning ? <MereRow icon={<Gift size={18} />} label="Første 200: regler" to="/kampagne/forste-200" /> : null}
         {appInstalled ? null : <MereRow icon={<Smartphone size={18} />} label="Installér appen" to="/app" />}

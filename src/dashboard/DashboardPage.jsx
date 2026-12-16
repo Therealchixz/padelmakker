@@ -1600,6 +1600,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 onOpenFeedback={openFeedbackModal}
                 onOpenAdmin={() => void openAdminPanel()}
                 onLogout={onLogout}
+                showToast={showToast}
               />
             )}
             {tab === "beskeder" && (
