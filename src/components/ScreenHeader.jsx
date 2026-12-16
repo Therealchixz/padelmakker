@@ -54,6 +54,8 @@ function HeaderBack({ to }) {
  * - Besked-knappen staar paa alle hovedsider (H-designet), saa Beskeder altid er eet
  *   tryk vaek, selv om den ikke har sin egen plads i bundmenuen. Slaas fra med
  *   `showMessages={false}` (fx paa selve Beskeder-siden).
+ * - Beskeder, klokken og sidens egne ikonknapper er ens hvide cirkler paa 44 px
+ *   (`pm-header-icon-btn`), med det samme blaa tal for ulaeste (ejeren 16. dec. 2026).
  * - `back` giver en tilbage-pil foran titlen: `back` (altid) eller `back="mobile"` (kun
  *   paa telefon, hvor siden naas fra Profil; paa computer staar den i menuen).
  * - Undersider med tilbage-pil (Notifikationer, filtre, opret kamp) har deres
@@ -77,12 +79,12 @@ export function ScreenHeader({ title, back = false, backTo = '/dashboard/mere', 
           {chat ? (
             <button
               type="button"
-              className="pm-header-chat-btn"
+              className="pm-header-icon-btn pm-header-chat-btn"
               onClick={chat.open}
               aria-label={unread > 0 ? `Beskeder, ${unread} ulæste` : 'Beskeder'}
             >
-              <MessageCircle size={19} aria-hidden />
-              {unread > 0 ? <span className="pm-header-chat-badge" aria-hidden>{unread > 9 ? '9+' : unread}</span> : null}
+              <MessageCircle size={20} strokeWidth={2} aria-hidden />
+              {unread > 0 ? <span className="pm-header-icon-badge" aria-hidden>{unread > 9 ? '9+' : unread}</span> : null}
             </button>
           ) : null}
           {bell ? <NotificationBell tourForceOpen={bellTourForceOpen} /> : null}

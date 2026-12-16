@@ -10247,26 +10247,6 @@ button,
   color: var(--pm-text);
 }
 
-.pm-chat-v2-inbox-compose {
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.pm-chat-v2-inbox-compose--active {
-  background: var(--pm-accent-solid);
-  border-color: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-}
-
 .pm-chat-v2-inbox-search {
   display: flex;
   align-items: center;
