@@ -262,8 +262,8 @@ export function MakkerSearchFilterPage({ user, showToast }) {
                 fontSize: 12,
                 fontWeight: 700,
                 borderRadius: 999,
-                border: `1.5px solid ${active ? theme.accent : theme.border}`,
-                background: active ? theme.accent : theme.surface,
+                border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
+                background: active ? theme.accentSolid : theme.surface,
                 color: active ? theme.onAccent : theme.textMid,
                 cursor: 'pointer',
               }}

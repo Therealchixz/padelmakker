@@ -627,6 +627,15 @@ export function RankingTab({ user }) {
   ];
 
   const showInitialLoader = initialLoading && sorted.length === 0;
+  // Står du allerede i listen (top 3 eller rækkerne under)? Så vises "Dig"-kortet ikke.
+  const meInList = displaySorted.some((p) => String(p.id) === myId);
+  const renderRankChange = () => (
+    <div style={{ fontSize: 11, fontWeight: 600, color: rankChange > 0 ? theme.green : theme.loss, marginTop: 1 }}>
+      {rankChange > 0
+        ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</>
+        : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
+    </div>
+  );
   // Podiet kræver tre, der har spillet; de står øverst i listen.
   const hasPodium = period === 'all' && !showInitialLoader && areaRankedCount >= 3;
 
@@ -965,13 +974,17 @@ export function RankingTab({ user }) {
                             : `${kampeLabel(p.periodGames)} · ${sejreLabel(p.periodWins)}`}
                       </div>
                     </div>
-                    <div style={{
-                      fontSize: 14, fontWeight: 700, flexShrink: 0,
-                      color: period === 'all'
-                        ? theme.text
-                        : isPositive ? theme.green : isNegative ? theme.loss : theme.textLight,
-                    }}>
-                      {unranked ? null : period === 'all' ? score : score > 0 ? `+${score}` : score}
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{
+                        fontSize: 14, fontWeight: 700,
+                        color: period === 'all'
+                          ? theme.text
+                          : isPositive ? theme.green : isNegative ? theme.loss : theme.textLight,
+                      }}>
+                        {unranked ? null : period === 'all' ? score : score > 0 ? `+${score}` : score}
+                      </div>
+                      {/* Din bevægelse siden sidst står i din egen række (før i et ekstra "Dig"-kort). */}
+                      {me && !unranked && rankChange !== 0 ? renderRankChange() : null}
                     </div>
                   </div>
                   {!isLast && <div style={{ height: 1, background: theme.border, margin: '0 14px' }} />}
@@ -1001,8 +1014,9 @@ export function RankingTab({ user }) {
         </button>
       )}
 
-      {/* User position card — shown below list when podium is visible */}
-      {hasPodium && userRank > 0 && !myBundleLoading && userEntry && (
+      {/* "Dig"-kortet vises kun, når du ikke selv står i listen ovenfor (ejeren 16. dec.
+          2026: før stod du to gange, i listen og i et kort nederst). */}
+      {hasPodium && userRank > 0 && !myBundleLoading && userEntry && !meInList && (
         <div style={{
           margin: '12px 0 18px',
           background: theme.surface,
@@ -1036,11 +1050,7 @@ export function RankingTab({ user }) {
             <div style={{ fontSize: 14, fontWeight: 700, color: theme.text }}>
               {period === 'all' ? displayScore : displayScore > 0 ? `+${displayScore}` : displayScore}
             </div>
-            {rankChange !== 0 && (
-              <div style={{ fontSize: 11, fontWeight: 600, color: rankChange > 0 ? theme.green : theme.loss, marginTop: 1 }}>
-                {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
-              </div>
-            )}
+            {rankChange !== 0 ? renderRankChange() : null}
           </div>
         </div>
       )}

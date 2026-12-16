@@ -41,7 +41,7 @@ function MatchRow({ item, selected, onSelect }) {
       onClick={() => onSelect(isSel ? null : key)}
       style={{
         display: 'flex', alignItems: 'center', gap: 13,
-        background: 'var(--pm-surface)', border: `1.5px solid ${isSel ? 'var(--pm-navy)' : 'var(--pm-border)'}`,
+        background: 'var(--pm-surface)', border: `1.5px solid ${isSel ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`,
         borderRadius: 'var(--pm-radius-sm)', padding: '12px 14px', cursor: 'pointer',
         boxShadow: isSel ? '0 0 0 3px rgba(22,55,126,0.12)' : 'none',
         marginBottom: 9, width: '100%', textAlign: 'left', fontFamily: 'inherit',
@@ -58,8 +58,8 @@ function MatchRow({ item, selected, onSelect }) {
       </div>
       <div style={{
         width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
-        border: `1.5px solid ${isSel ? 'var(--pm-navy)' : 'var(--pm-border)'}`,
-        background: isSel ? 'var(--pm-navy)' : 'transparent',
+        border: `1.5px solid ${isSel ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`,
+        background: isSel ? 'var(--pm-accent-solid)' : 'transparent',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: 'var(--pm-on-accent)',
       }}>
@@ -215,7 +215,7 @@ export function InviteToMatchModal({ open = true, invitee, currentUser, showToas
           onClick={handleSend}
           style={{
             width: '100%', padding: 12, borderRadius: 'var(--pm-radius-sm)', border: 'none',
-            background: selected && !sending ? 'var(--pm-navy)' : 'var(--pm-border)',
+            background: selected && !sending ? 'var(--pm-accent-solid)' : 'var(--pm-border)',
             color: 'var(--pm-on-accent)', fontSize: '15px', fontWeight: 600,
             cursor: selected && !sending ? 'pointer' : 'default',
             fontFamily: 'inherit',

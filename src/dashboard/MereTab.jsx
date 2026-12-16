@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MessageCircle, Trophy, MapPin, Swords, Users, CalendarDays, ChevronRight, Moon, Compass,
-  ExternalLink, Bell, UserRound, Bug, LifeBuoy, Info, Shield, BookOpen, Smartphone, CircleHelp,
+  Trophy, MapPin, CalendarDays, ChevronRight, Moon, Compass,
+  Bell, UserRound, Bug, LifeBuoy, Info, Shield, BookOpen, Smartphone, CircleHelp,
   Gift, ShieldCheck, LogOut,
 } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -71,7 +71,6 @@ export function MereTab({
   user,
   displayName,
   email,
-  unreadMessages = 0,
   isAdmin = false,
   adminAttentionCount = 0,
   dark,
@@ -80,7 +79,6 @@ export function MereTab({
   onStartTour,
   onOpenFeedback,
   onOpenAdmin,
-  onShowLanding,
   onLogout,
 }) {
   const hasLevel = user?.level != null && user.level !== '';
@@ -226,19 +224,18 @@ export function MereTab({
       </div>
 
       <div className="pm-mere-col pm-mere-col--side">
+      {/* Kun genveje, der ikke findes andre steder (ejeren 16. dec. 2026): Beskeder har
+          knappen i toplinjen, Liga og Americano har deres faner under Kampe, og "Se forsiden"
+          er fjernet. */}
       <nav className="pm-mere-tiles" aria-label="Genveje">
-        <MereTile icon={<MessageCircle size={22} />} label="Beskeder" badge={unreadMessages} onClick={() => setTab('beskeder')} />
         <MereTile icon={<Trophy size={22} />} label="Rangliste" onClick={() => setTab('ranking')} />
         <MereTile icon={<MapPin size={22} />} label="Baner" onClick={() => setTab('baner')} />
-        <MereTile icon={<Swords size={22} />} label="Liga" onClick={() => setTab('kampe', { search: 'format=liga' })} />
-        <MereTile icon={<Users size={22} />} label="Americano" onClick={() => setTab('kampe', { search: 'format=americano' })} />
         <MereTile icon={<CalendarDays size={22} />} label="Events" to="/events" />
       </nav>
 
       <MereGroup title="App">
         <MereRow icon={<Moon size={18} />} label="Mørk tilstand" value={dark ? 'Til' : 'Fra'} pressed={dark} onClick={onToggleDark} />
         <MereRow icon={<Compass size={18} />} label="Start guide" onClick={onStartTour} />
-        <MereRow icon={<ExternalLink size={18} />} label="Se forsiden" onClick={onShowLanding} />
       </MereGroup>
 
       <MereGroup title="Konto">

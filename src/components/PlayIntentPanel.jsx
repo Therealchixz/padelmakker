@@ -620,8 +620,8 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
                         fontWeight: 600,
                         fontFamily: font,
                         cursor: 'pointer',
-                        border: `1px solid ${selected ? theme.accent : theme.border}`,
-                        background: selected ? theme.accent : theme.surface,
+                        border: `1px solid ${selected ? theme.accentSolid : theme.border}`,
+                        background: selected ? theme.accentSolid : theme.surface,
                         color: selected ? theme.onAccent : theme.text,
                       }}
                     >

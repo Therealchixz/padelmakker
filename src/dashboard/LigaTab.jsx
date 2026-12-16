@@ -1113,13 +1113,13 @@ export function LigaTab({
                 <div
                   key={ms.id}
                   onClick={() => setCreateForm(f => ({ ...f, match_system: ms.id }))}
-                  style={{ margin: '0 18px 9px', padding: '13px 14px', borderRadius: 'var(--pm-radius-sm)', border: `1.5px solid ${createForm.match_system === ms.id ? 'var(--pm-navy)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-navy-bg)' : 'var(--pm-surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
+                  style={{ margin: '0 18px 9px', padding: '13px 14px', borderRadius: 'var(--pm-radius-sm)', border: `1.5px solid ${createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-accent-bg)' : 'var(--pm-surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
                 >
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: theme.text }}>{ms.label}</div>
                     <div style={{ fontSize: 12, color: theme.textLight, marginTop: 2 }}>{ms.desc}</div>
                   </div>
-                  <div style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${createForm.match_system === ms.id ? 'var(--pm-navy)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-navy)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <div style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     {createForm.match_system === ms.id && <svg style={{ width: 10, height: 10 }} viewBox="0 0 24 24" fill="none" stroke="var(--pm-on-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4L19 7"/></svg>}
                   </div>
                 </div>
