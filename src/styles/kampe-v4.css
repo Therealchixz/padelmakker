@@ -258,27 +258,3 @@ label.pm-kampe-v2-sheet-label { display: block; }
   margin: 0;
 }
 .pm-kort-scope--inline > button { min-height: 36px; font-size: 14px; }
-
-/* Listevisning af 2v2-kampe: knap tilbage til kortet. */
-.pm-kampe-listhead {
-  display: flex;
-  align-items: center;
-  margin: 0 0 6px;
-}
-.pm-kampe-listhead-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--pm-accent);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pm-kampe-listhead-back:hover { color: var(--pm-text); }
-}

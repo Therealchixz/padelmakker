@@ -3612,8 +3612,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         <>
           {/* Hele listen. Kortet er skjult imens, så kampene ikke står to gange. */}
           {padelMapAvailable ? (
-            <div className="pm-kampe-listhead">
-              <button type="button" className="pm-kampe-listhead-back" onClick={() => setPadelListMode(false)}>
+            <div className="pm-listhead">
+              <button type="button" className="pm-listhead-back" onClick={() => setPadelListMode(false)}>
                 <MapIcon size={16} strokeWidth={2.2} aria-hidden />
                 <span>Vis kort</span>
               </button>
