@@ -182,7 +182,13 @@
   flex-direction: column;
   gap: 1px;
 }
-.pm-makker-row-name { font-size: 15px; font-weight: 700; }
+.pm-makker-row-name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pm-makker-row-info {
   font-size: 13px;
   color: var(--pm-text-light);
@@ -207,6 +213,58 @@
   color: var(--pm-text-light);
 }
 .pm-makker-row[aria-current="true"] .pm-makker-row-name { color: var(--pm-accent); }
+
+/* Listen "Alle spillere" / "Favoritter": de samme korte rækker i et hvidt kort, med en
+   stjerne til favoritter (ejeren 16. dec. 2026; før store kort med tre knapper). */
+.pm-makker-lrows {
+  margin: 0;
+  padding: 2px 6px 2px 14px;
+  list-style: none;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-makker-lrow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--pm-border);
+}
+.pm-makker-lrow:last-child { border-bottom: 0; }
+.pm-makker-lrow > .pm-makker-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: 0;
+}
+.pm-makker-row-seeking {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--pm-green-bg);
+  color: var(--pm-green);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.pm-makker-row-fav {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--pm-text-light);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pm-makker-row-fav.is-on { color: var(--pm-accent); }
+.pm-makker-row-fav:focus-visible { outline: 2px solid var(--pm-accent); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-makker-row-fav:hover { background: var(--pm-surface-muted); }
+}
+@media (max-width: 359px) {
+  .pm-makker-lrow .pm-makker-row-km { display: none; }
+}
 
 /* Øvrige spillere i nærheden: mindre og rolige, så forslagene stadig træder frem. */
 .leaflet-marker-icon.pm-makker-pin--other {
