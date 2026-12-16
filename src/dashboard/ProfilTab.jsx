@@ -679,7 +679,8 @@ export function ProfilTab({ user, showToast, setTab }) {
   const activeEloGraphEmptyText = isAmericanoMode
     ? TOURNAMENT_ELO_GRAPH_EMPTY
     : `Spil mindst 2 kampe for at se din ${TWO_V_TWO_ELO_LABEL}-graf.`;
-  const showPerformanceSection = is2v2Mode || isAmericanoMode;
+  // Højdepunkterne findes kun for 2v2; for Americano stod overskriften alene uden indhold.
+  const showPerformanceSection = is2v2Mode;
   const show2v2RelationsSection =
     is2v2Mode
     && !statsLoading
