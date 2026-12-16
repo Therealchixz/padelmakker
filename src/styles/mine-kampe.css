@@ -188,3 +188,30 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Venter på modstandernes bekræftelse: ingen handling fra dig, derfor ikke lime. */
+.pm-mine-banner--wait {
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  box-shadow: var(--pm-shadow);
+}
+.pm-mine-banner--wait small { color: var(--pm-text-light); }
+
+/* Samme "kræver handling"-tekst som på listekortet, fx "Nyt siden sidst". */
+.pm-mine-card-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-red);
+}
+.pm-mine-card-note::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

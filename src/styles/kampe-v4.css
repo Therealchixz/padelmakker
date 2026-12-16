@@ -249,3 +249,36 @@ label.pm-kampe-v2-sheet-label { display: block; }
   cursor: pointer;
 }
 .pm-kort-scope > button[aria-pressed="true"] { background: var(--pm-surface); color: var(--pm-text); box-shadow: var(--pm-shadow-soft); }
+
+/* "Alle kampe | Mine kampe" i samme række som Filter (ejeren 16. dec. 2026: én række knapper mindre).
+   Aktive filter-chips falder ned på næste linje. */
+.pm-kampe-v4 .pm-kampe-v4-filterbar .pm-kort-scope--inline {
+  flex: 1 1 210px;
+  max-width: 380px;
+  margin: 0;
+}
+.pm-kort-scope--inline > button { min-height: 36px; font-size: 14px; }
+
+/* Listevisning af 2v2-kampe: knap tilbage til kortet. */
+.pm-kampe-listhead {
+  display: flex;
+  align-items: center;
+  margin: 0 0 6px;
+}
+.pm-kampe-listhead-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pm-kampe-listhead-back:hover { color: var(--pm-text); }
+}
