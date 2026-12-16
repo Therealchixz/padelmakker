@@ -14,6 +14,7 @@ import {
   shouldExplainIosPushRequiresHomeScreen,
   shouldShowIosInstallHint,
 } from '../lib/iosInstallPrompt';
+import { clockDa } from '../lib/clockDa';
 
 /**
  * Aktiver / Slå fra / Test for lock-screen push.
@@ -120,10 +121,7 @@ export function NotificationPushControls({
     if (!userId || pushTestLoading) return;
     setPushTestLoading(true);
     try {
-      const sentAt = new Date().toLocaleTimeString('da-DK', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      const sentAt = clockDa(new Date());
       const prefs = normalizeNotificationPrefs(notificationPrefs);
       let pushOutcome = null;
       const notifyError = await createNotification(

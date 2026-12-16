@@ -9,7 +9,7 @@ import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platfo
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { mergeLigaSessionPrefs, openMineLigaerFromProfile } from '../lib/ligaSessionPrefs';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
-import { REGIONS, PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel } from '../lib/platformConstants';
+import { REGIONS, PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
@@ -50,6 +50,7 @@ import {
 } from '../lib/tournamentCopy';
 import { fetchUsersIBlocked, unblockUser } from '../lib/userModeration';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
+import { kampeCount } from '../lib/danishCount';
 
 const PROFILE_OVERVIEW_TABS = [
   { id: '2v2', label: '2v2' },
@@ -848,7 +849,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           {showPerformanceSection && (
             <div style={{ margin: '10px 18px 0', borderRadius: 'var(--pm-radius-sm)', padding: '17px', background: 'linear-gradient(150deg, var(--pm-navy-deep), var(--pm-navy-soft))', color: 'var(--pm-on-accent)', boxShadow: theme.shadowLg }}>
               <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--pm-hero-subtitle)', marginBottom: '6px' }}>
-                Aktuel {isAmericanoMode ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL} · {activeModeLabel}
+                Aktuel {isAmericanoMode ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: '12px' }}>
                 <div className="pm-v4-num" style={{ fontSize: '48px' }}>
@@ -1026,7 +1027,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         {showPerformanceSection ? (
         <>
         <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
-          Performance · {activeModeLabel}
+          Højdepunkter · {activeModeLabel}
         </div>
         {/* Ekstra statistik — kun 2v2: samlet 2×2 gitter */}
         {!statsLoading && is2v2Mode && (() => {
@@ -1045,7 +1046,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           const bestMonth = months.length > 0
             ? months.reduce((best, [k, v]) => v.change > (best.change || -Infinity) ? { month: k, ...v } : best, { change: -Infinity })
             : null;
-          const monthNames = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+          const monthNames = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
           const fmtMonth = (m) => { const [y, mo] = m.split("-"); return monthNames[parseInt(mo, 10) - 1] + " " + y; };
 
           const statCard = (children) => (
@@ -1057,7 +1058,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           return (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
               {statCard(<>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Sejrsstreak</div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Sejre i træk</div>
                 <div className="pm-v4-num" style={{ fontSize: "32px", color: theme.warm }}>{currentStreak > 0 ? `🔥 ${currentStreak}` : "0"}</div>
                 <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>Bedste: {bestStreak} i træk</div>
               </>)}
@@ -1065,7 +1066,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                 <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Bedste måned</div>
                 {bestMonth && bestMonth.month ? (
                   <>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: theme.text, letterSpacing: "-0.02em", textTransform: "capitalize" }}>{fmtMonth(bestMonth.month)}</div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: theme.text, letterSpacing: "-0.02em" }}>{fmtMonth(bestMonth.month)}</div>
                     <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>
                       {bestMonth.wins}/{bestMonth.games} sejre · {bestMonth.change > 0 ? "+" : ""}{bestMonth.change} ELO
                     </div>
@@ -1101,7 +1102,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                         </div>
                       ))}
                     </div>
-                    <div style={{ fontSize: "11px", color: theme.textMid }}>Seneste {recentForm.length} kampe</div>
+                    <div style={{ fontSize: "11px", color: theme.textMid }}>{recentForm.length === 1 ? "Seneste kamp" : `Seneste ${recentForm.length} kampe`}</div>
                   </>
                 ) : (
                   <div style={{ fontSize: "13px", color: theme.textMid }}>Ingen kampe endnu</div>
@@ -1151,7 +1152,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asPartner.games} kampe sammen`}
+                      subtitle={`${kampeCount(p.asPartner.games)} sammen`}
                       statValue={`${Math.round((p.asPartner.wins / p.asPartner.games) * 100)}%`}
                       statColor={theme.green}
                       statLabel="sejr"
@@ -1170,7 +1171,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asPartner.games} kampe sammen`}
+                      subtitle={`${kampeCount(p.asPartner.games)} sammen`}
                       statValue={`${Math.round((1 - p.asPartner.wins / p.asPartner.games) * 100)}%`}
                       statColor={theme.warm}
                       statLabel="nederlag som makker"
@@ -1189,7 +1190,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asOpponent.games} kampe imod`}
+                      subtitle={`${kampeCount(p.asOpponent.games)} imod`}
                       statValue={`${Math.round((p.asOpponent.wins / p.asOpponent.games) * 100)}%`}
                       statColor={theme.green}
                       statLabel="din sejr"
@@ -1213,7 +1214,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                         <RelationRow
                           emoji={p.emoji}
                           name={p.name}
-                          subtitle={`${p.asOpponent.games} kampe imod`}
+                          subtitle={`${kampeCount(p.asOpponent.games)} imod`}
                           statValue={`${theirWinPct}%`}
                           statColor={theme.loss}
                           statLabel="de vinder"
@@ -1324,7 +1325,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asPartner.matches} kampe sammen`}
+                      subtitle={`${kampeCount(p.asPartner.matches)} sammen`}
                       statValue={`${Math.round((p.asPartner.wins / p.asPartner.matches) * 100)}%`}
                       statColor={theme.green}
                       statLabel="sejr"
@@ -1343,7 +1344,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asPartner.matches} kampe sammen`}
+                      subtitle={`${kampeCount(p.asPartner.matches)} sammen`}
                       statValue={`${Math.round((1 - p.asPartner.wins / p.asPartner.matches) * 100)}%`}
                       statColor={theme.warm}
                       statLabel="nederlag som makker"
@@ -1364,7 +1365,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                       <RelationRow
                         emoji={p.emoji}
                         name={p.name}
-                        subtitle={`${p.asOpponent.matches} kampe imod`}
+                        subtitle={`${kampeCount(p.asOpponent.matches)} imod`}
                         statValue={`${theirWinPct}%`}
                         statColor={theme.loss}
                         statLabel="de vinder"
@@ -1384,7 +1385,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                     <RelationRow
                       emoji={p.emoji}
                       name={p.name}
-                      subtitle={`${p.asOpponent.matches} kampe imod`}
+                      subtitle={`${kampeCount(p.asOpponent.matches)} imod`}
                       statValue={`${Math.round((p.asOpponent.wins / p.asOpponent.matches) * 100)}%`}
                       statColor={theme.green}
                       statLabel="din sejr"
@@ -1399,7 +1400,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         )}
 
         <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
-          Handlinger · {activeModeLabel}
+          Genveje · {activeModeLabel}
         </div>
         {/* Quick links — matcher valgt format i Overblik */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
@@ -1427,7 +1428,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           {is2v2Mode ? (
             <button onClick={() => { persistRankingModeForProfile("2v2"); setTab("ranking"); }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
               <Trophy size={18} color={theme.warm} />
-              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>2v2-ranking</div>
+              <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>2v2-rangliste</div>
               <div style={{ fontSize: "11px", color: theme.textLight }}>{TWO_V_TWO_ELO_LABEL} {elo}</div>
             </button>
           ) : null}
@@ -1446,7 +1447,7 @@ export function ProfilTab({ user, showToast, setTab }) {
             }} style={{ background: theme.surface, borderRadius: theme.radius, padding: "16px", boxShadow: theme.shadow, border: "1px solid " + theme.border, cursor: "pointer", textAlign: "left", fontFamily: font }}>
               <Trophy size={18} color={theme.warm} />
               <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "8px" }}>Liga i Kampe</div>
-              <div style={{ fontSize: "11px", color: theme.textLight }}>{ligaStats.matches} kampe</div>
+              <div style={{ fontSize: "11px", color: theme.textLight }}>{kampeCount(ligaStats.matches)}</div>
             </button>
           ) : null}
         </div>
@@ -1604,7 +1605,7 @@ export function ProfilTab({ user, showToast, setTab }) {
               <div style={labelStyle}>Hvornår kan du spille?</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {AVAILABILITY.map((a) => (
-                  <button key={a} type="button" onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{a}</button>
+                  <button key={a} type="button" onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{availabilityLabel(a)}</button>
                 ))}
               </div>
               <div style={labelStyle}>Spilledage</div>

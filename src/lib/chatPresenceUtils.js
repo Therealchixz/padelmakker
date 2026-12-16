@@ -1,3 +1,5 @@
+import { clockDa } from './clockDa.js';
+
 /**
  * Online-status til chatten.
  *
@@ -32,7 +34,7 @@ export function lastSeenLabel(lastActiveAt, nowMs = Date.now()) {
   const then = new Date(t);
   const now = new Date(nowMs);
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const hhmm = then.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+  const hhmm = clockDa(then);
 
   if (t >= startOfToday - 86400000 && t < startOfToday) {
     return `Sidst aktiv i går kl. ${hhmm}`;

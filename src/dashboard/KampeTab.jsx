@@ -76,8 +76,9 @@ import {
   resolveLegacyKampeFocusRedirect,
 } from '../lib/kampeDetailRoutes';
 import { DateTime } from 'luxon';
-import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, Users, BarChart3, RotateCcw, Pencil, Check, AlertTriangle, X } from 'lucide-react';
+import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, Users, BarChart3, RotateCcw, Pencil, Check, AlertTriangle, X, Wrench } from 'lucide-react';
 import '../styles/kampe-v4.css';
+import { clockDa } from '../lib/clockDa';
 import '../styles/kort-overview.css';
 import { EmptyStateIcon } from '../components/EmptyStateIcon';
 
@@ -115,6 +116,7 @@ import {
   CUSTOM_VENUE_OPTION,
   MATCH_VENUE_TBD,
 } from '../lib/matchVenueOptions';
+import { countLabel } from '../lib/danishCount';
 
 const KAMPE_AUTO_READ_NOTIF_TYPES = KAMPE_NON_CHAT_NOTIF_TYPES.filter((type) => type !== 'match_invite');
 
@@ -1644,7 +1646,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const eloMax = (matchElo ?? 1000) + 250;
         const regionBit = matchArea ? ` · ${matchArea}` : '';
         showToast(
-          `⚡ ${notified} spillere notificeret (ELO ${eloMin}–${eloMax}${regionBit})`,
+          `⚡ ${countLabel(notified, 'spiller', 'spillere')} har fået besked (ELO ${eloMin}–${eloMax}${regionBit})`,
         );
       } else {
         const eloMin = Math.max(0, (matchElo ?? 1000) - 250);
@@ -1923,7 +1925,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     if (!iso) return "";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+    return clockDa(d);
   };
 
   const addMatchToCalendar = useCallback(async (match) => {
@@ -2481,7 +2483,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
     if (status === "in_progress" && isPlayerInMatch && !mr) {
       return {
-        label: "Indrapportér resultat",
+        label: "Indtast resultat",
         onClick: () => setResultMatch(m.id),
         disabled: busy,
       };
@@ -2827,6 +2829,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           <div style={{ background: theme.warmBg, border: "1px solid " + `color-mix(in srgb, ${theme.warm} 33%, transparent)`, borderRadius: 'var(--pm-radius-sm)', overflow: "hidden" }}>
             <button
               type="button"
+              aria-expanded={adminActionsOpen}
               onClick={() => setExpandedAdminActions((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
               style={{
                 width: "100%",
@@ -2843,7 +2846,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 fontFamily: "inherit",
               }}
             >
-              <span>🛠 {isAdmin && !isCreator ? "Admin-værktøjer" : isAdmin ? "Admin / creator-værktøjer" : "Creator-værktøjer"}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Wrench size={13} aria-hidden />
+                {isAdmin && !isCreator ? "Admin-værktøjer" : isAdmin ? "Opretter- og admin-værktøjer" : "Opretter-værktøjer"}
+              </span>
               {adminActionsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
             {adminActionsOpen ? (
@@ -2906,7 +2912,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                     disabled={busy}
                     style={{ ...btn(true), width: "100%", justifyContent: "center", fontSize: "13px", background: theme.warm, borderColor: theme.warm }}
                   >
-                    Indrapportér resultat (Admin)
+                    Indtast resultat (admin)
                   </button>
                 ) : null}
                 {adminCanForceConfirm ? (
@@ -3133,10 +3139,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const currentPadelMatches =
     viewTab === "open" ? openMatches : viewTab === "active" ? activeMatches : completedMatches;
   // Antal aktive filtre paa Filter-knappen: soegning, "kun mine" og listefiltrene for det valgte format.
+  // Ved 2v2 vises "Mine kampe" allerede som valgt knap over kortet, saa det taeller ikke med igen.
   const trimmedSearch = searchQuery.trim();
+  const scopeShownAsSwitch = kampeFormat === "padel";
   const filterCount =
     (trimmedSearch ? 1 : 0)
-    + (kampeScope === "mine" ? 1 : 0)
+    + (kampeScope === "mine" && !scopeShownAsSwitch ? 1 : 0)
     + (kampeListFilter.regionId ? 1 : 0)
     + (kampeFormat === "padel"
       ? (kampeListFilter.eloBandId ? 1 : 0)
@@ -3154,7 +3162,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         onClick: () => setSearchQuery(""),
       });
     }
-    if (kampeScope === "mine") {
+    if (kampeScope === "mine" && !scopeShownAsSwitch) {
       chips.push({
         id: "scope",
         label: "Kun mine ×",
@@ -3196,7 +3204,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       });
     }
     return chips;
-  }, [kampeFormat, user, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange]);
+  }, [kampeFormat, user, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange, scopeShownAsSwitch]);
   const showCreatePanel =
     (kampeFormat === "padel" && showCreate) ||
     (kampeFormat === "americano" && showAmericanoCreate) ||

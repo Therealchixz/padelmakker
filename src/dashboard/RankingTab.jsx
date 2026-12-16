@@ -27,6 +27,7 @@ import {
 } from '../lib/tournamentCopy';
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { fetchRankingPage, RANKING_START_CURSOR } from '../lib/rankingPages';
+import { countLabel } from '../lib/danishCount';
 
 const RANKING_PAGE_SIZE = 50;
 const PERIOD_HISTORY_LIMIT = 1500;
@@ -838,7 +839,7 @@ export function RankingTab({ user }) {
         )}
         {rankChange !== 0 && (
           <div style={{ marginTop: '8px', fontSize: '11px', fontWeight: 600, color: rankChange > 0 ? 'var(--pm-success-border)' : 'var(--pm-danger-border)' }}>
-            {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {rankChange} pladser</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {Math.abs(rankChange)} pladser</>}
+            {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
           </div>
         )}
       </div>
@@ -1051,7 +1052,7 @@ export function RankingTab({ user }) {
             </div>
             {rankChange !== 0 && (
               <div style={{ fontSize: 11, fontWeight: 600, color: rankChange > 0 ? theme.green : theme.loss, marginTop: 1 }}>
-                {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {rankChange} pladser</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {Math.abs(rankChange)} pladser</>}
+                {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
               </div>
             )}
           </div>

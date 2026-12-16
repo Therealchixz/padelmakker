@@ -231,7 +231,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
 
       <div style={labelStyle}>Hvornår søger du kamp? (valgfrit)</div>
       <p style={{ fontSize: 11, color: theme.textLight, margin: '0 0 8px', lineHeight: 1.45 }}>
-        Vælg tidsrum på dagen — andre ser det når du vises som søger kamp. Flexibel / intet valg = alle tidsrum.
+        Vælg tidsrum på dagen — andre ser det, når du vises som søger kamp. Intet valg betyder alle tider.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
         {AVAILABILITY.map((slot) => {
@@ -246,7 +246,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
               onClick={() => toggleAvailability(slot)}
               style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
             >
-              {slot}
+              {slot === MAKKER_AVAILABILITY_FLEXIBLE ? 'Alle tider' : slot}
             </button>
           );
         })}

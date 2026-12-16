@@ -8,7 +8,7 @@ import {
   notificationKampeTarget,
   kampeFocusFooterLabel,
 } from '../lib/kampeFocusNavigation';
-import { formatMatchDateDa, matchTimeLabel } from '../lib/matchDisplayUtils';
+import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import {
   deleteNotificationsForUser,
   emitNotificationsSync,
@@ -230,8 +230,9 @@ export function NotifikationerPage({ onBack }) {
     const m = matchMetaById[String(matchId)];
     if (!m) return 'Din kamp';
     const court = m.court_name?.trim() || 'Ukendt bane';
-    const datePart = m.date ? formatMatchDateDa(m.date) : '';
-    const timePart = matchTimeLabel(m);
+    // Samme datoform som resten af appen ("torsdag 17. dec."), og tidsrummet holdes på én linje.
+    const datePart = m.date ? formatMatchDateHeadlineDa(m.date).replace(/^./, (c) => c.toLowerCase()) : '';
+    const timePart = matchTimeLabel(m).replace(/–/g, '–\u2060');
     if (datePart && timePart && timePart !== '—') return `${court} · ${datePart} kl. ${timePart}`;
     return datePart ? `${court} · ${datePart}` : court;
   };

@@ -162,7 +162,7 @@ export async function rejectPadelMatchResult({
       result.submitted_by,
       'result_submitted',
       'Resultat afvist ❌',
-      `${rejecterName || 'En spiller'} har afvist dit indberettede resultat. Indrapportér igen.`,
+      `${rejecterName || 'En spiller'} har afvist dit indberettede resultat. Indtast det igen.`,
       matchId,
     );
   }

@@ -15,7 +15,7 @@ export const TOURNAMENT_KAMPE_TAB_LABEL = 'Americano/Mexicano';
 /** Americano + Mexicano (adskilt fra 2v2-ELO) */
 export const TOURNAMENT_ELO_LABEL = 'Turnerings-ELO';
 export const TOURNAMENT_MODE_LABEL = 'Americano/Mexicano';
-export const TOURNAMENT_RANKING_LABEL = 'Turnerings-ranking';
+export const TOURNAMENT_RANKING_LABEL = 'Turnerings-rangliste';
 export const TOURNAMENT_KAMPE_PATH = 'Kampe → Americano/Mexicano';
 
 export const TOURNAMENT_EMPTY = {

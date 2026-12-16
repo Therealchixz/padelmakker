@@ -153,7 +153,7 @@ export function MatchCompletedDetail({
       {eloCards.length > 0 ? (
         <>
           <div className="pm-kd-section-h">
-            <h3>Elo-ændringer</h3>
+            <h3>ELO-ændringer</h3>
           </div>
           {eloCards.map((c) => (
             <EloTeamCard key={c.key} label={c.label} sublabel={c.sublabel} delta={c.delta} />

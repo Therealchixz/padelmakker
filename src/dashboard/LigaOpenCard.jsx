@@ -1,6 +1,7 @@
 import { isAvatarUrl } from '../lib/avatarUpload';
 import {  } from 'lucide-react';
 import { theme } from '../lib/platformTheme';
+import { teamInitials } from '../lib/teamInitials';
 
 const SEASON_LABELS = { weekly: 'Ugentlig', monthly: 'Månedlig' };
 const DA_MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
@@ -23,14 +24,6 @@ function teamColor(teamId) {
   return TEAM_PALETTE[hashStr(String(teamId || 'x')) % TEAM_PALETTE.length];
 }
 
-function teamInitials(name) {
-  return String(name || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((s) => s[0]?.toUpperCase() || '')
-    .join('') || '?';
-}
 
 function PlayerMiniAvatar({ avatar, name, onClick }) {
   const initials = String(name || '?').split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || '?';

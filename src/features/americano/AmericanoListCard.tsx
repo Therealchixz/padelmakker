@@ -8,6 +8,7 @@ import {
   playerInitials,
 } from './americanoDisplayUtils'
 import type { AmericanoTournament } from './types'
+import { countLabel } from '../../lib/danishCount'
 
 type ParticipantPreview = {
   user_id: string
@@ -176,14 +177,16 @@ export function AmericanoListCard({
             </div>
             <div
               style={{
-                marginTop: 12, padding: 12, borderRadius: 'var(--pm-radius-sm)', textAlign: 'center',
+                // Flex holder fluebenet på linje med teksten (ikoner er ellers blokke i appen).
+                marginTop: 12, padding: 12, borderRadius: 'var(--pm-radius-pill)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                 fontWeight: 700, fontSize: 13,
                 background: joined ? 'var(--pm-surface)' : isFull ? 'var(--pm-surface-muted)' : 'var(--pm-navy)',
                 color: joined ? 'var(--pm-navy)' : isFull ? 'var(--pm-text-light)' : 'var(--pm-on-accent)',
                 border: joined ? '1.5px solid var(--pm-border)' : 'none',
               }}
             >
-              {joined ? <><Check size={14} strokeWidth={3} aria-hidden /> Tilmeldt</> : isFull ? 'Fyldt op' : 'Tilmeld'}
+              {joined ? <><Check size={14} strokeWidth={3} aria-hidden />Tilmeldt</> : isFull ? 'Fyldt op' : 'Tilmeld'}
             </div>
           </>
         ) : (
@@ -191,7 +194,7 @@ export function AmericanoListCard({
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--pm-text-mid)' }}>
               {isPlaying
                 ? (activeRound != null && totalRounds > 0 ? `Runde ${activeRound} af ${totalRounds}` : 'I gang')
-                : `${totalRounds} runder · ${filled} spillere`}
+                : `${countLabel(totalRounds, 'runde', 'runder')} · ${countLabel(filled, 'spiller', 'spillere')}`}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{ display: 'flex' }} aria-hidden>

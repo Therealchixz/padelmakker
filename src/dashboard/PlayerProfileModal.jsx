@@ -8,7 +8,7 @@ import { eloOf } from '../lib/matchDisplayUtils';
 import { MessageCircle, X, AlertTriangle } from 'lucide-react';
 import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
 import { calcAge, normalizeStringArrayField } from '../lib/profileUtils';
-import { DAYS_OF_WEEK, intentDisplayLabel } from '../lib/platformConstants';
+import { DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { profileLevelDisplayText, formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { getPlayerSeekingDetails } from '../lib/seekingActivityLabel';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -27,6 +27,7 @@ import {
   prefetchDmThread,
   rememberChatPartner,
 } from '../lib/playerChat';
+import { kampeCount } from '../lib/danishCount';
 
 export function PlayerProfileModal({ player, onClose, onMessage = undefined, onInviteMatch = undefined, closeOnEscape = true }) {
   const open = !!player;
@@ -453,7 +454,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
               </div>
               <div style={{ fontSize: '11px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
                 {ligaStats.leagues > 0
-                  ? `${ligaStats.leagues} liga${ligaStats.leagues === 1 ? '' : 'er'} · ${ligaStats.played} kampe i alt`
+                  ? `${ligaStats.leagues} liga${ligaStats.leagues === 1 ? '' : 'er'} · ${kampeCount(ligaStats.played)} i alt`
                   : 'Ingen afsluttede ligakampe endnu.'}
               </div>
             </div>
@@ -479,7 +480,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
           </div>
         ) : statsMode === '2v2' ? (
           <div className="pm-pp-box">
-            <div className="pm-pp-box-label">Sejrsstreak</div>
+            <div className="pm-pp-box-label">Sejre i træk</div>
             {streakError ? (
               <div style={{ fontSize: '12px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
                 Kamphistorik kunne ikke hentes.
@@ -516,7 +517,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
               <span>Tilgængelighed</span>
               <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
                 {availabilityTags(pRef).map((a) => (
-                  <span key={a} style={tag(theme.surfaceMuted, theme.textMid)}>{a}</span>
+                  <span key={a} style={tag(theme.surfaceMuted, theme.textMid)}>{availabilityLabel(a)}</span>
                 ))}
               </div>
             </div>

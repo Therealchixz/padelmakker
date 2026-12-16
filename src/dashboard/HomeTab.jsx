@@ -20,7 +20,7 @@ import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
 import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
-import { matchTimeLabel } from '../lib/matchDisplayUtils';
+import { matchTimeLabel, relativeDayLabelDa } from '../lib/matchDisplayUtils';
 import { regionDisplayLabel } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { TOURNAMENT_MODE_LABEL } from '../lib/tournamentCopy';
@@ -1481,7 +1481,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           </div>
           <ul className="pm-home-open-list">
             {homeOpenMatches.map((row) => {
-              const day = row.date ? DateTime.fromISO(row.date).setLocale('da').toFormat('EEE d. MMM') : '';
+              const day = row.date ? relativeDayLabelDa(row.date) : '';
               const lvl = formatMatchLevelRangeLabel(row.eloMin, row.eloMax) || '';
               const free = Math.max(0, 4 - (row.playerCount || 0));
               return (

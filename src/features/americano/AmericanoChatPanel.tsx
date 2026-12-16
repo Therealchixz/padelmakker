@@ -11,6 +11,7 @@ import {
   sendAmericanoMessage,
   subscribeToAmericanoMessages,
 } from '../../lib/americanoChatUtils'
+import { clockDa } from '../../lib/clockDa'
 
 type ChatMessage = {
   id: string
@@ -33,7 +34,7 @@ type Props = {
 function clock(iso: string) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })
+  return clockDa(d)
 }
 
 export function AmericanoChatPanel({ tournamentId, userId, userName, userAvatar, recipientIds, showToast }: Props) {

@@ -17,6 +17,7 @@ import { validatePadelScore } from '../lib/ligaStandings';
 import { LigaDivisionStandings } from './LigaDetailSheet';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
 import { CreatorTag } from '../components/kampe/CreatorTag';
+import { teamInitials } from '../lib/teamInitials';
 
 function ligaPlayerLabel(name, userId, creatorUserId, currentUserId) {
   const isCreator = creatorUserId && userId && String(userId) === String(creatorUserId);
@@ -262,14 +263,6 @@ function PartnerSearch({ userId, onSelect, selectedId = null }) {
   );
 }
 
-function teamInitials(name) {
-  return String(name || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((s) => s[0]?.toUpperCase() || '')
-    .join('') || '?';
-}
 
 function hashStr(s) {
   let h = 0;
@@ -389,7 +382,8 @@ function RegistrationDetail({
                     height: 36,
                     borderRadius: 'var(--pm-radius-sm)',
                     background: `${color}22`,
-                    color,
+                    // Blandet med tekstfarven, så bogstaverne kan læses i både lyst og mørkt tema.
+                    color: `color-mix(in srgb, ${color} 55%, var(--pm-text))`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -757,7 +751,7 @@ function ActiveDetail({
                 )
               ) : (
                 <button type="button" onClick={() => setReportingMatch(myMatch.id)} style={{ ...btn(true), padding: '8px 14px', fontSize: 13 }}>
-                  Indberét resultat
+                  Indtast resultat
                 </button>
               )}
             </div>

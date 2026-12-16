@@ -146,6 +146,11 @@ export const DEFAULT_REGION = DEFAULT_APP_REGION;
 
 export const AVAILABILITY = ['Morgener', 'Formiddage', 'Eftermiddage', 'Aftener', 'Weekender', 'Flexibel'];
 
+/** Visningsnavn for et tidsrum. 'Flexibel' er den gemte værdi; på dansk staves det 'Fleksibel'. */
+export function availabilityLabel(slot) {
+  return slot === 'Flexibel' ? 'Fleksibel' : slot;
+}
+
 export const DAYS_OF_WEEK = [
   { key: 'mon', label: 'Man' },
   { key: 'tue', label: 'Tir' },

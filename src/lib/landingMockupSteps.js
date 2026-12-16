@@ -8,11 +8,11 @@ export const landingMockupScreens = [
     key: 'profile',
     eyebrow: 'Profil',
     title: 'Profil klar',
-    detail: 'Niveau 3.5 · Aarhus · tirsdag/torsdag',
+    detail: 'Niveau 3,5 · Aarhus · tirsdag/torsdag',
     metric: '1 min',
     tone: 'blue',
     cards: [
-      { label: 'Niveau', value: '3.5', detail: 'Matcher dig med jævnbyrdige spillere' },
+      { label: 'Niveau', value: '3,5', detail: 'Matcher dig med jævnbyrdige spillere' },
       { label: 'Område', value: 'Aarhus', detail: 'Finder spillere tæt på dine baner' },
       { label: 'Spilledage', value: 'Tir / tor', detail: 'Gør det nemt at aftale kamp' },
     ],

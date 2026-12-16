@@ -12,6 +12,7 @@ import {
 } from './americanoOutcomeColors'
 import { ReportResultErrorButton } from '../../components/ReportResultErrorButton'
 import { completionMsForAmericano } from '../../lib/resultErrorReports'
+import { countLabel, kampeCount } from '../../lib/danishCount'
 
 const PODIUM = {
   gold: 'var(--pm-podium-gold)',
@@ -424,7 +425,7 @@ export function AmericanoCompletedCard({
           className="pm-data-table pm-americano-v2-standings-table"
           style={
             {
-              '--pm-table-cols': '36px minmax(0, 1fr) 52px minmax(72px, 1fr)',
+              '--pm-table-cols': '36px minmax(0, 1fr) 52px 76px',
             } as CSSProperties
           }
         >
@@ -1052,7 +1053,7 @@ export function AmericanoCompletedCard({
                       Bedste makker
                     </div>
                     <div style={{ fontSize: 12, color: theme.text, marginTop: 1 }}>
-                      {h.partnerName} — {h.wins} sejre ud af {h.played} kamp
+                      {h.partnerName} — {countLabel(h.wins, 'sejr', 'sejre')} ud af {kampeCount(h.played)}
                       {h.played === 1 ? '' : 'e'}
                     </div>
                   </div>
@@ -1144,7 +1145,7 @@ export function AmericanoCompletedCard({
                   className="pm-data-table"
                   style={
                     {
-                      '--pm-table-cols': '36px minmax(0, 1fr) 52px minmax(72px, 1fr)',
+                      '--pm-table-cols': '36px minmax(0, 1fr) 52px 76px',
                       marginTop: 0,
                       marginBottom: 8,
                     } as CSSProperties

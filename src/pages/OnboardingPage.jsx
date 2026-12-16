@@ -21,7 +21,7 @@ import {
   fieldHint,
 } from '../lib/onboardingStyles';
 import { PublicLegalFooter } from '../components/PublicLegalFooter';
-import { REGIONS, AVAILABILITY, DAYS_OF_WEEK, PLAY_STYLES, COURT_SIDES } from '../lib/platformConstants';
+import { REGIONS, AVAILABILITY, DAYS_OF_WEEK, PLAY_STYLES, COURT_SIDES, availabilityLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { LevelQuiz } from '../components/LevelQuiz';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -937,7 +937,7 @@ export function OnboardingPage() {
         <label style={obLabel}>Hvornår kan du spille? <span style={{ fontWeight: 400, opacity: 0.7 }}>(valgfri)</span></label>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           {AVAILABILITY.map(a => (
-            <button key={a} type="button" onClick={() => toggleAvail(a)} style={chipStyle(form.availability.includes(a))}>{a}</button>
+            <button key={a} type="button" onClick={() => toggleAvail(a)} style={chipStyle(form.availability.includes(a))}>{availabilityLabel(a)}</button>
           ))}
         </div>
       </div>

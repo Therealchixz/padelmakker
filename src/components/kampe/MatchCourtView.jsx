@@ -11,6 +11,7 @@ import {
   oppositeCourtSide,
   teamSlotsBySide,
 } from '../../lib/matchPlayerCourtSide';
+import { kampeCount } from '../../lib/danishCount';
 
 const SLOTS_PER_TEAM = 2;
 
@@ -119,7 +120,7 @@ export function MatchCourtView({
                 </span>
               )}
               {!showEloChanges && games > 0 ? (
-                <span className="pm-kd-slot-kampe">{games} kampe</span>
+                <span className="pm-kd-slot-kampe">{kampeCount(games)}</span>
               ) : null}
             </div>
             {canChangeSide ? (

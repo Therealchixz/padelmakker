@@ -17,10 +17,10 @@ function PhoneTop() {
 
 function LevelScreen() {
   const options = [
-    { lvl: '1.5', label: 'Nyt for mig', sub: 'Under 6 mdr.' },
-    { lvl: '2.5', label: 'Jævnligt', sub: '1-2 år', on: true },
-    { lvl: '3.5', label: 'Erfaren', sub: 'Turneringer' },
-    { lvl: '5.0', label: 'Elite', sub: 'Ranglistespiller' },
+    { lvl: '1,5', label: 'Nyt for mig', sub: 'Under 6 mdr.' },
+    { lvl: '2,5', label: 'Jævnligt', sub: '1–2 år', on: true },
+    { lvl: '3,5', label: 'Erfaren', sub: 'Turneringer' },
+    { lvl: '5,0', label: 'Elite', sub: 'Ranglistespiller' },
   ];
   return (
     <div className="pm-lp-phone">
