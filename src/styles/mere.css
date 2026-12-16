@@ -213,6 +213,18 @@
   .pm-nav-v4 .pm-mobile-bottom-btn[data-active="true"]::after { background: var(--pm-accent-solid); }
   .pm-nav-v4 .pm-mobile-bottom-label { font-size: 11px; }
 }
+/* Smalle telefoner (fx 320px): lidt mindre Spil-knap og luft, så "Makkere" kan stå helt
+   (ejeren 16. dec. 2026; før blev det til "Makke..."). */
+@media (max-width: 359px) {
+  .pm-mobile-bottom-nav.pm-nav-v4 {
+    grid-template-columns: 1fr 1fr 70px 1fr 1fr;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .pm-nav-v4 .pm-mobile-bottom-btn { padding-left: 0; padding-right: 0; }
+  .pm-nav-v4 .pm-mobile-bottom-label { letter-spacing: 0; }
+  .pm-nav-v4 .pm-spil-btn { width: 62px; height: 62px; margin-top: -26px; font-size: 16px; }
+}
 
 /* Spil-knappen: den eneste store handling i menuen. Ingen evig puls: den ses hele tiden. */
 .pm-spil-btn {

@@ -1,4 +1,5 @@
 import { theme } from '../lib/platformTheme';
+import { LevelNumberInput } from './LevelNumberInput';
 import {
   levelBandTitleForNum,
   levelDescriptionForNum,
@@ -51,17 +52,11 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           aria-valuetext={`Niveau ${formatPlaytomicLevel(level)}${bandTitle ? `, ${bandTitle}` : ''}`}
           aria-label="Træk for at vælge dit padel-niveau"
         />
-        <input
-          type="number"
+        <LevelNumberInput
+          value={level}
           min={PLAYTOMIC_LEVEL_MIN}
           max={PLAYTOMIC_LEVEL_MAX}
-          step={0.1}
-          value={level}
-          onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === '') return;
-            setLevel(Number(raw));
-          }}
+          onChange={setLevel}
           style={{
             width: 64,
             padding: '8px 6px',
@@ -73,7 +68,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
             fontFamily: 'inherit',
             color: theme.text,
           }}
-          aria-label="Niveau med ét decimal"
+          ariaLabel="Niveau med ét decimal"
         />
       </div>
 

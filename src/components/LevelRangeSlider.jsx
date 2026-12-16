@@ -1,4 +1,5 @@
 import { theme } from '../lib/platformTheme';
+import { LevelNumberInput } from './LevelNumberInput';
 import {
   clampPlaytomicLevel,
   PLAYTOMIC_LEVEL_MIN,
@@ -59,19 +60,13 @@ export function LevelRangeSlider({
           <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
             Fra
           </span>
-          <input
-            type="number"
+          <LevelNumberInput
+            value={minVal}
             min={min}
             max={max}
-            step={step}
-            value={clampPlaytomicLevel(minVal).toFixed(1)}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (raw === '') return;
-              setMin(Number(raw));
-            }}
+            onChange={setMin}
             style={numberInputStyle}
-            aria-label="Mindste niveau"
+            ariaLabel="Mindste niveau"
           />
         </label>
         <span
@@ -90,19 +85,13 @@ export function LevelRangeSlider({
           <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
             Til
           </span>
-          <input
-            type="number"
+          <LevelNumberInput
+            value={maxVal}
             min={min}
             max={max}
-            step={step}
-            value={clampPlaytomicLevel(maxVal).toFixed(1)}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (raw === '') return;
-              setMax(Number(raw));
-            }}
+            onChange={setMax}
             style={numberInputStyle}
-            aria-label="Højeste niveau"
+            ariaLabel="Højeste niveau"
           />
         </label>
       </div>
