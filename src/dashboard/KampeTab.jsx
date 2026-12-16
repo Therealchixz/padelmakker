@@ -104,10 +104,8 @@ import {
 import { KampeFilterSheet } from '../components/kampe/KampeFilterSheet';
 import { KampeMatchListCard } from '../components/kampe/KampeMatchListCard';
 import { KampeMatchDetailSheet } from '../components/kampe/KampeMatchDetailSheet';
-import { ActiveSeekingPanel } from '../components/ActiveSeekingPanel';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
 import { matchJoinPushContent } from '../lib/matchJoinNotice';
-import { FILTER_RETURN_KAMPE } from '../lib/filterReturnNavigation';
 import {
   getMatchVenueOptions,
   courtIdFromVenueSelection,
@@ -3256,7 +3254,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       });
     }
     // "Søger kamp ×" er fjernet: krydset lignede, at man fjernede et filter, men det åbnede
-    // filtret, og det samme står nederst som "Besked om nye kampe" (ejeren 16. dec. 2026).
+    // filtret. "Besked om nye kampe" står i Indstillinger for beskeder (ejeren 16. dec. 2026).
     return chips;
   }, [kampeFormat, kampeListFilter, myLevel, onListFilterChange, trimmedSearch]);
   // Kortet kan kun vises, når der er åbne kampe at sætte på det, eller vi kender spillerens by.
@@ -3408,13 +3406,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 onMatchCreated={() => void loadData()}
                 style={{ margin: '0 0 12px' }}
               />
-              <ActiveSeekingPanel
-                variant="compact"
-                channel="kamp"
-                user={user}
-                showToast={showToast}
-                filterReturnTo={FILTER_RETURN_KAMPE}
-              />
+              {/* "Besked om nye kampe" er flyttet til Indstillinger for beskeder (ejeren 16. dec.
+                  2026): "Jeg vil spille" er handlingen her, og beskeder er en indstilling. */}
             </div>
           )}
         </>

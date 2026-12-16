@@ -58,7 +58,7 @@ test('onboarding-prompt bruger modal-body med ordentlig padding', () => {
   assert.doesNotMatch(onboarding, /padding: '4px 2px 8px'/);
 });
 
-test('ActiveSeekingPanel integreret på Makkere og Kampe, ikke Hjem', () => {
+test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for beskeder', () => {
   const home = readFileSync(join(root, 'src/dashboard/HomeTab.jsx'), 'utf8');
   const makkere = readFileSync(join(root, 'src/dashboard/MakkereTab.jsx'), 'utf8');
   const kampe = readFileSync(join(root, 'src/dashboard/KampeTab.jsx'), 'utf8');
@@ -67,8 +67,13 @@ test('ActiveSeekingPanel integreret på Makkere og Kampe, ikke Hjem', () => {
   assert.match(home, /ActiveSeekingOnboardingPrompt/);
   assert.match(makkere, /ActiveSeekingPanel/);
   assert.match(makkere, /channel="makker"/);
-  assert.match(kampe, /ActiveSeekingPanel/);
-  assert.match(kampe, /channel="kamp"/);
+  // "Besked om nye kampe" er flyttet fra Kampe til Indstillinger for beskeder (ejeren 16. dec. 2026).
+  assert.doesNotMatch(kampe, /ActiveSeekingPanel/);
+  assert.doesNotMatch(kampe, /channel="kamp"/);
+  const settings = readFileSync(join(root, 'src/components/NotificationSettingsPanel.jsx'), 'utf8');
+  assert.match(settings, /title="Besked om nye kampe"/);
+  assert.match(settings, /await updateProfile\(buildMatchNotifyPatch\(profile, on\)\);/);
+  assert.match(settings, /navigate\('\/dashboard\/kamp-filter', \{ state: \{ filterReturnTo: FILTER_RETURN_BESKEDER \} \}\)/);
 });
 
 test('filter-sider uden Kanaler-sektion; KampeFilterSheet uden søger-toggle', () => {

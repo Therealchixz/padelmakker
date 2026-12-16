@@ -24,7 +24,9 @@ export function NotifikationerPage({ onBack }) {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const openSettings = Boolean(location.state?.openSettings);
+  // Fra Profil ("Indstillinger for beskeder") eller tilbage fra Kampfilter (?indstillinger=1).
+  const openSettings = Boolean(location.state?.openSettings)
+    || new URLSearchParams(location.search).get('indstillinger') === '1';
   const userId = authUser?.id;
   const [notifs, setNotifs] = useState([]);
   const [unreadTotal, setUnreadTotal] = useState(0);

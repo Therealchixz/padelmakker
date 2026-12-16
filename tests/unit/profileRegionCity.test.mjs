@@ -47,11 +47,10 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
   assert.match(platform, /\/profil\/fuldfoer/);
 });
 
-test('aktiv søgning på Find makker og Kampe', () => {
+test('aktiv søgning på Find makker; besked om nye kampe ikke på Kampe', () => {
   assert.match(makkereTab, /ActiveSeekingPanel/);
   assert.match(makkereTab, /channel="makker"/);
-  assert.match(kampeTab, /ActiveSeekingPanel/);
-  assert.match(kampeTab, /channel="kamp"/);
+  assert.doesNotMatch(kampeTab, /channel="kamp"/);
   // Redesign v4: Hjem, Kampe, Makkere og Mere i menuen; Spil er en knap.
   assert.match(dash, /id: "hjem"[\s\S]*id: "kampe"[\s\S]*id: "makkere"[\s\S]*id: "mere"/);
   assert.doesNotMatch(dash, /id: "liga",\s*label: "Liga"/);

@@ -10,6 +10,7 @@ import {
   FILTER_RETURN_MAKKERE,
   FILTER_RETURN_KAMPE,
   FILTER_RETURN_PROFIL,
+  FILTER_RETURN_BESKEDER,
 } from '../../src/lib/filterReturnNavigation.js';
 
 test('filterReturnFromState accepterer kendte faner', () => {
@@ -26,6 +27,14 @@ test('filterReturnBackLabel', () => {
   assert.equal(filterReturnBackLabel(FILTER_RETURN_KAMPE), 'Kampe');
   assert.equal(filterReturnBackLabel(FILTER_RETURN_PROFIL), 'Profil');
   assert.equal(filterReturnBackLabel(FILTER_RETURN_HJEM), 'Hjem');
+});
+
+test('Kampfilter kan vende tilbage til Indstillinger for beskeder', () => {
+  assert.equal(FILTER_RETURN_BESKEDER, '/dashboard/notifikationer?indstillinger=1');
+  assert.equal(filterReturnFromState({ filterReturnTo: FILTER_RETURN_BESKEDER }), FILTER_RETURN_BESKEDER);
+  assert.equal(filterReturnBackLabel(FILTER_RETURN_BESKEDER), 'Indstillinger for beskeder');
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/pages/NotifikationerPage.jsx'), 'utf8');
+  assert.match(page, /new URLSearchParams\(location\.search\)\.get\('indstillinger'\) === '1'/);
 });
 
 test('adminSub deep link values', () => {
