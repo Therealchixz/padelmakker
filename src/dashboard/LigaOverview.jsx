@@ -164,14 +164,16 @@ export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint,
   return (
     <div className="pm-lh">
       {open.length > 0 ? (
-        open.map((item) => (
-          <OpenLeagueCard
-            key={item.league.id}
-            item={item}
-            onSignUp={() => onSignUp(item.league.id)}
-            onOpen={() => onOpen(item.league.id)}
-          />
-        ))
+        <div className="pm-kampe-v2-list">
+          {open.map((item) => (
+            <OpenLeagueCard
+              key={item.league.id}
+              item={item}
+              onSignUp={() => onSignUp(item.league.id)}
+              onOpen={() => onOpen(item.league.id)}
+            />
+          ))}
+        </div>
       ) : (
         <section className="pm-lh-empty">
           <h2>Ingen åbne ligaer lige nu</h2>
@@ -198,28 +200,32 @@ export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint,
       {active.length > 0 ? (
         <section className="pm-lh-list" aria-labelledby="pm-lh-active-title">
           <h2 id="pm-lh-active-title" className="pm-lh-list-title">I gang</h2>
-          {active.map((item) => (
-            <ActiveLeagueCard
-              key={item.league.id}
-              item={item}
-              onOpen={() => onOpen(item.league.id)}
-              onSchedule={() => onSchedule(item.league.id)}
-            />
-          ))}
+          <div className="pm-kampe-v2-list">
+            {active.map((item) => (
+              <ActiveLeagueCard
+                key={item.league.id}
+                item={item}
+                onOpen={() => onOpen(item.league.id)}
+                onSchedule={() => onSchedule(item.league.id)}
+              />
+            ))}
+          </div>
         </section>
       ) : null}
 
       {completed.length > 0 ? (
         <section className="pm-lh-list" aria-labelledby="pm-lh-done-title">
           <h2 id="pm-lh-done-title" className="pm-lh-list-title">Afsluttede</h2>
-          {completed.map((item) => (
-            <CompletedLeagueCard
-              key={item.league.id}
-              item={item}
-              onOpen={() => onOpen(item.league.id)}
-              onSchedule={() => onSchedule(item.league.id)}
-            />
-          ))}
+          <div className="pm-kampe-v2-list">
+            {completed.map((item) => (
+              <CompletedLeagueCard
+                key={item.league.id}
+                item={item}
+                onOpen={() => onOpen(item.league.id)}
+                onSchedule={() => onSchedule(item.league.id)}
+              />
+            ))}
+          </div>
         </section>
       ) : null}
 

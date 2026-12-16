@@ -40,6 +40,7 @@ import {
   countOpenMatchesMatchingFilter,
 } from '../lib/matchSearchFilterUtils';
 import { GrowthCampaignBanner } from '../components/GrowthCampaignBanner';
+import { useMediaQuery, DESKTOP_TWO_COLUMN_QUERY } from '../lib/useMediaQuery';
 
 const HOME_FEED_CACHE_BY_USER = new Map();
 
@@ -211,6 +212,8 @@ function openMatchViewPayload(row) {
 
 export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = false, deferOnboardingPrompt = false }) {
   const { user: authUser } = useAuth();
+  // Computer: to kolonner (dine kampe og aktivitet til venstre, overblik til højre).
+  const homeTwoColumns = useMediaQuery(DESKTOP_TWO_COLUMN_QUERY);
   const [viewTournament, setViewTournament] = useState(null);
   const [viewPlayer, setViewPlayer] = useState(null);
   const displayName = resolveDisplayName(user, authUser);
@@ -1152,132 +1155,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .slice(0, 3);
   }, [openMatchFeed, user]);
 
-  return (
-    <div className="pm-home">
-      {showIosInstallHint && (
-        <div
-          style={{
-            background: theme.warmBg,
-            border: `1px solid color-mix(in srgb, ${theme.warm} 20%, transparent)`,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '12px 14px',
-            marginBottom: '14px',
-            fontSize: '13px',
-            color: theme.textMid,
-            lineHeight: 1.5,
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '10px',
-          }}
-        >
-          <span style={{ fontSize: '18px', lineHeight: 1.2 }} aria-hidden="true">📲</span>
-          <div style={{ flex: 1 }}>
-            <strong style={{ color: theme.text }}>Få notifikationer på din iPhone.</strong>{' '}
-            Tryk på <strong>Del</strong>-ikonet nederst i Safari og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter PadelMakker fra hjemmeskærmen, så kan du slå push-beskeder til.
-            <button
-              type="button"
-              onClick={() => {
-                dismissIosInstallHint();
-                setShowIosInstallHint(false);
-              }}
-              style={{
-                display: 'block',
-                marginBottom: '-18px',
-                background: 'transparent',
-                border: 'none',
-                color: theme.textMid,
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                // Ekstra luft nedad og til højre giver 44x44 trykflade uden at flytte teksten
-                // eller ramme linket lige ovenover; den negative margin holder layoutet.
-                padding: '8px 16px 18px 0',
-                fontFamily: font,
-              }}
-            >
-              Skjul
-            </button>
-          </div>
-        </div>
-      )}
-      {/* Fælles toplinje: hilsen med fornavn + klokken (mobil) */}
-      {/* Hvor og hvornaar, over hilsenen (H-designet). Byen vises kun, hvis den staar i profilen. */}
-      <p className="pm-home-where">
-        {[regionDisplayLabel(user?.area) || user?.area || null, todayLabel].filter(Boolean).join(' · ')}
-      </p>
-      <ScreenHeader
-        // Kort hilsen, saa der er plads til beskeder og klokken paa telefonen.
-        title={firstName ? `Klar til kamp, ${firstName}?` : greetingText}
-        bellTourForceOpen={tourForceNotificationOpen}
-      />
-      <EmailConfirmReminder user={authUser} />
-
-      {/* Kun rigtige kampagner. "Månedens mester" vises først, når den har rigtige data. */}
-      <GrowthCampaignBanner />
-
-      {/* "Passede niveauet?" efter de første 1-3 kampe */}
-      <LevelCheckCard user={user} showToast={showToast} />
-
-      {/* Seeking onboarding prompt */}
-      {showToast ? <ActiveSeekingOnboardingPrompt user={user} showToast={showToast} deferred={deferOnboardingPrompt} /> : null}
-
-      {/* Invitationer */}
-      {(inviteItems.length > 0 || invitesLoadError) && (
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '6px 0 10px' }}>
-            <h2 className="pm-home-h">Invitationer</h2>
-            {inviteItems.length > 0 && (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--pm-surface-muted)', color: 'var(--pm-accent)', border: '1px solid var(--pm-americano-tie-border)', whiteSpace: 'nowrap' }}>
-                {inviteItems.length} nye
-              </span>
-            )}
-          </div>
-          {invitesLoadError ? (
-            <div>
-              <div className="pm-state-card pm-state-card--error">
-                <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-                <div className="pm-state-title">Kunne ikke hente invitationer</div>
-                <div className="pm-state-copy">{invitesLoadError}</div>
-              </div>
-            </div>
-          ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {inviteItems.map((it) => (
-              <div key={it.key} className="pm-home-invite">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: it.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }} aria-hidden="true">
-                    {it.icon}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="pm-home-invite-title">{it.title}</div>
-                    {it.subtitle ? <div className="pm-home-invite-sub">{it.subtitle}</div> : null}
-                  </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
-                </div>
-                {it.kind === 'inbound' ? (
-                  <div className="pm-home-invite-actions">
-                    <button type="button" className="pm-home-invite-primary" disabled={busyInviteId === it.key} onClick={() => approveInvite(it)}>
-                      Godkend
-                    </button>
-                    <button type="button" className="pm-home-invite-secondary" disabled={busyInviteId === it.key} onClick={() => rejectInvite(it)}>
-                      Afvis
-                    </button>
-                  </div>
-                ) : (
-                  <div className="pm-home-invite-actions">
-                    <button type="button" className="pm-home-invite-primary" onClick={() => setTab(it.target.tab, { search: it.target.search })}>
-                      Se invitationen
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          )}
-        </div>
-      )}
-
-      {/* Kommende kampe */}
+  // Sektionerne på Hjem. På telefonen står de i én kolonne; på computer i to (se nedenfor).
+  // Kommende kampe
+  const homeUpcoming = (
       <div style={{ marginBottom: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '18px 0 10px' }}>
           <h2 className="pm-home-h">Dine kommende</h2>
@@ -1374,9 +1254,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         </div>
         )}
       </div>
+  );
 
-      {/* Kort: centre i naerheden og hvor der er aabne kampe (kun med by og placering i profilen) */}
-      {user?.latitude != null && user?.longitude != null ? (
+  // Kort: centre i naerheden og hvor der er aabne kampe (kun med by og placering i profilen)
+  const homeNearby = user?.latitude != null && user?.longitude != null ? (
         <Suspense fallback={null}>
           <HomeNearbyMapLazy
             user={user}
@@ -1387,10 +1268,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             onSeeAllCourts={() => setTab('baner')}
           />
         </Suspense>
-      ) : null}
+      ) : null;
 
-      {/* Dine tal som en moerk stribe (H-designet). Kun rigtige tal fra profilen. */}
-      {(() => {
+  // Dine tal som en moerk stribe (H-designet). Kun rigtige tal fra profilen.
+  const homeStats = (() => {
         const elo = Math.round(Number(user?.elo_rating) || 1000);
         const games = Number(user?.games_played) || 0;
         const wins = Number(user?.games_won) || 0;
@@ -1406,10 +1287,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             <span><b className="pm-home-stats-lime">{wins}</b><small>{wins === 1 ? 'sejr' : 'sejre'}</small></span>
           </button>
         );
-      })()}
+      })();
 
-      {/* Pulje: meld dig klar i et tidsrum — appen samler de fire */}
-      {showToast ? (
+  // Pulje: meld dig klar i et tidsrum — appen samler de fire
+  const homePlayIntent = showToast ? (
         <PlayIntentPanel
           user={user}
           showToast={showToast}
@@ -1419,10 +1300,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             setTab('beskeder', { search: playerChatSearch(player.id), state: playerChatState(player) });
           }}
         />
-      ) : null}
+      ) : null;
 
-      {/* Kun én hjælpeboks ad gangen: ELO-forklaringen venter, til iPhone-tippet er skjult. */}
-      {showNiveauEloHint && !showIosInstallHint && (
+  // Kun én hjælpeboks ad gangen: ELO-forklaringen venter, til iPhone-tippet er skjult.
+  const homeEloHint = showNiveauEloHint && !showIosInstallHint && (
         <div
           style={{
             background: theme.surfaceMuted,
@@ -1468,10 +1349,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             Forstået
           </button>
         </div>
-      )}
+      );
 
-      {/* Åbne kampe på dit niveau (fra de samme data som aktiviteten) */}
-      {homeOpenMatches.length > 0 && (
+  // Åbne kampe på dit niveau (fra de samme data som aktiviteten)
+  const homeOpenMatchesSection = homeOpenMatches.length > 0 && (
         <section className="pm-home-section" aria-labelledby="pm-home-open-title">
           <div className="pm-home-section-head">
             <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
@@ -1507,8 +1388,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             })}
           </ul>
         </section>
-      )}
+      );
 
+  const homeTiles = (
       <nav className="pm-home-tiles" aria-label="Genveje">
         <button type="button" className="pm-home-tile" data-tour="quick-action-makkere" onClick={() => setTab('makkere')}>
           <Users size={20} aria-hidden />
@@ -1521,8 +1403,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <ChevronRight size={16} aria-hidden className="pm-home-tile-chev" />
         </button>
       </nav>
+  );
 
-      {matchFilterOn && filterMatchCount != null && filterMatchCount > 0 && (
+  const homeFilterBanner = matchFilterOn && filterMatchCount != null && filterMatchCount > 0 && (
         <button
           type="button"
           className="pm-home-seeking-cta"
@@ -1542,10 +1425,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
-      )}
+      );
 
-      {/* Aktivitetsfeed */}
-      {feedLoading ? (
+  // Aktivitetsfeed
+  const homeFeed = feedLoading ? (
         <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
           <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -1934,6 +1817,161 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             </div>
           )}
         </div>
+      );
+
+  return (
+    <div className="pm-home">
+      {showIosInstallHint && (
+        <div
+          style={{
+            background: theme.warmBg,
+            border: `1px solid color-mix(in srgb, ${theme.warm} 20%, transparent)`,
+            borderRadius: 'var(--pm-radius-sm)',
+            padding: '12px 14px',
+            marginBottom: '14px',
+            fontSize: '13px',
+            color: theme.textMid,
+            lineHeight: 1.5,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '10px',
+          }}
+        >
+          <span style={{ fontSize: '18px', lineHeight: 1.2 }} aria-hidden="true">📲</span>
+          <div style={{ flex: 1 }}>
+            <strong style={{ color: theme.text }}>Få notifikationer på din iPhone.</strong>{' '}
+            Tryk på <strong>Del</strong>-ikonet nederst i Safari og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter PadelMakker fra hjemmeskærmen, så kan du slå push-beskeder til.
+            <button
+              type="button"
+              onClick={() => {
+                dismissIosInstallHint();
+                setShowIosInstallHint(false);
+              }}
+              style={{
+                display: 'block',
+                marginBottom: '-18px',
+                background: 'transparent',
+                border: 'none',
+                color: theme.textMid,
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                // Ekstra luft nedad og til højre giver 44x44 trykflade uden at flytte teksten
+                // eller ramme linket lige ovenover; den negative margin holder layoutet.
+                padding: '8px 16px 18px 0',
+                fontFamily: font,
+              }}
+            >
+              Skjul
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Fælles toplinje: hilsen med fornavn + klokken (mobil) */}
+      {/* Hvor og hvornaar, over hilsenen (H-designet). Byen vises kun, hvis den staar i profilen. */}
+      <p className="pm-home-where">
+        {[regionDisplayLabel(user?.area) || user?.area || null, todayLabel].filter(Boolean).join(' · ')}
+      </p>
+      <ScreenHeader
+        // Kort hilsen, saa der er plads til beskeder og klokken paa telefonen.
+        title={firstName ? `Klar til kamp, ${firstName}?` : greetingText}
+        bellTourForceOpen={tourForceNotificationOpen}
+      />
+      <EmailConfirmReminder user={authUser} />
+
+      {/* Kun rigtige kampagner. "Månedens mester" vises først, når den har rigtige data. */}
+      <GrowthCampaignBanner />
+
+      {/* "Passede niveauet?" efter de første 1-3 kampe */}
+      <LevelCheckCard user={user} showToast={showToast} />
+
+      {/* Seeking onboarding prompt */}
+      {showToast ? <ActiveSeekingOnboardingPrompt user={user} showToast={showToast} deferred={deferOnboardingPrompt} /> : null}
+
+      {/* Invitationer */}
+      {(inviteItems.length > 0 || invitesLoadError) && (
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '6px 0 10px' }}>
+            <h2 className="pm-home-h">Invitationer</h2>
+            {inviteItems.length > 0 && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--pm-surface-muted)', color: 'var(--pm-accent)', border: '1px solid var(--pm-americano-tie-border)', whiteSpace: 'nowrap' }}>
+                {inviteItems.length} nye
+              </span>
+            )}
+          </div>
+          {invitesLoadError ? (
+            <div>
+              <div className="pm-state-card pm-state-card--error">
+                <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
+                <div className="pm-state-title">Kunne ikke hente invitationer</div>
+                <div className="pm-state-copy">{invitesLoadError}</div>
+              </div>
+            </div>
+          ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {inviteItems.map((it) => (
+              <div key={it.key} className="pm-home-invite">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: it.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }} aria-hidden="true">
+                    {it.icon}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="pm-home-invite-title">{it.title}</div>
+                    {it.subtitle ? <div className="pm-home-invite-sub">{it.subtitle}</div> : null}
+                  </div>
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
+                </div>
+                {it.kind === 'inbound' ? (
+                  <div className="pm-home-invite-actions">
+                    <button type="button" className="pm-home-invite-primary" disabled={busyInviteId === it.key} onClick={() => approveInvite(it)}>
+                      Godkend
+                    </button>
+                    <button type="button" className="pm-home-invite-secondary" disabled={busyInviteId === it.key} onClick={() => rejectInvite(it)}>
+                      Afvis
+                    </button>
+                  </div>
+                ) : (
+                  <div className="pm-home-invite-actions">
+                    <button type="button" className="pm-home-invite-primary" onClick={() => setTab(it.target.tab, { search: it.target.search })}>
+                      Se invitationen
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          )}
+        </div>
+      )}
+
+      {homeTwoColumns ? (
+        <div className="pm-home-cols">
+          <div className="pm-home-col pm-home-col--main">
+            {homeUpcoming}
+            {homeOpenMatchesSection}
+            {homeFeed}
+          </div>
+          <aside className="pm-home-col pm-home-col--side" aria-label="Overblik">
+            {homeStats}
+            {homePlayIntent}
+            {homeNearby}
+            {homeTiles}
+            {homeFilterBanner}
+            {homeEloHint}
+          </aside>
+        </div>
+      ) : (
+        <>
+          {homeUpcoming}
+          {homeNearby}
+          {homeStats}
+          {homePlayIntent}
+          {homeEloHint}
+          {homeOpenMatchesSection}
+          {homeTiles}
+          {homeFilterBanner}
+          {homeFeed}
+        </>
       )}
 
       {/* Modals */}

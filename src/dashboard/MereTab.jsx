@@ -156,6 +156,10 @@ export function MereTab({
     <div className="pm-mere">
       <ScreenHeader title="Profil" />
 
+      {/* Computer: to kolonner — dig og dine tal til venstre, genveje og indstillinger til
+          højre. På telefonen står det hele i én kolonne som før (ejeren 16. dec. 2026). */}
+      <div className="pm-mere-cols">
+      <div className="pm-mere-col pm-mere-col--main">
       {/* H-designet: hvem du er, dit ELO med graf, fire tal, dine baner og din bedste makker. */}
       <div className="pm-prof-head">
         <AvatarCircle avatar={user?.avatar} size={56} emojiSize="24px" style={{ background: 'var(--pm-accent-bg)', flexShrink: 0 }} />
@@ -219,6 +223,9 @@ export function MereTab({
         </button>
       ) : null}
 
+      </div>
+
+      <div className="pm-mere-col pm-mere-col--side">
       <nav className="pm-mere-tiles" aria-label="Genveje">
         <MereTile icon={<MessageCircle size={22} />} label="Beskeder" badge={unreadMessages} onClick={() => setTab('beskeder')} />
         <MereTile icon={<Trophy size={22} />} label="Rangliste" onClick={() => setTab('ranking')} />
@@ -268,6 +275,8 @@ export function MereTab({
         <LogOut size={18} aria-hidden />
         Log ud
       </button>
+      </div>
+      </div>
     </div>
   );
 }

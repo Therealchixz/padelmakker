@@ -167,7 +167,7 @@ export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage
 
   return (
     <div
-      className="pm-ui-card"
+      className={`pm-ui-card${featured ? ' pm-makker-card--featured' : ''}`}
       style={{
         padding: '14px 16px', margin: '0 18px', position: 'relative',
         ...(featured ? { background: 'var(--pm-lime)', color: ink, borderColor: 'transparent' } : {}),
@@ -684,6 +684,8 @@ export function MakkereTab({ user, showToast }) {
     <div>
       <ScreenHeader title="Find makker" />
 
+      {/* Computer: kortet til venstre, forslag og beskeder til højre (kun når der er et kort). */}
+      <div className="pm-makker-split">
       {/* H-designet: kort over de foreslåede makkere øverst, og under det et ark med
           det bedste match som lime kort og en kort liste. "Se alle" viser de fulde kort. */}
       {activeSuggestions.length > 0 && !showAllSuggestions ? (() => {
@@ -846,6 +848,7 @@ export function MakkereTab({ user, showToast }) {
           </div>
         </button>
       )}
+      </div>
 
       {/* Listevisningen: forslag, alle spillere eller favoritter. Kortet er skjult imens. */}
       {makkerListMode ? (
@@ -1038,7 +1041,8 @@ export function MakkereTab({ user, showToast }) {
               Der er få spillere tæt på dig lige nu, så vi har udvidet søgningen. Afstanden står på hvert forslag.
             </p>
           )}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {/* Computer: to kort ved siden af hinanden; det bedste match står over begge. */}
+          <div className="pm-makker-cardlist pm-makker-cardlist--tight">
             {visibleSuggestions.map((s, idx) => (
               <SuggestionCard
                 key={s.profile.id}
@@ -1056,7 +1060,7 @@ export function MakkereTab({ user, showToast }) {
           </div>
         </>
       ) : (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div className="pm-makker-cardlist">
         {paginated.map((item) => {
           const p = item.profile;
           const quality = makkerMatchBadge(item.score);
@@ -1136,7 +1140,7 @@ export function MakkereTab({ user, showToast }) {
           );
         })}
         {rankedSearch.length === 0 && !loadError && (
-          <div style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
+          <div className="pm-makker-cardlist-full" style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>
             <div style={{ fontSize: '15px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
               {activeFilterCount > 0 || search.trim()

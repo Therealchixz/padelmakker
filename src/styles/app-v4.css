@@ -563,3 +563,115 @@ button.pm-notif-v4-item { cursor: pointer; }
 /* Status-maerket har sin egen kolonne, saa en lang titel ombrydes i stedet for at
    loebe ind under "Åben"/"LIVE" (saas paa smalle skaerme). */
 .pm-kampe-v2-list-card-top > .pm-kampe-v2-list-badges { grid-column: 3; }
+
+/* Find makker: listerne med spillerkort (en kolonne paa telefonen). */
+.pm-makker-cardlist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pm-makker-cardlist--tight { gap: 8px; }
+
+/* Profil: kolonnerne findes kun paa computer. Paa telefonen er de usynlige, saa siden
+   er praecis som foer (een kolonne med 12 px mellem delene). */
+.pm-mere-cols,
+.pm-mere-col { display: contents; }
+
+/* ══ Computerudgaven: to kolonner (ejeren 16. dec. 2026) ══════════════════════
+   Fra 1024 px bliver Hjem, Kampe, Find makker og Profil bredere og deles i to
+   kolonner. Under 1024 px er alt som paa telefonen. */
+@media (min-width: 1024px) {
+  .pm-dash-main.pm-dash-main--wide { max-width: 1180px; }
+
+  /* Hjem: dine kampe, aabne kampe og aktivitet til venstre; overblik til hoejre. */
+  .pm-home-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+  .pm-home-col { min-width: 0; }
+  .pm-home-col--side { padding-top: 18px; }
+  .pm-home-col--side .pm-home-tiles { margin-top: 0; }
+
+  /* Profil: dig og dine tal til venstre; genveje og indstillinger til hoejre. */
+  .pm-mere-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+  .pm-mere-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .pm-mere-col--side .pm-mere-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Lister med kort (2v2, Americano, Liga): to kort ved siden af hinanden, og knapperne
+     staar paa samme hoejde i hver raekke. */
+  .pm-dash-main--wide .pm-kampe-v2-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .pm-dash-main--wide .pm-kampe-v2-list > .pm-state-card,
+  .pm-dash-main--wide .pm-kampe-v2-list > button { grid-column: 1 / -1; }
+  .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] { display: flex; flex-direction: column; }
+  .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] > .pm-kampe-v2-list-card { flex: 1 1 auto; }
+  .pm-dash-main--wide .pm-kampe-v2-list-card > .pm-kampe-v2-list-card-bottom { margin-top: auto; }
+
+  /* Find makker, listerne: to spillerkort ved siden af hinanden; det bedste match staar
+     over begge. */
+  .pm-dash-main--wide .pm-makker-cardlist {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-card--featured,
+  .pm-dash-main--wide .pm-makker-cardlist > .pm-makker-cardlist-full { grid-column: 1 / -1; }
+
+  /* Kampe og Find makker med kort: kortet til venstre, arket og panelerne til hoejre. */
+  .pm-kampe-split:has(> .pm-kort-over),
+  .pm-kampe-split:has(> .pm-kort-map),
+  .pm-makker-split:has(> .pm-makker-map) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .pm-kampe-split > .pm-kort-over { display: contents; }
+  .pm-kampe-split > .pm-kort-over > .pm-kort-over-map,
+  .pm-kampe-split > .pm-kort-map,
+  .pm-makker-split > .pm-makker-map {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    margin: 6px 0 16px;
+  }
+  .pm-kampe-split .pm-kort-over-stage,
+  .pm-makker-split .pm-makker-map-stage {
+    height: 540px;
+    border-radius: var(--pm-radius-xl);
+  }
+  .pm-kampe-split > .pm-kort-over > .pm-kort-sheet,
+  .pm-kampe-split:has(> .pm-kort-over) > :not(.pm-kort-over),
+  .pm-kampe-split:has(> .pm-kort-map) > :not(.pm-kort-map),
+  .pm-makker-split:has(> .pm-makker-map) > :not(.pm-makker-map) {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .pm-kampe-split > .pm-kort-over > .pm-kort-sheet,
+  .pm-makker-split > .pm-makker-sheet {
+    margin-top: 6px;
+    padding-top: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .pm-makker-split > .pm-makker-sheet { padding-left: 0; padding-right: 0; }
+  /* Kortets lille forklaring sidder nederst i kortet, ikke under arket. */
+  .pm-makker-split .pm-makker-map-note { bottom: 10px; }
+}
