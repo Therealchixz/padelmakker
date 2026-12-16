@@ -42,6 +42,12 @@ import {
 import { GrowthCampaignBanner } from '../components/GrowthCampaignBanner';
 import { useMediaQuery, DESKTOP_TWO_COLUMN_QUERY } from '../lib/useMediaQuery';
 import { statsFromEloHistoryRows, useProfileEloBundle } from '../lib/eloHistoryUtils';
+import { MATCH_PLAYERS_SAFE_SELECT, fetchProfilesByIdMap } from '../lib/profileQueries';
+import { nameInitials } from '../lib/nameInitials';
+import { isAvatarUrl } from '../lib/avatarUpload';
+import { isDefaultAvatar } from '../components/PadelRacketIcon';
+import { sharePadelMatch } from '../lib/shareUtils';
+import { shareResultToastMessage } from '../lib/shareFeedback';
 
 const HOME_FEED_CACHE_BY_USER = new Map();
 
@@ -117,7 +123,7 @@ async function fetchHomeUpcomingItems(userId) {
   const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [mRes, amRes, ltRes] = await Promise.all([
     supabase.from('match_players')
-      .select('matches!inner(id, date, time, court_name, status, current_players, max_players)')
+      .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range)')
       .eq('user_id', userId)
       .gte('matches.date', todayYMD)
       .in('matches.status', ['open', 'full', 'in_progress'])
@@ -154,6 +160,7 @@ async function fetchHomeUpcomingItems(userId) {
       statusLabel,
       subtitle: [m.time ? `Kl. ${m.time}` : null, players].filter(Boolean).join(' · '),
       target: { tab: 'kampe', search: `focus=${encodeURIComponent(String(m.id))}` },
+      match: m,
     });
   }
 
@@ -197,7 +204,43 @@ async function fetchHomeUpcomingItems(userId) {
   }
 
   items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-  return items.slice(0, 5);
+  const list = items.slice(0, 5);
+  // Din næste kamp viser, hvem der er med, og hvor mange der mangler (H-designet).
+  const next = list[0];
+  if (next?.kind === 'match' && next.match?.id) {
+    next.roster = await fetchHomeNextRoster(next.match.id, userId);
+  }
+  return list;
+}
+
+/**
+ * Spillerne i din næste 2v2-kamp: dig først, så de andre i den rækkefølge, de meldte
+ * sig til. Fejler hentningen, vises kortet bare uden spillere (null).
+ */
+async function fetchHomeNextRoster(matchId, userId) {
+  try {
+    const { data, error } = await supabase
+      .from('match_players')
+      .select(MATCH_PLAYERS_SAFE_SELECT)
+      .eq('match_id', matchId);
+    if (error) throw error;
+    const rows = [...(data || [])].sort((a, b) => String(a.joined_at || '').localeCompare(String(b.joined_at || '')));
+    const byId = await fetchProfilesByIdMap(rows.map((r) => r.user_id));
+    const players = rows.map((r) => {
+      const p = byId[String(r.user_id)];
+      return {
+        id: String(r.user_id),
+        name: String(p?.full_name || p?.name || r.user_name || '').trim() || 'Spiller',
+        avatar: p?.avatar ?? r.user_emoji ?? null,
+        isMe: String(r.user_id) === String(userId),
+      };
+    });
+    players.sort((a, b) => Number(b.isMe) - Number(a.isMe));
+    return players;
+  } catch (e) {
+    console.warn('home: spillere i næste kamp', e?.message || e);
+    return null;
+  }
 }
 
 /** Data til kampvisningen for en aaben 2v2-kamp (bruges af "Aabne kampe" og aktiviteten). */
@@ -394,7 +437,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
   }, [setTab, user.id]);
 
-  const FEED_INITIAL_COUNT = 10;
+  // Fem ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10).
+  const FEED_INITIAL_COUNT = 5;
   const FEED_PAGE_SIZE = 10;
   const FILTER_STORAGE_KEY = `pm_feed_filters_${user.id}`;
   const [activeFilters, setActiveFilters] = useState(() => {
@@ -1173,6 +1217,62 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .slice(0, 3);
   }, [openMatchFeed, user]);
 
+  // "Invitér" paa din naeste kamp: del kampen (telefonens del-menu, ellers kopieres linket).
+  const inviteToNextMatch = async (it) => {
+    const m = it.match;
+    if (!m?.id) return;
+    const result = await sharePadelMatch({
+      match: { ...m, current_players: it.roster?.length ?? m.current_players },
+    });
+    const msg = shareResultToastMessage(result);
+    if (msg) showToast?.(msg);
+  };
+
+  // Spillerne i din naeste 2v2-kamp som cirkler: dig, de andre og en stiplet "+" per ledig plads.
+  const renderHomeNextRoster = (it) => {
+    const players = it.roster || [];
+    const max = Math.max(Number(it.match?.max_players) || 4, players.length);
+    const missing = Math.max(0, max - players.length);
+    const names = players.map((p) => (p.isMe ? 'dig' : p.name)).join(', ');
+    return (
+      <div className="pm-home-next-roster">
+        <span
+          className="pm-home-next-faces"
+          role="img"
+          aria-label={`Med i kampen: ${names || 'ingen endnu'}. ${missing === 1 ? '1 ledig plads' : `${missing} ledige pladser`}.`}
+        >
+          {players.map((p) => (
+            <span key={p.id} className={'pm-home-next-face' + (p.isMe ? ' is-me' : '')}>
+              {p.isMe
+                ? 'Dig'
+                : isAvatarUrl(p.avatar)
+                  ? <img src={p.avatar} alt="" />
+                  : !isDefaultAvatar(p.avatar)
+                    ? <span className="pm-home-next-face-emoji">{p.avatar}</span>
+                    : nameInitials(p.name) || '?'}
+            </span>
+          ))}
+          {Array.from({ length: missing }, (_, n) => (
+            <span key={`open-${n}`} className="pm-home-next-face is-open">+</span>
+          ))}
+        </span>
+        <span className="pm-home-next-missing">
+          {missing === 0 ? 'Alle er med' : `Mangler ${missing} ${missing === 1 ? 'spiller' : 'spillere'}`}
+        </span>
+        {missing > 0 ? (
+          <button
+            type="button"
+            className="pm-home-next-invite"
+            onClick={() => void inviteToNextMatch(it)}
+            aria-label={`Invitér: del kampen, så ${missing === 1 ? 'en til' : 'flere'} kan melde sig til`}
+          >
+            Invitér
+          </button>
+        ) : null}
+      </div>
+    );
+  };
+
   // Sektionerne på Hjem. På telefonen står de i én kolonne; på computer i to (se nedenfor).
   // Kommende kampe
   const homeUpcoming = (
@@ -1228,25 +1328,28 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {upcomingItems.map((it, idx) => (idx === 0 ? (
             // Den naeste kamp staar som et moerkt kort oeverst (H-designet); resten er rolige raekker.
-            <button
-              key={it.key}
-              type="button"
-              onClick={() => setTab(it.target.tab, { search: it.target.search })}
-              className="pm-home-next"
-            >
-              <span className="pm-home-next-top">
-                <span>Din næste kamp</span>
-                {it.statusLabel ? <span className="pm-home-next-pill">{it.statusLabel}</span> : null}
-              </span>
-              <span className="pm-home-next-title">
-                {it.kind === 'liga' ? `${it.badge.top} · Liga` : (it.when || `${it.badge.top}. ${it.badge.bottom}`)}
-              </span>
-              <span className="pm-home-next-name">{homeRowLabel(it)}</span>
-              {it.subtitle ? (
-                // Klokken staar allerede i overskriften, saa den gentages ikke her.
-                <span className="pm-home-next-sub">{it.when ? String(it.subtitle).replace(/^Kl\. \d{2}:\d{2} · /, '') : it.subtitle}</span>
-              ) : null}
-            </button>
+            // Hele kortet aabner kampen (knappen fylder kortet); "Inviter" ligger ovenpaa.
+            <div key={it.key} className="pm-home-next">
+              <button
+                type="button"
+                onClick={() => setTab(it.target.tab, { search: it.target.search })}
+                className="pm-home-next-open"
+              >
+                <span className="pm-home-next-top">
+                  <span>Din næste kamp</span>
+                  {it.statusLabel ? <span className="pm-home-next-pill">{it.statusLabel}</span> : null}
+                </span>
+                <span className="pm-home-next-title">
+                  {it.kind === 'liga' ? `${it.badge.top} · Liga` : (it.when || `${it.badge.top}. ${it.badge.bottom}`)}
+                </span>
+                <span className="pm-home-next-name">{homeRowLabel(it)}</span>
+                {it.subtitle && !it.roster ? (
+                  // Klokken staar allerede i overskriften, saa den gentages ikke her.
+                  <span className="pm-home-next-sub">{it.when ? String(it.subtitle).replace(/^Kl\. \d{2}:\d{2} · /, '') : it.subtitle}</span>
+                ) : null}
+              </button>
+              {it.roster ? renderHomeNextRoster(it) : null}
+            </div>
           ) : (
             <button
               key={it.key}
@@ -1980,13 +2083,15 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           </aside>
         </div>
       ) : (
+        // Telefonen (ejeren 16. dec. 2026): det vigtigste først. Din næste kamp, kampe
+        // du kan melde dig til, dine tal og "Jeg vil spille". Banekortet står længere nede.
         <>
           {homeUpcoming}
-          {homeNearby}
+          {homeOpenMatchesSection}
           {homeStats}
           {homePlayIntent}
           {homeEloHint}
-          {homeOpenMatchesSection}
+          {homeNearby}
           {homeTiles}
           {homeFilterBanner}
           {homeFeed}

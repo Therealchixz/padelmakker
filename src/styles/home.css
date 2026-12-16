@@ -568,21 +568,104 @@
 
 /* ── H-designet: naeste kamp som moerkt kort, og tal-striben ── */
 .pm-home-next {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 18px 18px;
+  border-radius: var(--pm-radius-xl);
+  background: var(--pm-ink);
+  color: #fff;
+  text-align: left;
+  transition: transform 120ms ease-out;
+}
+.pm-home-next:has(.pm-home-next-open:active) { transform: scale(0.98); }
+/* Hele kortet er én trykflade: knappens ::after fylder kortet. "Invitér" ligger over. */
+.pm-home-next-open {
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding: 16px 18px 18px;
+  padding: 0;
   border: 0;
-  border-radius: var(--pm-radius-xl);
-  background: var(--pm-ink);
-  color: #fff;
+  background: none;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.pm-home-next-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.pm-home-next-open:focus-visible { outline: none; }
+.pm-home-next-open:focus-visible::after {
+  outline: 2px solid var(--pm-lime);
+  outline-offset: 2px;
+}
+/* Hvem er med: dig (lime), de andre og en stiplet "+" per ledig plads (H-Hjem2). */
+.pm-home-next-roster {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pm-home-next-faces { display: flex; }
+.pm-home-next-face {
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--pm-ink);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--pm-ink);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pm-home-next-face + .pm-home-next-face { margin-left: -8px; }
+.pm-home-next-face.is-me { background: var(--pm-lime); color: var(--pm-on-lime); }
+.pm-home-next-face.is-open {
+  border: 2px dashed #fff;
+  background: var(--pm-ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.pm-home-next-face img { width: 100%; height: 100%; object-fit: cover; }
+.pm-home-next-face-emoji { font-size: 17px; }
+.pm-home-next-missing {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pm-home-next-invite {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pm-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
   transition: transform 120ms ease-out;
 }
-.pm-home-next:active { transform: scale(0.98); }
+.pm-home-next-invite:active { transform: scale(0.96); }
+.pm-home-next-invite:focus-visible { outline: 2px solid var(--pm-lime); outline-offset: 2px; }
+/* Smalle telefoner: "Mangler 1 spiller" på sin egen linje under cirklerne og knappen. */
+@media (max-width: 359px) {
+  .pm-home-next-roster { grid-template-columns: auto auto; justify-content: space-between; row-gap: 8px; }
+  .pm-home-next-missing { grid-column: 1 / -1; grid-row: 2; }
+}
 .pm-home-next-top {
   display: flex;
   align-items: center;
@@ -650,8 +733,10 @@
 .pm-home-stats-lime { color: var(--pm-lime); }
 @media (prefers-reduced-motion: reduce) {
   .pm-home-next,
+  .pm-home-next-invite,
   .pm-home-stats { transition: none; }
-  .pm-home-next:active,
+  .pm-home-next:has(.pm-home-next-open:active),
+  .pm-home-next-invite:active,
   .pm-home-stats:active { transform: none; }
 }
 
