@@ -2134,9 +2134,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
    */
   useEffect(() => {
     if (!tabActive || kampeDetailRoute) return;
-    const raw = new URLSearchParams(location.search).get("format");
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("format");
     if (raw) setKampeFormat(normalizeKampeFormat(raw));
-  }, [tabActive, kampeDetailRoute, location.search]);
+    // ?scope=mine åbner Mine kampe (fx "Se alle" ved "Dine kommende" på Hjem).
+    const scope = params.get("scope");
+    if (scope === "mine" || scope === "alle") {
+      setKampeScope(scope);
+      mergeKampeSessionPrefs(user.id, { scope });
+    }
+  }, [tabActive, kampeDetailRoute, location.search, user.id]);
 
   /*
    * Deep-link: ?create=1 åbner opret-formularen direkte (fx "Opret ny kamp" i makker-invitation).

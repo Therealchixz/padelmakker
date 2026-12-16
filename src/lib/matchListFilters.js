@@ -63,7 +63,9 @@ export function buildKampeMatchLists({
       const status = getMatchStatus(match);
       if (status !== 'open' && status !== 'full') return false;
       if ((matchPlayers[match.id] || []).length === 0) return false;
-      if (isMine && String(match.creator_id) !== currentUserKey) return false;
+      // Mine kampe: både dem, du har oprettet, og dem du har meldt dig til (ejeren 16. dec.
+      // 2026; før stod kun dine egne, så kampe du var med i manglede).
+      if (isMine && String(match.creator_id) !== currentUserKey && !joinedIds.has(String(match.id))) return false;
       if (!matchesSearch(match, searchIndex, searchQuery)) return false;
       if (!matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
       return true;
