@@ -12,7 +12,10 @@ test('PlaytomicLevelPicker supports fine-tuned decimal level', () => {
   assert.match(src, /passer den til dig/);
   assert.match(src, /aria-live/);
   assert.doesNotMatch(src, /Hurtig valg/);
-  assert.match(src, /type="number"/);
+  // Feltet viser niveauet med komma ("4,0") og tager imod komma eller punktum.
+  assert.match(src, /<LevelNumberInput/);
+  const field = readFileSync(join(root, 'src/components/LevelNumberInput.jsx'), 'utf8');
+  assert.match(field, /inputMode="decimal"/);
 });
 
 test('onboarding and profil use same PlaytomicLevelPicker', () => {
