@@ -3328,7 +3328,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           />
 
           {kampeFormat === 'padel' && (isMine || !showPadelList) && (
-            <>
+            // Computer: kortet til venstre og kampene, "Jeg vil spille" og beskeder til højre.
+            <div className={isMine ? undefined : 'pm-kampe-split'}>
               {/* Kort-siden (H-designet): er der åbne kampe, vises de som nåle med klokkeslæt og et ark
                   under kortet. Er der ingen, vises kortet over baner i nærheden i stedet.
                   "Vis liste" skifter til hele listen (uden kortet), så ingen kamp står to gange. */}
@@ -3400,7 +3401,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                   />
                 </>
               ) : null}
-            </>
+            </div>
           )}
         </>
       ) : null}

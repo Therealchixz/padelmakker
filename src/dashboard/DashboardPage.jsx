@@ -1294,6 +1294,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const hideMobileBottomNavForChat = isMobileView && tab === "beskeder" && mobileConversationOpen;
   const hideMobileBottomNavForKampeDetail = isMobileView && isKampeDetailRoute(location.pathname);
   const hideMobileBottomNavForKampeCreate = isMobileView && tab === "kampe" && kampeCreatePanelOpen;
+  // Computerudgaven: Hjem, Kampe (oversigten), Find makker og Profil får to kolonner og
+  // derfor mere plads. Detaljer og "opret" forbliver smalle (ejeren 16. dec. 2026).
+  const wideLayout =
+    ["hjem", "makkere", "mere"].includes(tab) ||
+    (tab === "kampe" && !isKampeDetailRoute(location.pathname) && !kampeCreatePanelOpen);
   const hideMobileBottomNav = hideMobileBottomNavForChat || hideMobileBottomNavForKampeDetail || hideMobileBottomNavForKampeCreate;
 
   return (
@@ -1551,7 +1556,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       </div>
 
-      <div role="main" className={`pm-dash-main${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForChat ? " pm-dash-main--chat" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
+      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForChat ? " pm-dash-main--chat" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
         <MessagesShortcutContext.Provider value={messagesShortcut}>
         <Suspense
           fallback={
