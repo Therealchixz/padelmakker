@@ -1,4 +1,5 @@
 import { AvatarCircle } from '../AvatarCircle';
+import { isDefaultAvatar } from '../PadelRacketIcon';
 import { colorFromId, initialsFromName } from '../../lib/chatDisplayUtils';
 
 export function ChatInitialsAvatar({
@@ -14,7 +15,8 @@ export function ChatInitialsAvatar({
 
   return (
     <div className={`pm-chat-v2-avatar-wrap${className ? ` ${className}` : ''}`}>
-      {avatar ? (
+      {/* Standard-ketsjeren tæller ikke som billede: så vises forbogstaverne i stedet. */}
+      {avatar && !isDefaultAvatar(avatar) ? (
         <AvatarCircle avatar={avatar} size={size} emojiSize={`${Math.round(size * 0.38)}px`} />
       ) : (
         <div

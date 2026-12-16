@@ -1571,7 +1571,7 @@ export function AdminTab({ initialSubTab = null }) {
                 <div key={u.id} className="pm-ui-card pm-admin-card">
                   <div className="pm-admin-card-top">
                     <div className="pm-admin-card-user">
-                      <AvatarCircle avatar={u.avatar || '🎾'} size={40} />
+                      <AvatarCircle avatar={u.avatar || '🎾'} name={u.full_name || u.name} size={40} />
                       <div>
                         <div className="pm-admin-user-name" style={{ fontSize: '15px' }}>{adminDisplayName(u)}</div>
                         <div className="pm-admin-user-email" style={{ fontSize: '12px' }}>{u.email}</div>

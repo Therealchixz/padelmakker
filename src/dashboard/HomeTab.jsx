@@ -1816,8 +1816,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   tone: theme.textMid,
                   leading: (
                     <div style={{ position: "relative", width: "40px", height: "32px" }}>
-                      <AvatarCircle avatar={c.player1_avatar} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 0, top: 2, zIndex: 2 }} />
-                      <AvatarCircle avatar={c.player2_avatar} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 14, top: 2, zIndex: 1 }} />
+                      <AvatarCircle avatar={c.player1_avatar} name={c.player1_name} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 0, top: 2, zIndex: 2 }} />
+                      <AvatarCircle avatar={c.player2_avatar} name={c.player2_name} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 14, top: 2, zIndex: 1 }} />
                     </div>
                   ),
                   tag: "Liga",
@@ -2231,7 +2231,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div style={{ width: "24px", fontSize: "14px", fontWeight: 800, color: isWinner ? theme.warm : theme.textLight, textAlign: "center" }}>
                       {rankIcon || rank}
                     </div>
-                    <AvatarCircle avatar={p.avatar} size={36} />
+                    <AvatarCircle avatar={p.avatar} name={p.name} size={36} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                     </div>
@@ -2347,7 +2347,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                       {(viewMatch.winners || []).map((p, idx) => (
                         <div key={`w-${idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <AvatarCircle avatar={p.avatar} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
+                          <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
                           <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                           <div style={{ fontSize: "12px", fontWeight: 700, color: Number(p.change) >= 0 ? theme.green : theme.loss }}>
                             {Number(p.change) >= 0 ? "+" : ""}{Number(p.change) || 0} ELO
@@ -2362,7 +2362,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                       {(viewMatch.losers || []).map((p, idx) => (
                         <div key={`l-${idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <AvatarCircle avatar={p.avatar} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
+                          <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
                           <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                           <div style={{ fontSize: "12px", fontWeight: 700, color: Number(p.change) >= 0 ? theme.green : theme.loss }}>
                             {Number(p.change) >= 0 ? "+" : ""}{Number(p.change) || 0} ELO
@@ -2381,7 +2381,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               ) : (
                 <>
                   <div className="pm-ui-card" style={{ padding: "12px", display: "flex", alignItems: "center", gap: "10px" }}>
-                    <AvatarCircle avatar={viewMatch.creatorAvatar || "🎾"} size={34} emojiSize="18px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
+                    <AvatarCircle avatar={viewMatch.creatorAvatar || "🎾"} name={viewMatch.creatorName} size={34} emojiSize="18px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {viewMatch.creatorName || "Spiller"}
@@ -2400,7 +2400,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         {(viewMatch.players || []).map((p, idx) => (
                           <div key={`${p.userId || idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                            <AvatarCircle avatar={p.avatar} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
+                            <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
                             <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 600, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {p.name}
                             </div>
@@ -2503,8 +2503,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                       {rankIcon || idx + 1}
                     </div>
                     <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-                      <AvatarCircle avatar={t.player1_avatar} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
-                      <AvatarCircle avatar={t.player2_avatar} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
+                      <AvatarCircle avatar={t.player1_avatar} name={t.player1_name} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
+                      <AvatarCircle avatar={t.player2_avatar} name={t.player2_name} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>

@@ -580,8 +580,8 @@ export function AmericanoResultsPanel({
   const TeamTile = ({ p1, p2, dim = false, highlight = false }: { p1: string; p2: string; dim?: boolean; highlight?: boolean }) => (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       <div style={{ display: 'flex' }}>
-        <AvatarCircle avatar={avatarOfPart(p1)} size={34} emojiSize="14px" style={{ border: '2px solid var(--pm-surface)', background: 'var(--pm-border)' }} />
-        <AvatarCircle avatar={avatarOfPart(p2)} size={34} emojiSize="14px" style={{ border: '2px solid var(--pm-surface)', background: 'var(--pm-border)', marginLeft: -10 }} />
+        <AvatarCircle avatar={avatarOfPart(p1)} name={nameByPartId(p1)} size={34} emojiSize="14px" style={{ border: '2px solid var(--pm-surface)', background: 'var(--pm-border)' }} />
+        <AvatarCircle avatar={avatarOfPart(p2)} name={nameByPartId(p2)} size={34} emojiSize="14px" style={{ border: '2px solid var(--pm-surface)', background: 'var(--pm-border)', marginLeft: -10 }} />
       </div>
       <div style={{ fontSize: 12, fontWeight: highlight ? 800 : 700, color: dim ? c.muted : c.text, textAlign: 'center', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
         {firstName(p1)} & {firstName(p2)}
@@ -754,7 +754,7 @@ export function AmericanoResultsPanel({
               }}
             >
               <div style={rankCircleStyle(idx)}>{idx + 1}</div>
-              <AvatarCircle avatar={avatarOfPart(row.id)} size={34} emojiSize="14px" style={{ background: 'var(--pm-border)' }} />
+              <AvatarCircle avatar={avatarOfPart(row.id)} name={row.name} size={34} emojiSize="14px" style={{ background: 'var(--pm-border)' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: isMe ? 800 : 700, color: c.text, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.name}</span>

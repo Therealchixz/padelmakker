@@ -42,6 +42,7 @@ function TeamAvatars({ players, profilesById }) {
           <AvatarCircle
             key={p.user_id}
             avatar={prof?.avatar || p.user_emoji || '🎾'}
+            name={prof?.full_name || p.user_name}
             size={34}
             emojiSize="14px"
           />

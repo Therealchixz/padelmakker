@@ -297,6 +297,15 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-notif-v4-link:hover { text-decoration: underline; }
 }
 
+/* Forbogstaver i stedet for ketsjeren, når en spiller ikke har billede (ejeren 16. dec. 2026). */
+.pm-avatar-initials {
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--pm-text-mid);
+  user-select: none;
+}
+
 /* Siden Notifikationer: samme rækker som klokken, i et hvidt kort (ejeren 16. dec. 2026). */
 .pm-notif-v4--page {
   flex: 1;

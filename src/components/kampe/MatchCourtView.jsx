@@ -92,6 +92,7 @@ export function MatchCourtView({
           >
             <AvatarCircle
               avatar={prof?.avatar || player.user_emoji || '🎾'}
+              name={prof?.full_name || player.user_name}
               size={43}
               emojiSize="18px"
             />

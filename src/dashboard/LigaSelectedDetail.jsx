@@ -226,7 +226,7 @@ function PartnerSearch({ userId, onSelect, selectedId = null }) {
           borderBottom: inDropdown ? '1px solid ' + `color-mix(in srgb, ${theme.border} 50%, transparent)` : undefined,
         }}
       >
-        <AvatarCircle avatar={p.avatar} size={34} emojiSize="15px" style={{ background: theme.surfaceMuted, border: '1px solid ' + theme.border, flexShrink: 0 }} />
+        <AvatarCircle avatar={p.avatar} name={name} size={34} emojiSize="15px" style={{ background: theme.surfaceMuted, border: '1px solid ' + theme.border, flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
           <div style={{ fontSize: 12, color: theme.textLight, marginTop: 1 }}>{partnerMetaLine(p)}</div>
@@ -491,7 +491,7 @@ function RegistrationDetail({
           <PartnerSearch userId={user.id} onSelect={setSelectedPartner} selectedId={selectedPartner?.id} />
           {selectedPartner ? (
             <div className="pm-card-row-item pm-card-row-item--accent" style={{ marginTop: 8 }}>
-              <AvatarCircle avatar={selectedPartner.avatar} size={24} emojiSize="12px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
+              <AvatarCircle avatar={selectedPartner.avatar} name={selectedPartner.full_name || selectedPartner.name} size={24} emojiSize="12px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
               <span style={{ fontSize: 13, fontWeight: 600 }}>{selectedPartner.full_name || selectedPartner.name}</span>
               <span style={{ fontSize: 11, color: theme.textLight }}>ELO {Math.round(Number(selectedPartner.elo_rating) || 1000)}</span>
               <button onClick={() => setSelectedPartner(null)} style={{ ...btn(false), padding: '2px 8px', fontSize: 11, marginLeft: 'auto' }}>×</button>
@@ -616,13 +616,13 @@ function ActiveDetail({
                   <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{myTeam.name}</div>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
                     <span onClick={() => onPlayerClick(myTeam.player1_id, myTeam.player1_name, myTeam.player1_avatar)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-                      <AvatarCircle avatar={myTeam.player1_avatar} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
+                      <AvatarCircle avatar={myTeam.player1_avatar} name={myTeam.player1_name} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
                       <span style={{ fontSize: 11, color: theme.textMid, fontWeight: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         {ligaPlayerLabel(myTeam.player1_name, myTeam.player1_id, league.created_by, user?.id)}
                       </span>
                     </span>
                     <span onClick={() => onPlayerClick(myTeam.player2_id, myTeam.player2_name, myTeam.player2_avatar)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-                      <AvatarCircle avatar={myTeam.player2_avatar} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
+                      <AvatarCircle avatar={myTeam.player2_avatar} name={myTeam.player2_name} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
                       <span style={{ fontSize: 11, color: theme.textMid, fontWeight: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         {ligaPlayerLabel(myTeam.player2_name, myTeam.player2_id, league.created_by, user?.id)}
                       </span>
@@ -636,13 +636,13 @@ function ActiveDetail({
                   </button>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
                     <span onClick={() => onPlayerClick(opponentTeam.player1_id, opponentTeam.player1_name, opponentTeam.player1_avatar)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-                      <AvatarCircle avatar={opponentTeam.player1_avatar} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
+                      <AvatarCircle avatar={opponentTeam.player1_avatar} name={opponentTeam.player1_name} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
                       <span style={{ fontSize: 11, color: theme.textMid, fontWeight: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         {ligaPlayerLabel(opponentTeam.player1_name, opponentTeam.player1_id, league.created_by, user?.id)}
                       </span>
                     </span>
                     <span onClick={() => onPlayerClick(opponentTeam.player2_id, opponentTeam.player2_name, opponentTeam.player2_avatar)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-                      <AvatarCircle avatar={opponentTeam.player2_avatar} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
+                      <AvatarCircle avatar={opponentTeam.player2_avatar} name={opponentTeam.player2_name} size={28} emojiSize="13px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
                       <span style={{ fontSize: 11, color: theme.textMid, fontWeight: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         {ligaPlayerLabel(opponentTeam.player2_name, opponentTeam.player2_id, league.created_by, user?.id)}
                       </span>

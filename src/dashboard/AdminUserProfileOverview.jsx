@@ -89,7 +89,7 @@ export const AdminUserProfileOverview = memo(function AdminUserProfileOverview({
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
-        <AvatarCircle avatar={p.avatar || '🎾'} size={56} emojiSize="28px" />
+        <AvatarCircle avatar={p.avatar || '🎾'} name={p.full_name || p.name} size={56} emojiSize="28px" />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 16, fontWeight: 800, wordBreak: 'break-word' }}>
             {p.full_name || p.name || 'Spiller'}

@@ -100,7 +100,7 @@ export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
         <div onClick={() => onView(p)} style={{ cursor: 'pointer', flexShrink: 0 }}>
           <AvatarCircle
-            avatar={p.avatar}
+            avatar={p.avatar} name={p.full_name || p.name}
             size={50}
             emojiSize="16px"
             // Paa det lime kort er billedet altid lyst med moerk ketsjer, ogsaa i moerk tilstand.
@@ -658,7 +658,7 @@ export function MakkereTab({ user, showToast }) {
               <div className="pm-makker-best">
                 <button type="button" className="pm-makker-best-main" onClick={() => setViewPlayer(tp)}>
                   <AvatarCircle
-                    avatar={tp.avatar}
+                    avatar={tp.avatar} name={tp.full_name || tp.name}
                     size={48}
                     emojiSize="16px"
                     style={{ background: 'var(--pm-on-accent)', color: 'var(--pm-on-lime)', border: '1px solid transparent', flexShrink: 0 }}
@@ -686,7 +686,7 @@ export function MakkereTab({ user, showToast }) {
                     const p = x.profile;
                     return (
                       <button key={p.id} type="button" className="pm-makker-row" onClick={() => setViewPlayer(p)}>
-                        <AvatarCircle avatar={p.avatar} size={40} emojiSize="14px" style={{ background: theme.surface, border: '1px solid ' + theme.border, flexShrink: 0 }} />
+                        <AvatarCircle avatar={p.avatar} name={p.full_name || p.name} size={40} emojiSize="14px" style={{ background: theme.surface, border: '1px solid ' + theme.border, flexShrink: 0 }} />
                         <span className="pm-makker-row-copy">
                           <span className="pm-makker-row-name">{p.full_name || p.name}</span>
                           <span className="pm-makker-row-info">{matchReason(x.breakdown, p, user)}</span>
@@ -983,7 +983,7 @@ export function MakkereTab({ user, showToast }) {
                 <li key={p.id} className="pm-makker-lrow">
                   <button type="button" className="pm-makker-row" onClick={() => setViewPlayer(p)}>
                     <AvatarCircle
-                      avatar={p.avatar}
+                      avatar={p.avatar} name={p.full_name || p.name}
                       size={40}
                       emojiSize="14px"
                       style={{ background: theme.surfaceAlt, border: '1px solid ' + theme.border, flexShrink: 0 }}
