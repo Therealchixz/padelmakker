@@ -1243,7 +1243,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
     };
   }, [isAdmin, isMobileView, tab]);
 
-  const moreTabIds = ["mere", "beskeder", "baner", "ranking", "profil", "admin"];
+  // Beskeder åbnes fra toplinjen og hører ikke længere under Profil, så Profil lyser ikke op der.
+  const moreTabIds = ["mere", "baner", "ranking", "profil", "admin"];
   // Ulæste beskeder tælles på besked-knappen i toplinjen, ikke på Profil (der er ingen
   // Beskeder-genvej på Profil længere). Profil viser kun admin-opgaver.
   const mereBadge = isAdmin && adminAttentionCount > 0 ? adminAttentionCount : 0;

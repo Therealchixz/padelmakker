@@ -51,8 +51,14 @@
   border: 1px solid var(--pm-border);
 }
 
-/* Beskeder: rolige raekker med en tydelig ulaest-markering */
+/* Beskeder: rolige raekker med en tydelig ulaest-markering. Én liste i ét kort med streger
+   imellem (ejeren 16. dec. 2026; før var hver samtale et kort inde i kortet). */
+.pm-chat-v2-inbox { border-radius: var(--pm-radius-lg); }
 .pm-chat-v2-inbox-row.pm-chat-v2-inbox-row { background: transparent; }
+.pm-chat-v2-inbox-row:last-child { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-chat-v2-inbox-row.pm-chat-v2-inbox-row:hover { background: var(--pm-surface-muted); }
+}
 .pm-chat-v2-inbox-unread {
   background: var(--pm-accent-solid);
   color: var(--pm-on-accent);
@@ -289,6 +295,31 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-notif-v4-close:hover { background: var(--pm-surface-muted); }
   .pm-notif-v4-read:hover { text-decoration: underline; }
   .pm-notif-v4-link:hover { text-decoration: underline; }
+}
+
+/* Siden Notifikationer: samme rækker som klokken, i et hvidt kort (ejeren 16. dec. 2026). */
+.pm-notif-v4--page {
+  flex: 1;
+  padding: 12px 16px 0;
+  background: none;
+}
+.pm-notif-v4--page .pm-notif-v4-list {
+  margin-top: 0;
+  padding: 0 14px;
+  border-top: 0;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-notif-v4--page .pm-swipe-slide { background: var(--pm-surface); }
+.pm-notif-v4--page .pm-swipe-row:last-child { border-bottom: 0; }
+.pm-notif-v4--page .pm-notif-v4-empty { text-align: center; padding: 40px 0; }
+.pm-notif-v4--page .pm-notif-v4-empty b { color: var(--pm-text); font-size: 16px; }
+.pm-notif-v4-cta.is-muted { color: var(--pm-text-light); }
+.pm-notif-v4-foot { align-items: center; }
+.pm-notif-v4-hint {
+  font-family: var(--pm-font-data);
+  font-size: 11px;
+  color: var(--pm-text-light);
 }
 
 /* ── Svip til venstre for at slette (notifikationer) ── */
