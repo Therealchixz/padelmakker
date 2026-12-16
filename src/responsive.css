@@ -1,7 +1,9 @@
 /* —— Base: undgå vandret scroll, bedre mobil —— */
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  /* Ingen global "scroll-behavior: smooth": den gjorde ALLE spring glidende, også skift
+     mellem sider og tastatur-rettelser i chatten. På iPhone kunne Hjem stå tom, indtil man
+     scrollede (ejeren 16. dec. 2026). Glidende rul angives nu kun dér, hvor det er ønsket. */
   /* Reserver plads til vertikal scrollbar — undgå 10–15px hop når indhold bliver længere (fx Afsluttede) */
   scrollbar-gutter: stable;
 }
