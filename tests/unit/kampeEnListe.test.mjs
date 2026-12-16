@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 test('2v2 "Alle kampe" viser enten kortet eller hele listen, ikke begge', () => {
   const src = read('src/dashboard/KampeTab.jsx');
   assert.match(src, /const showPadelList = !isMine && \(padelListMode \|\| !padelMapAvailable\);/);
-  assert.match(src, /\{kampeFormat === 'padel' && \(isMine \|\| !showPadelList\) && \(/);
+  assert.match(src, /\{kampeFormat === 'padel' && !isMine && !showPadelList && \(/);
   assert.match(src, /\) : showPadelList \? \(/);
   // "Vis liste" skifter til listen i stedet for at rulle ned til en liste under kortet.
   assert.doesNotMatch(src, /querySelector\('\.pm-kampe-v2-list'\)\?\.scrollIntoView/);
@@ -31,5 +31,7 @@ test('"Alle kampe | Mine kampe" står i samme række som Filter', () => {
   assert.match(bar, /scopeSwitch = null/);
   assert.ok(bar.indexOf('{scopeSwitch}') < bar.indexOf('<KampeActiveFilterChips'));
   const src = read('src/dashboard/KampeTab.jsx');
-  assert.match(src, /scopeSwitch=\{kampeFormat === 'padel' \? \(/);
+  // Knappen står på alle tre formater (ejeren 16. dec. 2026), ikke kun 2v2.
+  assert.match(src, /scopeSwitch=\{\(/);
+  assert.doesNotMatch(src, /scopeSwitch=\{kampeFormat === 'padel'/);
 });

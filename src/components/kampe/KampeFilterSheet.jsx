@@ -34,8 +34,6 @@ function FilterToggle({ checked, onChange, label }) {
 export function KampeFilterSheet({
   open,
   onClose,
-  scope,
-  onScopeChange,
   listFilter,
   onListFilterChange,
   myLevel = null,
@@ -83,20 +81,10 @@ export function KampeFilterSheet({
   const handleReset = () => {
     const def = defaultKampeListFilter();
     onListFilterChange?.(def);
-    if (scope !== 'alle') onScopeChange?.('alle');
     if (searchQuery) onSearchChange?.('');
   };
 
   if (!open) return null;
-
-  const scopeAllLabel =
-    format === 'americano' ? 'Alle turneringer' : format === 'liga' ? 'Alle ligaer' : 'Alle kampe';
-  const scopeMineLabel =
-    format === 'americano'
-      ? 'Kun mine turneringer'
-      : format === 'liga'
-        ? 'Kun mine ligaer'
-        : 'Kun mine kampe';
 
   return (
     <>
@@ -153,28 +141,8 @@ export function KampeFilterSheet({
           </div>
         ) : null}
 
-        <div className="pm-kampe-v2-sheet-section">
-          <div className="pm-kampe-v2-sheet-label">Visning</div>
-          <div className="pm-kampe-v2-sheet-pills">
-            <button
-              type="button"
-              className={`pm-kampe-v2-sheet-pill${scope === 'alle' ? ' pm-kampe-v2-sheet-pill--active' : ''}`}
-              aria-pressed={scope === 'alle'}
-              onClick={() => onScopeChange('alle')}
-            >
-              {scopeAllLabel}
-            </button>
-            <button
-              type="button"
-              className={`pm-kampe-v2-sheet-pill${scope === 'mine' ? ' pm-kampe-v2-sheet-pill--active' : ''}`}
-              aria-pressed={scope === 'mine'}
-              onClick={() => onScopeChange('mine')}
-            >
-              {scopeMineLabel}
-            </button>
-          </div>
-        </div>
-
+        {/* "Kun mine" er ikke et filter længere: "Mine kampe" står ved siden af Filter
+            og viser alle formater (ejeren 16. dec. 2026). */}
         {showRegionFilter ? (
           <div className="pm-kampe-v2-sheet-section">
             <div className="pm-kampe-v2-sheet-label">Region</div>

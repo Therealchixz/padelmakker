@@ -23,6 +23,7 @@ export function KampeRedesignToolbar({
   filterChips = [],
   onCourts,
   scopeSwitch = null,
+  hideFormats = false,
 }) {
   return (
     <div className="pm-kampe-v2-toolbar pm-kampe-v4">
@@ -38,6 +39,8 @@ export function KampeRedesignToolbar({
         ) : null}
       />
 
+      {/* Mine kampe viser alle formater i én liste, så fanerne skjules imens (ejeren 16. dec. 2026). */}
+      {hideFormats ? null : (
       <div className="pm-kampe-v2-format-row" role="tablist" aria-label="Kampe format">
         {formatTabs.map((tab) => {
           const active = format === tab.id;
@@ -59,10 +62,12 @@ export function KampeRedesignToolbar({
           );
         })}
       </div>
+      )}
 
       {/* Én indgang til søgning og filtre (begge ligger i filterarket).
           Aktive filtre står som chips ved siden af, så man kan se og fjerne dem med ét tryk. */}
       <div className="pm-kampe-v4-filterbar">
+        {onFilterOpen ? (
         <button
           type="button"
           className="pm-kampe-v2-filter-btn pm-kampe-v4-filter-btn"
@@ -76,6 +81,7 @@ export function KampeRedesignToolbar({
           <span>Filter</span>
           {filterCount > 0 ? <span className="pm-kampe-v4-filter-count" aria-hidden>{filterCount}</span> : null}
         </button>
+        ) : null}
         {/* "Alle kampe | Mine kampe" står i samme række som Filter, så der er én række knapper mindre. */}
         {scopeSwitch}
         <KampeActiveFilterChips chips={filterChips} />
