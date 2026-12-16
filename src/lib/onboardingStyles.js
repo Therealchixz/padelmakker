@@ -80,9 +80,9 @@ export const btnGhost = {
 /** .chip / .chip.active — pill-vælger */
 export const chipStyle = (active, extra = {}) => ({
   fontFamily: font,
-  border: `1.5px solid ${active ? theme.navy : theme.border}`,
-  background: active ? theme.navy : theme.surface,
-  color: active ? '#fff' : theme.textLight,
+  border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
+  background: active ? theme.accentSolid : theme.surface,
+  color: active ? theme.onAccent : theme.textLight,
   fontWeight: 600,
   fontSize: 13,
   padding: '8px 15px',

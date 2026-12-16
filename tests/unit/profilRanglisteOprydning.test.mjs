@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
+
+test('Profil: ingen dobbelte genveje (Beskeder, Liga, Americano, Se forsiden)', async () => {
+  const s = await src('src/dashboard/MereTab.jsx');
+  for (const label of ['Beskeder', 'Liga', 'Americano', 'Se forsiden']) {
+    assert.doesNotMatch(s, new RegExp(`label="${label}"`), `${label} står stadig på Profil`);
+  }
+  assert.match(s, /label="Rangliste"[\s\S]*label="Baner"[\s\S]*label="Events"/);
+  const dash = await src('src/dashboard/DashboardPage.jsx');
+  assert.doesNotMatch(dash, /onShowLanding=/);
+  // Ulæste beskeder står på besked-knappen i toplinjen, ikke på Profil.
+  assert.match(dash, /const mereBadge = isAdmin && adminAttentionCount > 0 \? adminAttentionCount : 0;/);
+});
+
+test('Ranglisten: "Dig"-kortet kun når du ikke står i listen', async () => {
+  const s = await src('src/dashboard/RankingTab.jsx');
+  assert.match(s, /const meInList = displaySorted\.some\(\(p\) => String\(p\.id\) === myId\);/);
+  assert.match(s, /hasPodium && userRank > 0 && !myBundleLoading && userEntry && !meInList && \(/);
+  assert.match(s, /me && !unranked && rankChange !== 0 \? renderRankChange\(\) : null/);
+});
+
+test('Valgte knapper er den faste blå, ikke mørkeblå eller lyseblå', async () => {
+  const profil = await src('src/dashboard/ProfilTab.jsx');
+  assert.match(profil, /background: active \? theme\.accentSolid : theme\.surface,/);
+  assert.match(profil, /aria-pressed=\{avail\.includes\(a\)\}/);
+  const onboarding = await src('src/lib/onboardingStyles.js');
+  assert.match(onboarding, /background: active \? theme\.accentSolid : theme\.surface,/);
+  for (const f of ['src/dashboard/MatchSearchFilterPage.jsx', 'src/dashboard/MakkerSearchFilterPage.jsx']) {
+    const s = await src(f);
+    assert.match(s, /background: active \? theme\.accentSolid : theme\.surface,/, f);
+  }
+  const invite = await src('src/dashboard/InviteToMatchModal.jsx');
+  assert.doesNotMatch(invite, /var\(--pm-navy\)/);
+});

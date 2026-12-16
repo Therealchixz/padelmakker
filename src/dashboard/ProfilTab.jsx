@@ -1584,11 +1584,12 @@ export function ProfilTab({ user, showToast, setTab }) {
 
         {/* Tilgængelighed */}
         {(() => {
+          // Valgte knapper er blå overalt, som i filtrene (ejeren 16. dec. 2026; før mørkeblå).
           const chip = (active) => ({
             padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            border: `1.5px solid ${active ? theme.navy : theme.border}`,
-            background: active ? theme.navy : theme.surface,
-            color: active ? 'var(--pm-on-accent)' : theme.textMid, fontFamily: 'inherit',
+            border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
+            background: active ? theme.accentSolid : theme.surface,
+            color: active ? theme.onAccent : theme.textMid, fontFamily: 'inherit',
           });
           const avail = form.availability || [];
           const days = form.available_days || [];
@@ -1599,13 +1600,13 @@ export function ProfilTab({ user, showToast, setTab }) {
               <div style={labelStyle}>Hvornår kan du spille?</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {AVAILABILITY.map((a) => (
-                  <button key={a} type="button" onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{availabilityLabel(a)}</button>
+                  <button key={a} type="button" aria-pressed={avail.includes(a)} onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{availabilityLabel(a)}</button>
                 ))}
               </div>
               <div style={labelStyle}>Spilledage</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {DAYS_OF_WEEK.map(({ key, label }) => (
-                  <button key={key} type="button" onClick={() => toggleDay(key)} style={chip(days.includes(key))}>{label}</button>
+                  <button key={key} type="button" aria-pressed={days.includes(key)} onClick={() => toggleDay(key)} style={chip(days.includes(key))}>{label}</button>
                 ))}
               </div>
             </>

@@ -1244,7 +1244,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
   }, [isAdmin, isMobileView, tab]);
 
   const moreTabIds = ["mere", "beskeder", "baner", "ranking", "profil", "admin"];
-  const mereBadge = (unreadMessages > 0 ? unreadMessages : 0) + (isAdmin && adminAttentionCount > 0 ? adminAttentionCount : 0);
+  // Ulæste beskeder tælles på besked-knappen i toplinjen, ikke på Profil (der er ingen
+  // Beskeder-genvej på Profil længere). Profil viser kun admin-opgaver.
+  const mereBadge = isAdmin && adminAttentionCount > 0 ? adminAttentionCount : 0;
   // Redesign v4: Hjem · Kampe · Spil · Makkere · Mere. Beskeder, Baner, Rangliste og Profil ligger under Mere.
   const navTabs = [
     { id: "hjem",     label: "Hjem",    icon: <Home size={18} /> },
@@ -1584,7 +1586,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 user={user}
                 displayName={displayName}
                 email={authUser?.email}
-                unreadMessages={unreadMessages}
                 isAdmin={isAdmin}
                 adminAttentionCount={adminAttentionCount}
                 dark={dark}
@@ -1593,7 +1594,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 onStartTour={startTour}
                 onOpenFeedback={openFeedbackModal}
                 onOpenAdmin={() => void openAdminPanel()}
-                onShowLanding={() => navigate("/?forside=1")}
                 onLogout={onLogout}
               />
             )}
