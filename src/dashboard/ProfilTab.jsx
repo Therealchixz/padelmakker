@@ -150,7 +150,7 @@ function RelationRow({ emoji, name, subtitle, statValue, statColor, statLabel, a
         cursor: interactive ? "pointer" : undefined,
       }}
     >
-      <AvatarCircle avatar={emoji} size={40} emojiSize="16px" style={{ ...avatarStyle, flexShrink: 0 }} />
+      <AvatarCircle avatar={emoji} name={name} size={40} emojiSize="16px" style={{ ...avatarStyle, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: "13px", fontWeight: 600, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
         <div style={{ fontSize: "11px", color: theme.textLight }}>{subtitle}</div>
@@ -802,7 +802,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           <div style={{ textAlign: 'center', padding: '18px 18px 14px' }}>
             <div style={{ position: 'relative', display: 'inline-block', margin: '0 auto' }}>
               <AvatarCircle
-                avatar={user.avatar}
+                avatar={user.avatar} name={user.full_name || user.name}
                 size={96}
                 emojiSize="29px"
                 style={{ border: '3px solid ' + theme.surface, boxShadow: theme.shadow }}

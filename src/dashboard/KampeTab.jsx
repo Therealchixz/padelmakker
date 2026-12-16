@@ -2548,6 +2548,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               <div className="pm-kampe-v2-join-request-user">
                 <AvatarCircle
                   avatar={profilesById[String(req.user_id)]?.avatar || req.user_emoji || "🎾"}
+                  name={profilesById[String(req.user_id)]?.full_name || req.user_name}
                   size={28}
                   emojiSize="13px"
                   style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border, flexShrink: 0 }}

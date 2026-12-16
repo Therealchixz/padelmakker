@@ -688,11 +688,11 @@ export function RankingTab({ user }) {
         style={{ flex: 1, textAlign: 'center', cursor: isMe ? 'default' : 'pointer' }}
       >
         <AvatarCircle
-          avatar={p.avatar}
+          avatar={p.avatar} name={p.full_name || p.name}
           size={avatarSize}
           emojiSize={emojiSize}
           alt={`${p.full_name || p.name || 'Spiller'} avatar`}
-          style={{ margin: '0 auto 7px', border: `2.5px solid ${isFirst ? 'var(--pm-lime)' : 'rgba(255,255,255,0.35)'}` }}
+          style={{ margin: '0 auto 7px', color: 'var(--pm-on-accent)', border: `2.5px solid ${isFirst ? 'var(--pm-lime)' : 'rgba(255,255,255,0.35)'}` }}
         />
         <b style={{ display: 'block', fontSize: 14, fontWeight: 700, color: 'var(--pm-on-accent)' }}>
           {firstName}{isMe ? <span style={{ fontWeight: 500, opacity: 0.8 }}> (dig)</span> : null}
@@ -985,7 +985,7 @@ export function RankingTab({ user }) {
                       {unranked ? '–' : place}
                     </div>
                     <AvatarCircle
-                      avatar={p.avatar}
+                      avatar={p.avatar} name={p.full_name || p.name}
                       size={36}
                       emojiSize="12px"
                       alt={`${p.full_name || p.name || 'Spiller'} avatar`}
@@ -1064,7 +1064,7 @@ export function RankingTab({ user }) {
             {userRank}
           </div>
           <AvatarCircle
-            avatar={userEntry.avatar}
+            avatar={userEntry.avatar} name={userEntry.full_name || userEntry.name}
             size={36}
             emojiSize="12px"
             style={{ background: theme.surfaceAlt, border: `1px solid ${theme.border}`, flexShrink: 0 }}

@@ -125,7 +125,7 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
                   color: 'inherit',
                 }}
               >
-                <AvatarCircle avatar={m.avatar} size={32} emojiSize="15px" alt="" clickable={canOpen} />
+                <AvatarCircle avatar={m.avatar} name={m.name} size={32} emojiSize="15px" alt="" clickable={canOpen} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div
                     style={{

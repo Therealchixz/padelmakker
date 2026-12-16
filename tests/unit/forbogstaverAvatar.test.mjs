@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
+
+test('AvatarCircle: forbogstaver i stedet for ketsjeren, når der er et navn', async () => {
+  const s = await src('src/components/AvatarCircle.jsx');
+  assert.match(s, /export function AvatarCircle\(\{ avatar, name = '',/);
+  assert.match(s, /const initials = !isUrl && isDefaultAvatar\(avatar\) \? nameInitials\(name\) : '';/);
+  // Billede vinder, så forbogstaver, så ketsjer (uden navn), så emoji.
+  const order = ['<img src={avatar}', 'className="pm-avatar-initials"', '<PadelRacketIcon', '{avatar}</span>'].map((x) => s.indexOf(x));
+  for (const at of order) assert.ok(at > 0);
+  for (let i = 1; i < order.length; i += 1) assert.ok(order[i] > order[i - 1]);
+});
+
+test('chat-avataren viser forbogstaver for standard-ketsjeren', async () => {
+  const s = await src('src/components/chat/ChatInitialsAvatar.jsx');
+  assert.match(s, /\{avatar && !isDefaultAvatar\(avatar\) \? \(/);
+});
+
+test('alle steder med spillere giver navnet med, så forbogstaverne kan vises', async () => {
+  const files = [
+    'src/dashboard/RankingTab.jsx', 'src/dashboard/MakkereTab.jsx', 'src/dashboard/HomeTab.jsx',
+    'src/dashboard/LigaSelectedDetail.jsx', 'src/dashboard/LigaTeamProfileSheet.jsx', 'src/dashboard/KampeTab.jsx',
+    'src/components/kampe/KampeMatchListCard.jsx', 'src/components/kampe/MatchCourtView.jsx',
+    'src/components/kampe/MatchCompletedDetail.jsx', 'src/features/americano/AmericanoResultsPanel.tsx',
+    'src/dashboard/PlayerProfileModal.jsx', 'src/dashboard/MereTab.jsx', 'src/dashboard/InviteToMatchModal.jsx',
+  ];
+  for (const f of files) {
+    const s = await src(f);
+    const uses = s.match(/<AvatarCircle\b[\s\S]*?\/>/g) || [];
+    assert.ok(uses.length > 0, f);
+    for (const u of uses) assert.match(u, /\bname=\{/, `${f}: ${u.slice(0, 80)}`);
+  }
+});

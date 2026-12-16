@@ -68,8 +68,8 @@ export function LigaTeamProfileSheet({
       <div className="pm-liga-v2-team-info">
         <div className="pm-liga-v2-team-head">
           <div className="pm-liga-v2-team-avatars">
-            <AvatarCircle avatar={team.player1_avatar} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar" />
-            <AvatarCircle avatar={team.player2_avatar} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar pm-liga-v2-team-avatar--overlap" />
+            <AvatarCircle avatar={team.player1_avatar} name={team.player1_name} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar" />
+            <AvatarCircle avatar={team.player2_avatar} name={team.player2_name} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar pm-liga-v2-team-avatar--overlap" />
           </div>
           <div>
             <div className="pm-liga-v2-team-kicker">Hold</div>
@@ -103,7 +103,7 @@ export function LigaTeamProfileSheet({
               className="pm-liga-v2-team-player"
               onClick={() => onPlayerClick?.(p.id, p.name, p.avatar)}
             >
-              <AvatarCircle avatar={p.avatar} size={40} emojiSize="16px" />
+              <AvatarCircle avatar={p.avatar} name={p.name} size={40} emojiSize="16px" />
               <div className="pm-liga-v2-team-player-main">
                 <div className="pm-liga-v2-team-player-name">{p.name}</div>
                 <div className="pm-liga-v2-team-player-role">{p.role}</div>

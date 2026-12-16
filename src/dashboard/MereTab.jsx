@@ -160,7 +160,7 @@ export function MereTab({
       <div className="pm-mere-col pm-mere-col--main">
       {/* H-designet: hvem du er, dit ELO med graf, fire tal, dine baner og din bedste makker. */}
       <div className="pm-prof-head">
-        <AvatarCircle avatar={user?.avatar} size={56} emojiSize="24px" style={{ background: 'var(--pm-accent-bg)', flexShrink: 0 }} />
+        <AvatarCircle avatar={user?.avatar} name={user?.full_name || user?.name} size={56} emojiSize="24px" style={{ background: 'var(--pm-accent-bg)', flexShrink: 0 }} />
         <div className="pm-prof-head-text">
           <h2 className="pm-prof-name">{displayName}</h2>
           {whereLine ? <span className="pm-prof-where">{whereLine}</span> : (email ? <span className="pm-prof-where">{email}</span> : null)}

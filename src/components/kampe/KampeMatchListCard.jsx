@@ -133,6 +133,7 @@ export function KampeMatchListCard({
         <AvatarCircle
           key={p.user_id || `${teamKey}-${i}`}
           avatar={profilesById[String(p.user_id)]?.avatar || p.user_emoji || defaultAvatar}
+          name={profilesById[String(p.user_id)]?.full_name || p.user_name}
           size={size}
           emojiSize={size <= 24 ? '10px' : '12px'}
         />

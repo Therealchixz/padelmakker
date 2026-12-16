@@ -133,6 +133,7 @@ export function AmericanoListCard({
           <AvatarCircle
             key={p.user_id}
             avatar={p.avatar || playerInitials(p.display_name)}
+            name={p.display_name}
             size={28}
             emojiSize="11px"
           />
