@@ -275,19 +275,19 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
           { label: 'Vundet', value: ligaStats?.wins ?? 0, color: theme.green },
           { label: 'Tabt', value: ligaStats?.losses ?? 0, color: theme.loss },
           { label: 'Kampe', value: ligaStats?.played ?? 0, color: theme.text },
-          { label: 'Win %', value: ligaStats?.played > 0 ? `${ligaStats.winPct}%` : '—', color: theme.accent },
+          { label: 'Vundet', value: ligaStats?.played > 0 ? `${ligaStats.winPct}%` : '—', color: theme.accent },
         ]
       : statsMode === 'americano'
         ? [
             { label: TOURNAMENT_ELO_LABEL, value: americanoElo, color: theme.text },
             { label: 'Turn.', value: americanoPlayed, color: theme.text },
             { label: 'Vundne', value: americanoWins, color: theme.warm },
-            { label: 'Win %', value: americanoRounds > 0 ? `${americanoWinPct}%` : '—', color: theme.accent },
+            { label: 'Vundet', value: americanoRounds > 0 ? `${americanoWinPct}%` : '—', color: theme.accent },
           ]
         : [
             { label: TWO_V_TWO_ELO_LABEL, value: elo, color: theme.text },
             { label: 'Kampe', value: games, color: theme.text },
-            { label: 'Win %', value: games != null && games > 0 ? `${winPct}%` : '—', color: theme.accent },
+            { label: 'Vundet', value: games != null && games > 0 ? `${winPct}%` : '—', color: theme.accent },
             { label: 'Seneste form', value: null, form: recentForm },
           ];
 

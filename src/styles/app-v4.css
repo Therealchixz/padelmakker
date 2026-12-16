@@ -675,3 +675,22 @@ button.pm-notif-v4-item { cursor: pointer; }
   /* Kortets lille forklaring sidder nederst i kortet, ikke under arket. */
   .pm-makker-split .pm-makker-map-note { bottom: 10px; }
 }
+
+
+/* ── Mobil-gennemgang 16. dec. 2026 ── */
+
+/* Chat: status-linjen ("Sidst aktiv lige nu") paa een linje, og niveau-maerket skjules
+   paa telefonen, saa navnet kan staa helt. */
+.pm-chat-v2-thread-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 479px) {
+  /* !important: maerket faar sin visning fra en inline-stil (tag()). */
+  .pm-chat-v2-thread-level { display: none !important; }
+}
+
+/* Kort, der henter: rolig flade i appens farve i stedet for Leaflets lysegraa
+   (#ddd), som lyste op i moerk tilstand. */
+:root .leaflet-container { background: var(--pm-surface-muted); }

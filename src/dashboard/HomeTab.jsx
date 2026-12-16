@@ -41,6 +41,7 @@ import {
 } from '../lib/matchSearchFilterUtils';
 import { GrowthCampaignBanner } from '../components/GrowthCampaignBanner';
 import { useMediaQuery, DESKTOP_TWO_COLUMN_QUERY } from '../lib/useMediaQuery';
+import { statsFromEloHistoryRows, useProfileEloBundle } from '../lib/eloHistoryUtils';
 
 const HOME_FEED_CACHE_BY_USER = new Map();
 
@@ -99,6 +100,17 @@ function homeDayMonBadge(ymd) {
   };
 }
 
+/**
+ * "2v2 · Padelhuset Aars", men ikke "Mexicano · Mexicano i Nørresundby": formatet står
+ * kun foran, når navnet ikke allerede siger det.
+ */
+function homeRowLabel(it) {
+  const name = String(it.titleText || '').toLowerCase();
+  const tag = String(it.tag || '').toLowerCase();
+  if (tag && name.includes(tag)) return it.title;
+  return <>{it.tag} · {it.title}</>;
+}
+
 /** Brugerens kommende 2v2, turneringer og ligakampe — køres parallelt med aktivitetsfeed. */
 async function fetchHomeUpcomingItems(userId) {
   const now = new Date();
@@ -138,7 +150,7 @@ async function fetchHomeUpcomingItems(userId) {
     const players = (m.current_players != null && m.max_players != null) ? `${m.current_players}/${m.max_players} spillere` : '';
     items.push({
       key: `m-${m.id}`, kind: 'match', when: homeNextWhen(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${m.date} ${m.time || ''}`,
-      title: <strong style={{ fontWeight: 700 }}>{m.court_name || 'Padelkamp'}</strong>, tag: '2v2',
+      title: <strong style={{ fontWeight: 700 }}>{m.court_name || 'Padelkamp'}</strong>, titleText: m.court_name || 'Padelkamp', tag: '2v2',
       statusLabel,
       subtitle: [m.time ? `Kl. ${m.time}` : null, players].filter(Boolean).join(' · '),
       target: { tab: 'kampe', search: `focus=${encodeURIComponent(String(m.id))}` },
@@ -149,10 +161,11 @@ async function fetchHomeUpcomingItems(userId) {
     const t = r.americano_tournaments;
     if (!t) continue;
     const fmt = String(t.format || '').toLowerCase() === 'mexicano' ? 'Mexicano' : 'Americano';
-    const statusLabel = t.status === 'registration' ? 'Tilmelding' : 'Tilmeldt';
+    // Du står på listen, fordi du er tilmeldt: "Tilmeldt" før start, "I gang" når den spilles.
+    const statusLabel = t.status === 'playing' ? 'I gang' : 'Tilmeldt';
     items.push({
       key: `am-${t.id}`, kind: 'americano', when: homeNextWhen(t.tournament_date, t.time_slot), tone: theme.warm, bg: theme.warmBg, badge: homeDayMonBadge(t.tournament_date), sortKey: `${t.tournament_date} ${t.time_slot || ''}`,
-      title: <strong style={{ fontWeight: 700 }}>{t.name || fmt}</strong>, tag: fmt,
+      title: <strong style={{ fontWeight: 700 }}>{t.name || fmt}</strong>, titleText: t.name || fmt, tag: fmt,
       statusLabel,
       subtitle: t.time_slot ? `Kl. ${t.time_slot}` : 'Planlagt',
       target: { tab: 'kampe', search: `format=americano&focus=${encodeURIComponent(String(t.id))}` },
@@ -175,7 +188,7 @@ async function fetchHomeUpcomingItems(userId) {
       const oppId = myTeamIds.has(lm.team1_id) ? lm.team2_id : lm.team1_id;
       items.push({
         key: `lm-${lm.id}`, kind: 'liga', tone: theme.text, bg: theme.surfaceMuted, badge: { top: `R${lm.round_number ?? '?'}`, bottom: 'LIGA' }, sortKey: `zzzz-${lm.round_number ?? 0}`,
-        title: <strong style={{ fontWeight: 700 }}>{leagueName.get(lm.league_id) || 'Ligakamp'}</strong>, tag: 'Liga',
+        title: <strong style={{ fontWeight: 700 }}>{leagueName.get(lm.league_id) || 'Ligakamp'}</strong>, titleText: leagueName.get(lm.league_id) || 'Ligakamp', tag: 'Liga',
         statusLabel: `Runde ${lm.round_number ?? '?'}`,
         subtitle: oppId && teamName.get(oppId) ? `mod ${teamName.get(oppId)}` : 'Kommende kamp',
         target: { tab: 'kampe', search: `format=liga&focus=${encodeURIComponent(String(lm.league_id))}` },
@@ -214,6 +227,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const { user: authUser } = useAuth();
   // Computer: to kolonner (dine kampe og aktivitet til venstre, overblik til højre).
   const homeTwoColumns = useMediaQuery(DESKTOP_TWO_COLUMN_QUERY);
+  // Dine tal (ELO, kampe, sejre) hentes som på Profil: fra kamphistorikken, ellers fra
+  // profilen. Så står der det samme tal på Hjem og Profil (ejeren 16. dec. 2026).
+  const homeEloSyncKey = `${user?.elo_rating}|${user?.games_played}|${user?.games_won}`;
+  const { profileFresh: homeProfileFresh, ratedRows: homeRatedRows } = useProfileEloBundle(user?.id, homeEloSyncKey);
+  const homeHistStats = useMemo(() => statsFromEloHistoryRows(homeRatedRows), [homeRatedRows]);
   const [viewTournament, setViewTournament] = useState(null);
   const [viewPlayer, setViewPlayer] = useState(null);
   const displayName = resolveDisplayName(user, authUser);
@@ -1223,7 +1241,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               <span className="pm-home-next-title">
                 {it.kind === 'liga' ? `${it.badge.top} · Liga` : (it.when || `${it.badge.top}. ${it.badge.bottom}`)}
               </span>
-              <span className="pm-home-next-name">{it.tag} · {it.title}</span>
+              <span className="pm-home-next-name">{homeRowLabel(it)}</span>
               {it.subtitle ? (
                 // Klokken staar allerede i overskriften, saa den gentages ikke her.
                 <span className="pm-home-next-sub">{it.when ? String(it.subtitle).replace(/^Kl\. \d{2}:\d{2} · /, '') : it.subtitle}</span>
@@ -1241,7 +1259,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 {it.badge.bottom ? <span className="pm-home-up-badge-bottom">{it.badge.bottom}</span> : null}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: 14, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.tag} · {it.title}</div>
+                <div style={{ fontWeight: 600, fontSize: 14, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{homeRowLabel(it)}</div>
                 <div style={{ fontSize: 12, color: theme.textMid, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.subtitle}</div>
               </div>
               {it.statusLabel ? (
@@ -1272,9 +1290,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
 
   // Dine tal som en moerk stribe (H-designet). Kun rigtige tal fra profilen.
   const homeStats = (() => {
-        const elo = Math.round(Number(user?.elo_rating) || 1000);
-        const games = Number(user?.games_played) || 0;
-        const wins = Number(user?.games_won) || 0;
+        const pStats = homeProfileFresh || user || {};
+        const elo = homeHistStats?.elo ?? Math.round(Number(pStats.elo_rating) || 1000);
+        const games = homeHistStats?.games ?? (Number(pStats.games_played) || 0);
+        const wins = homeHistStats?.wins ?? (Number(pStats.games_won) || 0);
         return (
           <button
             type="button"

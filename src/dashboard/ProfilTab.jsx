@@ -41,7 +41,6 @@ import { ProfileBadgeGallery } from '../components/ProfileBadgeGallery';
 import { getProfileBadges } from '../lib/profileBadges';
 import {
   TWO_V_TWO_ELO_LABEL,
-  TOURNAMENT_DATA_SOURCE,
   TOURNAMENT_ELO_GRAPH_EMPTY,
   TOURNAMENT_ELO_GRAPH_LABEL,
   TOURNAMENT_ELO_LABEL,
@@ -660,7 +659,7 @@ export function ProfilTab({ user, showToast, setTab }) {
   const twoVTwoOverviewCards = [
     { label: "Kampe spillet", value: games, color: theme.text },
     { label: "Sejrsprocent", value: games > 0 ? winPct + "%" : "—", color: theme.text },
-    { label: "Nuværende stime", value: twoV2CurrentStreak > 0 ? `🔥 ${twoV2CurrentStreak}` : twoV2CurrentStreak, color: twoV2CurrentStreak > 0 ? theme.warm : theme.textLight },
+    { label: "Sejre i træk", value: twoV2CurrentStreak > 0 ? `🔥 ${twoV2CurrentStreak}` : twoV2CurrentStreak, color: twoV2CurrentStreak > 0 ? theme.warm : theme.textLight },
     { label: "Turneringer", value: americanoPlayed || 0, color: theme.text },
   ];
   const americanoOverviewCards = [
@@ -670,7 +669,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     { label: "Runder vundet", value: americanoWins, color: americanoOutcomeColors.win.text },
     { label: "Runder uafgjort", value: americanoDraws, color: americanoOutcomeColors.tie.text },
     { label: "Runder tabt", value: americanoLosses, color: americanoOutcomeColors.loss.text },
-    { label: "Win %", value: americanoRounds > 0 ? americanoWinPct + "%" : "—", color: theme.text },
+    { label: "Vundet", value: americanoRounds > 0 ? americanoWinPct + "%" : "—", color: theme.text },
   ];
   const ligaOverviewCards = [
     { label: "Ligaer", value: ligaStats.leagues, color: theme.text },
@@ -678,7 +677,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     { label: "Sejre", value: ligaStats.wins, color: theme.green },
     { label: "Tab", value: ligaStats.losses, color: theme.loss },
     { label: "Uafgjort", value: ligaStats.draws, color: theme.textLight },
-    { label: "Win %", value: ligaStats.matches > 0 ? ligaWinPct + "%" : "--", color: theme.text },
+    { label: "Vundet", value: ligaStats.matches > 0 ? ligaWinPct + "%" : "--", color: theme.text },
   ];
   const activeOverviewCards =
     overviewMode === "americano"
@@ -778,12 +777,6 @@ export function ProfilTab({ user, showToast, setTab }) {
         ? statsLoading
         : ligaLoading;
 
-  const activeOverviewSource =
-    overviewMode === "americano"
-      ? TOURNAMENT_DATA_SOURCE
-      : overviewMode === "liga"
-        ? "Datakilde: Liga-hold og rapporterede ligakampe"
-        : "Datakilde: 2v2 kamphistorik";
   const activeOverviewUpdatedAt = formatUpdatedAtDa(overviewLastUpdated[overviewMode]);
 
   return (
@@ -961,12 +954,12 @@ export function ProfilTab({ user, showToast, setTab }) {
             <div style={{ textAlign: "center", padding: "20px", color: theme.textLight, fontSize: "13px", marginBottom: "20px" }}>Indlæser {activeModeLabel}-statistik…</div>
           ) : (
           <>
-          <div style={{ fontSize: 11, color: theme.textLight, marginBottom: 10, lineHeight: 1.45 }}>
-            <div>{activeOverviewSource}</div>
-            {activeOverviewUpdatedAt !== 'ukendt' ? (
-              <div style={{ marginTop: 2 }}>Opdateret {activeOverviewUpdatedAt}</div>
-            ) : null}
-          </div>
+          {/* Kun hvornår tallene sidst blev opdateret; "Datakilde: …" var teknisk sprog. */}
+          {activeOverviewUpdatedAt !== 'ukendt' ? (
+            <div style={{ fontSize: 11, color: theme.textLight, marginBottom: 10, lineHeight: 1.45 }}>
+              Opdateret {activeOverviewUpdatedAt}
+            </div>
+          ) : null}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11, marginBottom: 20 }}>
             {activeOverviewCards.map((s, i) => (
               <div key={i} style={{ textAlign: 'center', padding: '13px 15px', background: 'var(--pm-surface-muted)', borderRadius: 'var(--pm-radius-sm)', border: '1px solid var(--pm-americano-tie-border)' }}>
