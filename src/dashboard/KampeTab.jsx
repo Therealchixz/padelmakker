@@ -76,7 +76,7 @@ import {
   resolveLegacyKampeFocusRedirect,
 } from '../lib/kampeDetailRoutes';
 import { DateTime } from 'luxon';
-import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, Users, BarChart3, RotateCcw, Pencil, Check, AlertTriangle, X, Wrench } from 'lucide-react';
+import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, Users, BarChart3, RotateCcw, Pencil, Check, AlertTriangle, X, Wrench, Map as MapIcon } from 'lucide-react';
 import '../styles/kampe-v4.css';
 import { clockDa } from '../lib/clockDa';
 import '../styles/kort-overview.css';
@@ -208,6 +208,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [kampeListFilter, setKampeListFilter] = useState(() =>
     normalizeKampeListFilter(readKampeSessionPrefs(user.id)?.listFilter),
   );
+  // 2v2 "Alle kampe" viser enten kortet med de nærmeste kampe eller hele listen, aldrig begge,
+  // så hver kamp kun står én gang (ejeren 16. dec. 2026). Valget huskes, mens appen er åben.
+  const [padelListMode, setPadelListModeState] = useState(() => readKampeSessionPrefs(user.id)?.listMode === true);
+  const setPadelListMode = useCallback((next) => {
+    setPadelListModeState(next);
+    mergeKampeSessionPrefs(user.id, { listMode: next });
+  }, [user.id]);
   const [americanoFilteredCount, setAmericanoFilteredCount] = useState(null);
   const [ligaFilteredCount, setLigaFilteredCount] = useState(null);
   const [padelHelpOpen, setPadelHelpOpen] = useState(false);
@@ -3023,6 +3030,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const dt = DateTime.fromISO(String(m.date || '').slice(0, 10));
         const diff = dt.isValid ? Math.round(dt.diff(DateTime.fromISO(todayYmd), 'days').days) : null;
         const mins = Number(m.duration) || 0;
+        // Samme "kræver handling"-tekst som på listekortet (fx nye beskeder eller en anmodning).
+        const { cardState } = getMatchCardBundle(m);
         return {
           id: m.id,
           inLabel: diff == null ? '' : diff === 0 ? 'I dag' : diff === 1 ? 'I morgen' : diff > 1 ? `Om ${diff} dage` : '',
@@ -3031,19 +3040,40 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           meta: mins ? `${mins} min` : '',
           left: Math.max(0, max - players.length),
           players: players.map((p) => p.user_name || ''),
+          attention: cardState.attentionReason || null,
         };
       });
+    // Kampe i gang: indtast resultat, bekræft modstandernes resultat, eller vent på deres bekræftelse.
     const needsResult = activeMatches
-      .filter((m) => getStatus(m) === 'in_progress' && !matchResults[m.id])
+      .filter((m) => getStatus(m) === 'in_progress')
       .map((m) => {
         const { players, me, partner } = base(m);
+        const { cardState, mr } = getMatchCardBundle(m);
+        const kind = !mr
+          ? 'enter'
+          : cardState.needsResultConfirm
+            ? 'confirm'
+            : cardState.waitingForOpponentConfirm
+              ? 'wait'
+              : null;
+        if (!kind) return null;
+        const when = dayWord(m.date, true);
         const opponents = me ? players.filter((p) => p.team !== me.team).map((p) => firstName(p.user_name)).filter(Boolean) : [];
         return {
           id: m.id,
-          whenLabel: dayWord(m.date, true),
+          kind,
+          title: kind === 'enter'
+            ? `Indtast resultatet fra ${when}`
+            : kind === 'confirm'
+              ? `Bekræft resultatet fra ${when}`
+              : 'Resultatet venter på modstanderne',
+          whenLabel: when,
           meta: [m.court_name, partner ? `med ${firstName(partner.user_name)}` : null, opponents.length ? `mod ${opponents.join(' og ')}` : null].filter(Boolean).join(' · '),
         };
-      });
+      })
+      .filter(Boolean)
+      // Det, man selv skal gøre (lime), først; "venter på modstanderne" til sidst.
+      .sort((a, b) => (a.kind === 'wait' ? 1 : 0) - (b.kind === 'wait' ? 1 : 0));
     const played = completedMatches.map((m) => {
       const { me, partner } = base(m);
       const mr = matchResults[m.id];
@@ -3063,7 +3093,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       };
     });
     return { upcoming, needsResult, played };
-  }, [isMine, openMatches, activeMatches, completedMatches, matchPlayers, matchResults, eloChangesByMatchId, myUidStr, getStatus]);
+  }, [isMine, openMatches, activeMatches, completedMatches, matchPlayers, matchResults, eloChangesByMatchId, myUidStr, getStatus, getMatchCardBundle]);
 
   const renderPadelListItem = useCallback((m) => {
     const bundle = getMatchCardBundle(m);
@@ -3205,6 +3235,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
     return chips;
   }, [kampeFormat, user, kampeListFilter, myLevel, onListFilterChange, trimmedSearch, kampeScope, onScopeChange, scopeShownAsSwitch]);
+  // Kortet kan kun vises, når der er åbne kampe at sætte på det, eller vi kender spillerens by.
+  // Ellers vises listen direkte, så man altid kan se kampene.
+  const padelMapAvailable =
+    loadingMatches || kortItems.length > 0 || (user?.latitude != null && user?.longitude != null);
+  const showPadelList = !isMine && (padelListMode || !padelMapAvailable);
   const showCreatePanel =
     (kampeFormat === "padel" && showCreate) ||
     (kampeFormat === "americano" && showAmericanoCreate) ||
@@ -3284,22 +3319,27 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             filterChips={activeFilterChips}
             onCreate={handleToolbarCreate}
             createLabel={toolbarCreateLabel}
-          />
-
-          {kampeFormat === 'padel' && (
-            <>
-              {/* Kort-siden (H-designet): er der åbne kampe, vises de som nåle med klokkeslæt og et ark
-                  under kortet. Er der ingen, vises kortet over baner i nærheden i stedet. */}
-              <div className="pm-kort-scope" role="group" aria-label="Hvilke kampe">
+            scopeSwitch={kampeFormat === 'padel' ? (
+              <div className="pm-kort-scope pm-kort-scope--inline" role="group" aria-label="Hvilke kampe">
                 <button type="button" aria-pressed={!isMine} onClick={() => onScopeChange('alle')}>Alle kampe</button>
                 <button type="button" aria-pressed={isMine} onClick={() => onScopeChange('mine')}>Mine kampe</button>
               </div>
+            ) : null}
+          />
+
+          {kampeFormat === 'padel' && (isMine || !showPadelList) && (
+            <>
+              {/* Kort-siden (H-designet): er der åbne kampe, vises de som nåle med klokkeslæt og et ark
+                  under kortet. Er der ingen, vises kortet over baner i nærheden i stedet.
+                  "Vis liste" skifter til hele listen (uden kortet), så ingen kamp står to gange. */}
               {isMine && mineData ? (
                 <Suspense fallback={null}>
                   <MineKampeLazy
                     upcoming={mineData.upcoming}
                     played={mineData.played}
                     needsResult={mineData.needsResult}
+                    initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
+                    onViewChange={(v) => onViewTabChange(v === 'spillede' ? 'completed' : 'open')}
                     onOpen={(id) => open2v2Detail(id)}
                     onCreate={() => setShowCreate(true)}
                   />
@@ -3321,8 +3361,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                     matches={kortItems}
                     onOpen={(id) => open2v2Detail(id)}
                     onShowList={() => {
-                      setViewTab('open');
-                      document.querySelector('.pm-kampe-v2-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      onViewTabChange('open');
+                      setPadelListMode(true);
                     }}
                   />
                 </Suspense>
@@ -3332,8 +3372,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                     <KortNearbyMapLazy
                       user={user}
                       onSeeMatches={() => {
-                        setViewTab('open');
-                        document.querySelector('.pm-kampe-v2-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        onViewTabChange('open');
+                        setPadelListMode(true);
                       }}
                       onCreateMatch={() => setShowCreate(true)}
                       onFindCourt={(v) => navigate(`/dashboard/baner?venue=${encodeURIComponent(v.id)}`)}
@@ -3342,20 +3382,24 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                   </div>
                 </Suspense>
               ) : null}
-              {/* Samme "Jeg vil spille" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
-              <PlayIntentPanel
-                user={user}
-                showToast={showToast}
-                onMatchCreated={() => void loadData()}
-                style={{ margin: '0 0 12px' }}
-              />
-              <ActiveSeekingPanel
-                variant="compact"
-                channel="kamp"
-                user={user}
-                showToast={showToast}
-                filterReturnTo={FILTER_RETURN_KAMPE}
-              />
+              {!isMine ? (
+                <>
+                  {/* Samme "Jeg vil spille" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
+                  <PlayIntentPanel
+                    user={user}
+                    showToast={showToast}
+                    onMatchCreated={() => void loadData()}
+                    style={{ margin: '0 0 12px' }}
+                  />
+                  <ActiveSeekingPanel
+                    variant="compact"
+                    channel="kamp"
+                    user={user}
+                    showToast={showToast}
+                    filterReturnTo={FILTER_RETURN_KAMPE}
+                  />
+                </>
+              ) : null}
             </>
           )}
         </>
@@ -3564,8 +3608,17 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           padelCreateVenueFieldRef={padelCreateVenueFieldRef}
           padelCreateDurationFieldRef={padelCreateDurationFieldRef}
         />
-      ) : (
+      ) : showPadelList ? (
         <>
+          {/* Hele listen. Kortet er skjult imens, så kampene ikke står to gange. */}
+          {padelMapAvailable ? (
+            <div className="pm-kampe-listhead">
+              <button type="button" className="pm-kampe-listhead-back" onClick={() => setPadelListMode(false)}>
+                <MapIcon size={16} strokeWidth={2.2} aria-hidden />
+                <span>Vis kort</span>
+              </button>
+            </div>
+          ) : null}
           <PillTabs
             tabs={padelSubTabs}
             value={viewTab}
@@ -3673,7 +3726,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             ) : null}
           </div>
         </>
-      )}
+      ) : null}
 
       </>
       )}

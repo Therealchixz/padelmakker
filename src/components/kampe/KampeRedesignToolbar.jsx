@@ -24,6 +24,7 @@ export function KampeRedesignToolbar({
   onCreate,
   createLabel = 'Opret kamp',
   createBusy = false,
+  scopeSwitch = null,
 }) {
   return (
     <div className="pm-kampe-v2-toolbar pm-kampe-v4">
@@ -83,6 +84,8 @@ export function KampeRedesignToolbar({
           <span>Filter</span>
           {filterCount > 0 ? <span className="pm-kampe-v4-filter-count" aria-hidden>{filterCount}</span> : null}
         </button>
+        {/* "Alle kampe | Mine kampe" står i samme række som Filter, så der er én række knapper mindre. */}
+        {scopeSwitch}
         <KampeActiveFilterChips chips={filterChips} />
       </div>
     </div>

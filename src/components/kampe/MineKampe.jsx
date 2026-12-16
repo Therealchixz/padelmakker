@@ -1,8 +1,8 @@
 /**
- * "Mine kampe" (H-designet): vises øverst på Kort-siden, når man har valgt "Mine".
- * Kommende kampe som kort, et lime banner når et resultat mangler, og de spillede
- * kampe som rækker med Vundet/Tabt, score og ELO-ændring.
- * Al data kommer fra Kort-siden; denne fil er ren visning.
+ * "Mine kampe" (H-designet): vises på Kampe-siden, når man har valgt "Mine kampe".
+ * Kommende kampe som kort, et lime banner når et resultat skal indtastes eller bekræftes
+ * (og et roligt banner, når man venter på modstanderne), og de spillede kampe som rækker
+ * med Vundet/Tabt, score og ELO-ændring. Al data kommer fra Kampe-siden; denne fil er ren visning.
  */
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -14,12 +14,17 @@ function initials(name) {
   return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-export default function MineKampe({ upcoming, played, needsResult, onOpen, onCreate }) {
-  const [view, setView] = useState('kommende');
+export default function MineKampe({ upcoming, played, needsResult, onOpen, onCreate, initialView = 'kommende', onViewChange = undefined }) {
+  const [view, setViewState] = useState(initialView === 'spillede' ? 'spillede' : 'kommende');
+  const setView = (next) => {
+    setViewState(next);
+    onViewChange?.(next);
+  };
   const showPlayed = view === 'spillede';
   return (
     <section className="pm-mine" aria-labelledby="pm-mine-title">
-      <h2 id="pm-mine-title" className="pm-mine-title">Mine kampe</h2>
+      {/* "Mine kampe" står allerede på den valgte knap øverst, så overskriften er kun til skærmlæsere. */}
+      <h2 id="pm-mine-title" className="pm-sr-only">Mine kampe</h2>
       <div className="pm-mine-seg" role="tablist" aria-label="Vis">
         <button type="button" role="tab" aria-selected={!showPlayed} onClick={() => setView('kommende')}>
           Kommende · {upcoming.length}
@@ -30,9 +35,14 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
       </div>
 
       {needsResult.map((m) => (
-        <button key={m.id} type="button" className="pm-mine-banner" onClick={() => onOpen(m.id)}>
+        <button
+          key={m.id}
+          type="button"
+          className={`pm-mine-banner${m.kind === 'wait' ? ' pm-mine-banner--wait' : ''}`}
+          onClick={() => onOpen(m.id)}
+        >
           <span className="pm-mine-banner-text">
-            <b>Indtast resultatet fra {m.whenLabel}</b>
+            <b>{m.title || `Indtast resultatet fra ${m.whenLabel}`}</b>
             <small>{m.meta}</small>
           </span>
           <ChevronRight size={20} aria-hidden />
@@ -49,6 +59,7 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
                   <b>{m.whenLabel}</b>
                   <span>{m.court || 'Bane ikke valgt endnu'}</span>
                   {m.meta ? <small>{m.meta}</small> : null}
+                  {m.attention ? <em className="pm-mine-card-note">{m.attention}</em> : null}
                 </span>
                 <span className="pm-mine-card-bottom">
                   <span className="pm-mine-faces" aria-hidden>
