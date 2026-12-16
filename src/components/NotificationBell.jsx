@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
-import { theme } from '../lib/platformTheme';
 import { Bell, X } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
 import { SwipeToDelete } from './SwipeToDelete';
@@ -346,19 +345,6 @@ export function NotificationBell({ tourForceOpen = false }) {
     return court;
   }, [matchMetaById]);
 
-  const iconBtn = {
-    background: "none",
-    border: "none",
-    cursor: "pointer",
-    padding: "6px",
-    borderRadius: 999,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    WebkitTapHighlightColor: "transparent",
-  };
-
   const closePanels = () => { setOpen(false); setSheetOpen(false); };
   const ctaLabel = (n, clickTarget, kampeTarget) => {
     let label;
@@ -462,7 +448,7 @@ export function NotificationBell({ tourForceOpen = false }) {
     )}
     <div ref={panelRef} className="pm-notification-bell-root" data-tour="notification-bell" style={{ position: "relative", flexShrink: 0 }}>
       <button
-        className="pm-hit-44"
+        className="pm-header-icon-btn"
         type="button"
         onClick={() => {
           if (window.innerWidth < 768) {
@@ -473,13 +459,13 @@ export function NotificationBell({ tourForceOpen = false }) {
             if (!open) load();
           }
         }}
-        style={{ ...iconBtn, position: "relative" }}
         aria-label={unreadCount > 0 ? `Notifikationer, ${unreadCount} ulæste` : "Notifikationer"}
         aria-expanded={open || sheetOpen}
       >
-        <Bell size={20} color={theme.textMid} strokeWidth={2} />
+        {/* Samme hvide cirkel og blaa tal som Beskeder-knappen ved siden af (pm-header-icon-btn). */}
+        <Bell size={20} strokeWidth={2} aria-hidden />
         {unreadCount > 0 && (
-          <span style={{ position: "absolute", top: "-2px", right: "-2px", minWidth: "17px", height: "17px", padding: "0 4px", borderRadius: "999px", background: theme.accentSolid, color: theme.onAccent, fontSize: "9px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, boxSizing: "border-box" }}>
+          <span className="pm-header-icon-badge" aria-hidden>
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

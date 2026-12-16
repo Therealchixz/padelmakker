@@ -4,18 +4,18 @@ import { formatInboxTime } from '../../lib/chatDisplayUtils';
 
 /**
  * "Ny besked"-knappen. Står i sidens fælles toplinje (ScreenHeader) i BeskedTab,
- * så Beskeder ser ud som de andre hovedsider.
+ * så Beskeder ser ud som de andre hovedsider: samme hvide cirkel som klokken.
  */
 export function ChatComposeButton({ composeOpen = false, onToggleCompose }) {
   return (
     <button
       type="button"
-      className={`pm-chat-v2-inbox-compose${composeOpen ? ' pm-chat-v2-inbox-compose--active' : ''}`}
+      className={`pm-header-icon-btn${composeOpen ? ' is-active' : ''}`}
       onClick={onToggleCompose}
       aria-label={composeOpen ? 'Luk ny besked' : 'Ny besked'}
       aria-expanded={composeOpen}
     >
-      {composeOpen ? <X size={18} aria-hidden /> : <SquarePen size={18} aria-hidden />}
+      {composeOpen ? <X size={20} aria-hidden /> : <SquarePen size={20} aria-hidden />}
     </button>
   );
 }

@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { font, theme, btn } from '../lib/platformTheme';
+import { theme, btn } from '../lib/platformTheme';
 import { REGIONS } from '../lib/platformConstants';
 import { ChevronDown, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -682,39 +682,9 @@ export function RankingTab({ user }) {
 
   return (
     <div>
-      <ScreenHeader
-        title="Rangliste"
-        back="mobile"
-        showMessages={false}
-        actions={(
-        <div style={{ position: 'relative' }}>
-          <select
-            value={filterArea}
-            onChange={(e) => setFilterArea(e.target.value)}
-            aria-label="Filtrer efter region"
-            style={{
-              appearance: 'none',
-              WebkitAppearance: 'none',
-              background: filterArea !== 'all' ? theme.accentBg : theme.surfaceAlt,
-              border: `1px solid ${filterArea !== 'all' ? theme.accent : theme.border}`,
-              borderRadius: 'var(--pm-radius-sm)',
-              padding: '0 28px 0 12px',
-              minHeight: 40,
-              fontSize: 13,
-              fontWeight: 600,
-              color: filterArea !== 'all' ? theme.accent : theme.textMid,
-              cursor: 'pointer',
-              fontFamily: font,
-              outline: 'none',
-            }}
-          >
-            <option value="all">Alle</option>
-            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-          <ChevronDown size={13} style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: filterArea !== 'all' ? theme.accent : theme.textMid }} />
-        </div>
-        )}
-      />
+      {/* Toplinjen har kun titel og de runde knapper, som paa de andre sider. Regionen
+          vaelges nu nede ved perioden, saa titlen ikke bliver afkortet (ejeren 16. dec. 2026). */}
+      <ScreenHeader title="Rangliste" back="mobile" />
 
       {loadError && sorted.length === 0 ? (
         <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '16px' }}>
@@ -760,14 +730,29 @@ export function RankingTab({ user }) {
         cardStyle={{ marginBottom: '10px' }}
       />
 
-      <PillTabs
-        tabs={periodTabs}
-        value={period}
-        onChange={setPeriod}
-        ariaLabel="Ranking-periode"
-        size="sm"
-        style={{ marginBottom: '16px' }}
-      />
+      <div className="pm-rank-filter-row">
+        <PillTabs
+          tabs={periodTabs}
+          value={period}
+          onChange={setPeriod}
+          ariaLabel="Ranking-periode"
+          size="sm"
+          className="pm-rank-period"
+        />
+        {/* Rund valg-knap med telefonens egen vaelger (en usynlig <select> ligger ovenpaa). */}
+        <label className={`pm-select-pill pm-rank-region${filterArea !== 'all' ? ' is-active' : ''}`}>
+          <span className="pm-select-pill-value">{filterArea === 'all' ? 'Hele landet' : filterArea}</span>
+          <ChevronDown size={16} aria-hidden />
+          <select
+            value={filterArea}
+            onChange={(e) => setFilterArea(e.target.value)}
+            aria-label="Vælg region"
+          >
+            <option value="all">Hele landet</option>
+            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+      </div>
 
       <div style={{ fontSize: '12px', color: theme.textLight, marginBottom: '16px', textAlign: 'center' }}>
         {rankModeLabel} · {periodLabels[period]} · {periodInfo[period]}

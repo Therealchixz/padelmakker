@@ -2,14 +2,14 @@
    Kun udseende: alle funktioner i kortene og formularen er de samme som foer.
    Vaelgerne er praefikset med .pm-kampe-v4 / .pm-kampe-v4-root, saa de vinder over responsive.css. */
 
-/* "+ Opret" med synlig tekst i lerfarve */
+/* "+ Opret" med synlig tekst. Samme hoejde (44 px) som de runde knapper ved siden af. */
 .pm-kampe-v4 .pm-kampe-v4-create {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   width: auto;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--pm-radius-pill);
   background: var(--pm-accent-solid);
