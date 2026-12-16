@@ -273,3 +273,51 @@
   box-shadow: 0 2px 6px rgba(11, 27, 51, 0.18);
 }
 .pm-makker-pin--other .pm-makker-pin-init { font-size: 11px; }
+
+/* "Invitér venner" nederst på Find makker: et hvidt kort med en rund knap. */
+.pm-makker-invite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 8px;
+  padding: 16px 18px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-makker-invite-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pm-makker-invite-text b { font-size: 15px; font-weight: 700; color: var(--pm-text); }
+.pm-makker-invite-text small { font-size: 13px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-makker-invite-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--pm-text);
+  border-radius: var(--pm-radius-pill);
+  background: transparent;
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out;
+}
+.pm-makker-invite-btn:active { transform: scale(0.96); }
+/* Telefon: knappen under teksten i hele bredden, så teksten ikke klemmes. */
+@media (max-width: 440px) {
+  .pm-makker-invite { flex-direction: column; align-items: stretch; }
+  .pm-makker-invite-btn { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-makker-invite-btn { transition: none; }
+  .pm-makker-invite-btn:active { transform: none; }
+}

@@ -6,7 +6,7 @@ import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConst
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
 import { fetchEloStatsBatchByUserIds } from '../lib/eloHistoryUtils';
-import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -42,6 +42,7 @@ import { formatProfileLocationLine, distanceBetweenProfiles } from '../lib/profi
 import { formatApproxKm } from '../lib/geoDistance.js';
 import { loadInviteMatchOptions } from '../lib/inviteMatchOptions';
 import { openPlayerChat, prefetchBeskedTabChunk } from '../lib/playerChat';
+import { shareInviteFriendToApp, shareResultToastMessage } from '../lib/shareUtils';
 
 const isSeekingActive = (p) => isSeekingActiveProfile(p);
 
@@ -868,6 +869,25 @@ export function MakkereTab({ user, showToast }) {
       )}
       </div>
       ) : null}
+
+      {/* Få spillere i nærheden? Invitér venner til appen (ejeren 16. dec. 2026). */}
+      <section className="pm-makker-invite" aria-labelledby="pm-makker-invite-title">
+        <span className="pm-makker-invite-text">
+          <b id="pm-makker-invite-title">Mangler du nogen at spille med?</b>
+          <small>Invitér dine venner til PadelMakker, så I kan finde hinanden.</small>
+        </span>
+        <button
+          type="button"
+          className="pm-makker-invite-btn"
+          onClick={async () => {
+            const msg = shareResultToastMessage(await shareInviteFriendToApp());
+            if (msg) showToast?.(msg);
+          }}
+        >
+          <UserPlus size={16} aria-hidden />
+          Invitér venner
+        </button>
+      </section>
 
       {viewPlayer && (
         <PlayerProfileModal
