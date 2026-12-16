@@ -1,15 +1,14 @@
-import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { DateTime } from 'luxon';
 import { useAuth } from '../lib/AuthContext';
 import { theme, btn, font } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { supabase } from '../lib/supabase';
 import { fetchCourtsCached } from '../lib/courtsCache';
-import { Users, MapPin, Swords, CalendarPlus, ChevronRight, X, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, AlertTriangle } from 'lucide-react';
+import { Swords, CalendarPlus, ChevronRight, X, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, AlertTriangle } from 'lucide-react';
 import '../styles/home.css';
 
 // Kortet (Leaflet + bane-listen) hentes foerst, naar Hjem viser det.
-const HomeNearbyMapLazy = lazy(() => import('../components/HomeNearbyMap'));
 import { AvatarCircle } from '../components/AvatarCircle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
@@ -23,22 +22,15 @@ import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { matchTimeLabel, relativeDayLabelDa } from '../lib/matchDisplayUtils';
 import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
-import { TOURNAMENT_MODE_LABEL } from '../lib/tournamentCopy';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
 import { createNotification } from '../lib/notifications';
 import { addMatchToCalendar } from '../lib/calendarExport';
 import { playerChatSearch, playerChatState } from '../lib/playerChat';
 import { shouldShowIosInstallHint, dismissIosInstallHint } from '../lib/iosInstallPrompt';
-import { toggleHomeFeedFilter } from '../lib/homeFeedFilters';
 import { SEEK_FEED_QUERY_TTL_MS, expandProfilesToSeekingFeedRows } from '../lib/seekingFeedTtl';
 import { ActiveSeekingOnboardingPrompt } from '../components/ActiveSeekingOnboardingPrompt';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
 import { LevelCheckCard } from '../components/LevelCheckCard';
-import {
-  normalizeMatchSearchPrefs,
-  isMatchFilterActive,
-  countOpenMatchesMatchingFilter,
-} from '../lib/matchSearchFilterUtils';
 import { GrowthCampaignBanner } from '../components/GrowthCampaignBanner';
 import { useMediaQuery, DESKTOP_TWO_COLUMN_QUERY } from '../lib/useMediaQuery';
 import { statsFromEloHistoryRows, useProfileEloBundle } from '../lib/eloHistoryUtils';
@@ -50,13 +42,6 @@ import { sharePadelMatch } from '../lib/shareUtils';
 import { shareResultToastMessage } from '../lib/shareFeedback';
 
 const HOME_FEED_CACHE_BY_USER = new Map();
-
-const HOME_FEED_FILTERS = [
-  { id: 'kampe', label: 'Kampe', icon: '⚔️', types: ['match_group', 'elo', 'open_match'] },
-  { id: 'americano', label: TOURNAMENT_MODE_LABEL, icon: '🎾', types: ['americano_winner', 'americano_registration'] },
-  { id: 'liga', label: 'Liga', icon: '🏆', types: ['liga_completed', 'league_new'] },
-  { id: 'spillere', label: 'Spillere', icon: '⚡', types: ['elo_milestone', 'seeking_player'] },
-];
 
 /** Sted for turnering/kamp: bane-navn, ellers opretterens region. */
 function activityLocationLabel(courtName, creatorArea) {
@@ -478,18 +463,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [leagueNewFeed, setLeagueNewFeed] = useState([]);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedLoadError, setFeedLoadError] = useState(null);
-  const [showNiveauEloHint, setShowNiveauEloHint] = useState(false);
   // iOS: Web Push kræver en installeret PWA → vis et synligt banner på hjem-skærmen.
   const [showIosInstallHint, setShowIosInstallHint] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem('pm_niveau_elo_hint_v1') === '1') return;
-      setShowNiveauEloHint(true);
-    } catch {
-      /* private mode */
-    }
-  }, []);
 
   useEffect(() => {
     // Sættes i en effect (ikke ved initial render) så server/klient matcher og
@@ -507,55 +482,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
   }, [setTab, user.id]);
 
-  // Fem ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10).
-  const FEED_INITIAL_COUNT = 5;
-  const FEED_PAGE_SIZE = 10;
-  const FILTER_STORAGE_KEY = `pm_feed_filters_${user.id}`;
-  const [activeFilters, setActiveFilters] = useState(() => {
-    try {
-      const saved = localStorage.getItem(FILTER_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
-      }
-    } catch (e) {
-      console.warn('[home-feed] Kunne ikke læse gemte feed-filtre:', e);
-    }
-    return new Set(HOME_FEED_FILTERS.map(f => f.id));
-  });
-  const toggleFilter = (id) => {
-    setActiveFilters((prev) => {
-      const next = toggleHomeFeedFilter(
-        prev,
-        id,
-        HOME_FEED_FILTERS.map((f) => f.id),
-      );
-      try {
-        localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify([...next]));
-      } catch (e) {
-        console.warn('[home-feed] Kunne ikke gemme feed-filtre:', e);
-      }
-      return next;
-    });
-  };
-  const allActive = activeFilters.size === HOME_FEED_FILTERS.length;
+  // Tre ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10, så 5).
+  const FEED_INITIAL_COUNT = 3;
+  const FEED_PAGE_SIZE = 5;
+  // Aktiviteten viser alle typer; filter-knapperne er fjernet (ejeren 16. dec. 2026).
   const [visibleFeedCount, setVisibleFeedCount] = useState(FEED_INITIAL_COUNT);
-  const enableAllFilters = () => {
-    const all = new Set(HOME_FEED_FILTERS.map(f => f.id));
-    setActiveFilters(all);
-    try {
-      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify([...all]));
-    } catch (e) {
-      console.warn('[home-feed] Kunne ikke gemme feed-filtre:', e);
-    }
-  };
-  const enabledTypes = useMemo(
-    () => new Set(HOME_FEED_FILTERS.filter(f => activeFilters.has(f.id)).flatMap(f => f.types)),
-    [activeFilters]
-  );
-  useEffect(() => {
-    setVisibleFeedCount(FEED_INITIAL_COUNT);
-  }, [activeFilters]);
 
   const applyFeedPayload = useCallback((payload) => {
     if (!payload) return;
@@ -1207,10 +1138,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     [feed, americanoFeed, ligaFeed, openMatchFeed, americanoRegFeed, milestoneFeed, seekingFeed, leagueNewFeed]
   );
 
-  const filteredFeedRows = useMemo(
-    () => allFeedRows.filter((row) => enabledTypes.has(row.type)),
-    [allFeedRows, enabledTypes]
-  );
+  const filteredFeedRows = allFeedRows;
 
   const feedRows = useMemo(
     () => filteredFeedRows.slice(0, visibleFeedCount),
@@ -1246,25 +1174,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     () => new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' }),
     [],
   );
-  const matchFilterPrefs = useMemo(
-    () => normalizeMatchSearchPrefs(user?.match_search_prefs, user),
-    [user],
-  );
-  const matchFilterOn = isMatchFilterActive(matchFilterPrefs, user);
-  const [filterMatchCount, setFilterMatchCount] = useState(null);
-
-  useEffect(() => {
-    if (!user?.id || !matchFilterOn) {
-      setFilterMatchCount(null);
-      return;
-    }
-    let cancelled = false;
-    countOpenMatchesMatchingFilter(user, matchFilterPrefs, user.id)
-      .then((n) => { if (!cancelled) setFilterMatchCount(n); })
-      .catch(() => { if (!cancelled) setFilterMatchCount(0); });
-    return () => { cancelled = true; };
-  }, [user, matchFilterPrefs, matchFilterOn]);
-
   // Aabne 2v2-kampe, hvor du kan vaere med: ikke dine egne, ikke fyldt, og dit niveau passer.
   // Dit valgte niveau (profilen), ikke ELO: samme regel som kamp-filteret og notifikationerne
   // (matchFitsWatcherLevel / match_fits_watcher_level). Foer brugte vi ELO, og alle starter paa
@@ -1396,7 +1305,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           </div>
         ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {upcomingItems.map((it, idx) => (idx === 0 ? (
+          {/* Din næste kamp og højst 2 mere; resten under "Se alle" (ejeren 16. dec. 2026). */}
+          {upcomingItems.slice(0, 3).map((it, idx) => (idx === 0 ? (
             // Den naeste kamp staar som et moerkt kort oeverst (H-designet); resten er rolige raekker.
             // Hele kortet aabner kampen (knappen fylder kortet); "Inviter" ligger ovenpaa.
             <div key={it.key} className="pm-home-next">
@@ -1448,19 +1358,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   );
 
   // Kort: centre i naerheden og hvor der er aabne kampe (kun med by og placering i profilen)
-  const homeNearby = user?.latitude != null && user?.longitude != null ? (
-        <Suspense fallback={null}>
-          <HomeNearbyMapLazy
-            user={user}
-            openMatches={openMatchFeed}
-            onSeeMatches={() => setTab('kampe')}
-            onCreateMatch={() => setTab('kampe', { search: 'create=1' })}
-            onFindCourt={(v) => setTab('baner', { search: `venue=${encodeURIComponent(v.id)}` })}
-            onSeeAllCourts={() => setTab('baner')}
-          />
-        </Suspense>
-      ) : null;
-
   // Dine tal som en moerk stribe (H-designet). Kun rigtige tal fra profilen.
   const homeStats = (() => {
         const pStats = homeProfileFresh || user || {};
@@ -1512,10 +1409,15 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       ) : null;
 
   // Pulje: meld dig klar i et tidsrum — appen samler de fire
+  // "Jeg vil spille" vises som knap, når der ingen åbne kampe er på dit niveau (ejeren
+  // 16. dec. 2026); ellers står den på Kampe. Panelet er der altid, så et kampforslag fra
+  // en notifikation (?proposal=...) og dine egne spilletider stadig kan ses på Hjem.
+  const homeNoOpenMatches = !feedLoading && homeOpenMatches.length === 0;
   const homePlayIntent = showToast ? (
         <PlayIntentPanel
           user={user}
           showToast={showToast}
+          showStart={homeNoOpenMatches}
           onMatchCreated={() => setTab('kampe')}
           onMessagePlayer={(playerOrId) => {
             const player = playerOrId && typeof playerOrId === 'object' ? playerOrId : { id: playerOrId };
@@ -1524,58 +1426,21 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         />
       ) : null;
 
-  // Kun én hjælpeboks ad gangen: ELO-forklaringen venter, til iPhone-tippet er skjult.
-  const homeEloHint = showNiveauEloHint && !showIosInstallHint && (
-        <div
-          style={{
-            background: theme.surfaceMuted,
-            border: `1px solid ${theme.border}`,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '12px 14px',
-            marginBottom: '14px',
-            fontSize: '13px',
-            color: theme.textMid,
-            lineHeight: 1.5,
-          }}
-        >
-          <strong style={{ color: theme.text }}>Niveau og ELO er ikke det samme.</strong>{' '}
-          Dit valgte niveau bruges til matching. ELO opdateres først, når du spiller kampe med resultat.{' '}
-          <a href="/elo" style={{ color: theme.accent, fontWeight: 700 }}>
-            Læs hvordan ELO virker
-          </a>
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                localStorage.setItem('pm_niveau_elo_hint_v1', '1');
-              } catch {
-                /* ignore */
-              }
-              setShowNiveauEloHint(false);
-            }}
-            style={{
-              display: 'block',
-              marginBottom: '-18px',
-              background: 'transparent',
-              border: 'none',
-              color: theme.textMid,
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              // Ekstra luft nedad og til højre giver 44x44 trykflade uden at flytte teksten
-              // eller ramme linket lige ovenover; den negative margin holder layoutet.
-              padding: '8px 16px 18px 0',
-              fontFamily: font,
-            }}
-          >
-            Forstået
-          </button>
-        </div>
-      );
-
-  // Åbne kampe på dit niveau (fra de samme data som aktiviteten)
-  const homeOpenMatchesSection = homeOpenMatches.length > 0 && (
-        <section className="pm-home-section" aria-labelledby="pm-home-open-title">
+  // Åbne kampe på dit niveau (fra de samme data som aktiviteten). Er der ingen, står
+  // "Jeg vil spille" i stedet, så man kan sige, hvornår man kan spille.
+  const homeOpenMatchesSection = homeNoOpenMatches ? (
+        <section className="pm-home-section" aria-labelledby="pm-home-open-title" data-tour="home-open-matches">
+          <div className="pm-home-section-head">
+            <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
+            <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe')}>
+              Se alle
+            </button>
+          </div>
+          <p className="pm-home-open-empty">Ingen lige nu. Sig hvornår du kan spille, så får spillere på dit niveau besked.</p>
+          {homePlayIntent}
+        </section>
+      ) : homeOpenMatches.length > 0 && (
+        <section className="pm-home-section" aria-labelledby="pm-home-open-title" data-tour="home-open-matches">
           <div className="pm-home-section-head">
             <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
             <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe')}>
@@ -1609,44 +1474,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               );
             })}
           </ul>
+          {homePlayIntent}
         </section>
-      );
-
-  const homeTiles = (
-      <nav className="pm-home-tiles" aria-label="Genveje">
-        <button type="button" className="pm-home-tile" data-tour="quick-action-makkere" onClick={() => setTab('makkere')}>
-          <Users size={20} aria-hidden />
-          <span>Find makker</span>
-          <ChevronRight size={16} aria-hidden className="pm-home-tile-chev" />
-        </button>
-        <button type="button" className="pm-home-tile" data-tour="quick-action-baner" onClick={() => setTab('baner')}>
-          <MapPin size={20} aria-hidden />
-          <span>Find ledig bane</span>
-          <ChevronRight size={16} aria-hidden className="pm-home-tile-chev" />
-        </button>
-      </nav>
-  );
-
-  const homeFilterBanner = matchFilterOn && filterMatchCount != null && filterMatchCount > 0 && (
-        <button
-          type="button"
-          className="pm-home-seeking-cta"
-          style={{ marginBottom: 10 }}
-          onClick={() => setTab('kampe')}
-        >
-          <span className="pm-home-seeking-cta-icon" aria-hidden="true">
-            <Swords size={20} />
-          </span>
-          <span className="pm-home-seeking-cta-copy">
-            <strong>
-              {filterMatchCount === 1
-                ? '1 kamp matcher dit filter'
-                : `${filterMatchCount} kampe matcher dit filter`}
-            </strong>
-            <small>Åbne kampe i din region på dit niveau</small>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
       );
 
   // Aktivitetsfeed
@@ -1697,47 +1526,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               </button>
             </div>
           ) : null}
-          <div className="pm-feed-filters-header">
-            <h2 className="pm-home-h" style={{ margin: '18px 0 0' }}>Seneste aktivitet</h2>
-            <div className="pm-feed-filters-scroll" aria-label="Aktivitetstyper">
-              <div className="pm-feed-filters-row">
-                <button
-                  onClick={enableAllFilters}
-                  className={allActive ? "pm-ui-btn-chip pm-feed-filter-chip pm-ui-btn-chip-active" : "pm-ui-btn-chip pm-feed-filter-chip"}
-                >
-                  Alle
-                </button>
-                {HOME_FEED_FILTERS.map(f => {
-                  const on = activeFilters.has(f.id) && !allActive;
-                  return (
-                    <button
-                      key={f.id}
-                      onClick={() => toggleFilter(f.id)}
-                      className={on ? "pm-ui-btn-chip pm-feed-filter-chip pm-ui-btn-chip-active" : "pm-ui-btn-chip pm-feed-filter-chip"}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
           <div className="pm-home-feed-list">
             {feedRows.length === 0 ? (
               <div className="pm-ui-card" style={{ padding: "16px", color: theme.textMid, fontSize: "13px" }}>
-                {allFeedRows.length > 0 ? (
-                  <>
-                    Ingen aktiviteter matcher de valgte filtre lige nu.
-                    <button
-                      onClick={enableAllFilters}
-                      className="pm-ui-btn-chip pm-feed-filter-chip"
-                      style={{ marginLeft: "10px" }}
-                    >
-                      Vis alle typer
-                    </button>
-                  </>
-                ) : (
-                  <>
+                <>
                     Der er ingen aktivitet endnu i dit område.
                     <div style={{ marginTop: "12px", display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "center" }}>
                       <button type="button" onClick={() => setTab("makkere")} style={activityActionBtnStyle(theme.accent)}>
@@ -1750,8 +1543,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                         Opret turnering
                       </button>
                     </div>
-                  </>
-                )}
+                </>
               </div>
             ) : feedRenderItems.map((entry) => {
                 if (entry.kind === "label") {
@@ -2176,26 +1968,18 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <aside className="pm-home-col pm-home-col--side" aria-label="Overblik">
             {homeStats}
             {homeRanking}
-            {homePlayIntent}
-            {homeNearby}
-            {homeTiles}
-            {homeFilterBanner}
-            {homeEloHint}
           </aside>
         </div>
       ) : (
-        // Telefonen (ejeren 16. dec. 2026): det vigtigste først. Din næste kamp, kampe
-        // du kan melde dig til, dine tal og "Jeg vil spille". Banekortet står længere nede.
+        // Telefonen (ejeren 16. dec. 2026): kun det, man åbner Hjem for. Din næste kamp,
+        // kampe du kan melde dig til (eller "Jeg vil spille"), dine tal, ranglisten og lidt
+        // aktivitet. Kortet, genvejene, filter-boksen og ELO-forklaringen er fjernet; de
+        // findes på Kampe, i bundmenuen og under Profil.
         <>
           {homeUpcoming}
           {homeOpenMatchesSection}
           {homeStats}
           {homeRanking}
-          {homePlayIntent}
-          {homeEloHint}
-          {homeNearby}
-          {homeTiles}
-          {homeFilterBanner}
           {homeFeed}
         </>
       )}

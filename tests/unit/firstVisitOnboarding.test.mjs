@@ -30,7 +30,10 @@ test('cookie-baren dækker ikke velkomstskærmens knap', async () => {
   assert.match(welcome, /var\(--pm-cookie-bar-h, 0px\)/);
 });
 
+// ELO-forklaringen er fjernet fra Hjem (ejeren 16. dec. 2026; den står under Profil →
+// "Sådan virker ELO"), så iPhone-tippet er den eneste hjælpeboks, der kan stå der.
 test('Hjem viser kun én hjælpeboks ad gangen', async () => {
   const home = await read('src/dashboard/HomeTab.jsx');
-  assert.match(home, /showNiveauEloHint && !showIosInstallHint &&/);
+  assert.doesNotMatch(home, /showNiveauEloHint/);
+  assert.match(home, /\{showIosInstallHint && \(/);
 });

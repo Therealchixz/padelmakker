@@ -632,7 +632,6 @@ button.pm-notif-v4-item { cursor: pointer; }
   }
   .pm-home-col { min-width: 0; }
   .pm-home-col--side { padding-top: 18px; }
-  .pm-home-col--side .pm-home-tiles { margin-top: 0; }
 
   /* Profil: dig og dine tal til venstre; genveje og indstillinger til hoejre. */
   .pm-mere-cols {

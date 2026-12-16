@@ -34,14 +34,15 @@ test.describe('Logged-in dashboard flows', () => {
     await signOutPlaywrightAuth(page)
   })
 
-  test('dashboard viser hjem med hurtig-handlinger', async ({ page }) => {
+  test('dashboard viser hjem med det vigtigste', async ({ page }) => {
     await page.goto('/dashboard')
     // Første test efter login: appen kan bruge mere end standardens 5 sek. på at starte i CI.
     await expect(page.getByRole('button', { name: 'Hjem' }).first()).toBeVisible({ timeout: 20_000 })
-    // Redesign v4: genvejene paa Hjem er "Find makker" og "Find ledig bane", og ELO-pillen sidder i toplinjen.
-    await expect(page.getByRole('button', { name: /Find ledig bane/ })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('button', { name: /Find makker/ }).first()).toBeVisible()
+    // Ejeren 16. dec. 2026: Hjem viser åbne kampe på dit niveau (eller "Jeg vil spille"), dine
+    // tal og ranglisten. Genvejene "Find makker"/"Find ledig bane" og kortet er fjernet.
+    await expect(page.getByRole('heading', { name: 'Åbne kampe på dit niveau' })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('button', { name: /ELO \d+\..*Se ranglisten/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Find ledig bane/ })).toHaveCount(0)
   })
 
   test('kan skifte til Kampe og se 2v2-overblik', async ({ page }) => {

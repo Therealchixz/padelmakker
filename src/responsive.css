@@ -1931,69 +1931,6 @@ button,
   box-shadow: var(--pm-shadow);
 }
 
-.pm-home-seeking-cta {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 20px;
-  border: 1px solid color-mix(in srgb, var(--pm-green) 28%, var(--pm-border));
-  border-radius: var(--pm-radius-lg);
-  background: var(--pm-green-bg);
-  color: var(--pm-text);
-  box-shadow: none;
-  padding: 13px 14px;
-  cursor: pointer;
-  text-align: left;
-  font-family: var(--pm-font);
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pm-home-seeking-cta:hover {
-    border-color: color-mix(in srgb, var(--pm-green) 50%, var(--pm-border));
-    box-shadow: var(--pm-shadow-soft);
-  }
-}
-
-.pm-home-seeking-cta:focus-visible {
-  outline: none;
-  box-shadow: var(--pm-focus-ring), var(--pm-shadow-soft);
-}
-
-.pm-home-seeking-cta-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--pm-radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--pm-on-accent);
-  background: var(--pm-green);
-}
-
-.pm-home-seeking-cta-copy {
-  display: grid;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.pm-home-seeking-cta-copy strong {
-  color: var(--pm-text);
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.pm-home-seeking-cta-copy small {
-  color: var(--pm-text-mid);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
 .pm-home-stat-card {
   padding: 16px 14px;
   transition: transform 180ms ease, box-shadow 220ms ease;
@@ -2548,56 +2485,11 @@ button,
   color: var(--pm-on-accent);
 }
 
-.pm-feed-filters-header {
-  margin-bottom: 10px;
-}
-
-.pm-feed-filters-scroll {
-  /* 2px flyttet fra margin til padding, så chipsenes 44px-trykflade ikke
-     klippes af rullefeltet; placeringen på skærmen er uændret. */
-  margin-top: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding: 6px 0 8px 18px;
-}
-
-.pm-feed-filters-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.pm-feed-filters-row {
-  display: inline-flex;
-  gap: 6px;
-  min-width: max-content;
-  padding-bottom: 1px;
-}
-
 .pm-feed-filter-chip {
   white-space: nowrap;
   font-size: 13px;
   padding: 8px 15px;
   border-width: 1.5px;
-}
-
-@media (min-width: 900px) {
-  .pm-feed-filters-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .pm-feed-filters-scroll {
-    margin-top: 0;
-    overflow: visible;
-    padding-top: 4px;
-  }
-
-  .pm-feed-filters-row {
-    min-width: 0;
-  }
 }
 
 /* Form-submit — normal flow (ikke sticky på mobil; følger formularen i bunden). */

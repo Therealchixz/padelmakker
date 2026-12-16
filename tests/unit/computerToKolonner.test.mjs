@@ -16,26 +16,23 @@ test('grænsen for to kolonner er 1024 px, og kun oversigterne bliver brede', as
   assert.match(dash, /\$\{wideLayout \? " pm-dash-main--wide" : ""\}/);
 });
 
-test('Hjem: de samme ti dele i begge udgaver, kun i en anden rækkefølge', async () => {
+test('Hjem: de samme dele i begge udgaver, kun i en anden rækkefølge', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /const homeTwoColumns = useMediaQuery\(DESKTOP_TWO_COLUMN_QUERY\);/);
   const start = s.indexOf('{homeTwoColumns ? (');
   const end = s.indexOf('{/* Modals */}', start);
   assert.ok(start > 0 && end > start);
   const block = s.slice(start, end);
-  const parts = [
-    'homeUpcoming', 'homeNearby', 'homeStats', 'homeRanking', 'homePlayIntent', 'homeEloHint',
-    'homeOpenMatchesSection', 'homeTiles', 'homeFilterBanner', 'homeFeed',
-  ];
+  const parts = ['homeUpcoming', 'homeStats', 'homeRanking', 'homeOpenMatchesSection', 'homeFeed'];
   for (const p of parts) {
     const n = block.split(`{${p}}`).length - 1;
     assert.equal(n, 2, `${p} står ${n} gange (skal stå én gang i hver udgave)`);
     assert.match(s, new RegExp(`const ${p} = `), `${p} er ikke defineret`);
   }
-  // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe, dine tal, "Jeg vil
-  // spille", og banekortet længere nede.
+  // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe (eller "Jeg vil spille"),
+  // dine tal, ranglisten og lidt aktivitet. Kort, genveje og ELO-forklaring er fjernet.
   const phone = block.slice(block.indexOf(') : ('));
-  const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homeRanking', 'homePlayIntent', 'homeEloHint', 'homeNearby', 'homeTiles', 'homeFilterBanner', 'homeFeed']
+  const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homeRanking', 'homeFeed']
     .map((p) => phone.indexOf(`{${p}}`));
   for (const at of expected) assert.ok(at > 0);
   for (let i = 1; i < expected.length; i += 1) assert.ok(expected[i] > expected[i - 1], 'telefonens rækkefølge er ændret');

@@ -15,19 +15,14 @@ test('home tab uses compact greeting header, open matches and shortcuts (redesig
   assert.match(homeTab, /displayName/)
   assert.match(homeTab, /`Klar til kamp, \$\{firstName\}\?`/)
   assert.match(homeTab, /Åbne kampe på dit niveau/)
-  assert.match(homeTab, /data-tour="quick-action-makkere"/)
-  assert.match(homeTab, /data-tour="quick-action-baner"/)
-  assert.match(homeTab, /Niveau og ELO er ikke det samme/)
-  assert.match(homeTab, /className="pm-home-seeking-cta"/)
+  assert.match(homeTab, /data-tour="home-open-matches"/)
   assert.match(homeTab, /data-tour="home-latest-activity"/)
-})
-
-test('home seeking CTA for match filter opens Kampe', async () => {
-  const homeTab = await readFile(HOME_TAB_URL, 'utf8')
-
-  assert.match(homeTab, /filterMatchCount/)
-  assert.match(homeTab, /kampe matcher dit filter/)
-  assert.match(homeTab, /onClick=\{\(\) => setTab\('kampe'\)\}/)
+  // Ejeren 16. dec. 2026: genvejene, filter-boksen og ELO-forklaringen er fjernet fra Hjem
+  // (Makkere står i bundmenuen, Baner under Profil, og ELO forklares under Profil).
+  assert.doesNotMatch(homeTab, /data-tour="quick-action-makkere"/)
+  assert.doesNotMatch(homeTab, /data-tour="quick-action-baner"/)
+  assert.doesNotMatch(homeTab, /Niveau og ELO er ikke det samme/)
+  assert.doesNotMatch(homeTab, /className="pm-home-seeking-cta"/)
 })
 
 test('makkere tab supports seeking deep link from URL', async () => {
@@ -76,7 +71,7 @@ test('the blue premium hero styles are not reintroduced', async () => {
   assert.doesNotMatch(css, /\.pm-home-next-goal-card\s*\{/)
 })
 
-test('home dashboard keeps mobile layout hooks and seeking CTA styling', async () => {
+test('home dashboard keeps mobile layout hooks', async () => {
   const dashboardPage = await readFile(DASHBOARD_PAGE_URL, 'utf8')
   const css = await readFile(RESPONSIVE_CSS_URL, 'utf8')
 
@@ -84,5 +79,4 @@ test('home dashboard keeps mobile layout hooks and seeking CTA styling', async (
   // Ejeren 4. nov. 2026: "Én fælles toplinje" — Hjem har samme top-afstand som de andre faner.
   assert.doesNotMatch(css, /\.pm-dash-main--home\s*\{[^}]*padding-top/)
   assert.match(css, /\.pm-screen-header\s*\{/)
-  assert.match(css, /\.pm-home-seeking-cta\s*\{/)
 })

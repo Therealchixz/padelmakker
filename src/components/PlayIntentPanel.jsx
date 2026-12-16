@@ -211,7 +211,7 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
   );
 }
 
-export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style }) {
+export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, showStart = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -412,6 +412,11 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
 
   if (!userId) return null;
 
+  // På Hjem vises "Jeg vil spille" kun, når der ingen åbne kampe er (showStart). Dine egne
+  // spilletider, kampforslag og et forslag åbnet fra en notifikation vises stadig.
+  const showStartBlock = showStart || intents.length > 0;
+  if (!showStartBlock && proposals.length === 0 && !focusId && !viewPlayer) return null;
+
   return (
     <div style={{ margin: '0 0 18px', ...style }}>
       {proposals.map((p) => {
@@ -473,35 +478,36 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
         />
       )}
 
-      <div className={`pm-play-intent-block${intents.length ? ' pm-play-intent-block--active' : ''}`}>
-        <button
-          type="button"
-          className="pm-play-intent-cta"
-          onClick={() => setOpen(true)}
-          style={{
-            ...btn(true),
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            padding: '13px 16px',
-          }}
-        >
-          <CalendarClock size={17} /> Jeg vil spille
-        </button>
+      {showStartBlock ? (
+        <div className={`pm-play-intent-block${intents.length ? ' pm-play-intent-block--active' : ''}`}>
+          <button
+            type="button"
+            className="pm-play-intent-cta"
+            onClick={() => setOpen(true)}
+            style={{
+              ...btn(true),
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: '13px 16px',
+            }}
+          >
+            <CalendarClock size={17} /> Jeg vil spille
+          </button>
 
-        {intents.length > 0 && (
-          <div className="pm-play-intent-chips" aria-label="Dine spilletider">
-            {intents.map((it) => {
-              const proposed = it.status === 'proposed';
-              return (
-                <span
-                  key={it.id}
-                  className={`pm-play-intent-chip${proposed ? ' pm-play-intent-chip--proposed' : ''}`}
-                >
-                  {proposed ? (
-                    <span className="pm-play-intent-chip__dot" title="Afventer svar" />
+          {intents.length > 0 && (
+            <div className="pm-play-intent-chips" aria-label="Dine spilletider">
+              {intents.map((it) => {
+                const proposed = it.status === 'proposed';
+                return (
+                  <span
+                    key={it.id}
+                    className={`pm-play-intent-chip${proposed ? ' pm-play-intent-chip--proposed' : ''}`}
+                  >
+                    {proposed ? (
+                      <span className="pm-play-intent-chip__dot" title="Afventer svar" />
                   ) : null}
                   <span>
                     {dayChoiceLabel(it.play_date)} · {compactHourRange(it.start_time, it.end_time)}
@@ -523,6 +529,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
           </div>
         )}
       </div>
+      ) : null}
 
       <AppModal
         open={open}

@@ -32,10 +32,12 @@ test('Dashboard exposes kamp-filter route', () => {
   assert.match(src, /MatchSearchFilterPage/);
 });
 
-test('HomeTab shows matching open match count when filter active', () => {
+// Boksen "N kampe matcher dit filter" er fjernet fra Hjem (ejeren 16. dec. 2026): det var de
+// samme kampe som "Åbne kampe på dit niveau" lige ovenover.
+test('HomeTab viser ikke længere en separat filter-boks', () => {
   const src = readFileSync(join(root, 'src/dashboard/HomeTab.jsx'), 'utf8');
-  assert.match(src, /countOpenMatchesMatchingFilter/);
-  assert.match(src, /matcher dit filter/);
+  assert.doesNotMatch(src, /countOpenMatchesMatchingFilter/);
+  assert.doesNotMatch(src, /matcher dit filter/);
 });
 
 test('saveMatchSearchPrefs syncs legacy watch and seeking flags', () => {
