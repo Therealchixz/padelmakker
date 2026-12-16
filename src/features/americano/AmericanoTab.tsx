@@ -1504,22 +1504,14 @@ export function AmericanoTab({
               {!joined && (
                 <button
                   type="button"
+                  className="pm-kd-primary"
                   disabled={busyId === t.id}
                   onClick={() => joinTournament(t)}
-                  style={{
-                    ...btn(true),
-                    width: '100%',
-                    justifyContent: 'center',
-                    padding: '12px',
-                    fontSize: 14,
-                    fontWeight: 700,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    cursor: busyId === t.id ? 'wait' : 'pointer',
-                  }}
+                  style={{ cursor: busyId === t.id ? 'wait' : 'pointer' }}
                 >
                   {busyId === t.id
                     ? 'Vent…'
-                    : `Tilmeld dig · ${slotsConfigured - partCount} ${slotsConfigured - partCount === 1 ? 'plads' : 'pladser'} tilbage`}
+                    : `Tilmeld mig · ${slotsConfigured - partCount} ${slotsConfigured - partCount === 1 ? 'plads' : 'pladser'} tilbage`}
                 </button>
               )}
               {joined && !isCreator && (
@@ -1558,24 +1550,17 @@ export function AmericanoTab({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
             <button
               type="button"
+              className="pm-kd-primary"
               disabled={busyId === t.id || !tournamentFull}
               title={
                 tournamentFull
-                  ? 'Generér runder og start Americano/Mexicano'
+                  ? 'Lav runderne og start turneringen'
                   : `Kræver ${slotsConfigured} tilmeldte (nu ${partCount})`
               }
               onClick={() => startTournament(t)}
-              style={{
-                ...btn(true),
-                fontSize: 13,
-                padding: '8px 14px',
-                background: tournamentFull ? theme.warm : theme.border,
-                borderColor: tournamentFull ? theme.warm : theme.border,
-                color: tournamentFull ? theme.onAccent : theme.textLight,
-                cursor: busyId === t.id ? 'wait' : tournamentFull ? 'pointer' : 'not-allowed',
-              }}
+              style={{ cursor: busyId === t.id ? 'wait' : tournamentFull ? 'pointer' : 'not-allowed' }}
             >
-              {busyId === t.id ? 'Starter…' : 'Start Americano/Mexicano (generér runder)'}
+              {busyId === t.id ? 'Starter…' : `Start ${isMexicanoFormat(t.format || '') ? 'Mexicano' : 'Americano'}`}
             </button>
             {!tournamentFull ? (
               <span className="pm-feedback-inline-note pm-feedback-inline-note--info">
@@ -1584,6 +1569,7 @@ export function AmericanoTab({
             ) : null}
             <button
               type="button"
+              aria-expanded={manageToolsOpen}
               onClick={() =>
                 setOpenManageTools((prev) => {
                   const next = new Set(prev)
@@ -1605,7 +1591,7 @@ export function AmericanoTab({
                 gap: 6,
               }}
             >
-              <span>{`${manageToolsOpen ? 'Skjul' : 'Vis'} ${isCreator ? 'opretter-værktøjer (slet m.m.)' : 'admin-værktøjer'}`}</span>
+              <span>{isCreator ? 'Opretter-værktøjer (slet m.m.)' : 'Admin-værktøjer'}</span>
               {manageToolsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
             {manageToolsOpen && (

@@ -11969,6 +11969,8 @@ button,
 }
 .pm-legal-prose li::marker {
   color: var(--pm-text-light);
+  /* Browseren bruger ellers tal med fast bredde i listenumre, så der står "1 ." */
+  font-variant-numeric: normal;
 }
 .pm-legal-prose p,
 .pm-legal-prose li {

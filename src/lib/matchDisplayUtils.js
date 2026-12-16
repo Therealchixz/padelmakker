@@ -48,6 +48,37 @@ export function formatMatchDateHeadlineDa(dateVal) {
 }
 
 /**
+ * Kort dag til lister: "i dag", "i morgen", ugedagen inden for en uge, ellers "16. dec.".
+ * Samme ord på Hjem og Kampe, og datoen kan stå på én linje under klokkeslættet.
+ */
+export function relativeDayLabelDa(dateVal, todayYmd = copenhagenTodayYmd()) {
+  const parts = parseMatchDateParts(dateVal)
+  const today = parseMatchDateParts(todayYmd)
+  if (!parts || !today) return ''
+  const a = Date.UTC(parts.y, parts.mo - 1, parts.day)
+  const diff = Math.round((a - Date.UTC(today.y, today.mo - 1, today.day)) / 86400000)
+  if (diff === 0) return 'i dag'
+  if (diff === 1) return 'i morgen'
+  if (diff > 1 && diff < 7) return DA_WEEKDAYS[new Date(a).getUTCDay()] || ''
+  const month = DA_MONTHS_SHORT[parts.mo - 1] || ''
+  return `${parts.day}. ${month}${month && month !== 'maj' ? '.' : ''}`
+}
+
+/**
+ * Prisen pr. spiller, som opretteren har sat: "85 kr. pr. person · MobilePay".
+ * Gratis eller ingen pris giver null, så der ikke vises noget mærke.
+ */
+export function formatMatchPricePerPerson(row) {
+  const price = Number(row?.price_per_person)
+  if (!row || row.payment_method === 'free' || !Number.isFinite(price) || price <= 0) return null
+  const amount = price % 1 === 0 ? `${price} kr.` : `${price.toFixed(2).replace('.', ',')} kr.`
+  const how = row.payment_method === 'cash'
+    ? ' · betales ved fremmøde'
+    : row.payment_method === 'mobilepay' ? ' · MobilePay' : ''
+  return `${amount} pr. person${how}`
+}
+
+/**
  * Kalenderdato i EU-stil: **dd.mm.yyyy** (altid med punktum — tydeligt forskellig fra ISO YYYY-MM-DD).
  * Understøtter YYYY-MM-DD fra DB og ISO med tid; undgår locale-forskelle i browseren.
  */
@@ -58,7 +89,7 @@ export function formatMatchDateDa(dateVal) {
   return `${pad2(parts.day)}.${pad2(parts.mo)}.${parts.y}`
 }
 
-/** Tid **tt.mm** (24h, punktum) — tydeligt forskellig fra DB-formatet 18:00. */
+/** Tid **tt:mm** (24 timer, kolon), fx "18:00". */
 export function formatTimeSlotDa(timeVal) {
   if (timeVal == null || timeVal === '') return '—'
   const s = String(timeVal).trim()

@@ -163,9 +163,9 @@ export function LigaStandingsTable({ standings, myTeamId, limit = null }) {
       <div className="pm-liga-v2-standings-head">
         <span>#</span>
         <span>Hold</span>
-        <span>W-L</span>
-        <span>Diff</span>
-        <span>Pt</span>
+        <span><abbr title="Vundne og tabte kampe" style={{ textDecoration: 'none' }}>V-T</abbr></span>
+        <span><abbr title="Forskel i vundne og tabte partier" style={{ textDecoration: 'none' }}>Diff</abbr></span>
+        <span><abbr title="Point" style={{ textDecoration: 'none' }}>Pt</abbr></span>
       </div>
       {rows.map((t, index) => {
         const isMine = t.id === myTeamId;

@@ -1,3 +1,5 @@
+import { clockDa } from './clockDa.js';
+
 const AVATAR_COLORS = ['#16377E', '#059669', '#7C3AED', '#D97706', '#DC2626', '#0891B2'];
 
 export function hashString(str) {
@@ -27,7 +29,7 @@ export function formatInboxTime(dateStr) {
   const now = new Date();
   const isToday = d.toDateString() === now.toDateString();
   if (isToday) {
-    return d.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+    return clockDa(d);
   }
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
@@ -43,7 +45,7 @@ export function formatBubbleTime(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+  return clockDa(d);
 }
 
 export function formatDateDivider(dateStr) {

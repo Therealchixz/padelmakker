@@ -1,5 +1,6 @@
 import { CalendarDays, Clock, MapPin, Trophy } from 'lucide-react';
 import { shortLigaDate, getLigaBadge, ligaTypeLabel } from '../lib/ligaDisplayUtils';
+import { teamInitials } from '../lib/teamInitials';
 
 function badgeToneClass(tone) {
   if (tone === 'live') return 'pm-kampe-v2-badge--live';
@@ -13,14 +14,6 @@ function shortDateLabel(dateVal) {
   return shortLigaDate(dateVal);
 }
 
-function teamInitials(name) {
-  return String(name || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((s) => s[0]?.toUpperCase() || '')
-    .join('') || '?';
-}
 
 function hashStr(s) {
   let h = 0;
@@ -180,7 +173,7 @@ export function LigaListCard({
                       <span
                         key={t.id}
                         className="pm-liga-v2-list-team-badge"
-                        style={{ background: `${teamColor(t.id)}22`, color: teamColor(t.id) }}
+                        style={{ background: `${teamColor(t.id)}22`, color: `color-mix(in srgb, ${teamColor(t.id)} 55%, var(--pm-text))` }}
                       >
                         {teamInitials(t.name)}
                       </span>

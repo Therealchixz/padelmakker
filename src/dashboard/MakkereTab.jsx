@@ -42,6 +42,7 @@ import { formatProfileLocationLine, distanceBetweenProfiles } from '../lib/profi
 import { formatApproxKm } from '../lib/geoDistance.js';
 import { loadInviteMatchOptions } from '../lib/inviteMatchOptions';
 import { openPlayerChat, prefetchBeskedTabChunk } from '../lib/playerChat';
+import { kampeCount } from '../lib/danishCount';
 
 const isSeekingActive = (p) => isSeekingActiveProfile(p);
 
@@ -217,7 +218,7 @@ export function SuggestionCard({ suggestion, viewer, onView, onInvite, onMessage
               formatProfileLocationLine(viewer, p),
               (() => {
                 const n = displayGamesFor ? displayGamesFor(p) : (p.games_played || 0);
-                return n ? `${n} kampe` : null;
+                return n ? kampeCount(n) : null;
               })(),
             ].filter(Boolean).join(' · ')}
           </div>
@@ -1063,7 +1064,7 @@ export function MakkereTab({ user, showToast }) {
                     <MapPin size={10} />
                     {[
                       formatProfileLocationLine(user, p),
-                      `${displayGames(p)} kampe`,
+                      kampeCount(displayGames(p)),
                       p.court_side,
                       intentDisplayLabel(p.intent_now),
                     ].filter(Boolean).join(' · ')}

@@ -72,5 +72,5 @@ test('kun link-robotter sendes til turnerings-kortet, og før app-reglen', () =>
 
 test('opretteren kan se, at slet ligger under opretter-værktøjer', () => {
   const tab = read('src/features/americano/AmericanoTab.tsx');
-  assert.match(tab, /isCreator \? 'opretter-værktøjer \(slet m\.m\.\)' : 'admin-værktøjer'/);
+  assert.match(tab, /isCreator \? 'Opretter-værktøjer \(slet m\.m\.\)' : 'Admin-værktøjer'/);
 });

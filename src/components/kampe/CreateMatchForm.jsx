@@ -157,7 +157,9 @@ export function CreateMatchForm({
     ? new Date(`${newMatch.date}T12:00:00`).toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' })
     : 'Vælg dag';
   const headline = newMatch.date ? `${dayLabel} kl. ${newMatch.time}` : 'Vælg dag og tid';
-  const resume = [courtLabel || 'Bane ikke valgt endnu', endTime ? `${newMatch.time}–${endTime}` : null, `niveau\u00A0${levelLabel.replace(/ /g, '\u00A0')}`]
+  // Holder "21:00–23:00" og "niveau 3,7–4,7" samlet på én linje (intet linjeskift efter tankestregen).
+  const keepTogether = (text) => String(text).replace(/ /g, '\u00A0').replace(/–/g, '–\u2060');
+  const resume = [courtLabel || 'Bane ikke valgt endnu', endTime ? keepTogether(`${newMatch.time}–${endTime}`) : null, keepTogether(`niveau ${levelLabel}`)]
     .filter(Boolean)
     .join(' · ');
 

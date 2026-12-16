@@ -155,7 +155,7 @@ export function LoginPage() {
           <label htmlFor="login-email" style={obLabel}>E-mail eller telefonnummer</label>
           <input id="login-email" autoComplete="username" value={email} onChange={e => { setEmail(e.target.value); setErr(""); }} placeholder="din@email.dk eller 20112233" style={{ ...obInput, marginBottom: "16px" }} />
           <label htmlFor="login-password" style={obLabel}>Adgangskode</label>
-          <input id="login-password" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(""); }} placeholder="••••••••" type="password" style={{ ...obInput, marginBottom: "6px" }} />
+          <input id="login-password" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(""); }} placeholder="Din adgangskode" type="password" style={{ ...obInput, marginBottom: "6px" }} />
           <div style={{ textAlign: "right", marginBottom: "16px" }}>
             <button type="button" onClick={() => setForgotMode(true)} style={{ background: "none", border: "none", padding: "11px 6px", margin: "-11px -6px", color: theme.accent, fontSize: "14px", fontWeight: 600, cursor: "pointer", fontFamily: font, minHeight: "44px" }}>
               Glemt adgangskode?

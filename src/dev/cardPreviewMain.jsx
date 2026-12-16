@@ -81,7 +81,7 @@ const cases = [
       match: { ...baseMatch, id: 'd', started_at: new Date(Date.now() - 40 * 60000).toISOString() },
       teamStats: { t1: [p(1), p(2)], t2: [p(3), p(4)] },
       status: 'in_progress', left: 0, isFull: true, joined: true, matchPrefs: prefs,
-      primaryAction: { label: 'Indrapportér resultat', onClick: noop },
+      primaryAction: { label: 'Indtast resultat', onClick: noop },
     },
   },
   {

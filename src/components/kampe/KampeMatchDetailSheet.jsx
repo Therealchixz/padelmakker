@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { formatMatchDateHeadlineDa, matchTimeLabel } from '../../lib/matchDisplayUtils';
+import { formatMatchDateHeadlineDa, formatMatchPricePerPerson, matchTimeLabel } from '../../lib/matchDisplayUtils';
 import { getKampeDetailStatusBadge } from '../../lib/kampeListCardStatus';
 import { resolveMatchDirectionsQuery } from '../../lib/kampeListFilterCore';
 import { btn } from '../../lib/platformTheme';
@@ -64,6 +64,8 @@ export function KampeMatchDetailSheet({
       ? 'Bane ikke booket endnu'
       : (match.court_name || 'Padelbane');
   const showBooked = matchPrefs?.booked != null && !isFinished;
+  // Prisen, opretteren har sat, skal kunne ses før man tilmelder sig.
+  const priceLabel = isFinished ? null : formatMatchPricePerPerson(match);
   const directionsQuery = resolveMatchDirectionsQuery(match, profilesById);
   const statusBadge = getKampeDetailStatusBadge({
     status,
@@ -103,6 +105,7 @@ export function KampeMatchDetailSheet({
           showBooked
             ? { label: matchPrefs.booked ? 'Bane booket' : 'Bane ikke booket', tone: matchPrefs.booked ? 'green' : 'amber' }
             : null,
+          priceLabel ? { label: priceLabel, tone: 'navy' } : null,
           unreadCount > 0 ? { label: `${unreadCount} ulæst i chat`, tone: 'amber' } : null,
         ]}
         dateHeadline={formatMatchDateHeadlineDa(match.date)}

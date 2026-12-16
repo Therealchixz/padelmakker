@@ -1,5 +1,3 @@
-import { TOURNAMENT_KAMPE_TAB_LABEL } from './tournamentCopy.js';
-
 /** Kampe-formatter som understøtter ?format= & ?focus= deep links fra notifikationer. */
 export const KAMPE_FORMAT_PADEL = 'padel';
 export const KAMPE_FORMAT_AMERICANO = 'americano';
@@ -48,18 +46,9 @@ export function notificationKampeTarget(notif) {
 
 export function kampeFocusFooterLabel(format, notifType) {
   const type = String(notifType || '').toLowerCase();
-  if (format === KAMPE_FORMAT_AMERICANO) {
-    if (type === 'americano_completed') return `Tryk for at åbne ${TOURNAMENT_KAMPE_TAB_LABEL} → Afsluttede →`;
-    if (type === 'americano_started') return `Tryk for at åbne ${TOURNAMENT_KAMPE_TAB_LABEL} → I gang →`;
-    if (type === 'americano_cancelled') return `Tryk for at åbne ${TOURNAMENT_KAMPE_TAB_LABEL} → Åbne →`;
-    return `Tryk for at åbne ${TOURNAMENT_KAMPE_TAB_LABEL} → Åbne →`;
-  }
-  if (format === KAMPE_FORMAT_LIGA) {
-    if (type === 'league_completed') return 'Tryk for at åbne Liga → Afsluttede →';
-    if (type === 'league_started') return 'Tryk for at åbne Liga → I gang →';
-    if (type === 'league_cancelled') return 'Tryk for at åbne Liga →';
-    return 'Tryk for at åbne Liga → Åbne →';
-  }
+  // Et tryk åbner selve turneringen eller ligaen, så teksten siger netop det.
+  if (format === KAMPE_FORMAT_AMERICANO) return 'Tryk for at åbne turneringen →';
+  if (format === KAMPE_FORMAT_LIGA) return 'Tryk for at åbne ligaen →';
   if (kampeFocusOpensChat(type)) return 'Tryk for at åbne chatten →';
   return 'Tryk for at gå til kampen →';
 }

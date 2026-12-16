@@ -11,6 +11,9 @@ import {
   statsFromEloHistoryRows as statsFromEloHistoryRowsPure,
   winStreaksFromEloHistory as winStreaksFromEloHistoryPure,
 } from './eloHistoryMath';
+import { rankPartnerOpponentRelations } from './partnerOpponentRanking';
+
+export { MIN_RELATION_GAMES_TOGETHER, rankPartnerOpponentRelations } from './partnerOpponentRanking';
 
 /** Samme filter som ELO-graf / streak (kun rigtige kampe med rating). */
 export function filterRatedEloHistoryRows(rows) {
@@ -257,23 +260,6 @@ export function useProfileEloBundle(userId, syncKey) {
   };
 }
 
-/** Mindst én fælles kamp/runder for at vises under Relationer på profilen. */
-export const MIN_RELATION_GAMES_TOGETHER = 1;
-
-function sortByPartnerWinRateDesc(a, b) {
-  const rateA = a.asPartner.wins / a.asPartner.games;
-  const rateB = b.asPartner.wins / b.asPartner.games;
-  if (rateB !== rateA) return rateB - rateA;
-  return b.asPartner.games - a.asPartner.games;
-}
-
-function sortByOpponentWinRateAsc(a, b) {
-  const rateA = a.asOpponent.wins / a.asOpponent.games;
-  const rateB = b.asOpponent.wins / b.asOpponent.games;
-  if (rateA !== rateB) return rateA - rateB;
-  return b.asOpponent.games - a.asOpponent.games;
-}
-
 /**
  * Henter og beregner partner- og modstander-statistik for en spiller.
  * Joiner elo_history (resultater) med match_players (hold-sammensætning).
@@ -347,13 +333,7 @@ export function usePartnerOpponentStats(userId, ratedRows) {
         const all = Object.values(statsMap);
         const maxPartnerGames = all.reduce((max, p) => Math.max(max, p.asPartner.games), 0);
 
-        const qualifiedPartners = all.filter((p) => p.asPartner.games >= MIN_RELATION_GAMES_TOGETHER);
-        const qualifiedOpponents = all.filter((p) => p.asOpponent.games >= MIN_RELATION_GAMES_TOGETHER);
-
-        const partners = [...qualifiedPartners].sort(sortByPartnerWinRateDesc).slice(0, 3);
-        const worstPartners = [...qualifiedPartners].sort((a, b) => -sortByPartnerWinRateDesc(a, b)).slice(0, 2);
-        const opponents = [...qualifiedOpponents].sort(sortByOpponentWinRateAsc).slice(0, 3);
-        const bestOpponents = [...qualifiedOpponents].sort((a, b) => -sortByOpponentWinRateAsc(a, b)).slice(0, 2);
+        const { partners, worstPartners, opponents, bestOpponents } = rankPartnerOpponentRelations(all);
 
         setStats({ partners, worstPartners, opponents, bestOpponents, maxPartnerGames });
         setLoading(false);
