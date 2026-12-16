@@ -369,3 +369,29 @@ button.pm-notif-v4-item { cursor: pointer; }
   place-items: center;
   box-sizing: content-box;
 }
+
+/* Listevisning (Kampe og Find makker): knap tilbage til kortet. Kortet og listen vises
+   hver for sig, så den samme kamp eller spiller aldrig står to gange (ejeren 16. dec. 2026). */
+.pm-listhead {
+  display: flex;
+  align-items: center;
+  margin: 0 0 6px;
+}
+.pm-listhead-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pm-listhead-back svg { display: block; flex-shrink: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-listhead-back:hover { color: var(--pm-text); }
+}
