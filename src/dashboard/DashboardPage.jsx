@@ -768,11 +768,12 @@ export function DashboardPage({ user, onLogout, showToast }) {
         description: 'Her får du et samlet overblik over aktivitet, forslag og det vigtigste der sker lige nu.',
       },
       {
-        id: 'quick-action',
+        // Genvejene er fjernet fra Hjem (ejeren 16. dec. 2026); trinnet viser nu de åbne kampe.
+        id: 'open-matches',
         tab: 'hjem',
-        selector: '[data-tour="quick-action-makkere"]',
-        title: 'Genveje',
-        description: 'Herfra finder du hurtigt en makker eller en ledig bane. Åbne kampe på dit niveau står lige ovenover, når der er nogen.',
+        selector: '[data-tour="home-open-matches"]',
+        title: 'Kampe du kan være med i',
+        description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Jeg vil spille", så får spillere på dit niveau besked.',
       },
       {
         id: 'latest-activity',

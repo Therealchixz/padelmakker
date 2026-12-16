@@ -241,34 +241,6 @@
   white-space: nowrap;
 }
 
-/* Genveje */
-.pm-home-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 4px 0 8px;
-}
-.pm-home-tile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 12px;
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  font: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 120ms ease-out, border-color 160ms ease;
-}
-.pm-home-tile > svg:first-child { color: var(--pm-accent); flex-shrink: 0; }
-.pm-home-tile-chev { margin-left: auto; color: var(--pm-text-light); flex-shrink: 0; }
-.pm-home-tile:active { transform: scale(0.97); }
-
 /* Aktiviteten: en liste med streger i stedet for en stak kort */
 .pm-home-feed-list {
   display: flex;
@@ -309,8 +281,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pm-home-up:hover,
-  .pm-home-tile:hover { border-color: var(--pm-text-light); }
+  .pm-home-up:hover { border-color: var(--pm-text-light); }
   .pm-home-open-row:hover { background: var(--pm-surface-alt); }
   .pm-home-feed-row.is-tappable:hover { background: var(--pm-surface-alt); }
   .pm-home-feed-row.is-tappable:hover .pm-home-feed-open { color: var(--pm-text); }
@@ -319,7 +290,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pm-home-up,
-  .pm-home-tile,
   .pm-home-invite-primary,
   .pm-home-invite-secondary,
   .pm-home-feed-row { transition: none; }
@@ -738,6 +708,14 @@
   .pm-home-next:has(.pm-home-next-open:active),
   .pm-home-next-invite:active,
   .pm-home-stats:active { transform: none; }
+}
+
+/* Ingen åbne kampe på dit niveau: en kort linje, og "Jeg vil spille" lige under. */
+.pm-home-open-empty {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
 }
 
 /* "Ranglisten i Nordjylland": tre rækker omkring dig, din egen fremhævet (H-Hjem2). */
