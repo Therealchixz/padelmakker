@@ -10,7 +10,7 @@ const read = (rel) => readFileSync(join(dir, rel), 'utf8');
 test('Redesign v4: Baner og Rangliste ligger under Profil; Beskeder i toplinjen', () => {
   const dash = read('../../src/dashboard/DashboardPage.jsx');
   const mere = read('../../src/dashboard/MereTab.jsx');
-  assert.match(dash, /moreTabIds = \["mere", "beskeder", "baner", "ranking", "profil", "admin"\]/);
+  assert.match(dash, /moreTabIds = \["mere", "baner", "ranking", "profil", "admin"\]/);
   assert.match(mere, /label="Rangliste"[\s\S]*label="Baner"/);
   assert.doesNotMatch(mere, /label="Beskeder"/);
 });

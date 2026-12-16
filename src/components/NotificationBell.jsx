@@ -12,10 +12,8 @@ import { NotificationSettingsDisclosure } from './NotificationSettingsPanel';
 import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
 import { formatNotificationAge, settleExpiredNotifications } from '../lib/notificationAge';
-import {
-  notificationKampeTarget,
-  kampeFocusFooterLabel,
-} from '../lib/kampeFocusNavigation';
+import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
+import { notificationCtaLabel } from '../lib/notificationCta';
 import {
   deleteNotificationsForUser,
   emitNotificationsSync,
@@ -346,16 +344,7 @@ export function NotificationBell({ tourForceOpen = false }) {
   }, [matchMetaById]);
 
   const closePanels = () => { setOpen(false); setSheetOpen(false); };
-  const ctaLabel = (n, clickTarget, kampeTarget) => {
-    let label;
-    if (clickTarget.kind === 'admin') label = n.type === 'result_error_report' ? 'Åbn Admin → Fejl' : 'Åbn Admin → Anmeldelser';
-    else if (kampeTarget) label = kampeFocusFooterLabel(kampeTarget.format, n.type);
-    else if (clickTarget.kind === 'profile') label = 'Åbn din profil';
-    else if (clickTarget.kind === 'proposal-popup') label = 'Bekræft kampen';
-    else label = 'Åbn';
-    label = label.replace(/^Tryk for at /, '').replace(/\s*→\s*$/, '');
-    return label.charAt(0).toUpperCase() + label.slice(1) + ' →';
-  };
+  const ctaLabel = notificationCtaLabel;
 
   const panelContent = (
     <>

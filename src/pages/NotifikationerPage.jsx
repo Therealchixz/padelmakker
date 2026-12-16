@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, AlertCircle, Check, MessageCircle, TrendingUp, Bell, Trash2, Users, Trophy, X, CalendarClock, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, Bell, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 import { theme, font, btn } from '../lib/platformTheme';
-import {
-  notificationKampeTarget,
-  kampeFocusFooterLabel,
-} from '../lib/kampeFocusNavigation';
+import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
+import { notificationCtaLabel } from '../lib/notificationCta';
+import { SwipeToDelete } from '../components/SwipeToDelete';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import {
   deleteNotificationsForUser,
@@ -20,51 +20,6 @@ import { NotificationSettingsDisclosure } from '../components/NotificationSettin
 import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
 import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifications } from '../lib/notificationAge';
 
-function NotifIcon({ type }) {
-  const iconStyle = { width: 18, height: 18, strokeWidth: 2.2, flexShrink: 0 };
-  const wrap = (bg, color, icon) => (
-    <div style={{ width: 36, height: 36, borderRadius: '50%', background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      {icon}
-    </div>
-  );
-  switch (type) {
-    case 'result_submitted':
-    case 'result_error_report':
-      return wrap(theme.amberBg, theme.amberText, <AlertCircle style={iconStyle} />);
-    case 'match_full':
-    case 'result_confirmed':
-    case 'team_invite_accepted':
-    case 'league_full':
-    case 'americano_full':
-      return wrap(theme.greenBg, theme.green, <Check style={iconStyle} />);
-    case 'match_join':
-    case 'match_invite':
-    case 'americano_invite':
-    case 'team_invite':
-      return wrap(theme.accentBg, theme.accent, <Users style={iconStyle} />);
-    case 'match_chat':
-    case 'match_chat_group':
-      return wrap(theme.surfaceAlt, theme.textMid, <MessageCircle style={iconStyle} />);
-    case 'match_cancelled':
-    case 'americano_cancelled':
-    case 'league_cancelled':
-      return wrap(theme.surfaceMuted, theme.textMid, <X style={iconStyle} />);
-    case 'match_updated':
-      return wrap(theme.surfaceMuted, theme.textMid, <CalendarClock style={iconStyle} />);
-    case 'elo_change':
-    case 'americano_completed':
-    case 'league_completed':
-      return wrap(theme.greenBg, theme.green, <TrendingUp style={iconStyle} />);
-    case 'americano_started':
-    case 'league_started':
-      return wrap(theme.surfaceMuted, theme.text, <Trophy style={iconStyle} />);
-    case 'makker_suggestion':
-      return wrap(theme.purpleBg, theme.purple, <Users style={iconStyle} />);
-    default:
-      return wrap(theme.surfaceAlt, theme.textMid, <Bell style={iconStyle} />);
-  }
-}
-
 export function NotifikationerPage({ onBack }) {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
@@ -75,6 +30,7 @@ export function NotifikationerPage({ onBack }) {
   const [loadError, setLoadError] = useState('');
   const [markingAll, setMarkingAll] = useState(false);
   const [matchMetaById, setMatchMetaById] = useState({});
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) {
@@ -208,6 +164,21 @@ export function NotifikationerPage({ onBack }) {
     }
   };
 
+  const clearAll = async () => {
+    if (!userId || !notifs.length) return;
+    const ids = notifs.map((n) => n.id);
+    const prevNotifs = notifs;
+    const prevUnread = unreadTotal;
+    setNotifs([]);
+    setUnreadTotal(0);
+    const deleted = await deleteNotificationsForUser(supabase, userId, ids);
+    if (!deleted.length) {
+      setNotifs(prevNotifs);
+      setUnreadTotal(prevUnread);
+      void load();
+    }
+  };
+
   const markNotifRead = async (n) => {
     const ids = Array.isArray(n?.notifIds) ? n.notifIds : [n?.id].filter(Boolean);
     if (!ids.length || !userId || n.read) return;
@@ -236,19 +207,6 @@ export function NotifikationerPage({ onBack }) {
     if (datePart && timePart && timePart !== '—') return `${court} · ${datePart} kl. ${timePart}`;
     return datePart ? `${court} · ${datePart}` : court;
   };
-
-  const cardStyle = (unread) => ({
-    display: 'flex',
-    gap: '12px',
-    alignItems: 'flex-start',
-    padding: '13px 15px',
-    background: unread ? `color-mix(in srgb, ${theme.accentBg} 25%, transparent)` : theme.surface,
-    borderRadius: 'var(--pm-radius-sm)',
-    border: '1px solid ' + (unread ? `color-mix(in srgb, ${theme.accent} 19%, transparent)` : theme.border),
-    borderLeft: unread ? `3px solid ${theme.accent}` : '1px solid ' + theme.border,
-    margin: '0 18px 11px',
-    position: 'relative',
-  });
 
   return (
     <div className="pm-notifikationer-page" style={{ background: theme.bg, fontFamily: font }}>
@@ -287,109 +245,91 @@ export function NotifikationerPage({ onBack }) {
       {/* På telefonen findes indstillingerne kun her (klokken åbner denne side). */}
       <NotificationSettingsDisclosure variant="page" />
 
-      <div className="pm-notifikationer-list" style={{ flex: 1, overflowY: 'auto', paddingTop: 12 }}>
+      {/* Samme rolige rækker som i klokken (ejeren 16. dec. 2026): prik for ulæst, titel,
+          tekst, en lille blå "Se kampen →" og tid. Svip til venstre for at slette; før stod
+          der en skraldespand og "Tryk for at …" på hver. */}
+      <div className="pm-notifikationer-list pm-notif-v4 pm-notif-v4--page">
         {loading ? (
           <div style={{ textAlign: 'center', padding: '32px 16px', color: theme.textLight, fontSize: 13 }}>Indlæser…</div>
         ) : loadError ? (
-          <div style={{ padding: '0 18px' }}>
-            <div className="pm-state-card pm-state-card--error">
-              <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-              <div className="pm-state-title">Kunne ikke hente notifikationer</div>
-              <div className="pm-state-copy">{loadError}</div>
-              <div className="pm-state-actions">
-                <button type="button" onClick={() => void load()} style={{ ...btn(true), fontSize: '13px' }}>
-                  Prøv igen
-                </button>
-              </div>
+          <div className="pm-state-card pm-state-card--error">
+            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
+            <div className="pm-state-title">Kunne ikke hente notifikationer</div>
+            <div className="pm-state-copy">{loadError}</div>
+            <div className="pm-state-actions">
+              <button type="button" onClick={() => void load()} style={{ ...btn(true), fontSize: '13px' }}>
+                Prøv igen
+              </button>
             </div>
           </div>
         ) : displayNotifs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 16px', color: theme.textMid, fontSize: 14 }}>
-            <Bell size={28} color={theme.textLight} style={{ display: 'block', margin: '0 auto 10px' }} aria-hidden />
-            <div style={{ fontWeight: 700, fontSize: 17, color: theme.text }}>Ingen notifikationer</div>
-            <div style={{ marginTop: 4 }}>Du er helt à jour.</div>
+          <div className="pm-notif-v4-empty">
+            <Bell size={22} aria-hidden="true" />
+            <span><b>Ingen notifikationer</b><br />Du er helt à jour.</span>
           </div>
-        ) : displayNotifs.map((n) => {
-          const isMatchChatGroup = n.type === 'match_chat_group';
-          const title = isMatchChatGroup
-            ? (n.unreadCount > 0 ? 'Nye beskeder i kamp-chat' : 'Beskeder i kamp-chat')
-            : n.title;
-          const body = isMatchChatGroup ? matchLabel(n.match_id) : n.body;
-          const clickTarget = resolveNotificationClickTarget(n, { isAdmin: profile?.role === 'admin' });
-          const kampeTarget = notificationKampeTarget(n);
-          const isClickable = Boolean(clickTarget);
-          const isResultPending = n.type === 'result_submitted';
-          const isExpired = isExpiredActionNotification(n);
-          const canMarkReadOnly = !n.read && !isClickable && !isResultPending;
-          return (
-            <div key={n.id} style={cardStyle(!n.read)}>
-              <NotifIcon type={n.type} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: n.read ? 500 : 700, color: theme.text, marginBottom: 2 }}>{title}</div>
-                <div style={{ fontSize: 12, color: theme.textMid, lineHeight: 1.45 }}>{body}</div>
-                {isResultPending && (
-                  <div style={{ marginTop: 9 }}>
-                    <button
-                      type="button"
-                      onClick={() => void openNotif(n)}
-                      style={{ fontSize: 12, fontWeight: 700, padding: '7px 13px', borderRadius: 999, border: '1px solid ' + theme.accent, background: theme.accent, color: theme.onAccent, cursor: 'pointer', fontFamily: font }}
-                    >
-                      Se resultat
-                    </button>
-                  </div>
-                )}
-                {isClickable && !isResultPending && (
-                  <div style={{ fontSize: 11, color: theme.accent, marginTop: 6, fontWeight: 600 }}>
-                    {kampeTarget
-                      ? kampeFocusFooterLabel(kampeTarget.format, n.type)
-                      : clickTarget.kind === 'proposal-popup'
-                        ? 'Tryk for at bekræfte kampen →'
-                        : 'Tryk for at åbne →'}
-                  </div>
-                )}
-                {isExpired && (
-                  <div style={{ fontSize: 11, color: theme.textMid, marginTop: 6, fontWeight: 600 }}>
-                    Udløbet
-                  </div>
-                )}
-                {canMarkReadOnly && (
-                  <div style={{ fontSize: 11, color: theme.textMid, marginTop: 6, fontWeight: 600 }}>
-                    Tryk for at markere som læst
-                  </div>
-                )}
-              </div>
-              <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
-                <time style={{ fontSize: 11, color: theme.textLight, fontWeight: 500, whiteSpace: 'nowrap' }}>{formatNotificationAge(n.created_at)}</time>
-                {!n.read && <div style={{ width: 8, height: 8, borderRadius: '50%', background: theme.accent }} />}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); void deleteNotif(n); }}
-                  aria-label="Slet"
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: theme.textLight, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 40, position: 'relative', zIndex: 2 }}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-              {isClickable && !isResultPending && (
-                <button
-                  type="button"
-                  onClick={() => void openNotif(n)}
-                  aria-label="Åbn"
-                  style={{ position: 'absolute', inset: 0, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 999 }}
-                />
-              )}
-              {canMarkReadOnly && (
-                <button
-                  type="button"
-                  onClick={() => void markNotifRead(n)}
-                  aria-label="Markér som læst"
-                  style={{ position: 'absolute', inset: 0, background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 999 }}
-                />
-              )}
+        ) : (
+          <>
+            <div className="pm-notif-v4-list">
+              {displayNotifs.map((n) => {
+                const isMatchChatGroup = n.type === 'match_chat_group';
+                const count = n.unreadCount > 0 ? n.unreadCount : n.totalCount;
+                const title = isMatchChatGroup
+                  ? (n.unreadCount > 0 ? 'Nye beskeder i kamp-chat' : 'Beskeder i kamp-chat')
+                  : n.title;
+                const body = isMatchChatGroup
+                  ? `${matchLabel(n.match_id)} · ${count} ${count === 1 ? 'besked' : 'beskeder'}`
+                  : n.body;
+                const clickTarget = resolveNotificationClickTarget(n, { isAdmin: profile?.role === 'admin' });
+                const kampeTarget = notificationKampeTarget(n);
+                const isExpired = isExpiredActionNotification(n);
+                const content = (
+                  <>
+                    <span className={'pm-notif-v4-dot' + (n.read ? '' : ' is-unread')} aria-hidden />
+                    <span className="pm-notif-v4-main">
+                      <span className="pm-notif-v4-t">{!n.read ? <span className="pm-sr-only">Ulæst: </span> : null}{title}</span>
+                      {body ? <span className="pm-notif-v4-b">{body}</span> : null}
+                      {isExpired ? (
+                        <span className="pm-notif-v4-cta is-muted">Udløbet</span>
+                      ) : clickTarget ? (
+                        <span className="pm-notif-v4-cta">{notificationCtaLabel(n, clickTarget, kampeTarget)}</span>
+                      ) : null}
+                    </span>
+                    <span className="pm-notif-v4-time">{formatNotificationAge(n.created_at)}</span>
+                  </>
+                );
+                return (
+                  <SwipeToDelete key={n.id} onDelete={() => void deleteNotif(n)} label={`Slet notifikation: ${title}`}>
+                    {clickTarget ? (
+                      <button type="button" className="pm-notif-v4-item" onClick={() => void openNotif(n)}>{content}</button>
+                    ) : !n.read ? (
+                      // Uden noget at åbne markerer et tryk den som læst (stod før som tekst på kortet).
+                      <button type="button" className="pm-notif-v4-item" onClick={() => void markNotifRead(n)} aria-label={`${title}. Markér som læst`}>{content}</button>
+                    ) : (
+                      <div className="pm-notif-v4-item">{content}</div>
+                    )}
+                  </SwipeToDelete>
+                );
+              })}
             </div>
-          );
-        })}
+            <div className="pm-notif-v4-foot">
+              <span className="pm-notif-v4-hint">Svip til venstre for at slette</span>
+              <button type="button" className="pm-notif-v4-link pm-notif-v4-link--muted" onClick={() => setConfirmClear(true)}>
+                Ryd alle
+              </button>
+            </div>
+          </>
+        )}
       </div>
+      {confirmClear ? (
+        <ConfirmDialog
+          message="Vil du slette alle notifikationer?"
+          confirmLabel="Ja, ryd alle"
+          cancelLabel="Fortryd"
+          danger
+          onConfirm={() => { setConfirmClear(false); void clearAll(); }}
+          onCancel={() => setConfirmClear(false)}
+        />
+      ) : null}
     </div>
   );
 }
