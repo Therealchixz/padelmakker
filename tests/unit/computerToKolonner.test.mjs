@@ -16,7 +16,7 @@ test('grænsen for to kolonner er 1024 px, og kun oversigterne bliver brede', as
   assert.match(dash, /\$\{wideLayout \? " pm-dash-main--wide" : ""\}/);
 });
 
-test('Hjem: de samme ni dele i begge udgaver, kun i en anden rækkefølge', async () => {
+test('Hjem: de samme ti dele i begge udgaver, kun i en anden rækkefølge', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /const homeTwoColumns = useMediaQuery\(DESKTOP_TWO_COLUMN_QUERY\);/);
   const start = s.indexOf('{homeTwoColumns ? (');
@@ -24,7 +24,7 @@ test('Hjem: de samme ni dele i begge udgaver, kun i en anden rækkefølge', asyn
   assert.ok(start > 0 && end > start);
   const block = s.slice(start, end);
   const parts = [
-    'homeUpcoming', 'homeNearby', 'homeStats', 'homePlayIntent', 'homeEloHint',
+    'homeUpcoming', 'homeNearby', 'homeStats', 'homeRanking', 'homePlayIntent', 'homeEloHint',
     'homeOpenMatchesSection', 'homeTiles', 'homeFilterBanner', 'homeFeed',
   ];
   for (const p of parts) {
@@ -35,7 +35,7 @@ test('Hjem: de samme ni dele i begge udgaver, kun i en anden rækkefølge', asyn
   // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe, dine tal, "Jeg vil
   // spille", og banekortet længere nede.
   const phone = block.slice(block.indexOf(') : ('));
-  const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homePlayIntent', 'homeEloHint', 'homeNearby', 'homeTiles', 'homeFilterBanner', 'homeFeed']
+  const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homeRanking', 'homePlayIntent', 'homeEloHint', 'homeNearby', 'homeTiles', 'homeFilterBanner', 'homeFeed']
     .map((p) => phone.indexOf(`{${p}}`));
   for (const at of expected) assert.ok(at > 0);
   for (let i = 1; i < expected.length; i += 1) assert.ok(expected[i] > expected[i - 1], 'telefonens rækkefølge er ændret');

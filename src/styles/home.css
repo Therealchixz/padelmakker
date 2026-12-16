@@ -740,6 +740,71 @@
   .pm-home-stats:active { transform: none; }
 }
 
+/* "Ranglisten i Nordjylland": tre rækker omkring dig, din egen fremhævet (H-Hjem2). */
+.pm-home-rank {
+  margin: -6px 0 18px;
+  padding: 10px 14px 8px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-home-rank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pm-home-rank-head .pm-home-link { flex-shrink: 0; margin-right: -2px; white-space: nowrap; }
+.pm-home-rank-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-home-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: var(--pm-radius-sm);
+  color: var(--pm-text);
+}
+.pm-home-rank-row.is-me { background: var(--pm-accent-bg); }
+.pm-home-rank-nr {
+  width: 24px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pm-text-mid);
+}
+.pm-home-rank-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pm-home-rank-note {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pm-accent);
+}
+.pm-home-rank-elo {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.pm-home-rank-hint {
+  margin: 6px 8px 4px;
+  font-size: 12px;
+  color: var(--pm-text-mid);
+}
+@media (max-width: 359px) {
+  .pm-home-rank-note { display: none; }
+}
+
 /* Lille linje over hilsenen: by og dato. */
 .pm-home-where {
   margin: 14px 0 -6px;

@@ -83,13 +83,22 @@ export function RankingTab({ user }) {
       return 'all';
     }
   });
-  const [filterArea, setFilterArea] = useState('all');
+  // "Hele listen" fra Hjem åbner ranglisten for din landsdel (?region=Nordjylland).
+  const [filterArea, setFilterArea] = useState(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('region');
+      return fromUrl && REGIONS.includes(fromUrl) ? fromUrl : 'all';
+    } catch {
+      return 'all';
+    }
+  });
 
   const profileCursorRef = useRef(RANKING_START_CURSOR);
   const profileFetchGenRef = useRef(0);
   const periodHistoryLoadedRef = useRef('');
   const prevPeriodRef = useRef(period);
   const prevRankModeRef = useRef(rankMode);
+  const prevAreaRef = useRef(filterArea);
 
   const eloSyncKey = `${user.elo_rating}|${user.games_played}|${user.games_won}`;
   const { bundleLoading: myBundleLoading, profileFresh: myProfileFresh, ratedRows: myRatedRows } =
@@ -151,19 +160,26 @@ export function RankingTab({ user }) {
       setMyGlobalRank(0);
       return;
     }
+    // Med en landsdel valgt tæller kun spillere derfra, og kun hvis det er din landsdel.
+    if (filterArea !== 'all' && user.area !== filterArea) {
+      setMyGlobalRank(0);
+      return;
+    }
     const myScore = isAmericano ? myAllTimeAmericanoElo : myAllTimeElo;
-    const { count, error } = await supabase
+    let rankQuery = supabase
       .from('profiles')
       .select('id', { count: 'exact', head: true })
       .gt(gamesColumn, 0)
       .gt(orderColumn, myScore);
+    if (filterArea !== 'all') rankQuery = rankQuery.eq('area', filterArea);
+    const { count, error } = await rankQuery;
     if (error) {
       console.warn('ranking: my placement', error.message);
       setMyGlobalRank(null);
       return;
     }
     setMyGlobalRank((count ?? 0) + 1);
-  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, orderColumn, gamesColumn]);
+  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, orderColumn, gamesColumn, filterArea, user.area]);
 
   const loadPeriodHistory = useCallback(async (activePeriod) => {
     const cutoff = periodCutoffDate(activePeriod);
@@ -195,11 +211,15 @@ export function RankingTab({ user }) {
       const page = await fetchRankingPage({
         cursor: append ? profileCursorRef.current : RANKING_START_CURSOR,
         pageSize: RANKING_PAGE_SIZE,
+        // Med en landsdel valgt hentes kun spillere derfra, så pladserne passer, også
+        // når der er flere end én side (før blev kun den hentede side filtreret).
         fetchRanked: async (offset, limit) => {
-          const { data, error } = await supabase
+          let q = supabase
             .from('profiles')
             .select(PROFILE_RANKING_SELECT)
-            .gt(gamesColumn, 0)
+            .gt(gamesColumn, 0);
+          if (filterArea !== 'all') q = q.eq('area', filterArea);
+          const { data, error } = await q
             .order(orderColumn, { ascending: false })
             .order('id', { ascending: true })
             .range(offset, offset + limit - 1);
@@ -207,10 +227,12 @@ export function RankingTab({ user }) {
           return data;
         },
         fetchUnranked: async (offset, limit) => {
-          const { data, error } = await supabase
+          let q = supabase
             .from('profiles')
             .select(PROFILE_RANKING_SELECT)
-            .or(`${gamesColumn}.is.null,${gamesColumn}.eq.0`)
+            .or(`${gamesColumn}.is.null,${gamesColumn}.eq.0`);
+          if (filterArea !== 'all') q = q.eq('area', filterArea);
+          const { data, error } = await q
             .order('full_name', { ascending: true, nullsFirst: false })
             .order('id', { ascending: true })
             .range(offset, offset + limit - 1);
@@ -224,7 +246,7 @@ export function RankingTab({ user }) {
       setRankedComplete(page.rankedComplete);
       profileCursorRef.current = page.cursor;
     },
-    [orderColumn, gamesColumn],
+    [orderColumn, gamesColumn, filterArea],
   );
 
   const loadAllTimeProfiles = useCallback(
@@ -344,6 +366,15 @@ export function RankingTab({ user }) {
     setVisibleCount(RANKING_PAGE_SIZE);
     if (period === 'all') void loadAllTimeProfiles({ background: true });
   }, [rankMode, period, loadAllTimeProfiles]);
+
+  // Ny landsdel: hent "Alle tider" igen for den landsdel (uge/måned filtreres som før).
+  useEffect(() => {
+    if (prevAreaRef.current === filterArea) return;
+    prevAreaRef.current = filterArea;
+    setVisibleCount(RANKING_PAGE_SIZE);
+    setMyGlobalRank(null);
+    if (period === 'all') void loadAllTimeProfiles({ background: players.length > 0 });
+  }, [filterArea, period, loadAllTimeProfiles, players.length]);
 
   useEffect(() => {
     if (period === 'all' && !myBundleLoading && myId) {
@@ -528,7 +559,9 @@ export function RankingTab({ user }) {
   const userRank = useMemo(() => {
     if (filterArea !== 'all') {
       const idx = displaySorted.findIndex((p) => String(p.id) === myId);
-      return idx >= 0 && !displaySorted[idx]._unranked ? idx + 1 : 0;
+      if (idx >= 0) return displaySorted[idx]._unranked ? 0 : idx + 1;
+      // Ikke på de hentede sider endnu: pladsen i landsdelen er talt i databasen.
+      return period === 'all' && myGlobalRank != null ? myGlobalRank : 0;
     }
     if (period === 'all' && myGlobalRank != null) return myGlobalRank;
     const idx = sorted.findIndex((p) => String(p.id) === myId);
@@ -789,7 +822,7 @@ export function RankingTab({ user }) {
               {period === 'all' && myBundleLoading
                 ? ''
                 : userRank > 0 && (totalRanked != null || displaySorted.length > 0)
-                  ? `af ${filterArea !== 'all' ? areaRankedCount : period === 'all' && myGlobalRank != null ? rankTotalLabel : totalRanked ?? displaySorted.length}`
+                  ? `af ${filterArea !== 'all' && period !== 'all' ? areaRankedCount : period === 'all' && myGlobalRank != null ? rankTotalLabel : totalRanked ?? displaySorted.length}`
                   : ''}
             </span>
           </div>
@@ -995,7 +1028,7 @@ export function RankingTab({ user }) {
         );
       })()}
 
-      {hasMore && sorted.length > 0 && filterArea === 'all' && (
+      {hasMore && sorted.length > 0 && (filterArea === 'all' || period === 'all') && (
         <button
           type="button"
           onClick={() => void loadMore()}

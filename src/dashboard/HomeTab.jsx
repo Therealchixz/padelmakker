@@ -21,7 +21,7 @@ import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { matchTimeLabel, relativeDayLabelDa } from '../lib/matchDisplayUtils';
-import { regionDisplayLabel } from '../lib/appRegions';
+import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { TOURNAMENT_MODE_LABEL } from '../lib/tournamentCopy';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
@@ -243,6 +243,58 @@ async function fetchHomeNextRoster(matchId, userId) {
   }
 }
 
+/**
+ * "Ranglisten i Nordjylland" paa Hjem: tre raekker omkring dig (H-Hjem2). Samme regel som
+ * Ranglisten "Alle tider": kun spillere med kampe, sorteret efter ELO. Har du ikke spillet
+ * endnu, vises top 3 i din landsdel.
+ */
+async function fetchHomeRegionRanking({ userId, area, myElo, ranked }) {
+  const select = 'id, full_name, name, elo_rating, games_played';
+  const inArea = () => supabase.from('profiles').select(select).eq('area', area).gt('games_played', 0);
+  const toRow = (p, rank) => ({
+    id: String(p.id),
+    name: String(p.full_name || p.name || '').trim() || 'Spiller',
+    elo: Math.round(Number(p.elo_rating) || 1000),
+    rank,
+    isMe: false,
+  });
+  if (!ranked) {
+    const { data, error } = await inArea()
+      .neq('id', userId)
+      .order('elo_rating', { ascending: false })
+      .order('id', { ascending: true })
+      .limit(3);
+    if (error) throw error;
+    return { rows: (data || []).map((p, i) => toRow(p, i + 1)), ranked: false };
+  }
+  const [countRes, aboveRes, belowRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('area', area)
+      .gt('games_played', 0)
+      .gt('elo_rating', myElo)
+      .neq('id', userId),
+    // Den lige over dig (laveste ELO over din) og de to lige under.
+    inArea().gt('elo_rating', myElo).neq('id', userId)
+      .order('elo_rating', { ascending: true }).order('id', { ascending: false }).limit(1),
+    inArea().lte('elo_rating', myElo).neq('id', userId)
+      .order('elo_rating', { ascending: false }).order('id', { ascending: true }).limit(2),
+  ]);
+  if (countRes.error) throw countRes.error;
+  if (aboveRes.error) throw aboveRes.error;
+  if (belowRes.error) throw belowRes.error;
+  const myRank = (countRes.count ?? 0) + 1;
+  const me = { id: String(userId), name: 'Dig', elo: myElo, rank: myRank, isMe: true, note: '' };
+  const above = aboveRes.data?.[0] ? toRow(aboveRes.data[0], myRank - 1) : null;
+  const below = (belowRes.data || []).map((p, i) => toRow(p, myRank + 1 + i));
+  if (above) {
+    const gap = above.elo - myElo;
+    if (gap > 0) me.note = `${gap} point fra nr. ${above.rank}`;
+  }
+  return { rows: above ? [above, me, ...below.slice(0, 1)] : [me, ...below.slice(0, 2)], ranked: true };
+}
+
 /** Data til kampvisningen for en aaben 2v2-kamp (bruges af "Aabne kampe" og aktiviteten). */
 function openMatchViewPayload(row) {
   return {
@@ -273,8 +325,26 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // Dine tal (ELO, kampe, sejre) hentes som på Profil: fra kamphistorikken, ellers fra
   // profilen. Så står der det samme tal på Hjem og Profil (ejeren 16. dec. 2026).
   const homeEloSyncKey = `${user?.elo_rating}|${user?.games_played}|${user?.games_won}`;
-  const { profileFresh: homeProfileFresh, ratedRows: homeRatedRows } = useProfileEloBundle(user?.id, homeEloSyncKey);
+  const { bundleLoading: homeBundleLoading, profileFresh: homeProfileFresh, ratedRows: homeRatedRows } = useProfileEloBundle(user?.id, homeEloSyncKey);
   const homeHistStats = useMemo(() => statsFromEloHistoryRows(homeRatedRows), [homeRatedRows]);
+
+  // Ranglisten i din landsdel (tre raekker omkring dig). Hentes, naar dine tal er klar,
+  // saa din ELO er den samme som i tal-striben og paa Ranglisten.
+  const homeArea = String(user?.area || '').trim();
+  const homeMyElo = homeHistStats?.elo ?? Math.round(Number((homeProfileFresh || user)?.elo_rating) || 1000);
+  const homeMyGames = homeHistStats?.games ?? (Number((homeProfileFresh || user)?.games_played) || 0);
+  const [homeRank, setHomeRank] = useState(null);
+  useEffect(() => {
+    if (!user?.id || !homeArea || homeBundleLoading) return undefined;
+    let cancelled = false;
+    fetchHomeRegionRanking({ userId: user.id, area: homeArea, myElo: homeMyElo, ranked: homeMyGames > 0 })
+      .then((res) => { if (!cancelled) setHomeRank(res); })
+      .catch((e) => {
+        console.warn('home: rangliste i landsdelen', e?.message || e);
+        if (!cancelled) setHomeRank(null);
+      });
+    return () => { cancelled = true; };
+  }, [user?.id, homeArea, homeMyElo, homeMyGames, homeBundleLoading]);
   const [viewTournament, setViewTournament] = useState(null);
   const [viewPlayer, setViewPlayer] = useState(null);
   const displayName = resolveDisplayName(user, authUser);
@@ -1411,6 +1481,36 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         );
       })();
 
+  // "Ranglisten i Nordjylland": tre raekker omkring dig, din egen fremhaevet (H-Hjem2).
+  const homeRegionLabel = regionDisplayLabel(homeArea) || homeArea;
+  const homeRanking = homeRank && homeRank.rows.length >= 2 ? (
+        <section className="pm-home-rank" aria-labelledby="pm-home-rank-title">
+          <div className="pm-home-rank-head">
+            <h2 id="pm-home-rank-title" className="pm-home-h">Ranglisten i {homeRegionLabel}</h2>
+            <button
+              type="button"
+              className="pm-home-link"
+              onClick={() => setTab('ranking', APP_REGIONS.includes(homeArea) ? { search: `region=${encodeURIComponent(homeArea)}` } : {})}
+            >
+              Hele listen
+            </button>
+          </div>
+          <ol className="pm-home-rank-list">
+            {homeRank.rows.map((r) => (
+              <li key={r.id} className={'pm-home-rank-row' + (r.isMe ? ' is-me' : '')}>
+                <span className="pm-home-rank-nr">{r.rank}</span>
+                <span className="pm-home-rank-name">{r.name}</span>
+                {r.note ? <span className="pm-home-rank-note">{r.note}</span> : null}
+                <span className="pm-home-rank-elo">{r.elo}</span>
+              </li>
+            ))}
+          </ol>
+          {!homeRank.ranked ? (
+            <p className="pm-home-rank-hint">Spil din første kamp med resultat, så kommer du på listen.</p>
+          ) : null}
+        </section>
+      ) : null;
+
   // Pulje: meld dig klar i et tidsrum — appen samler de fire
   const homePlayIntent = showToast ? (
         <PlayIntentPanel
@@ -2075,6 +2175,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           </div>
           <aside className="pm-home-col pm-home-col--side" aria-label="Overblik">
             {homeStats}
+            {homeRanking}
             {homePlayIntent}
             {homeNearby}
             {homeTiles}
@@ -2089,6 +2190,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           {homeUpcoming}
           {homeOpenMatchesSection}
           {homeStats}
+          {homeRanking}
           {homePlayIntent}
           {homeEloHint}
           {homeNearby}
