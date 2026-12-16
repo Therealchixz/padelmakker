@@ -219,7 +219,10 @@ test('indstillingen kan findes både på telefon og computer', () => {
   assert.match(panel, /samles i én mail kl\. 17/);
   // Klokken åbner en side på telefonen; indstillingerne skal også være dér.
   assert.match(read('src/components/NotificationBell.jsx'), /<NotificationSettingsDisclosure \/>/);
-  assert.match(read('src/pages/NotifikationerPage.jsx'), /<NotificationSettingsDisclosure( variant="page")? \/>/);
-  // Sammenfoldet som standard, så beskederne ikke skubbes ud af syne.
-  assert.match(panel, /export function NotificationSettingsDisclosure\([^)]*\) \{\s+const \[open, setOpen\] = useState\(false\);/);
+  assert.match(read('src/pages/NotifikationerPage.jsx'), /<NotificationSettingsDisclosure variant="page" defaultOpen=\{openSettings\} \/>/);
+  // Sammenfoldet som standard, så beskederne ikke skubbes ud af syne. Kun "Indstillinger for
+  // beskeder" på Profil åbner dem direkte (ejeren 16. dec. 2026).
+  assert.match(panel, /export function NotificationSettingsDisclosure\(\{ variant = 'menu', defaultOpen = false \} = \{\}\)/);
+  assert.match(panel, /const \[open, setOpen\] = useState\(defaultOpen\);/);
+  assert.match(read('src/dashboard/MereTab.jsx'), /label="Indstillinger for beskeder" onClick=\{\(\) => setTab\('notifikationer', \{ state: \{ openSettings: true \} \}\)\}/);
 });
