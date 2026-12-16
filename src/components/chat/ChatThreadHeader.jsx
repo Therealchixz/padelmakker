@@ -31,8 +31,9 @@ export function ChatThreadHeader({
           <div className={`pm-chat-v2-thread-sub${online ? ' pm-chat-v2-thread-sub--online' : ''}`}>{subtitle}</div>
         ) : null}
       </div>
+      {/* Skjules paa telefonen, saa navnet ikke bliver skaaret af ("Sofie Kr…"). */}
       {levelTag && (
-        <span style={tag(theme.surfaceMuted, theme.text)}>{levelTag}</span>
+        <span className="pm-chat-v2-thread-level" style={tag(theme.surfaceMuted, theme.text)}>{levelTag}</span>
       )}
       {actionsSlot || null}
     </div>

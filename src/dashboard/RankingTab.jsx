@@ -885,8 +885,9 @@ export function RankingTab({ user }) {
           <div style={{
             background: theme.surface,
             border: `1px solid ${theme.border}`,
-            borderRadius: 'var(--pm-radius-sm)',
-            margin: '13px 18px 0',
+            // Samme bredde og hjoerner som kortet med top 3 (ejeren 16. dec. 2026).
+            borderRadius: 'var(--pm-radius-lg)',
+            margin: '13px 0 0',
             padding: '4px 2px',
             overflow: 'hidden',
           }}>
@@ -1003,9 +1004,9 @@ export function RankingTab({ user }) {
       {/* User position card — shown below list when podium is visible */}
       {hasPodium && userRank > 0 && !myBundleLoading && userEntry && (
         <div style={{
-          margin: '12px 18px 18px',
+          margin: '12px 0 18px',
           background: theme.surface,
-          borderRadius: 'var(--pm-radius-sm)',
+          borderRadius: 'var(--pm-radius-lg)',
           border: `1.5px solid ${theme.text}`,
           padding: '11px 14px',
           display: 'flex',
