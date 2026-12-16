@@ -845,34 +845,6 @@ export function ProfilTab({ user, showToast, setTab }) {
             </div>
           </div>
 
-          {/* ELO hero inside profile card — matches mockup position (between stat-grid and padded content) */}
-          {showPerformanceSection && (
-            <div style={{ margin: '10px 18px 0', borderRadius: 'var(--pm-radius-sm)', padding: '17px', background: 'linear-gradient(150deg, var(--pm-navy-deep), var(--pm-navy-soft))', color: 'var(--pm-on-accent)', boxShadow: theme.shadowLg }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--pm-hero-subtitle)', marginBottom: '6px' }}>
-                Aktuel {isAmericanoMode ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: '12px' }}>
-                <div className="pm-v4-num" style={{ fontSize: '48px' }}>
-                  {(is2v2Mode ? elo : americanoElo) ?? '—'}
-                </div>
-                {is2v2Mode && todayEloChange !== 0 && (
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: todayEloChange > 0 ? 'var(--pm-success-border)' : 'var(--pm-danger-border)', letterSpacing: '-0.2px' }}>
-                    {todayEloChange > 0 ? <TrendingUp size={14} aria-hidden style={{ verticalAlign: '-2px' }} /> : <TrendingDown size={14} aria-hidden style={{ verticalAlign: '-2px' }} />} {todayEloChange > 0 ? '+' : ''}{todayEloChange} i dag
-                  </div>
-                )}
-              </div>
-              {activeEloGraphLoading ? (
-                <div style={{ textAlign: "center", padding: "16px 0", color: 'var(--pm-hero-subtitle)', fontSize: "13px" }}>Indlæser...</div>
-              ) : (
-                <EloGraph
-                  data={activeEloGraphData}
-                  valueLabel={activeEloGraphLabel}
-                  emptyText={activeEloGraphEmptyText}
-                  dark
-                />
-              )}
-            </div>
-          )}
 
           <div style={{ padding: '0 18px' }}>
           {user.bio && <p style={{ fontSize: "13px", color: theme.textMid, lineHeight: 1.5, marginBottom: "16px", fontStyle: "italic" }}>&ldquo;{displayUserText(user.bio)}&rdquo;</p>}
@@ -1013,6 +985,35 @@ export function ProfilTab({ user, showToast, setTab }) {
               </div>
             ))}
           </div>
+          {/* Turnerings-ELO som graf. 2v2-ELO'en og dens graf står på Profil, så den ikke står to steder
+              (ejeren 16. dec. 2026). */}
+          {isAmericanoMode && (
+            <div style={{ margin: '0 0 20px', borderRadius: 'var(--pm-radius-sm)', padding: '17px', background: 'linear-gradient(150deg, var(--pm-navy-deep), var(--pm-navy-soft))', color: 'var(--pm-on-accent)', boxShadow: theme.shadowLg }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--pm-hero-subtitle)', marginBottom: '6px' }}>
+                Aktuel {isAmericanoMode ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: '12px' }}>
+                <div className="pm-v4-num" style={{ fontSize: '48px' }}>
+                  {(is2v2Mode ? elo : americanoElo) ?? '—'}
+                </div>
+                {is2v2Mode && todayEloChange !== 0 && (
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: todayEloChange > 0 ? 'var(--pm-success-border)' : 'var(--pm-danger-border)', letterSpacing: '-0.2px' }}>
+                    {todayEloChange > 0 ? <TrendingUp size={14} aria-hidden style={{ verticalAlign: '-2px' }} /> : <TrendingDown size={14} aria-hidden style={{ verticalAlign: '-2px' }} />} {todayEloChange > 0 ? '+' : ''}{todayEloChange} i dag
+                  </div>
+                )}
+              </div>
+              {activeEloGraphLoading ? (
+                <div style={{ textAlign: "center", padding: "16px 0", color: 'var(--pm-hero-subtitle)', fontSize: "13px" }}>Indlæser...</div>
+              ) : (
+                <EloGraph
+                  data={activeEloGraphData}
+                  valueLabel={activeEloGraphLabel}
+                  emptyText={activeEloGraphEmptyText}
+                  dark
+                />
+              )}
+            </div>
+          )}
           </>
           )}
 
