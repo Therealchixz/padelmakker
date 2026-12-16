@@ -273,6 +273,17 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
 
   useEffect(() => { void reload(); }, [reload]);
 
+  // "Jeg vil spille" i Spil-menuen åbner valget af tid direkte (?spil=1). Adressen ryddes,
+  // så tilbage-knappen ikke åbner det igen.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('spil') !== '1') return;
+    setOpen(true);
+    params.delete('spil');
+    const rest = params.toString();
+    navigate(`${location.pathname}${rest ? `?${rest}` : ''}`, { replace: true });
+  }, [location.search, location.pathname, navigate]);
+
   const waitingOnOthers = useMemo(
     () => proposals.some((p) => iHaveAcceptedProposal(p)),
     [proposals],
@@ -415,7 +426,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
   // På Hjem vises "Jeg vil spille" kun, når der ingen åbne kampe er (showStart). Dine egne
   // spilletider, kampforslag og et forslag åbnet fra en notifikation vises stadig.
   const showStartBlock = showStart || intents.length > 0;
-  if (!showStartBlock && proposals.length === 0 && !focusId && !viewPlayer) return null;
+  if (!showStartBlock && proposals.length === 0 && !focusId && !viewPlayer && !open) return null;
 
   return (
     <div style={{ margin: '0 0 18px', ...style }}>

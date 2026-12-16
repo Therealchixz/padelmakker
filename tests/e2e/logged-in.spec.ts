@@ -113,10 +113,11 @@ test.describe('Logged-in dashboard flows', () => {
     await page.goto('/dashboard/kampe')
     await page.getByRole('button', { name: 'Baner', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Baner' })).toBeVisible({ timeout: 20_000 })
-    // Spil lader brugeren vaelge, hvilken slags kamp der oprettes.
+    // Spil: "Jeg vil spille" først, saa de slags kampe, man kan oprette.
     await nav.getByRole('button', { name: /Spil/ }).click()
-    const chooser = page.getByRole('dialog', { name: 'Hvad vil du oprette?' })
-    await expect(chooser.getByRole('button', { name: /2v2-kamp/ })).toBeVisible({ timeout: 20_000 })
+    const chooser = page.getByRole('dialog', { name: 'Hvad vil du spille?' })
+    await expect(chooser.getByRole('button', { name: /Jeg vil spille/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chooser.getByRole('button', { name: /2v2-kamp/ })).toBeVisible()
     await expect(chooser.getByRole('button', { name: /Americano/ })).toBeVisible()
     await expect(chooser.getByRole('button', { name: /Liga/ })).toBeVisible()
     await chooser.getByRole('button', { name: /2v2-kamp/ }).click()
@@ -128,15 +129,26 @@ test.describe('Logged-in dashboard flows', () => {
     const nav = page.getByRole('navigation', { name: 'Mobil navigation' })
     await page.goto('/dashboard/hjem')
     await nav.getByRole('button', { name: /Spil/ }).click()
-    await page.getByRole('dialog', { name: 'Hvad vil du oprette?' }).getByRole('button', { name: /Americano/ }).click()
+    await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Americano/ }).click()
     await expect(page.getByRole('heading', { name: 'Opret Americano/Mexicano' })).toBeVisible({ timeout: 20_000 })
     await page.goto('/dashboard/hjem')
     await nav.getByRole('button', { name: /Spil/ }).click()
-    await page.getByRole('dialog', { name: 'Hvad vil du oprette?' }).getByRole('button', { name: /Liga/ }).click()
+    await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Liga/ }).click()
     // Kun admin kan oprette en liga (formularen "Opret liga" aabner); andre lander paa liga-oversigten.
     const ligaCreate = page.getByRole('heading', { name: 'Opret liga' })
     const ligaTab = page.getByRole('tab', { name: /^Liga/, selected: true })
     await expect(ligaCreate.or(ligaTab).first()).toBeVisible({ timeout: 20_000 })
+  })
+
+  test('Spil → "Jeg vil spille" åbner valget af tid direkte (gemmer intet)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const nav = page.getByRole('navigation', { name: 'Mobil navigation' })
+    await page.goto('/dashboard/kampe')
+    await nav.getByRole('button', { name: /Spil/ }).click()
+    await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Jeg vil spille/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Hvornår vil du spille?' })).toBeVisible({ timeout: 20_000 })
+    // Adressen ryddes, saa tilbage-knappen ikke aabner valget igen.
+    await expect(page).toHaveURL(/\/dashboard\/hjem$/)
   })
 
   test('profil-redigering viser blokerede spillere-sektion', async ({ page }) => {
