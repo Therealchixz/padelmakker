@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AppModal } from '../components/AppModal';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
+import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { font, theme, btn } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
@@ -696,6 +697,17 @@ export function DashboardPage({ user, onLogout, showToast }) {
       navigate("/dashboard/hjem", { replace: true });
     }
   }, [pathTab, navigate]);
+
+  // "Hvornår kan du spille?" står kun i profilen (ejeren 16. dec. 2026). Profiler fra før,
+  // hvor filtrene havde andre tider eller dage, gøres ens én gang, når appen åbnes.
+  const sharedTimesSyncedRef = useRef(false);
+  useEffect(() => {
+    if (!user?.id || sharedTimesSyncedRef.current) return;
+    sharedTimesSyncedRef.current = true;
+    const patch = buildSharedAvailabilityPatch(user);
+    if (!patch) return;
+    updateProfile(patch).catch((err) => console.warn('shared times sync:', err?.message || err));
+  }, [user, updateProfile]);
 
   const [dark, setDark] = useDarkMode();
   const [accountOpen, setAccountOpen] = useState(false);

@@ -2,12 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { theme, btn, font } from '../lib/platformTheme';
-import { DAYS_OF_WEEK, AVAILABILITY } from '../lib/platformConstants';
-import {
-  MAKKER_AVAILABILITY_FLEXIBLE,
-  availabilityMeansAllTimeSlots,
-} from '../lib/makkerFilterMatch';
-import { normalizeStringArrayField } from '../lib/profileUtils';
+import { resolveSharedAvailability, slotsForFilter } from '../lib/sharedAvailability';
 import {
   normalizeMatchSearchPrefs,
   describeMatchFilter,
@@ -58,26 +53,6 @@ export function MatchSearchFilterPage({ user, showToast }) {
 
   const set = (patch) => setPrefs((p) => ({ ...p, ...patch }));
 
-  const toggleDay = (key) => {
-    const cur = normalizeStringArrayField(prefs.days);
-    set({
-      days: cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key],
-    });
-  };
-
-  const toggleAvailability = (slot) => {
-    if (slot === MAKKER_AVAILABILITY_FLEXIBLE) {
-      set({ availability: [] });
-      return;
-    }
-    const cur = normalizeStringArrayField(prefs.availability);
-    set({
-      availability: cur.includes(slot) ? cur.filter((x) => x !== slot) : [...cur, slot],
-    });
-  };
-
-  const allTimeSlots = availabilityMeansAllTimeSlots(prefs.availability);
-
   const description = describeMatchFilter(prefs, user);
   const regionOk = Boolean(resolveFilterRegion(prefs, user) || prefs.region);
   const chooseOwnLevel = () => set({ levelMin: undefined, levelMax: undefined });
@@ -98,8 +73,10 @@ export function MatchSearchFilterPage({ user, showToast }) {
     }
     setSaving(true);
     try {
+      // Tider og dage følger profilen (Rediger profil), så gamle valg her ikke hænger ved.
+      const shared = resolveSharedAvailability(user);
       const patch = buildProfilePatchFromMatchSearchPrefs(
-        { ...prefs, myLevel: profileLevel },
+        { ...prefs, myLevel: profileLevel, availability: slotsForFilter(shared.availability), days: shared.days },
         user,
       );
       await updateProfile(patch);
@@ -154,7 +131,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
         value={prefs.region || resolveFilterRegion(prefs, user)}
         onChange={(r) => set({ region: r })}
         sheetHint="Vælger du din egen landsdel, får du besked om spillere inden for ca. 50 km af din by. Vælger du en anden landsdel, får du besked om hele den."
-        subtitle={notifyReachLabel(prefs.region || resolveFilterRegion(prefs, user), user)}
+        subtitle={notifyReachLabel(prefs.region || resolveFilterRegion(prefs, user), user, 'kampe')}
       />
 
       {/* Samme regel som besked om nye kampe (match_fits_watcher_level i
@@ -229,59 +206,8 @@ export function MatchSearchFilterPage({ user, showToast }) {
         </>
       ) : null}
 
-      <div style={labelStyle}>Hvornår søger du kamp? (valgfrit)</div>
-      <p style={{ fontSize: 11, color: theme.textLight, margin: '0 0 8px', lineHeight: 1.45 }}>
-        Vælg tidsrum på dagen — andre ser det, når du vises som søger kamp. Intet valg betyder alle tider.
-      </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-        {AVAILABILITY.map((slot) => {
-          const active =
-            slot === MAKKER_AVAILABILITY_FLEXIBLE
-              ? allTimeSlots
-              : !allTimeSlots && normalizeStringArrayField(prefs.availability).includes(slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              onClick={() => toggleAvailability(slot)}
-              style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
-            >
-              {slot === MAKKER_AVAILABILITY_FLEXIBLE ? 'Alle tider' : slot}
-            </button>
-          );
-        })}
-      </div>
-
-      <div style={labelStyle}>Ugedage (valgfrit)</div>
-      <p style={{ fontSize: 11, color: theme.textLight, margin: '0 0 8px', lineHeight: 1.45 }}>
-        Kun kampe på disse dage. Tom = alle dage.
-      </p>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
-        {DAYS_OF_WEEK.map(({ key, label }) => {
-          const active = normalizeStringArrayField(prefs.days).includes(key);
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggleDay(key)}
-              style={{
-                flex: 1,
-                padding: '8px 2px',
-                fontSize: 12,
-                fontWeight: 700,
-                borderRadius: 999,
-                border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
-                background: active ? theme.accentSolid : theme.surface,
-                color: active ? theme.onAccent : theme.textMid,
-                cursor: 'pointer',
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      {/* "Hvornår kan du spille?" spørges kun i profilen (ejeren 16. dec. 2026). Besked om nye
+          kampe følger region og niveau; tiderne her blev ikke brugt til beskederne. */}
 
       <button
         type="button"

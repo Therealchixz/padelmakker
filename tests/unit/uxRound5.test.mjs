@@ -31,7 +31,7 @@ test('makker- og kampfilter beskriver status i hverdagssprog', async () => {
 test('makkerfilter: niveau vælges frit med skyder, valgfrie felter under "Flere valg"', async () => {
   const page = await src('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.match(page, /<LevelRangeSlider/);
-  assert.match(page, /levelMin: levelBounds\.min, levelMax: levelBounds\.max/);
+  assert.match(page, /levelMin: levelBounds\.min,\s*levelMax: levelBounds\.max,/);
   assert.doesNotMatch(page, /LEVEL_WINDOW_CHOICES/);
   assert.doesNotMatch(page, /MAKKER_PARTNER_LEVEL_FILTERS/);
   assert.match(page, /Flere valg \(valgfrit\)/);

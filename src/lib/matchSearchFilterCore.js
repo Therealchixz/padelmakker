@@ -3,7 +3,7 @@
  */
 
 import { canonicalRegionForForm, normalizeStringArrayField } from './profileUtils.js';
-import { seekingVisibilityPhrase, AVAILABILITY } from './platformConstants.js';
+import { AVAILABILITY } from './platformConstants.js';
 import { normalizeMakkerAvailabilityFilter } from './makkerFilterMatch.js';
 import {
   mergeFeedVisibleSince,
@@ -193,19 +193,13 @@ export function describeMatchFilter(prefs, profile = {}) {
   const region = resolveFilterRegion(prefs, profile);
   if (region) parts.push(region.replace(/^Region /, ''));
   parts.push(matchFilterLevelLabel(prefs, resolveFilterLevel(prefs, profile)));
-  const days = normalizeStringArrayField(prefs.days);
-  if (days.length > 0) parts.push(`${days.length} ${days.length === 1 ? 'dag' : 'dage'}`);
-  const avail = normalizeStringArrayField(prefs.availability);
-  if (avail.length > 0) parts.push(avail.join(', '));
-  const visible = `synlig for andre ${seekingVisibilityPhrase('kamp')}`;
-  // Hverdagssprog i stedet for "notifikationer + feed …" / "ingen kanal aktiv".
-  const channelText = prefs.notify && prefs.feedVisible
-    ? `Du får besked om nye kampe og er ${visible}.`
-    : prefs.notify
-      ? 'Du får besked om nye kampe.'
-      : prefs.feedVisible
-        ? `Du er ${visible}, men får ingen besked om nye kampe.`
-        : 'Slået fra: du får ingen besked om nye kampe og er ikke synlig for andre.';
+  // Tider og dage står ikke her: besked om nye kampe følger region og niveau, og
+  // "Hvornår kan du spille?" spørges kun i profilen (ejeren 16. dec. 2026).
+  // Hverdagssprog. Besked om nye kampe gør dig ikke synlig for andre; det gør kun
+  // "Synlig som makker" på Find makker (ejeren 16. dec. 2026).
+  const channelText = prefs.notify
+    ? 'Du får besked om nye kampe.'
+    : 'Slået fra: du får ingen besked om nye kampe.';
   return {
     configured: true,
     summary: parts.join(' · '),

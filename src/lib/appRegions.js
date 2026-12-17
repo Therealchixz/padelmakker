@@ -89,7 +89,8 @@ export const NOTIFY_REACH_KM = 50;
  * public.notify_within_reach i databasen (ejeren 7. okt. 2026):
  * egen landsdel + kendt by → inden for 50 km; ellers hele den valgte landsdel.
  */
-export function notifyReachLabel(selectedRegion, profile) {
+/** `noun`: "spillere" (makkerfilter) eller "kampe" (kampfilter). */
+export function notifyReachLabel(selectedRegion, profile, noun = 'spillere') {
   const selected = canonicalAppRegion(selectedRegion);
   const home = canonicalAppRegion(profile?.area);
   const lat = Number(profile?.latitude);
@@ -99,7 +100,7 @@ export function notifyReachLabel(selectedRegion, profile) {
   if (!selected) return '';
   if (hasCity && (!home || selected === home)) {
     const city = String(profile?.city || '').trim();
-    return `Besked om spillere inden for ca. ${NOTIFY_REACH_KM} km${city ? ` af ${city}` : ''}`;
+    return `Besked om ${noun} inden for ca. ${NOTIFY_REACH_KM} km${city ? ` af ${city}` : ''}`;
   }
-  return `Besked om spillere i ${selected}`;
+  return `Besked om ${noun} i ${selected}`;
 }
