@@ -720,3 +720,22 @@ button.pm-notif-v4-item { cursor: pointer; }
 /* Kort, der henter: rolig flade i appens farve i stedet for Leaflets lysegraa
    (#ddd), som lyste op i moerk tilstand. */
 :root .leaflet-container { background: var(--pm-surface-muted); }
+
+/* Slet konto (ejeren 16. dec. 2026): bekræftelsen i Rediger profil. Rød knap virker
+   først, når man har skrevet SLET. Felter 14px, knapper runde, kortet 22px. */
+.pm-delete-title { margin: 0 0 12px; font-family: var(--pm-font-display); font-size: 22px; font-weight: 700; color: var(--pm-text); letter-spacing: -0.01em; }
+.pm-delete-list { margin: 0 0 18px; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-delete-list li + li { margin-top: 4px; }
+.pm-delete-list strong { color: var(--pm-text); }
+.pm-delete-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--pm-text); }
+.pm-delete-input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--pm-border); border-radius: var(--pm-radius-sm); background: var(--pm-surface); color: var(--pm-text); font: inherit; font-size: 16px; font-weight: 600; letter-spacing: 0.04em; }
+.pm-delete-input:focus { outline: 2px solid var(--pm-accent); outline-offset: 1px; }
+.pm-delete-error { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--pm-red); }
+.pm-delete-actions { display: flex; gap: 10px; margin-top: 18px; }
+.pm-delete-actions button { flex: 1 1 0; min-height: 48px; border-radius: var(--pm-radius-pill); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pm-delete-cancel { border: 1.5px solid var(--pm-border); background: var(--pm-surface); color: var(--pm-text); }
+.pm-delete-confirm { border: 0; background: var(--pm-red-solid, var(--pm-red)); color: var(--pm-on-accent); }
+.pm-delete-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Knappen i Rediger profil, der åbner bekræftelsen. */
+.pm-delete-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--pm-red); border-radius: var(--pm-radius-pill); background: transparent; color: var(--pm-red); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pm-delete-input::placeholder { color: var(--pm-text-light); font-weight: 500; }

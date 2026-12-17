@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 169 |
-| ...med en identisk fil i `supabase/sql/` | 129 |
+| Funktioner i migrations (= i drift) | 170 |
+| ...med en identisk fil i `supabase/sql/` | 130 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 24 |
 | ...som slet ikke findes i arkivet | 16 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -83,6 +83,7 @@ kan efterprøves direkte mod den kørende database.
 | `create_notifications_for_users` | `00000000000000_baseline_schema.sql` | `notification_rate_limits_restore.sql` | 3 |
 | `create_play_intent` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `create_rating_admin_flag` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
+| `delete_my_account` | `20261217062525_delete_my_account.sql` | `delete_my_account.sql` | — |
 | `detect_and_flag_suspicious_2v2_match` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `discovery_notifications_today_count` | `00000000000000_baseline_schema.sql` | `discovery_notification_limits.sql` | 1 |
 | `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 2 |
