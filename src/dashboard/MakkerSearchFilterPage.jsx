@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { theme, btn, font } from '../lib/platformTheme';
-import { DAYS_OF_WEEK, INTENTS } from '../lib/platformConstants';
+import { INTENTS } from '../lib/platformConstants';
 import { normalizeStringArrayField } from '../lib/profileUtils';
 import {
   normalizeMakkerSearchPrefs,
@@ -12,13 +12,9 @@ import {
   resolveMakkerFilterLevel,
   buildProfilePatchFromMakkerSearchPrefs,
   PLAY_STYLES,
-  AVAILABILITY,
 } from '../lib/makkerSearchFilterUtils';
-import {
-  makkerFilterLevelBounds,
-  MAKKER_AVAILABILITY_FLEXIBLE,
-  availabilityMeansAllTimeSlots,
-} from '../lib/makkerFilterMatch';
+import { makkerFilterLevelBounds } from '../lib/makkerFilterMatch';
+import { resolveSharedAvailability, sharedAvailabilityLabel, slotsForFilter } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel, formatPlaytomicLevelRange, profilePlaytomicLevel } from '../lib/padelLevelUtils';
 import { LevelRangeSlider } from '../components/LevelRangeSlider';
 import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
@@ -84,13 +80,6 @@ export function MakkerSearchFilterPage({ user, showToast }) {
 
   const set = (patch) => setPrefs((p) => ({ ...p, ...patch }));
 
-  const toggleDay = (key) => {
-    const cur = normalizeStringArrayField(prefs.days);
-    set({
-      days: cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key],
-    });
-  };
-
   const toggleIntent = (value) => {
     const key = canonicalIntentKey(value);
     const cur = normalizeStringArrayField(prefs.intents);
@@ -99,18 +88,8 @@ export function MakkerSearchFilterPage({ user, showToast }) {
     });
   };
 
-  const toggleAvailability = (slot) => {
-    if (slot === MAKKER_AVAILABILITY_FLEXIBLE) {
-      set({ availability: [] });
-      return;
-    }
-    const cur = normalizeStringArrayField(prefs.availability);
-    set({
-      availability: cur.includes(slot) ? cur.filter((x) => x !== slot) : [...cur, slot],
-    });
-  };
-
-  const allTimeSlots = availabilityMeansAllTimeSlots(prefs.availability);
+  // "Hvornår kan du spille?" kommer fra profilen (ejeren 16. dec. 2026); her vises svaret kun.
+  const shared = resolveSharedAvailability(user);
 
   const description = describeMakkerFilter(prefs, user);
   const regionOk = Boolean(resolveMakkerFilterRegion(prefs, user) || prefs.region);
@@ -129,7 +108,14 @@ export function MakkerSearchFilterPage({ user, showToast }) {
     try {
       const wasMakkerOn = isProfileMakkerFeedVisible(user);
       const patch = buildProfilePatchFromMakkerSearchPrefs(
-        { ...prefs, myLevel: profileLevel, levelMin: levelBounds.min, levelMax: levelBounds.max },
+        {
+          ...prefs,
+          myLevel: profileLevel,
+          levelMin: levelBounds.min,
+          levelMax: levelBounds.max,
+          availability: slotsForFilter(shared.availability),
+          days: shared.days,
+        },
         user,
       );
       await updateProfile(patch);
@@ -227,55 +213,32 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           : `Spillere på niveau ${formatPlaytomicLevelRange(levelBounds.min, levelBounds.max)} matcher.`}
       </p>
 
-      <div style={labelStyle}>Hvornår kan du spille? (valgfrit)</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {AVAILABILITY.map((slot) => {
-          const active =
-            slot === MAKKER_AVAILABILITY_FLEXIBLE
-              ? allTimeSlots
-              : !allTimeSlots && normalizeStringArrayField(prefs.availability).includes(slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggleAvailability(slot)}
-              style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
-            >
-              {slot === MAKKER_AVAILABILITY_FLEXIBLE ? 'Alle tider' : slot}
-            </button>
-          );
-        })}
+      {/* Spørges kun i profilen (ejeren 16. dec. 2026): filtret bruger profilens svar. */}
+      <div style={labelStyle}>Hvornår kan du spille?</div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: '12px 14px',
+          marginBottom: 20,
+          borderRadius: 'var(--pm-radius-sm)',
+          background: theme.surfaceAlt,
+          border: `1px solid ${theme.border}`,
+        }}
+      >
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>{sharedAvailabilityLabel(user)}</div>
+          <div style={{ fontSize: 12, color: theme.textMid, marginTop: 2, lineHeight: 1.4 }}>Samme svar som i din profil.</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/profil', { state: { edit: true } })}
+          style={{ flexShrink: 0, minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent }}
+        >
+          Ændr
+        </button>
       </div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-        {DAYS_OF_WEEK.map(({ key, label }) => {
-          const active = normalizeStringArrayField(prefs.days).includes(key);
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggleDay(key)}
-              style={{
-                flex: 1,
-                padding: '8px 2px',
-                fontSize: 12,
-                fontWeight: 700,
-                borderRadius: 999,
-                border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
-                background: active ? theme.accentSolid : theme.surface,
-                color: active ? theme.onAccent : theme.textMid,
-                cursor: 'pointer',
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <p style={{ fontSize: 11, color: theme.textLight, margin: '0 0 20px', lineHeight: 1.45 }}>
-        Intet valgt = alle dage og tider.
-      </p>
 
       <button
         type="button"
