@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Settings } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { font, theme } from '../lib/platformTheme';
@@ -16,6 +17,13 @@ import {
   NOTIFICATION_EMAIL_CHANNELS,
   NOTIFICATION_PUSH_LEVELS,
 } from '../lib/notificationPreferences';
+import {
+  buildMatchNotifyPatch,
+  buildActiveSeekingFilterSummary,
+  hasSeekingRegion,
+  isMatchNotifyOn,
+} from '../lib/activeSeeking';
+import { FILTER_RETURN_BESKEDER } from '../lib/filterReturnNavigation';
 
 /** Faste valg til "stille om natten"; en tidligere valgt time vises også. */
 const QUIET_START_CHOICES = [21, 22, 23];
@@ -54,6 +62,28 @@ export function NotificationSettingsPanel() {
   const [notifPrefs, setNotifPrefs] = useState(() => normalizeNotificationPrefs(profile?.notification_prefs));
   const [prefsSaving, setPrefsSaving] = useState(false);
   const [showPrefToggles, setShowPrefToggles] = useState(false);
+  const navigate = useNavigate();
+  // "Besked om nye kampe" bor her (ejeren 16. dec. 2026; før stod den nederst på Kampe).
+  // Den gør dig ikke synlig for andre; det gør kun "Synlig som makker" på Find makker.
+  const [matchNotifyBusy, setMatchNotifyBusy] = useState(false);
+  const matchNotifyOn = isMatchNotifyOn(profile);
+  const openMatchFilter = () => navigate('/dashboard/kamp-filter', { state: { filterReturnTo: FILTER_RETURN_BESKEDER } });
+  const toggleMatchNotify = async (on) => {
+    if (!profile || matchNotifyBusy) return;
+    // Uden region ved vi ikke, hvor kampene skal være: vælg den i Kampfilter først.
+    if (on && !hasSeekingRegion(profile, 'kamp') && !profile.area) {
+      openMatchFilter();
+      return;
+    }
+    setMatchNotifyBusy(true);
+    try {
+      await updateProfile(buildMatchNotifyPatch(profile, on));
+    } catch (err) {
+      console.warn('match notify toggle:', err?.message || err);
+    } finally {
+      setMatchNotifyBusy(false);
+    }
+  };
 
   useEffect(() => {
     setNotifPrefs(normalizeNotificationPrefs(profile?.notification_prefs));
@@ -172,6 +202,27 @@ export function NotificationSettingsPanel() {
           )}
         </div>
       )}
+
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Nye kampe</h3>
+        <SettingRow
+          title="Besked om nye kampe"
+          hint={matchNotifyOn
+            ? buildActiveSeekingFilterSummary(profile, 'kamp')
+            : 'Når nogen opretter en åben kamp på dit niveau i nærheden.'}
+          checked={matchNotifyOn}
+          onChange={(on) => { void toggleMatchNotify(on); }}
+          disabled={matchNotifyBusy}
+        />
+        <button
+          type="button"
+          onClick={openMatchFilter}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent, textAlign: 'left' }}
+        >
+          <span style={{ flex: 1 }}>Vælg hvilke kampe</span>
+          <ChevronRight size={16} aria-hidden />
+        </button>
+      </div>
 
       <div style={sectionStyle}>
         <h3 style={sectionTitleStyle}>Mail</h3>
