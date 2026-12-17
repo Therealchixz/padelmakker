@@ -163,6 +163,14 @@ test.describe('Logged-in dashboard flows', () => {
     await page.getByRole('button', { name: /^Rediger$/i }).first().click()
     await expect(page.locator('[data-tour="blocked-users-section"]')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Blokerede spillere', { exact: true })).toBeVisible()
+    // Slet konto: kun kig. Den røde knap virker først, når der står SLET, og testen
+    // lukker med Fortryd (testbrugeren er en rigtig konto).
+    await page.getByRole('button', { name: 'Slet min konto' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Slet din konto?' })
+    await expect(dialog).toBeVisible({ timeout: 10_000 })
+    await expect(dialog.getByRole('button', { name: 'Slet konto' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Fortryd' }).click()
+    await expect(dialog).toHaveCount(0)
   })
   // Kun kig: testbrugeren er en rigtig konto, så rundturen trykker ikke på noget,
   // der gemmer, sender, tilmelder eller sletter.

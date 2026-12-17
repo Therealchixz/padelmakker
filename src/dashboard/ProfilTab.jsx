@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { RankedinButton, RankedinSheet } from '../components/RankedinSheet';
 import { parseRankedinId } from '../lib/rankedin.js';
 import { useAuth } from '../lib/AuthContext';
@@ -22,7 +22,8 @@ import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { profileFormState } from './profileTabHelpers';
 import { isValidProfileRegion } from '../lib/profileUtils';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
-import { LEGAL_INFO } from '../lib/legalInfo';
+import { deleteMyAccount } from '../lib/deleteMyAccount';
+import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
 import { uploadAvatar, hasPendingAvatar, applyPendingAvatar } from '../lib/avatarUpload';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
@@ -152,7 +153,20 @@ function RelationRow({ emoji, name, subtitle, statValue, statColor, statLabel, a
 }
 
 export function ProfilTab({ user, showToast, setTab }) {
-  const { updateProfile, user: authUser } = useAuth();
+  const { updateProfile, signOut, user: authUser } = useAuth();
+  const navigate = useNavigate();
+  // Slet konto (ejeren 16. dec. 2026): man sletter selv, i stedet for at skrive til os.
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const handleDeleteAccount = async () => {
+    await deleteMyAccount(user.id);
+    try {
+      await signOut();
+    } catch {
+      // Kontoen er allerede væk; log ud lokalt uanset svar.
+    }
+    showToast('Din konto er slettet.', 'success');
+    navigate('/', { replace: true });
+  };
   const displayName = resolveDisplayName(user, authUser);
   // "Rediger" paa Profil aabner formularen direkte; naar den lukkes, gaar man tilbage til Profil.
   const openedForEdit = useLocation().state?.edit === true;
@@ -1648,14 +1662,16 @@ export function ProfilTab({ user, showToast, setTab }) {
             Slet konto
           </div>
           <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>
-            Vil du slette konto og persondata? Skriv til os — vi sletter typisk inden for 30 dage.
+            Sletter din profil og dine data med det samme. Det kan ikke fortrydes.
           </p>
-          <a
-            href={`mailto:${LEGAL_INFO.email}?subject=${encodeURIComponent('Slet min PadelMakker-konto')}`}
-            style={{ ...btn(false), display: 'inline-flex', fontSize: '13px', textDecoration: 'none' }}
-          >
-            Anmod om sletning
-          </a>
+          <button type="button" className="pm-delete-open" onClick={() => setDeleteOpen(true)}>
+            Slet min konto
+          </button>
+          <DeleteAccountDialog
+            open={deleteOpen}
+            onClose={() => setDeleteOpen(false)}
+            onConfirm={handleDeleteAccount}
+          />
         </div>
 
         <button onClick={handleSave} disabled={saving} style={{ ...btn(true), width: "100%", justifyContent: "center", opacity: saving ? 0.6 : 1 }}>
