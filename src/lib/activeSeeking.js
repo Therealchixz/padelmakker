@@ -184,9 +184,7 @@ export function buildActiveSeekingFilterSummary(user, channel) {
     const region = resolveFilterRegion(prefs, user);
     if (region) parts.push(region.replace(/^Region /, ''));
     parts.push(matchFilterLevelLabel(prefs, resolveFilterLevel(prefs, user)));
-    const days = formatSeekingDaysLine(prefs);
-    if (days) parts.push(days);
-    parts.push(seekingAvailabilitySummary(prefs));
+    // Besked om nye kampe følger region og niveau; tider og dage bruges ikke (ejeren 16. dec. 2026).
     return parts.join(' · ');
   }
 

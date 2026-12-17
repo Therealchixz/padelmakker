@@ -54,7 +54,8 @@ test('aktiv søgning på Find makker; besked om nye kampe ikke på Kampe', () =>
   // Redesign v4: Hjem, Kampe, Makkere og Mere i menuen; Spil er en knap.
   assert.match(dash, /id: "hjem"[\s\S]*id: "kampe"[\s\S]*id: "makkere"[\s\S]*id: "mere"/);
   assert.doesNotMatch(dash, /id: "liga",\s*label: "Liga"/);
-  assert.match(matchFilterPage, /Hvornår søger du kamp/);
+  // "Hvornår kan du spille?" spørges kun i profilen (ejeren 16. dec. 2026).
+  assert.doesNotMatch(matchFilterPage, /Hvornår søger du kamp/);
   assert.doesNotMatch(matchFilterPage, /Kun kampe med ledige pladser/);
   assert.doesNotMatch(matchFilterPage, /Hvilke kampe/);
 });

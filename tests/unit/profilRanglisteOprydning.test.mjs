@@ -36,9 +36,11 @@ test('Valgte knapper er den faste blå, ikke mørkeblå eller lyseblå', async (
   assert.match(profil, /aria-pressed=\{avail\.includes\(a\)\}/);
   const onboarding = await src('src/lib/onboardingStyles.js');
   assert.match(onboarding, /background: active \? theme\.accentSolid : theme\.surface,/);
+  // Filtrene har ikke længere egne knapper til tider og dage: de bruger profilens svar
+  // (ejeren 16. dec. 2026).
   for (const f of ['src/dashboard/MatchSearchFilterPage.jsx', 'src/dashboard/MakkerSearchFilterPage.jsx']) {
     const s = await src(f);
-    assert.match(s, /background: active \? theme\.accentSolid : theme\.surface,/, f);
+    assert.doesNotMatch(s, /DAYS_OF_WEEK\.map/, f);
   }
   const invite = await src('src/dashboard/InviteToMatchModal.jsx');
   assert.doesNotMatch(invite, /var\(--pm-navy\)/);

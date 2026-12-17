@@ -8,6 +8,7 @@ import { theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
 import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platformUtils';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
 import { REGIONS, PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
+import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
@@ -606,7 +607,14 @@ export function ProfilTab({ user, showToast, setTab }) {
       setAvatarUploading(false);
     }
     try {
+      // "Hvornår kan du spille?" gælder også makker- og kampfiltret (ejeren 16. dec. 2026),
+      // så filtrene gemmes med de samme tider og dage.
+      const filterTimes = buildSharedAvailabilityPatch(user, {
+        availability: form.availability || [],
+        days: form.available_days || [],
+      }) || {};
       await updateProfile({
+        ...filterTimes,
         area: region,
         ...cityFields,
         level: form.levelNumeric,
@@ -1534,6 +1542,9 @@ export function ProfilTab({ user, showToast, setTab }) {
           return (
             <>
               <div style={labelStyle}>Hvornår kan du spille?</div>
+              <p style={{ margin: '-2px 0 8px', fontSize: 12, lineHeight: 1.45, color: theme.textMid }}>
+                Bruges også, når vi finder makkere til dig.
+              </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                 {AVAILABILITY.map((a) => (
                   <button key={a} type="button" aria-pressed={avail.includes(a)} onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{availabilityLabel(a)}</button>
