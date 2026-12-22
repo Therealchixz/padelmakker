@@ -70,7 +70,7 @@ export const PROFILE_KAMPE_SELECT =
 
 /** match_players uden user_email (column privilege revoked). */
 export const MATCH_PLAYERS_SAFE_SELECT =
-  'id, match_id, user_id, user_name, user_emoji, joined_at, team, court_side';
+  'id, match_id, user_id, user_name, user_emoji, joined_at, team, court_side, is_guest, added_by';
 
 /**
  * Alle aktive spillere til Find makker (ikke banned).
@@ -107,7 +107,7 @@ export async function fetchMakkerePlayerProfileById(userId) {
  * @returns {Promise<Record<string, object>>}
  */
 export async function fetchProfilesByIdMap(userIds, select = PROFILE_KAMPE_SELECT) {
-  const ids = [...new Set((userIds || []).map((x) => String(x)).filter(Boolean))];
+  const ids = [...new Set((userIds || []).filter((x) => x != null).map((x) => String(x)).filter(Boolean))];
   const out = {};
   if (ids.length === 0) return out;
 

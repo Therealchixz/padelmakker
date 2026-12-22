@@ -5,7 +5,7 @@ import PadelMatchResultInput from '../components/PadelMatchResultInput';
 import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import { theme } from '../lib/platformTheme';
 
-function SuccessView({ result, team1Names, team2Names, match, onClose }) {
+function SuccessView({ result, team1Names, team2Names, match, onClose, settled = false, guestMatch = false }) {
   const sets = (result?.sets || []).filter((s) => s.gamesTeam1 >= 0 && s.gamesTeam2 >= 0);
   const winner = result?.winner;
   const wonLabel = winner === 'team1' ? team1Names : winner === 'team2' ? team2Names : null;
@@ -26,10 +26,14 @@ function SuccessView({ result, team1Names, team2Names, match, onClose }) {
       {/* Heading */}
       <div style={{ textAlign: 'center', padding: '0 24px' }}>
         <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.3px', lineHeight: 1.3, color: theme.text }}>
-          Resultatet er indsendt<br />til godkendelse
+          {settled ? 'Resultatet er gemt' : <>Resultatet er indsendt<br />til godkendelse</>}
         </div>
         <p style={{ fontSize: '13px', color: theme.textMid, lineHeight: 1.6, marginTop: 9 }}>
-          Dine modstandere har modtaget resultatet og skal godkende det, før det tæller med i jeres statistikker og Elo-rating.
+          {settled
+            ? 'Jeres modstandere var gæster, så der er ingen, der skal godkende det. Kampen tæller ikke i ELO.'
+            : guestMatch
+              ? 'Dine modstandere skal godkende resultatet. Kampen tæller ikke i ELO, fordi der var en gæst med.'
+              : 'Dine modstandere har modtaget resultatet og skal godkende det, før det tæller med i jeres statistikker og ELO.'}
         </p>
       </div>
 
@@ -97,7 +101,7 @@ function SuccessView({ result, team1Names, team2Names, match, onClose }) {
         fontSize: 12, fontWeight: 700,
       }}>
         <Clock size={14} aria-hidden />
-        Venter på modstandernes godkendelse
+        {settled ? 'Kampen er afsluttet' : 'Venter på modstandernes godkendelse'}
       </div>
 
       {/* Close button */}
@@ -118,10 +122,12 @@ function SuccessView({ result, team1Names, team2Names, match, onClose }) {
   );
 }
 
-export function ResultModal({ team1Names, team2Names, match, onSubmit, onClose }) {
+export function ResultModal({ team1Names, team2Names, match, guestMatch = false, onSubmit, onClose }) {
   const [phase, setPhase] = useState('form'); // 'form' | 'loading' | 'success' | 'error'
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedResult, setSubmittedResult] = useState(null);
+  // Var begge modstandere gæster, er der ingen til at bekræfte, og kampen er slut.
+  const [settled, setSettled] = useState(false);
 
   const handleSubmit = async (padelResult) => {
     setPhase('loading');
@@ -133,6 +139,7 @@ export function ResultModal({ team1Names, team2Names, match, onSubmit, onClose }
         return;
       }
       setSubmittedResult(padelResult);
+      setSettled(Boolean(outcome?.settledAtOnce));
       setPhase('success');
     } catch (e) {
       setErrorMsg(e?.message || 'Prøv igen');
@@ -149,6 +156,8 @@ export function ResultModal({ team1Names, team2Names, match, onSubmit, onClose }
             team1Names={team1Names}
             team2Names={team2Names}
             match={match}
+            settled={settled}
+            guestMatch={guestMatch}
             onClose={onClose}
           />
         </div>

@@ -47,9 +47,16 @@ export async function submitPadelMatchResult({
   if (error) throw error;
 
   const opponentIds = roster
-    .filter((player) => String(player.user_id) !== String(submittedBy))
+    .filter((player) => player.user_id != null && String(player.user_id) !== String(submittedBy))
     .map((player) => player.user_id);
-  const submitBody = `${submitterName || 'En spiller'} har indsendt et resultat (${scoreDisplay}). Bekræft venligst.`;
+  // Er begge modstandere gæster, gælder resultatet med det samme (databasen
+  // bekræfter det selv), så ingen skal bekræfte noget.
+  const submitterTeam = getTeam(roster.find((player) => String(player.user_id) === String(submittedBy)));
+  const opponents = roster.filter((player) => getTeam(player) !== submitterTeam);
+  const settledAtOnce = Number.isFinite(submitterTeam) && opponents.length === 2 && opponents.every((p) => p.is_guest === true);
+  const submitBody = settledAtOnce
+    ? `${submitterName || 'En spiller'} har tastet resultatet (${scoreDisplay}). Kampen er afsluttet.`
+    : `${submitterName || 'En spiller'} har indsendt et resultat (${scoreDisplay}). Bekræft venligst.`;
 
   if (createNotificationsForUsersFn && opponentIds.length > 0) {
     await createNotificationsForUsersFn(
@@ -73,5 +80,5 @@ export async function submitPadelMatchResult({
     );
   }
 
-  return { ok: true, scoreDisplay, payload };
+  return { ok: true, scoreDisplay, payload, settledAtOnce };
 }

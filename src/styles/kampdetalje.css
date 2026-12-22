@@ -493,6 +493,48 @@
   margin-top: 2px;
 }
 
+.pm-kd-slot-name--guest { cursor: default; }
+
+/* Sæt en gæst på: rolig række under holdene, ikke skærmens hovedhandling. */
+.pm-kd-add-guest {
+  width: 100%;
+  min-height: 52px;
+  margin: 2px 0 10px;
+  padding: 10px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--pm-kd-card-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-accent);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm-kd-add-guest svg { flex: none; }
+
+.pm-kd-add-guest b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pm-kd-add-guest small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--pm-text-mid);
+}
+
+.pm-kd-guest-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
+}
+
 /* Slot-handlinger (kick / flyt hold) */
 .pm-kd-slot-action {
   flex: none;

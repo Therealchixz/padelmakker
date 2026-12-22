@@ -38,6 +38,7 @@ import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard
 import { CreateMatchForm } from '../components/kampe/CreateMatchForm';
 import { CreatedMatchReceipt } from '../components/kampe/CreatedMatchReceipt';
 import { EditMatchModal } from '../components/kampe/EditMatchModal';
+import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
 import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer } from '../lib/matchJoinUtils';
 import { openPlayerChat } from '../lib/playerChat';
@@ -53,6 +54,7 @@ import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMa
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
 import { effectiveMatchStatus, matchNextStepNote } from '../lib/matchLifecycle';
+import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { buildKampeMatchLists } from '../lib/matchListFilters';
 import {
@@ -185,6 +187,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [eloFromHistoryByUserId, setEloFromHistoryByUserId] = useState({});
   const [eloByUserId, setEloByUserId] = useState({});
   const [teamSelectMatch, setTeamSelectMatch] = useState(null);
+  const [guestMatchId, setGuestMatchId] = useState(null);
   const [resultMatch, setResultMatch] = useState(null);
   const [confirmModalMatchId, setConfirmModalMatchId] = useState(null);
   const [viewPlayer, setViewPlayer]   = useState(null);
@@ -1166,7 +1169,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           .select("user_id")
           .eq("match_id", matchId);
         const fullNotifyIds = (playerRows || [])
-          .filter((p) => p.user_id !== user.id)
+          .filter((p) => p.user_id && p.user_id !== user.id)
           .map((p) => p.user_id);
         void createNotificationsForUsers(
           fullNotifyIds,
@@ -1331,6 +1334,43 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
   };
 
+  // Gæst: en ven uden konto fylder den sidste plads, så kampen kan spilles.
+  const addGuest = async (matchId, name, team) => {
+    setBusyId(matchId + '-guest');
+    try {
+      const data = await addMatchGuest(supabase, { matchId, name, team });
+      setGuestMatchId(null);
+      showToast(data.is_full ? `${name} er med som gæst. Nu er I fire.` : `${name} er med som gæst.`);
+      await loadData();
+    } catch (e) {
+      showToast(mapUserFacingError(e), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const removeGuest = async (matchId, player) => {
+    const name = String(player?.user_name || 'Gæsten').trim();
+    const ok = await ask({
+      title: `Fjern ${name}?`,
+      description: 'Pladsen bliver ledig igen.',
+      confirmLabel: 'Fjern gæsten',
+      cancelLabel: 'Fortryd',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(matchId + '-kick-' + player.id);
+    try {
+      await removeMatchGuest(supabase, player.id);
+      showToast(`${name} er fjernet fra kampen.`);
+      await loadData();
+    } catch (e) {
+      showToast(mapUserFacingError(e), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const leaveMatch = async (matchId) => {
     const match = matches.find(m => m.id === matchId);
     if (!match) return;
@@ -1351,11 +1391,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       return '';
     })();
 
+    const guestNotice = (matchPlayers[matchId] || []).some((p) => p.is_guest && String(p.added_by) === String(user.id))
+      ? ' Din gæst bliver også fjernet.'
+      : '';
+
     const ok = await ask({
       title: isCreator ? 'Slet kampen?' : 'Forlad kampen?',
       description: isCreator
-        ? `Du er opretter — kampen overdrages til den næste spiller, eller slettes hvis du er den eneste.${soonNotice}`
-        : `Din plads bliver ledig igen, og de andre spillere får besked.${soonNotice}`,
+        ? `Du er opretter — kampen overdrages til den næste spiller, eller slettes hvis du er den eneste.${guestNotice}${soonNotice}`
+        : `Din plads bliver ledig igen, og de andre spillere får besked.${guestNotice}${soonNotice}`,
       confirmLabel: isCreator ? 'Slet / forlad' : 'Forlad kampen',
       cancelLabel: isCreator ? 'Fortryd' : 'Bliv i kampen',
       danger: true,
@@ -1574,7 +1618,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     try {
       const mpBefore = matchPlayers[matchId] || [];
       const isCreator = String(match.creator_id) === String(user.id);
-      const cancelNotifyIds = mpBefore.filter((p) => p.user_id !== user.id).map((p) => p.user_id);
+      const cancelNotifyIds = playersWithAccount(mpBefore).filter((p) => p.user_id !== user.id).map((p) => p.user_id);
       if (cancelNotifyIds.length) {
         await createNotificationsForUsers(
           cancelNotifyIds,
@@ -1635,7 +1679,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(match.id + '-seek');
     try {
       const creatorProfile = profilesById[String(match.creator_id)] || user;
-      const playerIds = (matchPlayers[match.id] || []).map(p => p.user_id);
+      const playerIds = playersWithAccount(matchPlayers[match.id]).map((p) => p.user_id);
 
       const { notified, error, matchElo, matchArea } = await activateSeekingPlayer(
         match,
@@ -2017,7 +2061,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         return { ok: false, reason: submission.reason || "Resultatet er ikke gyldigt." };
       }
       void loadData();
-      return { ok: true };
+      return { ok: true, settledAtOnce: submission.settledAtOnce };
     } catch (e) {
       return { ok: false, reason: mapUserFacingError(e) };
     } finally {
@@ -2269,14 +2313,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const players = playersRaw || [];
       const { t1, t2 } = splitPlayersByTeam(players);
       const playerEloByUserId = {};
-      for (const p of players) {
+      for (const p of playersWithAccount(players)) {
         playerEloByUserId[String(p.user_id)] = resolvePlayerElo(p);
       }
-      const avgElo = (team) => (
-        team.length > 0
-          ? Math.round(team.reduce((sum, p) => sum + (playerEloByUserId[String(p.user_id)] ?? 1000), 0) / team.length)
-          : null
-      );
+      // En gæst har ingen ELO og tæller ikke med i holdets gennemsnit.
+      const avgElo = (team) => {
+        const rated = playersWithAccount(team);
+        return rated.length > 0
+          ? Math.round(rated.reduce((sum, p) => sum + (playerEloByUserId[String(p.user_id)] ?? 1000), 0) / rated.length)
+          : null;
+      };
       const toPredictionPlayer = (p) => {
         const uid = String(p.user_id);
         const profile = profilesById[uid];
@@ -2286,7 +2332,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         };
       };
       const winPrediction =
-        t1.length === 2 && t2.length === 2
+        t1.length === 2 && t2.length === 2 && !hasGuest(players)
           ? calculate2v2MatchWinPrediction(t1.map(toPredictionPlayer), t2.map(toPredictionPlayer))
           : null;
       stats[String(matchId)] = {
@@ -2673,7 +2719,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       (isCreator || adminCanAct) && status !== "completed" && status !== "in_progress";
     const kickablePlayers =
       (isCreator || adminCanAct) && (status === "open" || status === "full")
-        ? mp.filter((p) => String(p.user_id) !== String(user.id))
+        ? playersWithAccount(mp).filter((p) => String(p.user_id) !== String(user.id))
         : [];
     const canKickPlayers = kickablePlayers.length > 0;
     const canEditThisMatch = canEditMatch({ isCreator, status });
@@ -3304,6 +3350,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }))
     : null;
   const detailBundle = detailMatch ? getMatchCardBundle(detailMatch) : null;
+  const detailCanAddGuest = detailBundle
+    ? canAddGuest({
+        status: detailBundle.status,
+        joined: detailBundle.cardState.joined,
+        left: detailBundle.cardState.left,
+        isClosed: detailBundle.cardState.isClosed,
+        isCreator: detailBundle.cardState.isCreator,
+        isAdmin: adminCanAct,
+      })
+    : false;
 
   return (
     <div className="pm-kampe-v4-root">
@@ -3503,7 +3559,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             left: detailBundle.cardState.left,
             isFull: detailBundle.cardState.isFull,
             time: detailMatch.time,
+            canAddGuest: detailCanAddGuest,
           })}
+          onAddGuest={detailCanAddGuest ? () => setGuestMatchId(detailMatch.id) : null}
+          onRemoveGuest={(player) => { void removeGuest(detailMatch.id, player); }}
           joinRequestsPanel={renderJoinRequestsPanel(detailMatch, detailBundle)}
           unreadCount={detailBundle.cardState.attentionCount}
           joined={detailBundle.cardState.joined}
@@ -3758,6 +3817,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         />
       )}
 
+      {guestMatchId ? (
+        <AddGuestModal
+          players={matchPlayers[guestMatchId] || []}
+          myTeam={matchPlayerTeam((matchPlayers[guestMatchId] || []).find((p) => String(p.user_id) === myUidStr))}
+          saving={busyId === guestMatchId + '-guest'}
+          onSave={(name, team) => addGuest(guestMatchId, name, team)}
+          onClose={() => setGuestMatchId(null)}
+        />
+      ) : null}
+
       {resultMatch && kampeFormat === "padel" && (() => {
         const matchObj = matches.find((m) => m.id === resultMatch);
         const mp = matchPlayers[resultMatch] || [];
@@ -3770,6 +3839,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             team1Names={t1Names}
             team2Names={t2Names}
             match={matchObj}
+            guestMatch={hasGuest(mp)}
             onSubmit={(result) => submitResult(resultMatch, result)}
             onClose={() => setResultMatch(null)}
           />

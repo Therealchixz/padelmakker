@@ -1862,7 +1862,7 @@ export function AdminTab({ initialSubTab = null }) {
                       <div className={`pm-admin-match-team ${isMobile ? 'pm-admin-match-team--center' : 'pm-admin-match-team--right'}`}>
                         {t1.length > 0 ? (
                           t1.map((p) => (
-                            <div key={p.user_id}>{p.profiles?.full_name || 'Ukendt'}</div>
+                            <div key={p.id || p.user_id}>{p.is_guest ? `${p.user_name} (gæst)` : p.profiles?.full_name || 'Ukendt'}</div>
                           ))
                         ) : (
                           <div className="pm-admin-match-empty-team">Ingen spillere</div>
@@ -1872,7 +1872,7 @@ export function AdminTab({ initialSubTab = null }) {
                       <div className={`pm-admin-match-team ${isMobile ? 'pm-admin-match-team--center' : 'pm-admin-match-team--left'}`}>
                         {t2.length > 0 ? (
                           t2.map((p) => (
-                            <div key={p.user_id}>{p.profiles?.full_name || 'Ukendt'}</div>
+                            <div key={p.id || p.user_id}>{p.is_guest ? `${p.user_name} (gæst)` : p.profiles?.full_name || 'Ukendt'}</div>
                           ))
                         ) : (
                           <div className="pm-admin-match-empty-team">Ingen spillere</div>

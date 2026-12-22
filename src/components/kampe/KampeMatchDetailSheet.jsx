@@ -10,6 +10,7 @@ import { MatchCompletedDetail } from './MatchCompletedDetail';
 import { MatchCourtView } from './MatchCourtView';
 import { EventDetailHero } from './EventDetailHero';
 import { teamSlotsBySide } from '../../lib/matchPlayerCourtSide';
+import { isGuestPlayer } from '../../lib/matchGuests';
 import { KampeCreateHeader } from './KampeRedesignToolbar';
 import '../../styles/kampdetalje.css';
 
@@ -47,6 +48,8 @@ export function KampeMatchDetailSheet({
   onClaimCourtSide,
   onSetCourtSide,
   onKickPlayer,
+  onAddGuest = null,
+  onRemoveGuest = null,
   onProfileClick,
   me = null,
 }) {
@@ -83,6 +86,7 @@ export function KampeMatchDetailSheet({
   // dets venstre side er øverst), hold 2 til højre (dets venstre er nederst).
   const courtPlayer = (player) => {
     if (!player) return null;
+    if (isGuestPlayer(player)) return { name: player.user_name || 'Gæst', avatar: null };
     const prof = profilesById[String(player.user_id)] || {};
     return { name: prof.full_name || prof.name || '', avatar: prof.avatar || null };
   };
@@ -150,6 +154,8 @@ export function KampeMatchDetailSheet({
         onClaimCourtSide={onClaimCourtSide}
         onSetCourtSide={onSetCourtSide}
         onKickPlayer={onKickPlayer}
+        onAddGuest={onAddGuest}
+        onRemoveGuest={onRemoveGuest}
         onProfileClick={onProfileClick}
         creatorId={match.creator_id}
       />

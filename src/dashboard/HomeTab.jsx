@@ -214,7 +214,7 @@ async function fetchHomeNextRoster(matchId, userId) {
     const players = rows.map((r) => {
       const p = byId[String(r.user_id)];
       return {
-        id: String(r.user_id),
+        id: String(r.user_id || r.id),
         name: String(p?.full_name || p?.name || r.user_name || '').trim() || 'Spiller',
         avatar: p?.avatar ?? r.user_emoji ?? null,
         isMe: String(r.user_id) === String(userId),

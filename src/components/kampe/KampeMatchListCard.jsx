@@ -131,7 +131,7 @@ export function KampeMatchListCard({
     if (p) {
       return (
         <AvatarCircle
-          key={p.user_id || `${teamKey}-${i}`}
+          key={p.id || p.user_id || `${teamKey}-${i}`}
           avatar={profilesById[String(p.user_id)]?.avatar || p.user_emoji || defaultAvatar}
           name={profilesById[String(p.user_id)]?.full_name || p.user_name}
           size={size}

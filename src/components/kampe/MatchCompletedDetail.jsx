@@ -40,7 +40,7 @@ function TeamAvatars({ players, profilesById }) {
         const prof = profilesById[String(p.user_id)];
         return (
           <AvatarCircle
-            key={p.user_id}
+            key={p.id || p.user_id}
             avatar={prof?.avatar || p.user_emoji || '🎾'}
             name={prof?.full_name || p.user_name}
             size={34}
