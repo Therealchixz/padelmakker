@@ -1334,6 +1334,11 @@ export function AmericanoTab({
           <div className="pm-state-copy">
             {embedInKampe ? TOURNAMENT_EMPTY.createPromptEmbedded : TOURNAMENT_EMPTY.createPrompt}
           </div>
+          {embedInKampe ? (
+            <div className="pm-state-actions">
+              <button type="button" onClick={() => setShowCreate(true)} style={btn(true)}>{TOURNAMENT_EMPTY.createButton}</button>
+            </div>
+          ) : null}
         </div>
       ) : visibleRows.length === 0 ? (
         <div className="pm-state-card pm-state-card--empty">
@@ -1346,6 +1351,11 @@ export function AmericanoTab({
           <div className="pm-state-copy">
             {embedInKampe ? TOURNAMENT_EMPTY.tryOtherTabEmbedded : TOURNAMENT_EMPTY.tryOtherTab}
           </div>
+          {embedInKampe && americanoView === 'open' ? (
+            <div className="pm-state-actions">
+              <button type="button" onClick={() => setShowCreate(true)} style={btn(true)}>{TOURNAMENT_EMPTY.createButton}</button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="pm-kampe-v2-list">

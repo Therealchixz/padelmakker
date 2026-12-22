@@ -631,6 +631,8 @@ button.pm-notif-v4-item { cursor: pointer; }
   }
   .pm-home-col { min-width: 0; }
   .pm-home-col--side { padding-top: 18px; }
+  /* En ny spiller har ingen tal øverst; så flugter overskrifterne i de to kolonner. */
+  .pm-home-col--side:not(:has(> .pm-home-stats)) { padding-top: 0; }
 
   /* Profil: dig og dine tal til venstre; genveje og indstillinger til hoejre. */
   .pm-mere-cols {

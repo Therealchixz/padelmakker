@@ -832,14 +832,13 @@ export function DashboardPage({ user, onLogout, showToast }) {
         description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Opret kamp", så får spillere på dit niveau besked.',
       },
       {
-        id: 'latest-activity',
+        // Før pegede trinnet på "Seneste aktivitet", som er tom for de fleste nye spillere.
+        id: 'home-makkere',
         tab: 'hjem',
-        selector: '[data-tour="home-latest-activity"]',
-        scrollBlock: 'start',
-        clampHighlight: true,
-        tooltipPlacement: 'below',
-        title: 'Seneste aktivitet',
-        description: 'Her kan nye brugere hurtigt se hvad der rører sig: nye kampe, ELO-ændringer og relevante events i fællesskabet.',
+        selector: '[data-tour="home-makkere"]',
+        scrollBlock: 'center',
+        title: 'Makkere nær dig',
+        description: 'Spillere på dit niveau i nærheden. Tryk "Skriv", så er samtalen klar med et forslag til den første besked.',
       },
       {
         id: 'makkere',

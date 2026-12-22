@@ -1007,3 +1007,14 @@
   color: var(--pm-text-mid);
   text-wrap: pretty;
 }
+
+/* Hovedknappen ("Tilmeld mig", "Del kampen") bliver nederst på skærmen, til man har rullet ned
+   til dens plads. Før lå den under kanten på telefonen (22. dec. 2026). Siden ruller selv, så
+   de to kasser omkring knappen må ikke være deres egne rulleområder. */
+.pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet,
+.pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet > .pm-kampe-v2-detail-scroll { overflow: visible; }
+.pm-kampe-v2-detail-page .pm-kd-primary {
+  position: sticky;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+}

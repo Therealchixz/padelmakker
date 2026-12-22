@@ -9,7 +9,8 @@ const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 test('Hjem viser de samme tal som Profil (kamphistorikken først)', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /useProfileEloBundle\(user\?\.id, homeEloSyncKey\)/);
-  assert.match(s, /const games = homeHistStats\?\.games \?\? \(Number\(pStats\.games_played\) \|\| 0\);/);
+  assert.match(s, /const homeMyGames = homeHistStats\?\.games \?\? \(Number\(\(homeProfileFresh \|\| user\)\?\.games_played\) \|\| 0\);/);
+  assert.match(s, /const games = homeMyGames;/);
   assert.match(s, /const wins = homeHistStats\?\.wins \?\? \(Number\(pStats\.games_won\) \|\| 0\);/);
 });
 

@@ -23,8 +23,9 @@ test('niveau skrives med komma og uden dobbelte parenteser', () => {
   assert.equal(levelBandTitleForNum(4.2), 'Meget øvet (4,0–4,9)');
 });
 
-test('Hjem, Profil og kampen viser niveau, til den første kamp er spillet', async () => {
-  assert.match(await src('src/dashboard/HomeTab.jsx'), /<small>dit niveau<\/small>/);
+test('ELO vises først, når den første kamp er spillet (Hjem, Profil og kampen)', async () => {
+  // Hjem viser slet ingen tal, før den første kamp er spillet (ELO 1000 og 0 kampe siger intet).
+  assert.match(await src('src/dashboard/HomeTab.jsx'), /const homeStats = homeMyGames === 0 \? null :/);
   assert.match(await src('src/dashboard/MereTab.jsx'), /const showElo = games > 0 \|\| !hasLevel;/);
   assert.match(await src('src/components/kampe/MatchCourtView.jsx'), /levelAndEloLabel\(/);
   assert.match(await src('src/components/MatchWinPrediction.jsx'), /prediction\.minGamesPlayed === 0\) return null/);

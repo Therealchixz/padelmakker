@@ -1,0 +1,129 @@
+/* Korte rækker med spillere og én knap: "Makkere nær dig" på Hjem og "Invitér spillere nær dig"
+   på kampen (22. dec. 2026). Samme hvide kort som de andre lister. */
+.pm-prow-list {
+  margin: 0;
+  padding: 4px 14px;
+  list-style: none;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-prow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+}
+.pm-prow + .pm-prow { border-top: 1px solid var(--pm-border); }
+.pm-prow-main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-prow-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pm-prow-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-prow-line { font-size: 13px; color: var(--pm-text-mid); }
+.pm-prow-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-bg);
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.pm-prow-btn:active { transform: scale(0.96); }
+.pm-prow-btn:disabled { opacity: 0.6; cursor: default; }
+.pm-prow-main:focus-visible,
+.pm-prow-btn:focus-visible,
+.pm-match-invite-more:focus-visible,
+.pm-push-nudge-later:focus-visible {
+  outline: 2px solid var(--pm-accent);
+  outline-offset: 2px;
+}
+.pm-prow-done {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--pm-green);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pm-prow-ghost-face,
+.pm-prow-ghost-text { display: block; background: var(--pm-surface-muted); }
+.pm-prow-ghost-face { width: 44px; height: 44px; border-radius: 50%; }
+.pm-prow-ghost-text { width: 45%; height: 18px; border-radius: var(--pm-radius-pill); }
+
+/* Kampen: invitér spillere nær dig */
+.pm-match-invite { margin: 22px 0 18px; }
+.pm-match-invite > h3 { margin: 0 2px; font-size: 17px; font-weight: 700; color: var(--pm-text); }
+.pm-match-invite > p { margin: 2px 2px 10px; font-size: 13px; color: var(--pm-text-mid); }
+.pm-match-invite .pm-prow-list { border: 1px solid var(--pm-border); }
+.pm-match-invite-more {
+  display: block;
+  min-height: 44px;
+  margin: 2px auto 0;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* "Få besked, når nogen melder sig" */
+.pm-push-nudge {
+  display: flex;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-push-nudge > svg { flex-shrink: 0; margin-top: 1px; color: var(--pm-accent); }
+.pm-push-nudge-copy { flex: 1; min-width: 0; }
+.pm-push-nudge h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--pm-text); }
+.pm-push-nudge p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
+/* Står "Ikke nu" alene (iPhone i Safari), flugter teksten med linjen over. */
+.pm-push-nudge-later:first-child { margin-left: -12px; }
+.pm-push-nudge-actions { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.pm-push-nudge-later {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--pm-text-mid);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-prow-btn { transition: none; }
+  .pm-prow-btn:active { transform: none; }
+}

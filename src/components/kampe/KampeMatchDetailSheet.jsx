@@ -51,6 +51,8 @@ export function KampeMatchDetailSheet({
   onAddGuest = null,
   onRemoveGuest = null,
   onProfileClick,
+  onJoin = null,
+  invitePanel = null,
   me = null,
 }) {
   const isPage = presentation === 'page';
@@ -157,6 +159,7 @@ export function KampeMatchDetailSheet({
         onAddGuest={onAddGuest}
         onRemoveGuest={onRemoveGuest}
         onProfileClick={onProfileClick}
+        onJoin={onJoin}
         creatorId={match.creator_id}
       />
 
@@ -186,6 +189,8 @@ export function KampeMatchDetailSheet({
           {primaryAction.label}
         </button>
       ) : null}
+
+      {invitePanel}
 
       {managePanel ? (
         <div className="pm-kampe-v2-detail-manage">{managePanel}</div>
