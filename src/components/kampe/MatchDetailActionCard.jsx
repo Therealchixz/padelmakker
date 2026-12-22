@@ -1,5 +1,6 @@
 import {
   CalendarPlus,
+  CalendarX,
   Check,
   ChevronRight,
   MessageCircle,
@@ -23,13 +24,14 @@ export function MatchDetailActionCard({
   onLeave,
   leaveLabel = 'Afmeld mig',
   leaveBusy = false,
+  onNotPlayed = null,
   extraAction = null,
 }) {
   const showJoinedBlock = joined && status !== 'completed';
   const showCalendar = showJoinedBlock && typeof onAddToCalendar === 'function';
   const showShareBtn = showJoinedBlock && showShare && typeof onShare === 'function';
   const hasCard =
-    canUseMatchChat || showJoinedBlock || showLeave || extraAction;
+    canUseMatchChat || showJoinedBlock || showLeave || onNotPlayed || extraAction;
 
   if (!hasCard) return null;
 
@@ -98,6 +100,18 @@ export function MatchDetailActionCard({
         >
           <UserMinus size={16} aria-hidden />
           {leaveLabel}
+        </button>
+      ) : null}
+
+      {onNotPlayed ? (
+        <button
+          type="button"
+          className="pm-kd-action-leave"
+          onClick={onNotPlayed}
+          disabled={leaveBusy}
+        >
+          <CalendarX size={16} aria-hidden />
+          Kampen blev ikke spillet
         </button>
       ) : null}
     </div>

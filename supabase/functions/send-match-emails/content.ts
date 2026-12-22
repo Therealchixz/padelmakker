@@ -28,13 +28,10 @@ export type MatchMailItem = {
   court_name: string | null;
 };
 
-export type MatchMailDm = { sender_id: string; sender_name: string; count: number; text: string };
-
 export type MatchMailInput = {
   items: MatchMailItem[];
-  dms: MatchMailDm[];
   firstName?: string | null;
-  /** Falsk: adressen er aldrig bekræftet, så mailen må ikke rumme navne eller chat-tekst. */
+  /** Falsk: adressen er aldrig bekræftet, så mailen må ikke rumme navne. */
   verified: boolean;
 };
 
@@ -45,7 +42,6 @@ export type MatchMail = {
   text: string;
   html: string;
   itemIds: string[];
-  hasDms: boolean;
 };
 
 /** Mærket på links, så man kan se, om mailen får folk tilbage (log_app_return). */
@@ -75,11 +71,6 @@ export function matchWhen(date: string | null, time: string | null): string {
 
 function linkFor(it: MatchMailItem, site: string): string {
   const entity = String(it.entity_type || "").toLowerCase();
-  if (entity === "match_proposal" || it.type.startsWith("match_proposal")) {
-    return it.entity_id && it.type !== "match_proposal_confirmed"
-      ? `${site}/dashboard/hjem?forslag=${encodeURIComponent(it.entity_id)}`
-      : `${site}/dashboard/kampe`;
-  }
   if (entity === "americano" && it.entity_id) {
     return `${site}/dashboard/kampe/americano/${encodeURIComponent(it.entity_id)}`;
   }
@@ -87,19 +78,14 @@ function linkFor(it: MatchMailItem, site: string): string {
     return `${site}/dashboard/kampe/liga/${encodeURIComponent(it.entity_id)}`;
   }
   if (it.match_id) {
-    const base = `${site}/dashboard/kampe/2v2/${encodeURIComponent(it.match_id)}`;
-    return it.type === "match_chat" ? `${base}?chat=1` : base;
+    return `${site}/dashboard/kampe/2v2/${encodeURIComponent(it.match_id)}`;
   }
   return `${site}/dashboard/notifikationer`;
 }
 
 function buttonFor(types: string[]): string {
-  if (types.includes("result_submitted")) return "Se resultatet";
-  if (types.includes("result_nudge")) return "Tast resultatet";
-  if (types.every((t) => t === "match_chat")) return "Svar i chatten";
-  if (types.some((t) => t === "match_proposal" || t === "match_proposal_reminder")) return "Svar på forslaget";
   if (types.some((t) => t.startsWith("americano") || t === "tournament_reminder")) return "Se turneringen";
-  if (types.some((t) => t.startsWith("league") || t === "team_invite")) return "Se ligaen";
+  if (types.some((t) => t.startsWith("league"))) return "Se ligaen";
   return "Se kampen";
 }
 
@@ -112,8 +98,7 @@ export function groupItems(items: MatchMailItem[], site: string): Group[] {
     byKey.set(key, [...(byKey.get(key) || []), it]);
   }
   return [...byKey.values()].map((list) => {
-    // Chat-linket åbner chatten; er der andet nyt om kampen, åbner knappen kampen.
-    const lead = list.find((it) => it.type !== "match_chat") || list[0];
+    const lead = list[0];
     const types = list.map((it) => it.type);
     const when = matchWhen(lead.match_date, lead.match_time);
     const seen = new Set<string>();
@@ -137,11 +122,8 @@ export function groupItems(items: MatchMailItem[], site: string): Group[] {
 }
 
 export function matchMailSubject(input: MatchMailInput): string {
-  const { items, dms, verified } = input;
-  if (!verified) return items.length ? "Der er nyt om din kamp" : "Du har fået en besked på PadelMakker";
-  if (!items.length) {
-    return dms.length === 1 ? `Ny besked fra ${dms[0].sender_name.split(/\s+/)[0]}` : "Du har nye beskeder";
-  }
+  const { items, verified } = input;
+  if (!verified) return "Der er nyt om din kamp";
   const titles = new Set(items.map((it) => plainTitle(it.title)));
   const lead = items[items.length - 1];
   const when = matchWhen(lead.match_date, lead.match_time);
@@ -158,8 +140,8 @@ function buttonHtml(link: string, label: string) {
 }
 
 export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): MatchMail | null {
-  const { items, dms, verified } = input;
-  if (!items.length && !dms.length) return null;
+  const { items, verified } = input;
+  if (!items.length) return null;
 
   const site = opts.siteUrl.replace(/\/+$/, "");
   const k = (url: string) => withKilde(url, MATCH_MAIL_KILDE);
@@ -167,27 +149,21 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
   const name = String(input.firstName || "").trim();
   const greeting = verified && name ? `Hej ${name}` : "Hej";
   const prefsLink = k(`${site}/dashboard/notifikationer`);
-  const why = "Du får denne mail, fordi du er med i en kamp eller har fået en besked på PadelMakker.";
+  const why = "Du får denne mail, fordi du er med i en kamp på PadelMakker.";
 
   let summary: string;
   let bodyHtml = "";
   const textParts: string[] = [];
 
   if (!verified) {
-    const link = k(items.length ? groupItems(items, site)[0].link : `${site}/dashboard/beskeder`);
-    summary = items.length ? "Der er nyt om en kamp, du er med i." : "En spiller har skrevet til dig.";
+    const link = k(groupItems(items, site)[0].link);
+    summary = "Der er nyt om en kamp, du er med i.";
     const extra = "Log ind for at se det. Bekræft samtidig din e-mail i appen, så skriver vi mere i mailen næste gang.";
     bodyHtml = `<p style="margin:18px 0 18px;font-size:15px;line-height:1.55;color:${TEXT_MID}">${escapeHtml(extra)}</p>${buttonHtml(link, "Åbn PadelMakker")}`;
     textParts.push(extra, `Åbn PadelMakker: ${link}`);
   } else {
     const groups = groupItems(items, site);
-    const parts: string[] = [];
-    if (groups.length) parts.push(groups.length === 1 ? "Der er nyt om din kamp" : `Der er nyt om ${groups.length} af dine kampe`);
-    if (dms.length) {
-      const who = dms.length === 1 ? `${dms[0].sender_name} har skrevet til dig` : `${dms.length} spillere har skrevet til dig`;
-      parts.push(parts.length ? who : who.replace(/^./, (c) => c.toUpperCase()));
-    }
-    summary = `${parts.join(", og ")}.`;
+    summary = groups.length === 1 ? "Der er nyt om din kamp." : `Der er nyt om ${groups.length} af dine kampe.`;
 
     for (const g of groups) {
       const lines = g.lines.map((l) => `
@@ -210,17 +186,6 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
         `${g.button}: ${k(g.link)}`,
       ].filter(Boolean).join("\n"));
     }
-    for (const d of dms) {
-      const link = k(`${site}/dashboard/beskeder?med=${encodeURIComponent(d.sender_id)}`);
-      const label = `Svar ${d.sender_name.split(/\s+/)[0]}`;
-      const extra = Number(d.count) > 1 ? ` (${d.count} beskeder)` : "";
-      bodyHtml += `<div style="margin:18px 0 6px">
-        <div style="font-size:15px;font-weight:700">${escapeHtml(d.sender_name + extra)}</div>
-        ${d.text ? `<div style="background:${NAVY_BG};border-radius:12px;padding:12px 14px;margin:8px 0 12px;font-size:15px;line-height:1.5">${escapeHtml(d.text)}</div>` : ""}
-        ${buttonHtml(link, label)}
-      </div>`;
-      textParts.push([`${d.sender_name}${extra}`, d.text, `${label}: ${link}`].filter(Boolean).join("\n"));
-    }
   }
 
   const html = emailShellHtml({
@@ -239,5 +204,5 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
     `Skift hvad du får besked om: ${prefsLink}\nAfmeld mails om kampe: ${opts.unsubLink}\n\n` +
     `PadelMakker · CVR ${opts.cvr} · ${site}/privatlivspolitik`;
 
-  return { subject, text, html, itemIds: items.map((it) => it.id), hasDms: dms.length > 0 };
+  return { subject, text, html, itemIds: items.map((it) => it.id) };
 }

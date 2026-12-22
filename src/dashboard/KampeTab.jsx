@@ -41,7 +41,7 @@ import { CreatedMatchReceipt } from '../components/kampe/CreatedMatchReceipt';
 import { EditMatchModal } from '../components/kampe/EditMatchModal';
 import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
-import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer } from '../lib/matchJoinUtils';
+import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed } from '../lib/matchJoinUtils';
 import { openPlayerChat } from '../lib/playerChat';
 import {
   courtSideErrorMessage,
@@ -54,7 +54,7 @@ import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from 
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
-import { effectiveMatchStatus, matchNextStepNote } from '../lib/matchLifecycle';
+import { matchNextStepNote, matchPlayerActions } from '../lib/matchLifecycle';
 import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { buildKampeMatchLists } from '../lib/matchListFilters';
@@ -1597,6 +1597,36 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     finally { setBusyId(null); }
   };
 
+  /** "Start kamp" for spillerne selv (startMatch ovenfor er admins gennemtvungne start). */
+  const startMyMatch = useCallback(async (matchId) => {
+    setBusyId(matchId);
+    try {
+      await rpcStartMatch(matchId);
+      showToast("Kampen er i gang. God kamp!", "success");
+      await loadData();
+    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
+    finally { setBusyId(null); }
+  }, [loadData, showToast]);
+
+  const markNotPlayed = async (matchId) => {
+    const ok = await ask({
+      title: 'Blev kampen ikke spillet?',
+      description: 'Så lukker vi den, og de andre spillere får besked. Den tæller ikke med i statistik eller ELO. Du kan ikke åbne den igen.',
+      confirmLabel: 'Ja, luk kampen',
+      cancelLabel: 'Fortryd',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(matchId);
+    try {
+      await rpcMarkMatchNotPlayed(matchId);
+      if (String(detailMatchId) === String(matchId)) close2v2Detail();
+      showToast("Kampen er lukket.", "success");
+      await loadData();
+    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
+    finally { setBusyId(null); }
+  };
+
   const deleteMatch = async (matchId) => {
     const match = matches.find(m => m.id === matchId);
     if (!match) return;
@@ -2043,6 +2073,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId);
     try {
       const mp = matchPlayers[matchId] || [];
+      // Glemte alle at trykke "Start kamp", startes den her, så resultatet kan tastes.
+      const match = matches.find((m) => String(m.id) === String(matchId));
+      const iAmIn = mp.some((p) => String(p.user_id) === myUidStr);
+      if (match && iAmIn && ["open", "full"].includes(getStatus(match))) await rpcStartMatch(matchId);
       const submission = await submitPadelMatchResult({
         supabaseClient: supabase,
         createNotificationFn: createNotification,
@@ -2126,7 +2160,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     finally { setBusyId(null); }
   };
 
-  const getStatus = useCallback((m) => effectiveMatchStatus(m), []);
+  // Klokken afgør, om en kamp kan startes eller er slut, så skærmen regner om hvert minut.
+  const [minuteTick, setMinuteTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setMinuteTick(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const getStatus = useCallback((m) => (m.status ?? "open").toString().toLowerCase(), []);
   const isMine = kampeScope === "mine";
 
   const joinedMatchIds = useMemo(() => {
@@ -2168,7 +2209,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     userLevel: myLevel,
     courtFacilitiesById,
     completedSortMs: matchCompletedSortMs,
-  }), [isMine, joinedMatchIds, matchPlayers, matchResults, matches, myUidStr, searchQuery, kampeListFilter, profilesById, myLevel, courtFacilitiesById]);
+    now: minuteTick,
+  }), [isMine, joinedMatchIds, matchPlayers, matchResults, matches, myUidStr, searchQuery, kampeListFilter, profilesById, myLevel, courtFacilitiesById, minuteTick]);
 
   /*
    * ?format=liga|americano i adressen vælger formatet. Før blev det kun læst fra
@@ -2545,8 +2587,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         };
       }
     }
-    // Mangler der spillere, er det vigtigste at få delt linket. En fuld kamp går
-    // selv i gang ved starttidspunktet (matchLifecycle.js), så der er ingen startknap.
+    // Mangler der spillere, er det vigtigste at få delt linket. Er I fire, kan alle fire
+    // starte kampen fra en time før (matchLifecycle.js, ejeren 22. dec. 2026).
     if ((isCreator || joined) && status === "open" && !isFull) {
       return {
         label: "Del kampen",
@@ -2554,7 +2596,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         disabled: busy,
       };
     }
-    if (status === "in_progress" && isPlayerInMatch && !mr) {
+    const can = matchPlayerActions({ match: m, status, joined: isPlayerInMatch, isFull, hasResult: Boolean(mr) });
+    if (can.start) {
+      return {
+        label: "Start kamp",
+        onClick: () => void startMyMatch(m.id),
+        disabled: busy,
+      };
+    }
+    if (can.result) {
       return {
         label: "Indtast resultat",
         onClick: () => setResultMatch(m.id),
@@ -2578,7 +2628,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // gengaeld ville en overset afhaengighed give praecis den slags forAeldede
   // vaerdier som rettelsen ovenfor (adminCanAct) fjernede. Hoerer til opdelingen
   // af denne fil, ikke til en lap her.
-  }, [busyId, cancelJoinRequest, adminCanAct, loadData, requestJoin, shareMatch, user.id]);
+  }, [busyId, cancelJoinRequest, adminCanAct, loadData, requestJoin, shareMatch, startMyMatch, user.id]);
 
   const renderJoinRequestsPanel = (m, bundle) => {
     const { isCreator, pendingRequests, isClosed, left } = bundle.cardState;
@@ -2718,6 +2768,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       isPlayerInMatch,
     } = bundle.cardState;
 
+    const playerCan = matchPlayerActions({
+      match: m, status, joined: isPlayerInMatch, isFull: bundle.cardState.isFull, hasResult: Boolean(mr),
+    });
     const showShareLink = status === "open" || status === "full" || status === "in_progress";
     const hasSecondaryLinks =
       showShareLink ||
@@ -2883,7 +2936,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           showShare={showShareLink && !(joined && status === "open" && !bundle.cardState.isFull)}
           onShare={() => void shareMatch(m)}
           onAddToCalendar={() => addMatchToCalendar(m)}
-          showLeave={joined && (status === "open" || status === "full")}
+          // Er kampen begyndt, melder man ikke fra; man siger, at den ikke blev spillet.
+          showLeave={joined && (status === "open" || status === "full") && !playerCan.notPlayed}
+          onNotPlayed={playerCan.notPlayed ? () => { void markNotPlayed(m.id); } : null}
           onLeave={() => leaveMatch(m.id)}
           leaveLabel={isCreator ? "Forlad / overdrag" : "Afmeld mig"}
           leaveBusy={busy}
@@ -3090,7 +3145,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const partner = me ? players.find((p) => p !== me && p.team === me.team) : null;
       return { players, me, partner };
     };
-    const upcoming = [...openMatches, ...activeMatches.filter((m) => getStatus(m) !== 'in_progress')]
+    const upcoming = [...openMatches]
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
       .map((m) => {
         const { players } = base(m);
@@ -3113,9 +3168,21 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           attention: cardState.attentionReason || null,
         };
       });
-    // Kampe i gang: indtast resultat, bekræft modstandernes resultat, eller vent på deres bekræftelse.
+    // Kan kampen startes nu, står det øverst, så ingen skal lede efter knappen.
+    const toStart = openMatches
+      .filter((m) => {
+        const { cardState, mr, status } = getMatchCardBundle(m);
+        return matchPlayerActions({ match: m, status, joined: cardState.isPlayerInMatch, isFull: cardState.isFull, hasResult: Boolean(mr) }).start;
+      })
+      .map((m) => ({
+        id: m.id,
+        kind: 'start',
+        title: `Start kampen kl. ${fmtClock(m.time) || ''}`.trim(),
+        whenLabel: dayWord(m.date, true),
+        meta: m.court_name || 'Alle fire kan trykke',
+      }));
+    // Kampe i gang eller spillet uden resultat: indtast resultat, bekræft modstandernes, eller vent.
     const needsResult = activeMatches
-      .filter((m) => getStatus(m) === 'in_progress')
       .map((m) => {
         const { players, me, partner } = base(m);
         const { cardState, mr } = getMatchCardBundle(m);
@@ -3164,8 +3231,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         elo: elo != null && Number.isFinite(Number(elo)) ? Math.round(Number(elo)) : null,
       };
     });
-    return { upcoming, needsResult, played };
-  }, [isMine, openMatches, activeMatches, completedMatches, matchPlayers, matchResults, eloChangesByMatchId, myUidStr, getStatus, getMatchCardBundle]);
+    return { upcoming, needsResult: [...toStart, ...needsResult], played };
+    // minuteTick: "Start kampen" skal komme frem, mens siden står åben.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMine, openMatches, activeMatches, completedMatches, matchPlayers, matchResults, eloChangesByMatchId, myUidStr, getMatchCardBundle, minuteTick]);
 
   // Mine kampe for alle formater (ejeren 16. dec. 2026): dine turneringer og ligakampe
   // står sammen med 2v2-kampene, ligesom "Dine kommende" på Hjem.
@@ -3562,11 +3631,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           description={detailMatch.description}
           primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)}
           nextStepNote={matchNextStepNote({
+            match: detailMatch,
+            hasResult: Boolean(detailBundle.mr),
             status: detailBundle.status,
             joined: detailBundle.cardState.joined,
             left: detailBundle.cardState.left,
             isFull: detailBundle.cardState.isFull,
-            time: detailMatch.time,
             canAddGuest: detailCanAddGuest,
           })}
           onAddGuest={detailCanAddGuest ? () => setGuestMatchId(detailMatch.id) : null}

@@ -33,6 +33,32 @@ export async function rpcLeaveMatch(matchId) {
   return data;
 }
 
+const START_ERRORS = {
+  not_in_match: 'Kun spillerne i kampen kan gøre det.',
+  match_locked: 'Kampen er allerede afsluttet eller aflyst.',
+  match_not_found: 'Kampen findes ikke længere.',
+  not_full: 'I skal være to på hvert hold, før kampen kan starte.',
+  too_early: 'Det er for tidligt endnu.',
+  has_result: 'Der er allerede tastet et resultat.',
+};
+
+async function rpcMatchStep(fn, matchId) {
+  const { data, error } = await supabase.rpc(fn, { p_match_id: matchId });
+  if (error) throw error;
+  if (!data?.success) throw new Error(START_ERRORS[data?.error] || 'Det lykkedes ikke. Prøv igen.');
+  return data;
+}
+
+/** "Start kamp": alle fire spillere, fra en time før. */
+export function rpcStartMatch(matchId) {
+  return rpcMatchStep('start_full_match', matchId);
+}
+
+/** "Kampen blev ikke spillet": lukker kampen og giver de andre besked. */
+export function rpcMarkMatchNotPlayed(matchId) {
+  return rpcMatchStep('mark_match_not_played', matchId);
+}
+
 export async function rpcKickPlayer(matchId, targetUserId) {
   const { data, error } = await supabase.rpc('kick_player_from_match', {
     p_match_id: matchId,

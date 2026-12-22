@@ -15,10 +15,10 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 180 |
-| ...med en identisk fil i `supabase/sql/` | 127 |
-| ...hvor ingen arkivfil matcher (alle er forældede) | 28 |
-| ...som slet ikke findes i arkivet | 25 |
+| Funktioner i migrations (= i drift) | 182 |
+| ...med en identisk fil i `supabase/sql/` | 132 |
+| ...hvor ingen arkivfil matcher (alle er forældede) | 26 |
+| ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
 
 ## Funktioner i drift
@@ -99,16 +99,16 @@ kan efterprøves direkte mod den kørende database.
 | `ensure_email_unsub_token` | `20260922223016_email_unsubscribe_tokens.sql` | — | — |
 | `expected_americano_match_count` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expected_americano_match_count_legacy` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
-| `expire_abandoned_in_progress_matches` | `00000000000000_baseline_schema.sql` | `match_proposal_reminders.sql` | — |
+| `expire_abandoned_in_progress_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `expire_stale_play_intents` | `00000000000000_baseline_schema.sql` | — | 1 |
-| `expire_unstarted_matches` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | 1 |
-| `expire_unstarted_matches_notify` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
+| `expire_unstarted_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
+| `expire_unstarted_matches_notify` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |
 | `fetch_match_message_counts` | `00000000000000_baseline_schema.sql` | `fetch_match_message_counts_participants_only.sql`<br>`fetch_match_message_counts_rpc.sql` | — |
 | `format_padel_level` | `00000000000000_baseline_schema.sql` | `canonical_app_region_notify_fix.sql` | — |
 | `get_discovery_digest_candidates` | `20260923213710_discovery_daily_digest.sql` | `discovery_daily_digest.sql` | — |
-| `get_due_match_emails` | `20261222191354_ingen_mail_ved_tilmelding.sql` | `ingen_mail_ved_tilmelding.sql` | — |
+| `get_due_match_emails` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `get_due_reactivation_nudges` | `20260924173215_reactivation_only_when_new.sql` | `reactivation_only_when_new.sql` | 1 |
-| `get_due_reminders` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | 1 |
+| `get_due_reminders` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `get_growth_campaign_public` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
@@ -145,6 +145,7 @@ kan efterprøves direkte mod den kørende database.
 | `makker_filter_partner_court_side_ok` | `00000000000000_baseline_schema.sql` | `makker_partner_court_side.sql` | — |
 | `makker_filter_play_style_ok` | `00000000000000_baseline_schema.sql` | `makker_filter_v2.sql` | — |
 | `makker_filter_resolve_partner_court_side` | `00000000000000_baseline_schema.sql` | `makker_partner_court_side.sql` | — |
+| `mark_match_not_played` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |
 | `match_end_at` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `match_filter_level_window_from_prefs` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `match_filter_prefs_level` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
@@ -193,6 +194,7 @@ kan efterprøves direkte mod den kørende database.
 | `set_league_team_message_reaction` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | — |
 | `set_match_player_court_side` | `20261222163559_gaest_paa_kamp.sql` | — | 2 |
 | `set_match_player_team` | `00000000000000_baseline_schema.sql` | `match_player_court_side.sql`<br>`set_match_player_team_rpc.sql` | 1 |
+| `start_full_match` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |
 | `submit_result_error_report` | `00000000000000_baseline_schema.sql` | `feature_result_error_reports.sql` | — |
 | `trg_americano_elo_history_sync_profile` | `00000000000000_baseline_schema.sql` | `admin_adjust_americano_elo.sql`<br>`americano_elo_history_sync_profile.sql` | — |
 | `trg_americano_match_recalc_stats` | `00000000000000_baseline_schema.sql` | `_alle_fixes.sql`<br>`americano_profile_stats.sql` | — |
