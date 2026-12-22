@@ -3,28 +3,11 @@
  * lime naal, og "ca. X km fra dig", naar vi kender spillerens omraade.
  *
  * Stedet findes via banens navn (samme navne som i bane-oversigten). Kender vi ikke
- * banen, returnerer `venueCoordsByName` null, og toppen viser banen set oppefra i stedet.
+ * banen, returnerer `venueCoordsByName` (lib/venueCoords.js) null, og toppen viser banen set oppefra i stedet.
  */
 import { useEffect, useRef } from 'react';
-import { BANER_VENUES } from '../../lib/banerVenues';
-import { normalizeVenueName } from '../../lib/homeNearbyMap';
 import { haversineKm, parseGeoCoords, formatApproxKm } from '../../lib/geoDistance';
 import '../../styles/home.css';
-
-const VENUE_BY_NAME = (() => {
-  const map = new Map();
-  for (const v of BANER_VENUES) {
-    const coords = parseGeoCoords(v.latitude, v.longitude);
-    const key = normalizeVenueName(v.title || '');
-    if (coords && key && !map.has(key)) map.set(key, coords);
-  }
-  return map;
-})();
-
-export function venueCoordsByName(name) {
-  const key = normalizeVenueName(name || '');
-  return (key && VENUE_BY_NAME.get(key)) || null;
-}
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

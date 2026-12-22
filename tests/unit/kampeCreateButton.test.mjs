@@ -34,16 +34,15 @@ test('"+ Opret" er væk fra Kampe; Spil i bundmenuen opretter kampe', () => {
 test('guiden kan vises mens listen stadig hentes', () => {
   assert.match(
     kampe,
-    /!loadError && \(!loadingMatches \|\| matches\.length > 0 \|\| showCreate\)/,
+    /\{kampeFormat === "padel" && showCreatePanel \? \(\s*<CreateMatchForm/,
     'opret-guiden er igen gated paa at kampene er hentet - et klik paa plusset ville vise ingenting',
   );
+  assert.match(kampe, /const showCreatePanel = !isOnKampeDetailPage && \(showCreate \|\| showAmericanoCreate \|\| showLigaCreate\);/);
 });
 
 test('skelettet viger for guiden', () => {
-  assert.match(
-    kampe,
-    /loadingMatches && matches\.length === 0 && !detailMatchId && !showCreate/,
-    'indlaesnings-skelettet vises samtidig med guiden',
-  );
+  // Skelettet hoerer til listen, og listen vises ikke, mens guiden er aaben.
+  assert.match(kampe, /const showPadelList = kampeFormat === "padel" && !isMine && !isOnKampeDetailPage && !showCreatePanel;/);
+  assert.match(kampe, /\{showPadelList && !loadError && !showLiveList \? \(/);
 });
 

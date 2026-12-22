@@ -4,14 +4,18 @@ import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
-// Ejeren 17. nov. 2026: Kort viste først kortet over baner og skiftede så til kampene.
-test('Kort viser en pladsholder, mens kampene hentes (ikke kortet over baner)', () => {
+// Første gang vises rolige pladsholdere, til både kampe og turneringer er hentet, så intet
+// popper ind mellem kampene bagefter.
+test('Kampe viser pladsholdere, mens listen hentes, og ikke "ingen kampe"', () => {
   const src = read('src/dashboard/KampeTab.jsx');
-  const loadingAt = src.indexOf('{loadingMatches ? (');
-  const overviewAt = src.indexOf('<KortOverviewLazy');
-  const nearbyAt = src.indexOf('<KortNearbyMapLazy');
-  assert.ok(loadingAt > 0 && loadingAt < overviewAt && overviewAt < nearbyAt);
-  assert.match(src, /count: loadingMatches \? null :/);
+  assert.match(src, /const listLoading = \(loadingMatches && matches\.length === 0\) \|\| \(listFormat === "alle" && !eventsSettled\);/);
+  const list = src.slice(src.indexOf('<KampeListHead title={listTitle}'));
+  const loadingAt = list.indexOf('{listLoading ? (');
+  const daysAt = list.indexOf('<KampeDayList items={openItems}');
+  const emptyAt = list.indexOf('<KampeEmpty');
+  assert.ok(loadingAt > 0 && loadingAt < daysAt && daysAt < emptyAt);
+  // Kan turneringerne ikke hentes, vises kampene alligevel.
+  assert.match(src, /\.finally\(\(\) => \{ if \(!cancelled\) setEventsSettled\(true\); \}\)/);
 });
 
 // level_range gemmes som "elo:833-900|booked:no" og maa aldrig vises raat.

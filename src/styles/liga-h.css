@@ -1,15 +1,8 @@
 /* Liga i H-stil (prototyperne "H · Ligaer" og "H · Tilmeld dit hold"). */
-.pm-lh { display: flex; flex-direction: column; gap: 12px; }
-
-.pm-lh-empty, .pm-lh-how {
+/* .pm-lh er almindeligt flow (ikke flex), så overskriften står samme sted som på de andre faner på Kampe. */
+.pm-lh-how {
+  margin-top: 26px;
   padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); color: var(--pm-text);
-}
-.pm-lh-empty h2 { margin: 0 0 6px; font-family: var(--pm-font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.pm-lh-empty p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--pm-text-mid); }
-.pm-lh-empty-btn {
-  margin-top: 12px; min-height: 44px; padding: 0 18px; border-radius: var(--pm-radius-pill);
-  border: 1.5px solid var(--pm-border); background: var(--pm-surface); color: var(--pm-text);
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .pm-lh-how h2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .pm-lh-how ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -18,10 +11,7 @@
   flex-shrink: 0; width: 28px; height: 28px; margin-top: -3px; border-radius: 50%;
   background: var(--pm-accent-solid); color: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 800;
 }
-
-.pm-lh-list { display: flex; flex-direction: column; gap: 12px; }
-.pm-lh-list-title { margin: 8px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--pm-text); }
-.pm-lh-foot { margin: 4px 0 8px; text-align: center; font-size: 13px; color: var(--pm-text-mid); }
+.pm-lh-foot { margin: 16px 0 8px; text-align: center; font-size: 13px; color: var(--pm-text-mid); }
 
 /* ── Tilmeld dit hold (fuld skaerm) ── */
 .pm-lt {

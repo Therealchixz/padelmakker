@@ -41,14 +41,15 @@ test('"Har du allerede en bane?" tager dag og tid med til hele formularen', asyn
 test('alle "Opret kamp"-knapper åbner det samme vindue', async () => {
   const kampe = await src('src/dashboard/KampeTab.jsx');
   assert.match(kampe, /onCreate=\{openQuickMatch\}/);
-  assert.match(kampe, /onCreateMatch=\{openQuickMatch\}/);
+  assert.match(kampe, /primary=\{\{ label: "Opret kamp", onClick: openQuickMatch \}\}/);
+  assert.match(kampe, /label="Opret din egen"\s+onClick=\{openQuickMatch\}/);
   assert.match(kampe, /QUICK_MATCH_CREATED_EVENT/);
   const hjem = await src('src/dashboard/HomeTab.jsx');
   assert.doesNotMatch(hjem, /search: "create=1"/);
 });
 
 test('at melde sig til hedder "Tilmeld mig" overalt', async () => {
-  for (const f of ['src/components/kampe/KortOverview.jsx', 'src/features/americano/AmericanoListCard.tsx', 'src/features/americano/AmericanoTab.tsx', 'src/dashboard/KampeTab.jsx', 'src/dashboard/HomeTab.jsx']) {
+  for (const f of ['src/features/americano/AmericanoListCard.tsx', 'src/features/americano/AmericanoTab.tsx', 'src/dashboard/KampeTab.jsx', 'src/dashboard/HomeTab.jsx']) {
     const s = await src(f);
     assert.match(s, /Tilmeld mig/, f);
     assert.doesNotMatch(s, /'Tag en plads'|label="Tilmeld"/, f);

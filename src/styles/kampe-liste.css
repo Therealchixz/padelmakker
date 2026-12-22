@@ -1,0 +1,401 @@
+/* Kampe: det fælles kort og listerne (ejeren 22. dec. 2026: kampene først, intet landkort). */
+
+/* ── Øverste valg: Find kamp | Mine kampe ── */
+.pm-kampe-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 420px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface-muted);
+}
+.pm-kampe-seg > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: none;
+  color: var(--pm-text-mid);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.pm-kampe-seg > button[aria-pressed="true"] {
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  box-shadow: var(--pm-shadow-soft);
+}
+[data-theme="dark"] .pm-kampe-seg > button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--pm-text) 16%, transparent);
+  box-shadow: none;
+}
+.pm-kampe-seg-badge {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── Rækken af små valg: Alle · 2v2 · Americano/Mexicano · Liga ── */
+.pm-kampe-pills {
+  display: flex;
+  gap: 6px;
+  /* Fylder ud til skærmkanten, så den sidste pille ikke ser klippet ud, når rækken kan rulles. */
+  --pm-side: clamp(12px, 3vw, 16px);
+  margin: 0 calc(-1 * var(--pm-side)) 4px;
+  padding: 2px var(--pm-side);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.pm-kampe-pills::-webkit-scrollbar { display: none; }
+.pm-kampe-pills > button {
+  flex: 0 0 auto;
+  position: relative;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  color: var(--pm-text-mid);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+/* 44 px at ramme med fingeren, selvom pillen er 40. */
+.pm-kampe-pills > button::after { content: ''; position: absolute; inset: -2px 0; }
+.pm-kampe-pills > button[aria-selected="true"] { background: var(--pm-ink); color: #fff; }
+[data-theme="dark"] .pm-kampe-pills > button[aria-selected="true"] { background: var(--pm-accent-solid); }
+
+/* ── Overskrift og filter ── */
+.pm-kl-head { margin: 14px 0 0; }
+.pm-kl-head-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pm-kl-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  font-family: var(--pm-font-brand);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--pm-text);
+  text-wrap: balance;
+}
+.pm-kl-back {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  cursor: pointer;
+}
+.pm-kl-filter {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px 0 14px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pm-kl-filter > b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font-size: 12px;
+}
+.pm-kl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pm-kl-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-bg);
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── Dage ── */
+.pm-kl-days { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
+.pm-kl-days + .pm-kl-days { margin-top: 26px; }
+.pm-kl-day { min-width: 0; }
+.pm-kl-day > h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--pm-text);
+}
+.pm-kl-day > h3 small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--pm-text-light); }
+.pm-kl-cards { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Kortet ── */
+.pm-kc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow);
+  color: var(--pm-text);
+  transition: transform 120ms ease-out;
+  scroll-margin-top: 88px;
+}
+.pm-kc:has(> .pm-kc-open:active) { transform: scale(0.985); }
+.pm-kc-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* Hele kortet er knappen; knappen nederst ligger ovenpå. */
+.pm-kc-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.pm-kc-open:focus-visible { outline: none; }
+.pm-kc:has(> .pm-kc-open:focus-visible) { outline: 3px solid var(--pm-accent); outline-offset: 2px; }
+.pm-kc-lead { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; min-width: 74px; }
+.pm-kc-lead b {
+  font-family: var(--pm-font-brand);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.pm-kc-lead small { font-size: 13px; font-weight: 500; color: var(--pm-text-light); }
+.pm-kc-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pm-kc-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.pm-kc-meta { font-size: 13px; line-height: 1.35; color: var(--pm-text-light); }
+.pm-kc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+.pm-kc-tag {
+  padding: 3px 10px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface-muted);
+  color: var(--pm-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pm-kc-tag--mine { background: var(--pm-accent-bg); color: var(--pm-accent); }
+.pm-kc-tag--live { background: var(--pm-green-bg); color: var(--pm-green); }
+.pm-kc-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-text-mid);
+}
+.pm-kc-note::before { content: ''; flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pm-kc-note--danger { color: var(--pm-red); }
+
+.pm-kc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 44px; }
+.pm-kc-people { display: flex; flex-shrink: 0; }
+/* Kun så meget overlap, at forbogstaverne ("MH") stadig kan læses. */
+.pm-kc-people > * { box-sizing: border-box; margin-left: -5px; border: 2px solid var(--pm-surface); }
+.pm-kc-people > :first-child { margin-left: 0; }
+.pm-kc-people > .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
+.pm-kc-people .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] .pm-kc-people > .pm-avatar-circle { background: var(--pm-accent-solid); }
+.pm-kc-more,
+.pm-kc-seat { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--pm-surface); }
+.pm-kc-more { background: var(--pm-surface-muted); color: var(--pm-text); font-size: 12px; font-weight: 700; }
+.pm-kc-people > .pm-kc-seat { border: 2px dashed #7A879D; }
+.pm-kc-seats { flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--pm-accent); white-space: nowrap; }
+.pm-kc-seats--quiet { color: var(--pm-text-light); }
+.pm-kc-cta {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+/* En etiket skal ikke tage trykket fra kortet. */
+.pm-kc-cta--label { z-index: auto; pointer-events: none; }
+.pm-kc-cta:active { transform: scale(0.97); }
+.pm-kc-cta:disabled { opacity: 0.55; cursor: default; }
+.pm-kc-cta--quiet { background: transparent; color: var(--pm-text); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
+.pm-kc--dull .pm-kc-open,
+.pm-kc--dull .pm-kc-people { opacity: 0.8; }
+
+/* ── Under listen ── */
+.pm-kl-own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 4px 0;
+}
+.pm-kl-own p { margin: 0; font-size: 15px; font-weight: 700; color: var(--pm-text); }
+.pm-kl-own button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--pm-text);
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pm-kl-links {
+  margin-top: 18px;
+  padding: 0 16px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-kl-links > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--pm-border);
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-kl-links > button:last-child { border-bottom: 0; }
+.pm-kl-links-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pm-kl-links-copy b { font-size: 15px; font-weight: 700; }
+.pm-kl-links-copy small { font-size: 13px; color: var(--pm-text-light); }
+.pm-kl-links-count { font-size: 15px; font-weight: 700; color: var(--pm-text-light); }
+.pm-kl-links svg { flex-shrink: 0; color: var(--pm-text-light); }
+
+.pm-kl-empty {
+  margin-top: 12px;
+  padding: 18px 16px 16px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow);
+}
+.pm-kl-empty h3 {
+  margin: 0 0 6px;
+  font-family: var(--pm-font-brand);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--pm-text);
+  text-wrap: balance;
+}
+.pm-kl-empty p { margin: 0 0 14px; max-width: 46ch; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-kl-empty p:last-child { margin-bottom: 2px; }
+.pm-kl-empty button {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.pm-kl-empty button:active { transform: scale(0.98); }
+.pm-kl-empty-main { background: var(--pm-lime); color: var(--pm-on-lime); }
+.pm-kl-empty-more { background: transparent; color: var(--pm-text); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
+.pm-kl-empty-main + .pm-kl-empty-more { margin-top: 8px; }
+
+/* ── Mens listen hentes første gang ── */
+.pm-kl-ghost-line, .pm-kl-ghost-card { display: block; background: var(--pm-surface); animation: pm-kl-pulse 1.4s ease-in-out infinite; }
+.pm-kl-ghost-line { width: 96px; height: 14px; margin: 3px 4px 11px; border-radius: 999px; background: var(--pm-surface-muted); }
+.pm-kl-ghost-card { height: 128px; border-radius: var(--pm-radius-lg); }
+@keyframes pm-kl-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+@media (hover: hover) and (pointer: fine) {
+  .pm-kampe-seg > button[aria-pressed="false"]:hover,
+  .pm-kampe-pills > button[aria-selected="false"]:hover { color: var(--pm-text); }
+  .pm-kl-filter:hover, .pm-kl-back:hover { background: color-mix(in srgb, var(--pm-surface) 90%, var(--pm-text)); }
+  .pm-kc:hover { box-shadow: var(--pm-shadow), 0 0 0 1px var(--pm-border); }
+  .pm-kl-links > button:hover b { color: var(--pm-accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-kc, .pm-kc-cta, .pm-kl-empty button { transition: none; }
+  .pm-kc:has(> .pm-kc-open:active), .pm-kc-cta:active, .pm-kl-empty button:active { transform: none; }
+  .pm-kl-ghost-line, .pm-kl-ghost-card { animation: none; }
+}
+
+/* ── Computer: listen til venstre og det, der står under den på telefonen, til højre ── */
+@media (min-width: 1024px) {
+  .pm-kl-grid--aside { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); column-gap: 28px; align-items: start; }
+  .pm-kl-grid--aside > .pm-kl-aside { padding-top: 58px; }
+  .pm-kl-aside > :first-child { margin-top: 14px; }
+  .pm-kl-aside .pm-kl-own { flex-direction: column; align-items: flex-start; margin-inline: 0; padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); }
+  /* Uden højre side: dagene ved siden af hinanden. */
+  .pm-kl-grid--solo .pm-kl-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; align-items: start; }
+}

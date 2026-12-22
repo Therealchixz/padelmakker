@@ -439,8 +439,8 @@ button.pm-notif-v4-item { cursor: pointer; }
   pointer-events: none;
 }
 
-/* Listevisning (Kampe og Find makker): knap tilbage til kortet. Kortet og listen vises
-   hver for sig, så den samme kamp eller spiller aldrig står to gange (ejeren 16. dec. 2026). */
+/* Listevisning (Find makker): knap tilbage til kortet. Kortet og listen vises hver for
+   sig, så den samme spiller aldrig står to gange (ejeren 16. dec. 2026). */
 .pm-listhead {
   display: flex;
   align-items: center;
@@ -541,69 +541,6 @@ button.pm-notif-v4-item { cursor: pointer; }
   max-width: 220px;
 }
 
-/* ── Faelles kort paa Kampe (EventListCard): 2v2, Americano og Liga ser ens ud ──
-   (ejeren 16. dec. 2026). Grundformen er 2v2-kortets (pm-kampe-v2-list-card). */
-
-/* Sted paa sin egen linje under tiden (Americano: "Kl. 10:00–12:30" / "Padel Club Aalborg"). */
-.pm-kampe-v2-list-meta-place {
-  flex-basis: 100%;
-  min-width: 0;
-}
-
-/* Neutralt maerke: format, pris, "2 spillere pr. hold", "I er nr. 2". */
-.pm-kampe-v2-list-meta-chip--neutral {
-  background: color-mix(in srgb, var(--pm-navy) 7%, var(--pm-surface));
-  color: var(--pm-text-mid);
-  border: 1px solid var(--pm-border);
-}
-
-/* Pladser som smaa felter: dine er lime, optagne moerke, ledige lyse. */
-.pm-list-slots {
-  display: grid;
-  grid-template-columns: repeat(var(--pm-slots, 8), minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-  max-width: 320px;
-}
-.pm-list-slots > span {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--pm-surface-muted);
-  box-shadow: inset 0 0 0 1px var(--pm-border);
-}
-.pm-list-slots > span.is-taken {
-  background: var(--pm-text);
-  box-shadow: none;
-}
-.pm-list-slots > span.is-mine {
-  background: var(--pm-lime);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pm-on-lime) 30%, transparent);
-}
-
-/* "+4" efter de viste spillere (Americano i gang og spillede). */
-.pm-list-more {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  border: 1.5px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text-mid);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* Ikon og tekst i kortets knap ("✓ Tilmeldt") med luft imellem. */
-.pm-kampe-v2-list-cta--block { gap: 6px; }
-.pm-kampe-v2-list-cta svg { display: block; flex-shrink: 0; }
-
-/* Status-maerket har sin egen kolonne, saa en lang titel ombrydes i stedet for at
-   loebe ind under "Åben"/"LIVE" (saas paa smalle skaerme). */
-.pm-kampe-v2-list-card-top > .pm-kampe-v2-list-badges { grid-column: 3; }
-
 /* Find makker: listen med spillere (en kolonne). */
 .pm-makker-cardlist {
   display: flex;
@@ -648,23 +585,7 @@ button.pm-notif-v4-item { cursor: pointer; }
     min-width: 0;
   }
 
-  /* Lister med kort (2v2, Americano, Liga): to kort ved siden af hinanden, og knapperne
-     staar paa samme hoejde i hver raekke. */
-  .pm-dash-main--wide .pm-kampe-v2-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    align-items: stretch;
-  }
-  .pm-dash-main--wide .pm-kampe-v2-list > .pm-state-card,
-  .pm-dash-main--wide .pm-kampe-v2-list > button { grid-column: 1 / -1; }
-  .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] { display: flex; flex-direction: column; }
-  .pm-dash-main--wide .pm-kampe-v2-list > [data-match-id] > .pm-kampe-v2-list-card { flex: 1 1 auto; }
-  .pm-dash-main--wide .pm-kampe-v2-list-card > .pm-kampe-v2-list-card-bottom { margin-top: auto; }
-
-  /* Kampe og Find makker med kort: kortet til venstre, arket og panelerne til hoejre. */
-  .pm-kampe-split:has(> .pm-kort-over),
-  .pm-kampe-split:has(> .pm-kort-map),
+  /* Find makker med kort: kortet til venstre, arket til hoejre. */
   .pm-makker-split:has(> .pm-makker-map) {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
@@ -672,27 +593,19 @@ button.pm-notif-v4-item { cursor: pointer; }
     column-gap: 24px;
     align-items: start;
   }
-  .pm-kampe-split > .pm-kort-over { display: contents; }
-  .pm-kampe-split > .pm-kort-over > .pm-kort-over-map,
-  .pm-kampe-split > .pm-kort-map,
   .pm-makker-split > .pm-makker-map {
     grid-column: 1;
     grid-row: 1 / -1;
     margin: 6px 0 16px;
   }
-  .pm-kampe-split .pm-kort-over-stage,
   .pm-makker-split .pm-makker-map-stage {
     height: 540px;
     border-radius: var(--pm-radius-xl);
   }
-  .pm-kampe-split > .pm-kort-over > .pm-kort-sheet,
-  .pm-kampe-split:has(> .pm-kort-over) > :not(.pm-kort-over),
-  .pm-kampe-split:has(> .pm-kort-map) > :not(.pm-kort-map),
   .pm-makker-split:has(> .pm-makker-map) > :not(.pm-makker-map) {
     grid-column: 2;
     min-width: 0;
   }
-  .pm-kampe-split > .pm-kort-over > .pm-kort-sheet,
   .pm-makker-split > .pm-makker-sheet {
     margin-top: 6px;
     padding-top: 0;

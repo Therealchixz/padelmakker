@@ -4,32 +4,32 @@ import { readFile } from 'node:fs/promises';
 
 const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
-// Ejeren 16. dec. 2026: "Americano og Liga bruger en anden slags kort end 2v2. De kunne
-// se ens ud." Alle tre lister på Kampe bygger nu på det samme kort (EventListCard).
-test('2v2, Americano og Liga bruger det samme kort', async () => {
+// Ejeren 16. og 22. dec. 2026: alle lister på Kampe bygger på det samme kort (KampeCard).
+test('2v2, Americano, Liga og Mine kampe bruger det samme kort', async () => {
   const files = [
     'src/components/kampe/KampeMatchListCard.jsx',
     'src/features/americano/AmericanoListCard.tsx',
     'src/dashboard/LigaOverview.jsx',
+    'src/components/kampe/MineKampe.jsx',
   ];
   for (const f of files) {
     const s = await src(f);
-    assert.match(s, /import \{[^}]*EventListCard[^}]*\} from '[./]+(components\/kampe\/|)EventListCard'/, `${f} importerer ikke EventListCard`);
-    assert.match(s, /<EventListCard\b/, `${f} bruger ikke EventListCard`);
+    assert.match(s, /import \{[^}]*KampeCard[^}]*\} from '[./]+(components\/kampe\/|)KampeCard'/, `${f} importerer ikke KampeCard`);
+    assert.match(s, /<KampeCard\b/, `${f} bruger ikke KampeCard`);
   }
-  const am = await src('src/features/americano/AmericanoListCard.tsx');
-  // Det mørke format-bånd øverst på Americano-kortet er væk.
-  assert.doesNotMatch(am, /linear-gradient\(135deg, var\(--pm-navy-deep\)/);
-  assert.match(am, /<ListSlots/);
   const liga = await src('src/dashboard/LigaOverview.jsx');
   assert.doesNotMatch(liga, /pm-lh-open|pm-lh-row/);
-  assert.match(liga, /label="Tilmeld dit hold" onClick=\{onSignUp\}/);
+  assert.match(liga, /\{ label: 'Tilmeld hold', onClick: onSignUp \}/);
 });
 
-test('kortet: Enter på knappen inde i kortet åbner ikke også kortet', async () => {
-  const s = await src('src/components/kampe/EventListCard.jsx');
-  assert.match(s, /if \(e\.target !== e\.currentTarget\) return;/);
-  assert.match(s, /e\.stopPropagation\(\); onClick\(\);/);
+test('kortet: knappen ligger ikke inde i kortets egen knap, så ét tryk gør én ting', async () => {
+  const s = await src('src/components/kampe/KampeCard.jsx');
+  const open = s.slice(s.indexOf('className="pm-kc-open"'), s.indexOf('</button>'));
+  assert.doesNotMatch(open, /pm-kc-cta|<button/);
+  const css = await src('src/styles/kampe-liste.css');
+  // Hele kortet åbner kampen; den rigtige knap ligger ovenpå fladen.
+  assert.match(css, /\.pm-kc-open::after \{[^}]*inset: 0/);
+  assert.match(css, /\.pm-kc-cta \{[^}]*z-index: 1/);
 });
 
 test('2v2 i gang: ingen "2880 min spillet", når en kamp aldrig blev afsluttet', async () => {
@@ -40,15 +40,7 @@ test('2v2 i gang: ingen "2880 min spillet", når en kamp aldrig blev afsluttet',
 
 test('Americano: forklaringen står under listen, som på 2v2', async () => {
   const s = await src('src/features/americano/AmericanoTab.tsx');
-  const list = s.indexOf('<div className="pm-kampe-v2-list">');
+  const list = s.indexOf('<KampeDayList items={openAmericanos}');
   const help = s.indexOf('<div className="pm-help-box"');
   assert.ok(list > 0 && help > list, 'forklaringen står før listen');
-});
-
-test('fælles kort-stil: pladsfelter, neutralt mærke og status i egen kolonne', async () => {
-  const css = await src('src/styles/app-v4.css');
-  assert.match(css, /\.pm-list-slots \{/);
-  assert.match(css, /\.pm-list-slots > span\.is-mine \{[^}]*var\(--pm-lime\)/);
-  assert.match(css, /\.pm-kampe-v2-list-meta-chip--neutral \{/);
-  assert.match(css, /\.pm-kampe-v2-list-card-top > \.pm-kampe-v2-list-badges \{ grid-column: 3; \}/);
 });

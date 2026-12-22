@@ -1,29 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
-test('tom-tilstande på Kampe bruger Lucide via EmptyStateIcon', () => {
-  const kampe = readFileSync(join(root, 'src/dashboard/KampeTab.jsx'), 'utf8');
-  const americano = readFileSync(join(root, 'src/features/americano/AmericanoTab.tsx'), 'utf8');
-  const liga = readFileSync(join(root, 'src/dashboard/LigaTab.jsx'), 'utf8');
-  const icon = readFileSync(join(root, 'src/components/EmptyStateIcon.jsx'), 'utf8');
-
-  assert.match(icon, /pm-empty-state-icon/);
-  // The "open" Kampe empty state was redesigned from <EmptyStateIcon icon={Swords}/>
-  // to a custom inline region SVG icon + CTAs. Intent preserved: it still uses a
-  // Lucide-style inline SVG (no emoji), not an emoji icon.
-  assert.match(kampe, /pm-state-card--empty[\s\S]*?<svg/);
-  assert.match(kampe, /EmptyStateIcon icon=\{Users\}/);
-  assert.match(kampe, /EmptyStateIcon icon=\{BarChart3\}/);
-  assert.doesNotMatch(kampe, /pm-state-icon">⚔️/);
-  assert.match(americano, /EmptyStateIcon icon=\{CalendarDays\}/);
-  assert.match(americano, /EmptyStateIcon icon=\{Inbox\}/);
-  assert.doesNotMatch(americano, /pm-state-icon">📭/);
-  // Liga-oversigten (H) har sin egen tomme tilstand uden ikon og uden emoji.
-  assert.match(liga, /<LigaOverview/);
-  assert.doesNotMatch(readFileSync(join(root, 'src/dashboard/LigaOverview.jsx'), 'utf8'), /💬/);
+// Ejeren 22. dec. 2026: en tom liste på Kampe er én sætning og én knap, ens på alle faner.
+// Der er hverken ikon eller emoji (før stod der bl.a. ⚔️ og 📭).
+test('tom-tilstande på Kampe er ens og uden emoji', () => {
+  for (const f of ['src/dashboard/KampeTab.jsx', 'src/features/americano/AmericanoTab.tsx', 'src/dashboard/LigaOverview.jsx', 'src/components/kampe/MineKampe.jsx']) {
+    const s = read(f);
+    assert.match(s, /<KampeEmpty\b/, f);
+    assert.doesNotMatch(s, /pm-state-icon">(⚔️|📭|💬)/u, f);
+  }
+  const parts = read('src/components/kampe/KampeListParts.jsx');
+  const empty = parts.slice(parts.indexOf('export function KampeEmpty('), parts.indexOf('export function KampeFilterEmpty('));
+  assert.match(empty, /className="pm-kl-empty"/);
+  assert.doesNotMatch(empty, /icon|svg/i);
 });

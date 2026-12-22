@@ -133,7 +133,7 @@ function Preview() {
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--pm-text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
             {c.title}
           </div>
-          <div className="pm-kampe-v2-list">
+          <div className="pm-kl-cards">
             <KampeMatchListCard profilesById={profilesById} onClick={noop} {...c.props} />
           </div>
         </div>
@@ -281,7 +281,7 @@ function ListsPreview() {
       {sections.map((s) => (
         <div key={s.h} style={{ margin: '18px 0' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--pm-text-light)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>{s.h}</div>
-          <div className="pm-kampe-v2-list">{s.node}</div>
+          <div className="pm-kl-cards">{s.node}</div>
         </div>
       ))}
     </div>

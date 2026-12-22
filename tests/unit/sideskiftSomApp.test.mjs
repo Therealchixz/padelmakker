@@ -102,8 +102,8 @@ test('bundmenuen beder om at lande, hvor man slap, og lyser op ved selve trykket
 
 test('Tilbage fra en kamp, turnering eller liga lander samme sted i listen', async () => {
   assert.match(await src('src/dashboard/KampeTab.jsx'), /navigate\(detailBackTo, \{ state: \{ keepScroll: true \} \}\)/);
-  assert.match(await src('src/dashboard/LigaTab.jsx'), /buildKampeListPath\(KAMPE_FORMAT_LIGA\), \{ state: \{ keepScroll: true \} \}/);
-  assert.match(await src('src/features/americano/AmericanoTab.tsx'), /buildKampeListPath\(KAMPE_FORMAT_AMERICANO\), \{ state: \{ keepScroll: true \} \}/);
+  assert.match(await src('src/dashboard/LigaTab.jsx'), /buildKampeListPath\(KAMPE_FORMAT_PADEL\), \{ state: \{ keepScroll: true \} \}/);
+  assert.match(await src('src/features/americano/AmericanoTab.tsx'), /buildKampeListPath\(KAMPE_FORMAT_PADEL\), \{ state: \{ keepScroll: true \} \}/);
 });
 
 test('siderne hentes på forhånd også på telefonen', async () => {

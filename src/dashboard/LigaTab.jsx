@@ -15,6 +15,7 @@ import { LigaScheduleSheet } from './LigaScheduleSheet';
 import { LigaTeamProfileSheet } from './LigaTeamProfileSheet';
 import { LigaSelectedDetail } from './LigaSelectedDetail';
 import { LigaOverview } from './LigaOverview';
+import { KampeListHead, KampeListSkeleton } from '../components/kampe/KampeListParts';
 import { LigaTilmeldScreen } from './LigaTilmeldScreen';
 import { computeStandings, assignDivisionsByElo } from '../lib/ligaStandings';
 import {
@@ -43,7 +44,7 @@ import {
   buildKampeLigaSchedulePath,
   buildKampeLigaTeamPath,
   buildKampeListPath,
-  KAMPE_FORMAT_LIGA,
+  KAMPE_FORMAT_PADEL,
 } from '../lib/kampeDetailRoutes';
 
 
@@ -102,6 +103,8 @@ export function LigaTab({
   onSearchQueryChange,
   listRegionFilter = '',
   onFilteredCountChange,
+  listHead = undefined,
+  onFilterReset = undefined,
 }) {
   const isAdmin = user?.role === 'admin';
   const navigate = useNavigate();
@@ -115,7 +118,8 @@ export function LigaTab({
     ? String(embedLigaSub.team)
     : null;
   const closeLigaDetail = useCallback(() => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_LIGA), { state: { keepScroll: true } });
+    // Tilbage til den liste, man kom fra: Kampe husker selv, om det var "Alle" eller Liga.
+    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } });
   }, [navigate]);
   const openLigaDetail = useCallback((leagueId) => {
     navigate(buildKampeLigaDetailPath(leagueId));
@@ -1302,11 +1306,10 @@ export function LigaTab({
       )}
 
       {loading || rosterLoading ? (
-        <div className="pm-state-card pm-state-card--loading">
-          <div className="pm-spinner pm-state-spinner" />
-          <div className="pm-state-title">Indlæser ligaer…</div>
-          <div className="pm-state-copy">Vi henter sæsoner, hold og stilling.</div>
-        </div>
+        <>
+          <KampeListHead title="Åbne ligaer" {...listHead} />
+          <KampeListSkeleton label="Henter ligaer" />
+        </>
       ) : loadError ? (
         <div className="pm-state-card pm-state-card--error">
           <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
@@ -1324,6 +1327,8 @@ export function LigaTab({
           active={overviewData.active}
           completed={overviewData.completed}
           isAdmin={isAdmin}
+          listHead={listHead}
+          onFilterReset={onFilterReset}
           emptyAdminHint={kampeCreateHint('liga', { embedInKampe })}
           onSignUp={(id) => setTeamFormLeagueId(id)}
           onOpen={(id) => (embedInKampe ? openLigaDetail(id) : setSelectedLeagueId(id))}

@@ -27,6 +27,9 @@ test('turneringer: kommende er tilmeldte og i gang; afsluttede står under Spill
   assert.equal(upcoming[2].status, 'I gang');
   assert.equal(upcoming[0].inLabel, 'Om 3 dage');
   assert.match(upcoming[0].whenLabel, /kl\. 18:00$/);
+  // Listen er delt op efter dag, så kortet skal kende dag og klokkeslæt.
+  assert.equal(upcoming[0].date, '2026-12-19');
+  assert.equal(upcoming[0].time, '18:00');
   assert.deepEqual(played.map((p) => p.id), ['a4']);
   assert.equal(played[0].kind, 'americano');
 });
@@ -84,7 +87,8 @@ test('Mine kampe ignorerer søgning og filtre (Filter er skjult imens)', () => {
 test('Kampe: Mine kampe skjuler formatfanerne og Filter og viser alle formater', async () => {
   const s = await src('src/dashboard/KampeTab.jsx');
   assert.match(s, /const showUnifiedMine = isMine && !isOnKampeDetailPage && !showCreatePanel;/);
-  assert.match(s, /onFilterOpen=\{showUnifiedMine \? undefined : \(\) => setFilterSheetOpen\(true\)\}/);
+  // Filter står ved listen over åbne kampe, og den vises ikke på Mine kampe.
+  assert.match(s, /const showPadelList = kampeFormat === "padel" && !isMine && /);
   assert.match(s, /hideFormats=\{showUnifiedMine\}/);
   assert.match(s, /fetchMineOtherItems\(user\.id\)/);
   assert.match(s, /if \(item\?\.kind === 'americano'\) navigate\(buildKampeAmericanoDetailPath\(id\)\);/);
@@ -94,5 +98,6 @@ test('Kampe: Mine kampe skjuler formatfanerne og Filter og viser alle formater',
   assert.doesNotMatch(sheet, /Kun mine (kampe|turneringer|ligaer)/);
   assert.doesNotMatch(sheet, />Visning</);
   const mine = await src('src/components/kampe/MineKampe.jsx');
-  assert.match(mine, /<span className="pm-mine-tag">\{m\.tag\}<\/span>/);
+  assert.match(mine, /tags=\{\[\{ label: item\.tag \}\]\}/);
+  assert.match(mine, /<KampeSection title="Ligakampe"/);
 });

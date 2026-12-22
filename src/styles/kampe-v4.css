@@ -25,96 +25,6 @@
 }
 .pm-kampe-v4 .pm-kampe-v4-courts:active { transform: scale(0.96); }
 
-/* 2v2 · Americano · Liga som en delt vaelger */
-.pm-kampe-v4 .pm-kampe-v2-format-row {
-  /* Fanerne deler pladsen efter tekstens laengde ("Americano/Mexicano" er laengst). */
-  display: flex;
-  gap: 0;
-  padding: 3px;
-  margin: 0 0 12px;
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface-muted);
-  overflow: visible;
-}
-.pm-kampe-v4 .pm-kampe-v2-format-pill {
-  flex: 1 1 auto;
-  justify-content: center;
-  gap: 4px;
-  min-height: 38px;
-  padding: 0 4px;
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pm-text-mid);
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-.pm-kampe-v4 .pm-kampe-v2-format-pill--active {
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  box-shadow: 0 1px 3px rgba(11, 27, 51, 0.12);
-}
-[data-theme="dark"] .pm-kampe-v4 .pm-kampe-v2-format-pill--active {
-  background: color-mix(in srgb, var(--pm-paper) 16%, transparent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-.pm-kampe-v4 .pm-kampe-v2-format-count {
-  font-family: var(--pm-font-data);
-  font-size: 11px;
-  opacity: 0.65;
-}
-
-/* Filter-linjen: én knap (med antal aktive filtre) + chips for de aktive filtre.
-   Soegning og "Besked om nye kampe" ligger i filterarket. */
-.pm-kampe-v4 .pm-kampe-v4-filterbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.pm-kampe-v4 .pm-kampe-v4-filterbar .pm-kampe-v2-active-chips { display: contents; }
-.pm-kampe-v4 .pm-kampe-v4-filter-btn {
-  width: auto;
-  height: 44px;
-  gap: 8px;
-  padding: 0 14px;
-  border: 1.5px solid var(--pm-text);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pm-text);
-  font: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  transition: transform 120ms ease-out;
-}
-.pm-kampe-v4 .pm-kampe-v4-filter-btn:active { transform: scale(0.97); }
-.pm-kampe-v4 .pm-kampe-v4-filter-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-  font-family: var(--pm-font-data);
-  font-size: 12px;
-  font-weight: 600;
-}
-.pm-kampe-v4 .pm-kampe-v4-filterbar .pm-kampe-v2-active-chip {
-  min-height: 36px;
-  font-size: 13px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pm-kampe-v4 .pm-kampe-v4-filter-btn:hover { background: var(--pm-surface-alt); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pm-kampe-v4 .pm-kampe-v4-filter-btn { transition: none; }
-}
-
 /* Soegefeltet i filterarket: 16px, saa iPhone ikke zoomer ind */
 label.pm-kampe-v2-sheet-label { display: block; }
 .pm-kampe-v2-sheet .pm-kampe-v4-sheet-search {
@@ -124,53 +34,6 @@ label.pm-kampe-v2-sheet-label { display: block; }
 
 /* "Besked om nye kampe" i filterarket: uden ekstra luft under raekken */
 .pm-kampe-v2-sheet .pm-active-seeking-row--compact { margin-bottom: 0; }
-
-/* Kampkort: roligt papir, stor dato, tydelig hovedknap */
-.pm-kampe-v4-root .pm-kampe-v2-list-card {
-  border-radius: var(--pm-radius-sm);
-  box-shadow: none;
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-date-badge {
-  width: 52px;
-  background: transparent;
-  border: 0;
-  padding: 0;
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-date-badge b {
-  font-family: var(--pm-font-brand);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  font-size: 30px;
-  line-height: 0.95;
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-date-badge span {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--pm-font-data);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--pm-text-mid);
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-datetime--primary { font-size: 15px; }
-.pm-kampe-v4-root .pm-kampe-v2-list-meta-time {
-  font-family: var(--pm-font-data);
-  font-size: 12px;
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-cta {
-  min-height: 44px;
-  border-radius: 999px;
-  background: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-  font-size: 14px;
-  box-shadow: none;
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-cta--secondary {
-  background: transparent;
-  color: var(--pm-text);
-  box-shadow: inset 0 0 0 1.5px var(--pm-text);
-}
-.pm-kampe-v4-root .pm-kampe-v2-list-cta:active { transform: scale(0.98); }
 
 /* Godkend/afvis-anmodninger: store nok til en finger */
 .pm-kampe-v4-root .pm-kampe-v2-join-request-btn {
@@ -217,47 +80,9 @@ label.pm-kampe-v2-sheet-label { display: block; }
 
 @media (hover: hover) and (pointer: fine) {
   .pm-kampe-v4 .pm-kampe-v4-courts:hover { background: color-mix(in srgb, var(--pm-surface) 90%, var(--pm-text)); }
-  .pm-kampe-v4 .pm-kampe-v2-format-pill:not(.pm-kampe-v2-format-pill--active):hover { color: var(--pm-text); }
-  .pm-kampe-v4-root .pm-kampe-v2-list-card:hover { border-color: var(--pm-text-light); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pm-kampe-v4 .pm-kampe-v4-courts,
-  .pm-kampe-v4 .pm-kampe-v2-format-pill { transition: none; }
+  .pm-kampe-v4 .pm-kampe-v4-courts { transition: none; }
   .pm-kampe-v4 .pm-kampe-v4-courts:active { transform: none; }
 }
-
-/* Kort-siden: kortet oeverst. Sektionen er bygget til Hjem (med 18px indryk), her flugter den med listen. */
-.pm-kort-map .pm-home-section { margin: 8px 0 16px; }
-
-/* Skift mellem alle kampe og mine kampe, øverst på Kort. */
-.pm-kort-scope {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  margin: 8px 0 4px;
-  border-radius: 999px;
-  background: var(--pm-surface-muted);
-}
-.pm-kort-scope > button {
-  min-height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--pm-text-mid);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pm-kort-scope > button[aria-pressed="true"] { background: var(--pm-surface); color: var(--pm-text); box-shadow: var(--pm-shadow-soft); }
-
-/* "Alle kampe | Mine kampe" i samme række som Filter (ejeren 16. dec. 2026: én række knapper mindre).
-   Aktive filter-chips falder ned på næste linje. */
-.pm-kampe-v4 .pm-kampe-v4-filterbar .pm-kort-scope--inline {
-  flex: 1 1 210px;
-  max-width: 380px;
-  margin: 0;
-}
-.pm-kort-scope--inline > button { min-height: 36px; font-size: 14px; }

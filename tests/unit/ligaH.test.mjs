@@ -16,6 +16,6 @@ test('Liga-oversigt viser kun rigtige tal (intet niveau-spænd, ingen ELO-løfte
   const src = read('src/dashboard/LigaOverview.jsx');
   assert.doesNotMatch(src, /Passer til dit niveau/);
   assert.doesNotMatch(src, /ELO/);
-  // Antal hold vises som på de andre kort: "3/8 hold · 5 pladser ledige" (ejeren 16. dec. 2026).
-  assert.match(src, /<ListRosterCount filled=\{regCount\} max=\{maxTeams \|\| 0\} unit="hold"/);
+  // Antal hold vises som på de andre kort: "3 af 8 hold · 5 ledige" (ejeren 16. dec. 2026).
+  assert.match(src, /`\$\{regCount\} af \$\{maxTeams\} hold/);
 });

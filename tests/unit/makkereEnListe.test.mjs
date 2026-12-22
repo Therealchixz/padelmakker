@@ -29,9 +29,8 @@ test('Find makker viser enten kortet med forslag eller én samlet liste', () => 
   assert.doesNotMatch(src, /'Søger makker nu'/);
 });
 
-test('"Vis kort"-knappen er fælles for Kampe og Find makker', () => {
+test('Find makker har en "Vis kort"-knap tilbage fra listen', () => {
   const css = read('src/styles/app-v4.css');
   assert.match(css, /\.pm-listhead-back \{/);
-  assert.match(read('src/dashboard/KampeTab.jsx'), /className="pm-listhead-back"/);
   assert.match(read('src/dashboard/MakkereTab.jsx'), /className="pm-listhead-back"/);
 });

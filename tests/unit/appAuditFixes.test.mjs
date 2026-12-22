@@ -9,7 +9,8 @@ const reactivation = readFileSync('supabase/sql/reactivation_nudges.sql', 'utf8'
 test('Kampe beholder listen under genindlæsning i stedet for at flikke', () => {
   assert.match(kampe, /hasMatchListRef/);
   assert.match(kampe, /loadingMatches && matches\.length === 0/);
-  assert.match(kampe, /!loadingMatches \|\| matches\.length > 0/);
+  // Pladsholderne vises kun, når der ingen kampe er at vise endnu.
+  assert.match(kampe, /const listLoading = \(loadingMatches && matches\.length === 0\)/);
 });
 
 test('afmelding og anmodnings-svar er ikke kamp-aflyst eller invitation', () => {

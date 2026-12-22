@@ -1,46 +1,12 @@
 /* "Mine kampe" (H-designet). */
-.pm-mine { margin: 8px 0 18px; }
-.pm-mine-title {
-  margin: 0 4px 10px;
-  font-family: var(--pm-font-brand);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  color: var(--pm-text);
-}
-.pm-mine-seg {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 12px;
-  border-radius: 999px;
-  background: var(--pm-surface-muted);
-}
-.pm-mine-seg > button {
-  min-height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--pm-text-mid);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pm-mine-seg > button[aria-selected="true"] {
-  background: var(--pm-ink);
-  color: #fff;
-}
-[data-theme="dark"] .pm-mine-seg > button[aria-selected="true"] { background: var(--pm-accent-solid); }
+.pm-mine { margin: 0 0 18px; }
+.pm-mine-banners { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .pm-mine-banner {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 64px;
-  margin-bottom: 10px;
   padding: 10px 16px;
   border: 0;
   border-radius: var(--pm-radius-lg);
@@ -53,81 +19,10 @@
 .pm-mine-banner-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pm-mine-banner b { font-size: 16px; font-weight: 800; }
 .pm-mine-banner small { font-size: 13px; }
-.pm-mine-list { display: flex; flex-direction: column; gap: 10px; }
-.pm-mine-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: var(--pm-radius-lg);
-  background: var(--pm-surface);
-  box-shadow: var(--pm-shadow);
-  color: var(--pm-text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pm-mine-card-top { display: flex; flex-direction: column; gap: 2px; }
-.pm-mine-card-top small { font-size: 13px; color: var(--pm-text-light); }
-.pm-mine-card-top small:first-child { font-weight: 700; color: var(--pm-accent); }
-.pm-mine-card-top b {
-  font-family: var(--pm-font-brand);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-}
-.pm-mine-card-top > span { font-size: 15px; font-weight: 700; }
-.pm-mine-card-bottom {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--pm-border);
-}
-.pm-mine-faces { display: flex; }
-.pm-mine-face {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-left: -8px;
-  border: 2px solid var(--pm-surface);
-  border-radius: 50%;
-  background: var(--pm-accent-solid);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-}
-.pm-mine-face:first-child { margin-left: 0; }
-.pm-mine-face--empty { background: var(--pm-surface); border: 2px dashed #7A879D; }
-.pm-mine-card-status { flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--pm-text); }
-/* Turneringer og ligakampe i Mine kampe: et lille maerke i stedet for ansigterne. */
-.pm-mine-tag {
-  flex-shrink: 0;
-  padding: 5px 11px;
-  border-radius: var(--pm-radius-pill);
-  background: var(--pm-surface-muted);
-  color: var(--pm-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.pm-mine-card-go {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1.5px solid var(--pm-text);
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-}
 .pm-mine-played {
   display: flex;
   flex-direction: column;
+  margin-top: 14px;
   padding: 0 16px;
   border-radius: var(--pm-radius-lg);
   background: var(--pm-surface);
@@ -176,29 +71,6 @@
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.pm-mine-empty {
-  padding: 22px 16px;
-  border-radius: var(--pm-radius-lg);
-  background: var(--pm-surface);
-  text-align: center;
-  color: var(--pm-text-mid);
-  font-size: 15px;
-}
-.pm-mine-empty p { margin: 0; }
-.pm-mine-empty-cta {
-  min-height: 46px;
-  margin-top: 12px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--pm-lime);
-  color: var(--pm-on-lime);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 /* Venter på modstandernes bekræftelse: ingen handling fra dig, derfor ikke lime. */
 .pm-mine-banner--wait {
   background: var(--pm-surface);
@@ -206,22 +78,3 @@
   box-shadow: var(--pm-shadow);
 }
 .pm-mine-banner--wait small { color: var(--pm-text-light); }
-
-/* Samme "kræver handling"-tekst som på listekortet, fx "Nyt siden sidst". */
-.pm-mine-card-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pm-red);
-}
-.pm-mine-card-note::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}

@@ -1,25 +1,3 @@
-export function getKampeListStatusBadge({ status, isClosed, left, isFull }) {
-  if (status === 'in_progress') {
-    return { label: 'LIVE', tone: 'live' };
-  }
-  if (status === 'completed') {
-    return { label: 'Afsluttet', tone: 'warm' };
-  }
-  if (status === 'full' || isFull || (status === 'open' && left === 0)) {
-    return { label: 'Fuld', tone: 'full' };
-  }
-  if (isClosed) {
-    return { label: 'Lukket', tone: 'closed' };
-  }
-  if (status === 'open' && left === 1) {
-    return { label: '1 plads', tone: 'warm' };
-  }
-  if (status === 'open' && left > 0) {
-    return { label: 'Åben', tone: 'open' };
-  }
-  return { label: 'Åben', tone: 'open' };
-}
-
 export function getKampeDetailStatusBadge({
   status,
   isClosed,
