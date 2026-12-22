@@ -1,0 +1,142 @@
+/* Baner uden login: /baner og /baner/<by>. Bruger toppen og bunden fra public-site.css. */
+
+.pm-cc {
+  min-height: 100dvh;
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font-family: var(--pm-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pm-cc-main { padding-top: 28px; padding-bottom: 48px; }
+.pm-cc h1,
+.pm-cc h2 {
+  margin: 0;
+  font-family: var(--pm-font-brand);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.pm-cc h1 { font-size: clamp(36px, 9.5vw, 60px); line-height: 1.02; }
+.pm-cc h2 { font-size: clamp(27px, 6.5vw, 38px); line-height: 1.08; }
+.pm-cc-main > section,
+.pm-cc-near { margin-top: 40px; }
+.pm-cc-lead { max-width: 62ch; margin: 12px 0 20px; font-size: 17px; color: var(--pm-text-mid); }
+.pm-cc a:focus-visible,
+.pm-cc-cta:focus-visible { outline: 3px solid var(--pm-accent); outline-offset: 3px; }
+
+.pm-cc-cta {
+  min-height: 56px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-lime);
+  color: var(--pm-on-lime);
+  font: 700 18px var(--pm-font);
+  cursor: pointer;
+}
+.pm-cc-cta:disabled { opacity: 0.55; cursor: default; }
+
+.pm-cc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 14px; }
+.pm-cc-head p { margin: 0; min-height: 21px; font-size: 14px; color: var(--pm-text-mid); }
+
+.pm-cc-map {
+  height: 280px;
+  margin: 16px 0;
+  border-radius: var(--pm-radius-lg);
+  overflow: hidden;
+  background: var(--pm-surface-muted);
+  isolation: isolate;
+}
+.pm-cc-map .leaflet-popup-content { font: 14px/1.5 var(--pm-font); }
+
+.pm-cc-venues {
+  list-style: none;
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+}
+.pm-cc-venues li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1.5px solid var(--pm-border);
+}
+.pm-cc-venues li:first-child { border-top: 0; }
+.pm-cc-venues li > div { min-width: 0; }
+.pm-cc-venues b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.pm-cc-venues span { font-size: 14px; color: var(--pm-text-mid); }
+.pm-cc-venues a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-pill);
+  color: var(--pm-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pm-cc-regions { display: grid; gap: 24px; margin-top: 18px; }
+.pm-cc-regions h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.pm-cc-regions ul,
+.pm-cc-near ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; }
+.pm-cc-near ul { margin-top: 8px; }
+.pm-cc-regions a,
+.pm-cc-near a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pm-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pm-cc-regions a:hover,
+.pm-cc-near a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.pm-cc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 20px 22px;
+  border-radius: var(--pm-radius-lg);
+  background: #0B1B33;
+  color: #EDF1F8;
+}
+[data-theme="dark"] .pm-cc-panel { background: var(--pm-ink-raised); }
+.pm-cc-panel h2 { color: inherit; }
+.pm-cc-panel p { margin: 10px 0 0; max-width: 46ch; color: #C3CDE0; }
+.pm-cc-panel a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: var(--pm-radius-pill);
+  background: #1463F3;
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pm-cc-venues a:hover { border-color: var(--pm-accent); }
+}
+@media (min-width: 760px) {
+  .pm-cc-main { padding-top: 48px; padding-bottom: 72px; }
+  .pm-cc-main > section,
+  .pm-cc-near { margin-top: 56px; }
+  .pm-cc-cta { min-height: 54px; }
+  .pm-cc-map { height: 400px; }
+  .pm-cc-venues { padding: 6px 28px; }
+  .pm-cc-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
+  .pm-cc-panel { flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; padding: 40px 44px; }
+  .pm-cc-panel a { flex: none; }
+}

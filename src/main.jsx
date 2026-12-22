@@ -13,6 +13,7 @@ import { ScrollToTop } from './components/ScrollToTop'
 import PadelMakker from './padelmakker-platform'
 import { captureVisitSource } from './lib/visitSource.js'
 import { reloadOnceForStaleChunk } from './lib/staleChunkReload.js'
+import { startWebAnalytics } from './lib/webAnalytics.js'
 
 initSentry()
 
@@ -23,6 +24,8 @@ try {
 } catch {
   /* lageret kan være blokeret */
 }
+
+startWebAnalytics()
 
 // En ny version er lagt ud, mens appen var åben: hent den nye version i stedet
 // for at vise "Noget gik galt" (Vite sender vite:preloadError, når en kodefil mangler).

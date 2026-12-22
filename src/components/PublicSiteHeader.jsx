@@ -17,7 +17,7 @@ export function PublicSiteHeader() {
           </picture>
         </Link>
         <nav className="pm-pub-nav" aria-label="Hovedmenu">
-          <NavLink to="/events">Events</NavLink>
+          <NavLink to="/baner">Baner</NavLink>
           <NavLink to="/faq">FAQ</NavLink>
           <NavLink to="/hjaelp">Hjælp</NavLink>
         </nav>

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { LegalPageLayout } from '../components/LegalPageLayout';
 import { LEGAL_INFO } from '../lib/legalInfo';
 import { theme } from '../lib/platformTheme';
@@ -14,29 +15,24 @@ export function OmPage() {
   return (
     <LegalPageLayout title="Om PadelMakker" showUpdated={false} showSignupCta>
       <p style={{ marginTop: 0, color: theme.textMid }}>
-        PadelMakker er en dansk platform, der samler <strong style={{ color: theme.text }}>makkersøgning</strong>,{' '}
-        <strong style={{ color: theme.text }}>2v2-kampe og Liga</strong>, <strong style={{ color: theme.text }}>ELO og rangliste</strong>,{' '}
-        <strong style={{ color: theme.text }}>Americano/Mexicano</strong>, <strong style={{ color: theme.text }}>beskeder</strong> og{' '}
-        <strong style={{ color: theme.text }}>overblik over ledige banetider</strong> hos tilkoblede centre — så du hurtigere kommer
-        fra idé til kamp.
+        PadelMakker hjælper dig med at finde nogen at spille padel med og en bane at spille på. Den er dansk, gratis og
+        lavet til dem, der gerne vil spille mere, men tit mangler en fjerde.
       </p>
       <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Hvad kan du bruge det til?</h2>
       <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
-        <li style={{ marginBottom: '8px' }}>Finde spillere på dit niveau med forslag, filtre, favoritter og aktiv søgning.</li>
-        <li style={{ marginBottom: '8px' }}>Oprette eller tilslutte dig åbne/lukkede 2v2-kampe, bekræfte resultater og følge din ELO.</li>
-        <li style={{ marginBottom: '8px' }}>Spille Liga med hold, stilling, kampprogram og hold-chat.</li>
-        <li style={{ marginBottom: '8px' }}>Køre Americano- og Mexicano-turneringer med rundeplan, stilling og separat Turnerings-ELO.</li>
-        <li style={{ marginBottom: '8px' }}>Se dig selv på ranglisten (2v2 og turnering) efter region og periode.</li>
-        <li style={{ marginBottom: '8px' }}>Chatte privat, i kampen eller på holdet — og få notifikationer når noget sker.</li>
-        <li style={{ marginBottom: '8px' }}>Se ledige tider og gå videre til centrets eget booking-flow, når I har fundet et tidspunkt.</li>
+        <li style={{ marginBottom: '8px' }}>Finde spillere på dit niveau i nærheden.</li>
+        <li style={{ marginBottom: '8px' }}>Oprette en kamp eller melde dig på en, taste resultatet og følge din ELO.</li>
+        <li style={{ marginBottom: '8px' }}>Spille Liga med et fast hold, stilling og kampprogram.</li>
+        <li style={{ marginBottom: '8px' }}>Holde en Americano eller Mexicano. Vi laver rundeplanen og holder stillingen.</li>
+        <li style={{ marginBottom: '8px' }}>Se dig selv på ranglisten i dit område.</li>
+        <li style={{ marginBottom: '8px' }}>Skrive med de andre, privat eller i kampens chat.</li>
+        <li style={{ marginBottom: '8px' }}>Se ledige baner i din by og gå videre til centrets booking.</li>
       </ul>
-      <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Centre med baner-overblik i appen</h2>
+      <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Ledige baner</h2>
       <p style={{ color: theme.textMid }}>
-        Vi viser ledige tider fra 150+ tilkoblede centre i hele Danmark — via{' '}
-        <strong style={{ color: theme.text }}>Halbooking</strong>, <strong style={{ color: theme.text }}>MATCHi</strong>,{' '}
-        <strong style={{ color: theme.text }}>Bookli</strong> og <strong style={{ color: theme.text }}>Playtomic</strong>.
-        Det dækker blandt andet Match Padel, Padel Lounge, Smash, Padelboxen, Padel.dk og mange lokale klubber. Når du
-        finder en ledig tid, sendes du videre til centrets eget booking-system. Listen udvides løbende.
+        Vi viser ledige tider fra over 140 centre i hele landet og har links til over 100 mere. Vælger du en tid, kommer du
+        videre til centrets egen booking.{' '}
+        <Link to="/baner" style={{ color: theme.accent, fontWeight: 600 }}>Se ledige baner i din by</Link>.
       </p>
       <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Det arbejder vi på</h2>
       <p style={{ color: theme.textMid }}>Vi bygger PadelMakker sammen med spillerne. Lige nu arbejder vi på:</p>

@@ -95,7 +95,7 @@ export function NotFoundPage() {
             {homeLabel}
           </button>
           <nav aria-label="Andre sider" style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 16px' }}>
-            <Link to="/events" style={linkStyle}>Events</Link>
+            <Link to="/baner" style={linkStyle}>Baner</Link>
             <Link to="/faq" style={linkStyle}>FAQ</Link>
             <Link to="/hjaelp" style={linkStyle}>Hjælp</Link>
           </nav>

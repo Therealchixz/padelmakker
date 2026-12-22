@@ -39,6 +39,8 @@ const OmPageLazy = lazy(() => import("./pages/OmPage").then((m) => ({ default: m
 const FaqPageLazy = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.FaqPage })));
 const EloExplainerPageLazy = lazy(() => import("./pages/EloExplainerPage").then((m) => ({ default: m.EloExplainerPage })));
 const PublicEventsPageLazy = lazy(() => import("./pages/PublicEventsPage").then((m) => ({ default: m.PublicEventsPage })));
+const CourtsIndexPageLazy = lazy(() => import("./pages/CourtsPage").then((m) => ({ default: m.CourtsIndexPage })));
+const CityCourtsPageLazy = lazy(() => import("./pages/CourtsPage").then((m) => ({ default: m.CityCourtsPage })));
 const PublicMatchPageLazy = lazy(() => import("./pages/PublicMatchPage").then((m) => ({ default: m.PublicMatchPage })));
 const PublicTournamentPageLazy = lazy(() => import("./pages/PublicTournamentPage").then((m) => ({ default: m.PublicTournamentPage })));
 const DashboardPageLazy = lazy(() => import("./dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -249,6 +251,8 @@ export default function PadelMakker() {
             <Route path="/elo" element={<EloExplainerPageLazy />} />
             <Route path="/kampagne/forste-200" element={<CampaignRulesPageLazy />} />
             <Route path="/events" element={<PublicEventsPageLazy />} />
+            <Route path="/baner" element={<CourtsIndexPageLazy />} />
+            <Route path="/baner/:by" element={<CityCourtsPageLazy />} />
             <Route path="/kamp/:matchId" element={<PublicMatchPageLazy />} />
             <Route path="/turnering/:tournamentId" element={<PublicTournamentPageLazy />} />
             <Route path="/hjaelp" element={<HelpContactPageLazy />} />

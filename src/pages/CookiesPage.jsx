@@ -5,8 +5,6 @@ import { theme } from '../lib/platformTheme';
 const h2 = { fontSize: '17px', fontWeight: 700, color: theme.text, margin: '24px 0 12px' };
 const p = { color: theme.textMid };
 
-const tourVideoEnabled = Boolean(String(import.meta.env.VITE_LANDING_TOUR_VIDEO_ID || '').trim());
-
 export function CookiesPage() {
   return (
     <LegalPageLayout title="Cookies og lokal lagring">
@@ -31,32 +29,26 @@ export function CookiesPage() {
 
       <h2 style={h2}>Lokal lagring (localStorage)</h2>
       <p style={p}>
-        Vi gemmer små præferencer på din enhed, fx at du har set cookie-informationen, tema-valg, afviste notifikationer
+        Vi gemmer små præferencer på din enhed, fx at du har set cookie-informationen, tema-valg, din by på banesiderne, afviste notifikationer
         eller midlertidige data under oprettelse. Det er ikke reklameprofiler.
       </p>
 
-      <h2 style={h2}>Service worker (PWA)</h2>
+      <h2 style={h2}>Appen på hjemmeskærmen</h2>
       <p style={p}>
-        Som progressiv webapp kan en service worker cache statiske filer for hurtigere indlæsning. Den indeholder ikke dine
-        personlige profildata som standard.
+        Lægger du PadelMakker på hjemmeskærmen, gemmer browseren en lille fil, der tager imod beskeder til telefonen. Den
+        indeholder ikke dine oplysninger.
       </p>
 
-      <h2 style={h2}>Browser-push</h2>
+      <h2 style={h2}>Besøgstal</h2>
+      <p style={p}>
+        Vi tæller besøg med Vercel Web Analytics. Det bruger ingen cookies og gemmer ikke noget på din enhed.
+      </p>
+
+      <h2 style={h2}>Beskeder på telefonen (push)</h2>
       <p style={p}>
         Hvis du aktiverer push-notifikationer, gemmer browseren et teknisk push-abonnement, som vores servere bruger til
         at sende beskeder. Du kan fjerne tilladelsen i browser- eller enhedsindstillinger.
       </p>
-
-      {tourVideoEnabled && (
-        <>
-          <h2 style={h2}>Video på forsiden (YouTube)</h2>
-          <p style={p}>
-            Hvis vi viser en introduktionsvideo indlejret fra YouTube (<code style={{ fontSize: '13px' }}>youtube-nocookie.com</code>),
-            kan YouTube/Google sætte cookies eller modtage tekniske data (fx IP), når du afspiller videoen. Videoen indlæses
-            først, når du interagerer med afspilleren.
-          </p>
-        </>
-      )}
 
       <h2 style={h2}>Google-login</h2>
       <p style={p}>

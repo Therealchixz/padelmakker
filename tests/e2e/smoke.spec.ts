@@ -11,7 +11,7 @@ test.describe('Public smoke flows', () => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { level: 1, name: /Find din makker/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Opret gratis profil/i }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /Opret gratis profil/i }).first()).toBeVisible()
   })
 
   test('landing navigation uses the updated uploaded brand logo', async ({ page }) => {
@@ -54,8 +54,8 @@ test.describe('Public smoke flows', () => {
     await page.goto('/')
 
     await expect(page).toHaveTitle(/Find padelmakker på dit niveau/i)
-    await expect(page.getByText(/Spillere på dit niveau, åbne kampe og ledige baner hos 150\+ centre/i)).toBeVisible()
-    await expect(page.getByRole('button', { name: /Opret gratis profil/i }).first()).toBeVisible()
+    await expect(page.getByText(/Se ledige baner, og find dem, I mangler/i)).toBeVisible()
+    await expect(page.getByRole('link', { name: /Se ledige baner/i })).toBeVisible()
 
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       'content',
@@ -67,21 +67,39 @@ test.describe('Public smoke flows', () => {
     )
   })
 
-  test('mobile landing keeps stats below hero', async ({ page }) => {
+  test('mobile landing shows free courts right below the hero', async ({ page }) => {
+    await page.route('**/api/naermeste-by', (r) => r.fulfill({ json: { slug: 'aalborg' } }))
+    await page.route('**/api/ledige-baner**', (r) => r.fulfill({
+      json: {
+        city: { slug: 'aalborg', name: 'Aalborg' },
+        date: new URL(r.request().url()).searchParams.get('dato'),
+        fetchedAt: new Date().toISOString(),
+        centreCount: 1,
+        venues: [{ id: 'a', name: 'Skansen Padel', address: 'Lerumbakken 11', indoor: false, km: 2, url: '#', state: 'ok', times: [{ time: '19:00', courts: 1, url: '#' }] }],
+      },
+    }))
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
     const hero = page.getByRole('heading', { level: 1, name: /Find din makker/i })
-    // Tal-baandet vises kun med rigtige tal; naeste faste sektion er "Saadan virker det".
-    const firstStat = page.getByRole('heading', { level: 2, name: /Sådan virker det/i })
+    const courts = page.getByRole('heading', { level: 2, name: /Ledigt i aften i Aalborg/i })
     await expect(hero).toBeVisible()
-    await expect(firstStat).toBeVisible()
+    await expect(courts).toBeVisible()
+    await expect(page.getByLabel('Hvor vil du spille?')).toHaveValue('aalborg')
+    await expect(page.getByRole('link', { name: 'Book kl. 19:00 hos Skansen Padel' })).toBeVisible()
 
     const heroBox = await hero.boundingBox()
-    const statBox = await firstStat.boundingBox()
-    expect(heroBox).toBeTruthy()
-    expect(statBox).toBeTruthy()
-    expect(statBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height - 8)
+    const courtsBox = await courts.boundingBox()
+    expect(courtsBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height - 8)
+  })
+
+  test('city court page works without login', async ({ page }) => {
+    await page.route('**/api/ledige-baner**', (r) => r.fulfill({ status: 500, body: '{}' }))
+    await page.goto('/baner/aalborg')
+    await expect(page.getByRole('heading', { level: 1, name: 'Ledige padelbaner i Aalborg' })).toBeVisible()
+    await expect(page).toHaveTitle(/Ledige padelbaner i Aalborg/)
+    await expect(page.getByRole('button', { name: 'Prøv igen' })).toBeVisible()
+    await expect(page.getByText('Skansen Padel').first()).toBeVisible()
   })
 
   test('landing page exposes critical resource hints', async ({ page }) => {
