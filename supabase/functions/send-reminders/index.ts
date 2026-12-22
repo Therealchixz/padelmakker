@@ -88,7 +88,7 @@ function buildContent(row: DueRow): { title: string; body: string } {
   if (row.kind === "result_nudge") {
     return {
       title: "Husk at indtaste resultat 🎾",
-      body: `Indtast resultatet fra din kamp${onCourt}.`,
+      body: `Indtast resultatet fra din kamp${onCourt}. Blev den ikke spillet, så luk den på kampens side.`,
     };
   }
   if (row.entity_type === "americano") {
@@ -100,7 +100,7 @@ function buildContent(row: DueRow): { title: string; body: string } {
   }
   return row.kind === "reminder_24h"
     ? { title: "Kamp i morgen 🎾", body: `Din padelkamp${onCourt} er i morgen kl. ${hhmm}.` }
-    : { title: "Kamp om 1 time 🎾", body: `Din padelkamp${onCourt} starter kl. ${hhmm}.` };
+    : { title: "Kamp om 1 time 🎾", body: `Din padelkamp${onCourt} starter kl. ${hhmm}. Tryk på Start kamp, når I går i gang.` };
 }
 
 function notifTypeFor(row: DueRow): string {
@@ -170,8 +170,8 @@ Deno.serve(async (req: Request) => {
 
   // Ghost open matches that never started should not get "kamp om 1 time"
   // or clutter Kampe after the slot has passed.
-  // Fulde kampe sættes i gang af sig selv; kampe der ikke blev fyldt aflyses,
-  // og spillerne får det at vide (før skete det uden et ord).
+  // Kampe der ikke blev fyldt aflyses, og spillerne får det at vide (før skete det
+  // uden et ord). En fuld kamp røres ikke: spillerne starter den selv.
   let expiredRows: DueRow[] = [];
   if (!dryRun) {
     const { data: expired, error: expireErr } = await admin.rpc("expire_unstarted_matches_notify");

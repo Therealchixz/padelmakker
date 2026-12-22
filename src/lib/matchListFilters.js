@@ -1,4 +1,5 @@
 import { matchPassesKampeListFilter } from './kampeListFilterCore.js';
+import { isMatchOver } from './matchLifecycle.js';
 
 export function getMatchStatus(match) {
   return (match?.status ?? 'open').toString().toLowerCase();
@@ -53,15 +54,26 @@ export function buildKampeMatchLists({
   userLevel = null,
   courtFacilitiesById = {},
   completedSortMs = () => 0,
+  now = Date.now(),
 } = {}) {
   const currentUserKey = String(currentUserId);
   const joinedIds = joinedMatchIds instanceof Set ? joinedMatchIds : new Set(joinedMatchIds || []);
   const searchIndex = buildMatchSearchIndex(matches, matchPlayers);
 
+  // En fuld kamp, hvor tiden er gået, venter på et resultat, også selvom ingen trykkede
+  // "Start kamp" (ejeren 22. dec. 2026). Den hører sammen med kampe i gang, og kun hos dem,
+  // der er med.
+  const awaitsResult = (match) => {
+    const status = getMatchStatus(match);
+    if (status !== 'open' && status !== 'full') return false;
+    return (matchPlayers[match.id] || []).length >= (Number(match.max_players) || 4) && isMatchOver(match, now);
+  };
+
   const openMatches = matches
     .filter((match) => {
       const status = getMatchStatus(match);
       if (status !== 'open' && status !== 'full') return false;
+      if (awaitsResult(match)) return false;
       if ((matchPlayers[match.id] || []).length === 0) return false;
       // Mine kampe: både dem, du har oprettet, og dem du har meldt dig til (ejeren 16. dec.
       // 2026; før stod kun dine egne, så kampe du var med i manglede).
@@ -81,6 +93,7 @@ export function buildKampeMatchLists({
     });
 
   const activeMatches = matches.filter((match) => {
+    if (awaitsResult(match)) return joinedIds.has(String(match.id));
     if (getMatchStatus(match) !== 'in_progress') return false;
     if (isMine && !joinedIds.has(String(match.id))) return false;
     if (!isMine && !matchesSearch(match, searchIndex, searchQuery)) return false;

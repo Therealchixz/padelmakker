@@ -1,11 +1,7 @@
 // Supabase Edge Function: send-match-emails
-// Mail om ens EGNE kampe: kamp-chat, invitation, afmelding, ændring, aflysning,
-// påmindelse og resultat, samt ulæste private beskeder. Ikke når nogen melder sig
-// til: det er kun en notifikation (ejeren 22. dec. 2026).
-//
-// Hvorfor: beskederne kom kun i appen og som push, og 4 af 155 brugere har push
-// (målt 22. dec. 2026). En kamp med tre af fire spillere blev aflyst, fordi
-// opretteren aldrig så, at nogen havde meldt sig til og skrevet i chatten.
+// Mail om ens EGNE kampe, men kun det vigtigste (ejeren 22. dec. 2026): kampen er
+// aflyst eller ændret, og dagen før man skal spille. Tilmeldinger, beskeder,
+// invitationer og resultater er kun notifikationer.
 //
 // Kører hvert 5. minut (cron send-match-emails). Hvem der skal have hvad,
 // afgøres i databasen (get_due_match_emails): kun ulæste nyheder, samlet i én
@@ -15,7 +11,7 @@
 // Body (valgfri): { "dryRun": true } returnerer hvad der VILLE blive sendt.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildMatchMail, type MatchMailDm, type MatchMailItem } from "./content.ts";
+import { buildMatchMail, type MatchMailItem } from "./content.ts";
 
 const CVR = "46403193";
 // Lidt under cron-intervallet: to kørsler oven i hinanden kan ikke sende samme mail.
@@ -27,7 +23,6 @@ type Row = {
   verified: boolean;
   first_name: string | null;
   items: MatchMailItem[] | null;
-  dms: MatchMailDm[] | null;
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -75,7 +70,6 @@ Deno.serve(async (req: Request) => {
         user_id: r.user_id,
         verified: r.verified,
         items: (r.items || []).map((i) => i.type),
-        dms: (r.dms || []).length,
       })),
     });
   }
@@ -105,7 +99,7 @@ Deno.serve(async (req: Request) => {
     const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}&k=kampe`;
 
     const mail = buildMatchMail(
-      { items: row.items || [], dms: row.dms || [], firstName: row.first_name, verified: row.verified === true },
+      { items: row.items || [], firstName: row.first_name, verified: row.verified === true },
       { siteUrl, unsubLink, cvr: CVR },
     );
     if (!mail) continue;
@@ -159,10 +153,6 @@ Deno.serve(async (req: Request) => {
         .in("id", mail.itemIds)
         .eq("user_id", row.user_id);
       if (markErr) console.error("send-match-emails mark emailed:", markErr.message);
-    }
-    if (mail.hasDms) {
-      const { error: dmErr } = await admin.from("email_send_log").insert({ user_id: row.user_id, kind: "dm" });
-      if (dmErr) console.error("send-match-emails dm log:", dmErr.message);
     }
   }
 

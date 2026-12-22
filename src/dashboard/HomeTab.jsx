@@ -19,6 +19,7 @@ import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { matchTimeLabel, relativeDayLabelDa } from '../lib/matchDisplayUtils';
+import { matchPlayerActions } from '../lib/matchLifecycle';
 import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
@@ -138,7 +139,9 @@ async function fetchHomeUpcomingItems(userId) {
   for (const r of (mRes.data || [])) {
     const m = r.matches;
     if (!m) continue;
-    const statusLabel = m.status === 'in_progress' ? 'I gang' : m.status === 'full' ? 'Fuld' : 'Åben';
+    // Er I fire, siger mærket, hvad der skal ske nu (ejeren 22. dec. 2026).
+    const can = matchPlayerActions({ match: m, status: m.status, joined: true, isFull: m.status === 'full' });
+    const statusLabel = m.status === 'in_progress' ? 'I gang' : m.status === 'full' ? (can.result ? 'Tast resultat' : can.start ? 'Start kamp' : 'Fuld') : 'Åben';
     const statusTone = m.status === 'in_progress' ? theme.text : m.status === 'full' ? theme.textMid : theme.green;
     const statusBg = m.status === 'in_progress' ? theme.surfaceMuted : m.status === 'full' ? theme.surfaceMuted : theme.greenBg;
     const players = (m.current_players != null && m.max_players != null) ? `${m.current_players}/${m.max_players} spillere` : '';

@@ -46,7 +46,7 @@ test('makkere profile deep link fetches the player if they are not in the list y
 
 test('home upcoming open matches are labelled Åben, not Bekræftet', async () => {
   const homeTab = await readFile(HOME_TAB_URL, 'utf8')
-  assert.match(homeTab, /m\.status === 'full' \? 'Fuld' : 'Åben'/)
+  assert.match(homeTab, /m\.status === 'full' \? \(can\.result \? 'Tast resultat' : can\.start \? 'Start kamp' : 'Fuld'\) : 'Åben'/)
   assert.doesNotMatch(homeTab, /'Bekræftet'/)
 })
 

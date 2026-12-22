@@ -1,44 +1,82 @@
 import { DateTime } from 'luxon';
 
 const ZONE = 'Europe/Copenhagen';
+const MINUTE = 60_000;
+/** "Start kamp" kan trykkes fra en time før (samme regel som start_full_match i databasen). */
+export const START_WINDOW_MS = 60 * MINUTE;
+const DEFAULT_LENGTH_MS = 90 * MINUTE;
 
-/** Kampens starttidspunkt i dansk tid (ms), eller null når dato/tid mangler. */
-export function matchStartMs(match) {
-  const date = String(match?.date || '').slice(0, 10);
-  const time = /^(\d{1,2}):(\d{2})/.exec(String(match?.time || ''));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) return null;
-  const dt = DateTime.fromISO(`${date}T${time[1].padStart(2, '0')}:${time[2]}`, { zone: ZONE });
+function clockMs(date, clock) {
+  const day = String(date || '').slice(0, 10);
+  const t = /^(\d{1,2}):(\d{2})/.exec(String(clock || ''));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !t) return null;
+  const dt = DateTime.fromISO(`${day}T${t[1].padStart(2, '0')}:${t[2]}`, { zone: ZONE });
   return dt.isValid ? dt.toMillis() : null;
 }
 
-/**
- * Kampens status, som den skal vises. En fuld kamp går selv i gang ved
- * starttidspunktet (auto_start_full_matches i databasen kører hvert 15. minut;
- * her sker det med det samme), så ingen skal huske at trykke "Start kamp".
- */
-export function effectiveMatchStatus(match, now = Date.now()) {
-  const status = String(match?.status ?? 'open').toLowerCase();
-  if (status !== 'full') return status;
+/** Kampens starttidspunkt i dansk tid (ms), eller null når dato/tid mangler. */
+export function matchStartMs(match) {
+  return clockMs(match?.date, match?.time);
+}
+
+/** Kampens sluttidspunkt (ms). Slutter den efter midnat, er det dagen efter. */
+export function matchEndMs(match) {
   const start = matchStartMs(match);
-  return start != null && start <= now ? 'in_progress' : status;
+  if (start == null) return null;
+  const end = clockMs(match?.date, match?.time_end);
+  if (end == null) return start + DEFAULT_LENGTH_MS;
+  return end > start ? end : end + 24 * 60 * MINUTE;
+}
+
+/** Er tiden gået for kampen, uanset om nogen trykkede "Start kamp"? */
+export function isMatchOver(match, now = Date.now()) {
+  const end = matchEndMs(match);
+  return end != null && end <= now;
+}
+
+function isWaitingStatus(status) {
+  return status === 'open' || status === 'full';
+}
+
+/**
+ * Hvad kan en spiller gøre ved kampen lige nu? (ejeren 22. dec. 2026)
+ *
+ *  - start: "Start kamp", for alle fire, fra en time før og til kampen er slut
+ *  - result: "Indtast resultat", når kampen er startet, eller når den er slut, også selvom
+ *    ingen huskede at starte den
+ *  - notPlayed: "Kampen blev ikke spillet", fra starttidspunktet og til der er et resultat
+ */
+export function matchPlayerActions({ match, status, joined, isFull, hasResult = false }, now = Date.now()) {
+  const none = { start: false, result: false, notPlayed: false };
+  if (!joined || hasResult) return none;
+  const started = status === 'in_progress';
+  if (!started && !(isWaitingStatus(status) && isFull)) return none;
+  const startMs = matchStartMs(match);
+  const over = isMatchOver(match, now);
+  return {
+    start: !started && !over && (startMs == null || now >= startMs - START_WINDOW_MS),
+    result: started || over,
+    notPlayed: startMs == null ? started : now >= startMs,
+  };
 }
 
 /**
  * Teksten over knappen på kampsiden: hvad sker der nu? Kun for dem, der er med.
  */
-export function matchNextStepNote({ status, joined, left, isFull, time, canAddGuest = false }) {
-  if (!joined) return '';
-  const clock = String(time || '').slice(0, 5);
+export function matchNextStepNote({ match, status, joined, left, isFull, hasResult = false, canAddGuest = false }, now = Date.now()) {
+  if (!joined || hasResult) return '';
   if (status === 'open' && !isFull && left > 0) {
     const spillere = left === 1 ? '1 spiller' : `${left} spillere`;
     return canAddGuest
       ? `I mangler ${spillere}. Del linket, eller sæt en ven på som gæst.`
       : `I mangler ${spillere}. Del linket, så I bliver fire.`;
   }
-  if (status === 'full' || (status === 'open' && isFull)) {
-    return clock
-      ? `I er fire. Efter kampen kl. ${clock} kan I alle taste resultatet her.`
-      : 'I er fire. Efter kampen kan I alle taste resultatet her.';
+  const can = matchPlayerActions({ match, status, joined, isFull }, now);
+  if (status === 'in_progress') return 'Kampen er i gang. Tast resultatet, når I er færdige.';
+  if (can.result) return 'Hvem vandt? Tast resultatet senest to dage efter kampen.';
+  if (can.start) return 'I er fire. Tryk, når I går i gang. Alle fire kan gøre det.';
+  if (isWaitingStatus(status) && isFull) {
+    return 'I er fire. Knappen "Start kamp" kommer her en time før kampen.';
   }
   return '';
 }

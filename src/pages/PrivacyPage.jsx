@@ -72,9 +72,8 @@ export function PrivacyPage() {
         syv dage.
       </p>
       <p style={p}>
-        Vi sender også en mail, når der sker noget i dine egne kampe: nogen inviterer dig, melder fra, skriver i kamp-chatten
-        eller til dig, eller en kamp ændres, aflyses eller mangler et resultat. Du får ikke mail, når nogen melder sig til. Mailen kan rumme navnet på den anden spiller og
-        begyndelsen af beskeden. Har du ikke bekræftet din e-mail, står der kun, at der er nyt.
+        Vi sender også en mail, når en af dine egne kampe bliver aflyst eller ændret, og dagen før du skal spille. Alt andet
+        om dine kampe, også beskeder, får du kun som notifikation. Mailen kan rumme navnet på den spiller, der har ændret kampen. Har du ikke bekræftet din e-mail, står der kun, at der er nyt.
       </p>
       <p style={p}>
         Behandlingen sker for at levere det, du har oprettet dig for (art. 6 stk. 1 litra b) og ud fra en berettiget
