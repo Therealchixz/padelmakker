@@ -160,6 +160,12 @@
   flex-direction: column;
   margin-top: 6px;
 }
+.pm-makker-rows-sub {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pm-text-mid);
+}
 .pm-makker-row {
   display: flex;
   align-items: center;

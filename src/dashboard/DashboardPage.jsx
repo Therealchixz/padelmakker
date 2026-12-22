@@ -35,6 +35,7 @@ import {
   fetchAdminSubTabBadges,
 } from '../lib/userModeration';
 import { subscribeToPush, isPushSupported } from '../lib/pushNotifications';
+import { shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { BADGE_POLL_VISIBLE_MS, usePageVisible } from '../lib/pageVisibility';
 import {
@@ -751,6 +752,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
     return isMobileView ? `[data-tour="mobile-tab-${tabId}"]` : `[data-tour="tab-${tabId}"]`;
   }, [isMobileView]);
 
+  const iosNeedsHomeScreen = useMemo(() => shouldExplainIosPushRequiresHomeScreen(), []);
   const tourSteps = useMemo(() => {
     const base = [
       {
@@ -761,7 +763,10 @@ export function DashboardPage({ user, onLogout, showToast }) {
       {
         id: 'push-notifications',
         title: 'Hold dig opdateret',
-        description: 'Tryk Næste for at aktivere push-notifikationer – du får besked om resultater, kampe og makker-svar selv når appen er lukket. Du kan til enhver tid slå dem til eller fra igen.',
+        // På iPhone virker push først fra hjemmeskærmen. Før bad guiden om noget, der ikke kunne lade sig gøre.
+        description: iosNeedsHomeScreen
+          ? 'På iPhone kan vi først sende beskeder, når PadelMakker ligger på din hjemmeskærm: Tryk på Del i Safari, og vælg "Føj til hjemmeskærm". Indtil da sender vi en mail, når der sker noget i dine kampe.'
+          : 'Tryk Næste for at slå beskeder til på telefonen. Så hører du om resultater, kampe og svar fra makkere, også når appen er lukket. Du kan altid slå dem fra igen.',
       },
       {
         id: 'notification-bell',
@@ -769,7 +774,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
         interactive: isMobileView,
         title: 'Notifikationer & push-indstillinger',
         description: isMobileView
-          ? 'Klokken er åben. Tryk Aktiver i panelet (browseren kan bede om tilladelse). Du kan altid finde notifikationer i klokken bagefter.'
+          ? iosNeedsHomeScreen
+            ? 'Klokken er åben. Her samles alt om dine kampe og beskeder. Beskeder på telefonen kan slås til her, når appen ligger på hjemmeskærmen.'
+            : 'Klokken er åben. Tryk Aktiver i panelet (browseren kan bede om tilladelse). Du kan altid finde notifikationer i klokken bagefter.'
           : 'Klokken øverst til højre samler alle dine notifikationer. Der kan du også slå push-beskeder til og fra når som helst.',
       },
       {
@@ -869,8 +876,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
     }
 
     return base;
-  }, [isMobileView, tabTourSelector]);
-
+  }, [isMobileView, tabTourSelector, iosNeedsHomeScreen]);
 
   const tourOnNotificationStep =
     tourOpen && tourSteps[tourStepIndex]?.id === 'notification-bell';

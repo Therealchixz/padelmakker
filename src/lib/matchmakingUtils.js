@@ -8,6 +8,7 @@
  * - Lokal fairness via exposure penalty (samme profiler vises ikke konstant)
  */
 
+import { isSameLevel } from './makkerLevelSplit.js';
 import { SEEK_MAKKER_TTL_DAYS } from './platformConstants.js';
 import { canonicalAppRegion } from './appRegions.js';
 import { haversineKm, parseGeoCoords } from './geoDistance.js';
@@ -722,7 +723,8 @@ export function matchReason(breakdown, candidate, myProfile = null) {
     else if ((breakdown?.geo || 0) >= 0.75) reasons.push('Tæt på dig');
   }
   if ((breakdown?.reciprocal || 0) >= 0.75) reasons.push('Gensidig match');
-  if ((breakdown?.skill || 0) >= 0.8) reasons.push('Tæt ELO-niveau');
+  // Nye spillere har alle ELO 1000, så niveauet på profilen skal også passe.
+  if ((breakdown?.skill || 0) >= 0.8 && isSameLevel(myProfile?.level, candidate?.level)) reasons.push('Samme niveau');
   if ((breakdown?.time || 0) >= 0.75) reasons.push('Samme spilledage');
   if ((breakdown?.intent || 0) >= 0.8) reasons.push('Samme intention');
   if ((breakdown?.courtSide || 0) >= 0.95) reasons.push('Komplementær side');

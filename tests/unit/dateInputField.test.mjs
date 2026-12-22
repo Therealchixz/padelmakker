@@ -38,7 +38,7 @@ test('datofelter bruger den danske facade i stedet for browserens format', async
     '../../src/components/kampe/CreateMatchForm.jsx',
     '../../src/features/americano/CreateAmericanoTournamentForm.tsx',
     '../../src/dashboard/BeskedTab.jsx',
-    '../../src/dashboard/BanerTab.jsx',
+    '../../src/components/VenueSchedule.jsx',
   ];
   for (const rel of files) {
     const source = await readFile(new URL(rel, import.meta.url), 'utf8');

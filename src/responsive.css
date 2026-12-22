@@ -3103,31 +3103,6 @@ button,
   box-shadow: var(--pm-focus-ring), var(--pm-shadow-lg);
 }
 
-.pm-baner-filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.pm-baner-filters .pm-baner-sort {
-  margin-left: auto;
-}
-
-@media (max-width: 560px) {
-  .pm-baner-filters .pm-baner-sort {
-    margin-left: 0;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0 !important;
-    flex-basis: 100%;
-  }
-}
-
-.pm-baner-page-title {
-  margin-bottom: var(--pm-space-2);
-}
-
 .pm-baner-search-row {
   margin-bottom: var(--pm-space-4);
 }
@@ -3202,14 +3177,6 @@ button,
 .pm-baner-search-empty {
   padding: var(--pm-space-4);
   margin-bottom: var(--pm-space-4);
-}
-
-.pm-baner-date-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pm-space-2);
-  align-items: center;
-  margin-bottom: var(--pm-space-2);
 }
 
 .pm-baner-region {
@@ -3455,45 +3422,6 @@ button,
   overflow: hidden;
 }
 
-.pm-baner-summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 14px 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  user-select: none;
-}
-
-.pm-baner-summary::-webkit-details-marker {
-  display: none;
-}
-
-.pm-baner-summary-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.pm-baner-summary-title {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.pm-baner-summary-address {
-  font-size: 12px;
-  color: var(--pm-text-light);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.pm-baner-summary-region {
-  font-size: 11px;
-  color: var(--pm-text-light);
-  margin-top: 4px;
-}
-
 .pm-baner-venue-body {
   padding: 0 16px 16px;
   border-top: 1px solid var(--pm-border);
@@ -3565,170 +3493,113 @@ button,
   text-decoration: none;
 }
 
-.pm-baner-section-title {
+/* Ledige tider hos ét center (VenueSchedule): i appen og på de offentlige banesider. */
+.pm-venue-schedule { padding-top: 14px; }
+
+.pm-venue-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pm-venue-days-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pm-venue-day {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: 600 14px var(--pm-font);
+  cursor: pointer;
+}
+
+.pm-venue-day[aria-pressed="true"] {
+  border-color: var(--pm-text);
+  background: var(--pm-text);
+  color: var(--pm-surface);
+}
+
+.pm-venue-days-field { width: auto; min-width: 9.5em; }
+
+.pm-venue-message {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface-muted);
+  color: var(--pm-text-mid);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pm-venue-courts { transition: opacity 0.15s ease; }
+.pm-venue-courts--loading { opacity: 0.55; }
+
+.pm-venue-court { padding: 12px 0; border-top: 1px solid var(--pm-border); }
+.pm-venue-court:first-child { padding-top: 0; border-top: 0; }
+
+.pm-venue-court-name {
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 700;
   color: var(--pm-text);
-  margin-top: 12px;
-  margin-bottom: 8px;
-  line-height: 1.35;
 }
 
-.pm-baner-note {
-  font-size: 12px;
-  color: var(--pm-text-mid);
-  line-height: 1.5;
-  margin-top: 12px;
-}
+.pm-venue-times { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.pm-baner-note--body {
-  font-size: 13px;
-  line-height: 1.55;
-  margin-top: 0;
-  margin-bottom: 12px;
-}
-
-.pm-baner-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.pm-venue-time {
+  display: inline-flex;
   align-items: center;
-  margin-bottom: 10px;
-}
-
-.pm-baner-toolbar--actions {
-  gap: 8px;
-}
-
-.pm-baner-toolbar--spaced {
-  margin-bottom: 12px;
-}
-
-.pm-baner-date-label {
-  font-size: 12px;
-  color: var(--pm-text-mid);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pm-baner-date-label .pm-date-field {
-  width: auto;
-  min-width: 8.5em;
-}
-
-.pm-baner-meta {
-  font-size: 12px;
-  color: var(--pm-text-light);
-  margin-bottom: 8px;
-}
-
-.pm-baner-meta--fetched {
-  font-size: 11px;
-  margin-bottom: 12px;
-}
-
-.pm-baner-meta--hint {
-  font-size: 11px;
-  margin-bottom: 10px;
-  font-style: italic;
-}
-
-.pm-baner-meta-icon {
-  vertical-align: middle;
-  margin-right: 4px;
-}
-
-.pm-baner-status {
-  text-align: center;
-  padding: 20px;
-  color: var(--pm-text-light);
-  font-size: 13px;
-}
-
-.pm-baner-error {
-  border: 1px solid var(--pm-warning-border);
-  background: var(--pm-warning-bg);
-  border-radius: var(--pm-radius-sm);
-  padding: 12px;
-  font-size: 13px;
-  color: var(--pm-text-mid);
-  margin-bottom: 8px;
-}
-
-.pm-baner-courts {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.pm-baner-court {
-  background: var(--pm-bg);
-  border-radius: var(--pm-radius-sm);
-  padding: 12px;
-  border: 1px solid var(--pm-border);
-}
-
-.pm-baner-court-name {
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-bg);
+  color: var(--pm-accent);
+  font-size: 15px;
   font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.pm-baner-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pm-baner-slot {
-  padding: 10px 14px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
   text-decoration: none;
-  display: inline-block;
 }
 
-.pm-baner-slot--free {
-  background: var(--pm-green-bg);
-  color: var(--pm-green);
-  border: 1px solid var(--pm-green);
-}
-
-.pm-baner-slot--booked {
-  background: var(--pm-surface-muted);
-  color: var(--pm-text-light);
-  border: 1px solid var(--pm-border);
-}
-
-.pm-baner-slot--blocked {
-  background: var(--pm-warm-bg);
-  color: var(--pm-amber-text);
-  border: 1px solid var(--pm-warm);
-  cursor: help;
-}
-
-.pm-baner-slot--neutral {
-  background: var(--pm-surface-alt);
-  color: var(--pm-text-light);
-  border: 1px solid var(--pm-border);
+.pm-venue-time small {
+  margin-left: 6px;
+  font-size: 13px;
   font-weight: 500;
 }
 
-.pm-baner-btn-link {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+.pm-venue-toggle {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font: 600 14px var(--pm-font);
+  cursor: pointer;
 }
 
-.pm-baner-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.pm-venue-time:focus-visible,
+.pm-venue-toggle:focus-visible,
+.pm-venue-day:focus-visible { outline: none; box-shadow: var(--pm-focus-ring); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pm-venue-time:hover { background: color-mix(in srgb, var(--pm-accent) 18%, var(--pm-surface)); }
+  .pm-venue-day:hover { border-color: var(--pm-accent); }
+}
+
+.pm-venue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+.pm-venue-foot {
+  margin: 10px 0 0;
   font-size: 13px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
 }
 
 @keyframes pm-baner-spin {

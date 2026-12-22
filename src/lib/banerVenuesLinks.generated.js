@@ -8,8 +8,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Rønne — se booking-link",
     "indoor": true,
     "region": "Bornholm",
-    "bookingUrl": "https://matchpadel.dk/afdelinger/bornholm-padelcenter",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://matchpadel.dk/afdelinger/bornholm-padelcenter"
   },
   {
     "kind": "link",
@@ -18,8 +17,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Rønne — se booking-link",
     "indoor": false,
     "region": "Bornholm",
-    "bookingUrl": "https://matchpadel.dk/afdelinger/bornholm-outdoor",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://matchpadel.dk/afdelinger/bornholm-outdoor"
   },
   {
     "kind": "link",
@@ -28,8 +26,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Marstal, Ærø — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "https://sportyfriends.com/da/marstal-if",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://sportyfriends.com/da/marstal-if"
   },
   {
     "kind": "link",
@@ -38,8 +35,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Middelfart — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "https://www.mffi.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.mffi.dk/"
   },
   {
     "kind": "link",
@@ -48,8 +44,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Morud — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://tennis.morud.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://tennis.morud.dk/"
   },
   {
     "kind": "link",
@@ -58,8 +53,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Søndersø — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "https://www.sondersohallerne.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.sondersohallerne.dk/"
   },
   {
     "kind": "link",
@@ -68,8 +62,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Nyborg — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.nyborgtennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.nyborgtennisklub.dk/"
   },
   {
     "kind": "link",
@@ -78,8 +71,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Nørre Aaby — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.n-t-k.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.n-t-k.dk/"
   },
   {
     "kind": "link",
@@ -88,8 +80,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Odense — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "https://www.eventyrpadel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.eventyrpadel.dk/"
   },
   {
     "kind": "link",
@@ -98,8 +89,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Otterup — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "https://www.otterup-padel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.otterup-padel.dk/"
   },
   {
     "kind": "link",
@@ -108,8 +98,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Rudkøbing, Langeland — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://rudtennis.dk/default.aspx",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://rudtennis.dk/default.aspx"
   },
   {
     "kind": "link",
@@ -118,8 +107,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Svendborg — se booking-link",
     "indoor": true,
     "region": "Fyn",
-    "bookingUrl": "http://www.erif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.erif.dk/"
   },
   {
     "kind": "link",
@@ -128,8 +116,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Odense — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.tennisclubodense.dk/padel/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.tennisclubodense.dk/padel/"
   },
   {
     "kind": "link",
@@ -138,8 +125,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Tåsinge — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.ttpk.dk/da",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.ttpk.dk/da"
   },
   {
     "kind": "link",
@@ -148,8 +134,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ullerslev — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.ullerslevtennis.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.ullerslevtennis.dk/"
   },
   {
     "kind": "link",
@@ -158,8 +143,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Vester Skerninge — se booking-link",
     "indoor": false,
     "region": "Fyn",
-    "bookingUrl": "https://www.vstennis.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vstennis.dk/"
   },
   {
     "kind": "link",
@@ -168,8 +152,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Amager — se booking-link",
     "indoor": false,
     "region": "Hovedstaden",
-    "bookingUrl": "http://www.altennis.mono.net/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.altennis.mono.net/"
   },
   {
     "kind": "link",
@@ -178,8 +161,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København NV — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://grondalmulticenter.kk.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://grondalmulticenter.kk.dk/"
   },
   {
     "kind": "link",
@@ -188,8 +170,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København V — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://matchpadel.dk/afdelinger/dgi-vesterbro",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://matchpadel.dk/afdelinger/dgi-vesterbro"
   },
   {
     "kind": "link",
@@ -198,8 +179,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Dragør — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://playpadel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://playpadel.dk/"
   },
   {
     "kind": "link",
@@ -208,8 +188,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København S — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-klover",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-klover"
   },
   {
     "kind": "link",
@@ -218,8 +197,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Nordhavn — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-terminalerne",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-terminalerne"
   },
   {
     "kind": "link",
@@ -228,8 +206,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Tårnby — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://www.racketclub.dk/centre/tarnby",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/centre/tarnby"
   },
   {
     "kind": "link",
@@ -238,8 +215,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København S — se booking-link",
     "indoor": false,
     "region": "Hovedstaden",
-    "bookingUrl": "https://www.sundbytennisklub.dk/da",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.sundbytennisklub.dk/da"
   },
   {
     "kind": "link",
@@ -248,8 +224,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København S — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://vamoz.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://vamoz.dk/"
   },
   {
     "kind": "link",
@@ -258,8 +233,7 @@ export const BANER_VENUES_LINKS = [
     "address": "København V — se booking-link",
     "indoor": true,
     "region": "Hovedstaden",
-    "bookingUrl": "https://www.vamoz.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vamoz.dk/"
   },
   {
     "kind": "link",
@@ -268,8 +242,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Brønderslev — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://www.bronderslevtennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.bronderslevtennisklub.dk/"
   },
   {
     "kind": "link",
@@ -278,8 +251,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Dronninglund — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://www.dronninglundtennisogpadel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.dronninglundtennisogpadel.dk/"
   },
   {
     "kind": "link",
@@ -288,8 +260,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Hobro — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://www.hobrotennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.hobrotennisklub.dk/"
   },
   {
     "kind": "link",
@@ -298,8 +269,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Gistrup — se booking-link",
     "indoor": true,
     "region": "Nordjylland",
-    "bookingUrl": "http://lkb-gistrup.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://lkb-gistrup.dk/"
   },
   {
     "kind": "link",
@@ -308,8 +278,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Erslev Mors — se booking-link",
     "indoor": true,
     "region": "Nordjylland",
-    "bookingUrl": "https://www.midtmorssport.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.midtmorssport.dk/"
   },
   {
     "kind": "link",
@@ -318,8 +287,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Thisted — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "http://www.thistedtennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.thistedtennisklub.dk/"
   },
   {
     "kind": "link",
@@ -328,8 +296,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Snedsted — se booking-link",
     "indoor": true,
     "region": "Nordjylland",
-    "bookingUrl": "https://thyrace.dk/thy-race-padel/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://thyrace.dk/thy-race-padel/"
   },
   {
     "kind": "link",
@@ -338,8 +305,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Vestbjerg — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://www.vestbjergif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vestbjergif.dk/"
   },
   {
     "kind": "link",
@@ -348,8 +314,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Spøttrup — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://spottrupkulturhal.dk/vestsalling-tennis-padel/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://spottrupkulturhal.dk/vestsalling-tennis-padel/"
   },
   {
     "kind": "link",
@@ -358,8 +323,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Hobro — se booking-link",
     "indoor": false,
     "region": "Nordjylland",
-    "bookingUrl": "https://volstrupgolf.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://volstrupgolf.dk/"
   },
   {
     "kind": "link",
@@ -368,8 +332,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Albertslund — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://albertslund-tennis.dk/default.aspx",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://albertslund-tennis.dk/default.aspx"
   },
   {
     "kind": "link",
@@ -378,8 +341,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Højby Sj. — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "http://www.borren-motion.dk/Borren-Padel",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.borren-motion.dk/Borren-Padel"
   },
   {
     "kind": "link",
@@ -388,8 +350,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Hørsholm — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://vamoz.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://vamoz.dk/"
   },
   {
     "kind": "link",
@@ -398,8 +359,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Faxe — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://feddet.dk/aktiviteter/padeltennis/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://feddet.dk/aktiviteter/padeltennis/"
   },
   {
     "kind": "link",
@@ -408,8 +368,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Gladsaxe — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://gladsaxetennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://gladsaxetennisklub.dk/"
   },
   {
     "kind": "link",
@@ -418,8 +377,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Væggerløse — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://golffunpark.dk/aktiviteter/padel-tennis",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://golffunpark.dk/aktiviteter/padel-tennis"
   },
   {
     "kind": "link",
@@ -428,8 +386,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Roskilde — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.gsgif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.gsgif.dk/"
   },
   {
     "kind": "link",
@@ -438,8 +395,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Haslev — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://haslevpadelklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://haslevpadelklub.dk/"
   },
   {
     "kind": "link",
@@ -448,8 +404,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Roskilde — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://himmelevpadelklub.dk/memberportal/frontpage",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://himmelevpadelklub.dk/memberportal/frontpage"
   },
   {
     "kind": "link",
@@ -458,8 +413,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Holbæk — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.holbaekpadel.dk/da",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.holbaekpadel.dk/da"
   },
   {
     "kind": "link",
@@ -468,8 +422,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Jyllinge — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://jtk.dk/default.aspx",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://jtk.dk/default.aspx"
   },
   {
     "kind": "link",
@@ -478,8 +431,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Jystrup — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "http://www.jystrupif.dk/Tennis---Padel",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.jystrupif.dk/Tennis---Padel"
   },
   {
     "kind": "link",
@@ -488,8 +440,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Køge — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.koegepadelcenter.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.koegepadelcenter.dk/"
   },
   {
     "kind": "link",
@@ -498,8 +449,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Lynge — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.lui.dk/iul/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.lui.dk/iul/"
   },
   {
     "kind": "link",
@@ -508,8 +458,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Stege — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://sportyfriends.com/da/moens-padel-center",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://sportyfriends.com/da/moens-padel-center"
   },
   {
     "kind": "link",
@@ -518,8 +467,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Nykøbing Falster — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.tennis-klub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.tennis-klub.dk/"
   },
   {
     "kind": "link",
@@ -528,8 +476,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Næstved — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.naestvedfirmasport.dk/aktiviteter/padeltennis",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.naestvedfirmasport.dk/aktiviteter/padeltennis"
   },
   {
     "kind": "link",
@@ -538,8 +485,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Næstved — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.ntk-tennis.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.ntk-tennis.dk/"
   },
   {
     "kind": "link",
@@ -548,8 +494,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ringsted — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://padelclubringsted.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padelclubringsted.dk/"
   },
   {
     "kind": "link",
@@ -558,8 +503,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Væggerløse — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.padeldanmark.dk/marielyst/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.padeldanmark.dk/marielyst/"
   },
   {
     "kind": "link",
@@ -568,8 +512,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Slagelse — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-slagelse",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/pages/racket-club-slagelse"
   },
   {
     "kind": "link",
@@ -578,8 +521,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Bagsværd — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.racketclub.dk/centre/ab",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/centre/ab"
   },
   {
     "kind": "link",
@@ -588,8 +530,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Roskilde — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://www.racketclub.dk/centre/roskilde",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.racketclub.dk/centre/roskilde"
   },
   {
     "kind": "link",
@@ -598,8 +539,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Rødvig — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://xn--rdvigpadel-0cb.dk/da",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://xn--rdvigpadel-0cb.dk/da"
   },
   {
     "kind": "link",
@@ -608,8 +548,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Humlebæk — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://simonspadel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://simonspadel.dk/"
   },
   {
     "kind": "link",
@@ -618,8 +557,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Espergærde — se booking-link",
     "indoor": true,
     "region": "Sjælland",
-    "bookingUrl": "https://thepadelclub.dk/en",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://thepadelclub.dk/en"
   },
   {
     "kind": "link",
@@ -628,8 +566,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Tune — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://tune-if.dk/afdelinger/tennis-og-padel/indhold/forside/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://tune-if.dk/afdelinger/tennis-og-padel/indhold/forside/"
   },
   {
     "kind": "link",
@@ -638,8 +575,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Holbæk — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://tusepadelogtennis.memberlink.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://tusepadelogtennis.memberlink.dk/"
   },
   {
     "kind": "link",
@@ -648,8 +584,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Vallensbæk — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://vallensbaektennisklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://vallensbaektennisklub.dk/"
   },
   {
     "kind": "link",
@@ -658,8 +593,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ølstykke — se booking-link",
     "indoor": false,
     "region": "Sjælland",
-    "bookingUrl": "https://www.olstykketennisklub.dk/da/bookings/padel",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.olstykketennisklub.dk/da/bookings/padel"
   },
   {
     "kind": "link",
@@ -668,8 +602,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Esbjerg V — se booking-link",
     "indoor": false,
     "region": "Sydjylland",
-    "bookingUrl": "https://padel-esbjerg.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padel-esbjerg.dk/"
   },
   {
     "kind": "link",
@@ -678,8 +611,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Fredericia — se booking-link",
     "indoor": false,
     "region": "Sydjylland",
-    "bookingUrl": "https://www.egiftennis.dk/newlook/default.asp?f=skiftprefix",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.egiftennis.dk/newlook/default.asp?f=skiftprefix"
   },
   {
     "kind": "link",
@@ -688,8 +620,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Esbjerg — se booking-link",
     "indoor": false,
     "region": "Sydjylland",
-    "bookingUrl": "http://hjertingif.dk/Padel/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://hjertingif.dk/Padel/"
   },
   {
     "kind": "link",
@@ -698,8 +629,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Løgumkloster — se booking-link",
     "indoor": false,
     "region": "Sydjylland",
-    "bookingUrl": "https://loegumif.dk/idraetstilbud/tennis-padeltennis/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://loegumif.dk/idraetstilbud/tennis-padeltennis/"
   },
   {
     "kind": "link",
@@ -708,8 +638,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Sønderborg — se booking-link",
     "indoor": true,
     "region": "Sydjylland",
-    "bookingUrl": "https://padelsoenderborg.dk/da",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padelsoenderborg.dk/da"
   },
   {
     "kind": "link",
@@ -718,8 +647,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Tønder — se booking-link",
     "indoor": true,
     "region": "Sydjylland",
-    "bookingUrl": "https://padeltoender.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padeltoender.dk/"
   },
   {
     "kind": "link",
@@ -728,8 +656,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Esbjerg — se booking-link",
     "indoor": true,
     "region": "Sydjylland",
-    "bookingUrl": "https://rocketpadel.dk/centre/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://rocketpadel.dk/centre/"
   },
   {
     "kind": "link",
@@ -738,8 +665,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Varde — se booking-link",
     "indoor": false,
     "region": "Sydjylland",
-    "bookingUrl": "https://sig.dk/sport/sig-tennisklub",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://sig.dk/sport/sig-tennisklub"
   },
   {
     "kind": "link",
@@ -748,8 +674,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Esbjerg — se booking-link",
     "indoor": true,
     "region": "Sydjylland",
-    "bookingUrl": "https://www.sepe.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.sepe.dk/"
   },
   {
     "kind": "link",
@@ -758,8 +683,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Haderslev — se booking-link",
     "indoor": true,
     "region": "Sydjylland",
-    "bookingUrl": "http://www.vuif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.vuif.dk/"
   },
   {
     "kind": "link",
@@ -768,8 +692,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Viborg — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.btpadel.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.btpadel.dk/"
   },
   {
     "kind": "link",
@@ -778,8 +701,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Grindsted — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.grindstedtk.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.grindstedtk.dk/"
   },
   {
     "kind": "link",
@@ -788,8 +710,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Nr. Nebel — se booking-link",
     "indoor": true,
     "region": "Vestjylland",
-    "bookingUrl": "https://houstrupcamping.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://houstrupcamping.dk/"
   },
   {
     "kind": "link",
@@ -798,8 +719,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Hvide Sande — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.hstk.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.hstk.dk/"
   },
   {
     "kind": "link",
@@ -808,8 +728,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ikast — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://ikastpadeltennis.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://ikastpadeltennis.dk/"
   },
   {
     "kind": "link",
@@ -818,8 +737,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Holstebro — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://mejdaltennis.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://mejdaltennis.dk/"
   },
   {
     "kind": "link",
@@ -828,8 +746,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Lemvig — se booking-link",
     "indoor": true,
     "region": "Vestjylland",
-    "bookingUrl": "https://eu.padeliq.io/da/padel-sport-lemvig/booking",
-    "note": "Booking via Padeliq. Ledige tider vises på booking-siden — PadelMakker henter dem ikke inline endnu."
+    "bookingUrl": "https://eu.padeliq.io/da/padel-sport-lemvig/booking"
   },
   {
     "kind": "link",
@@ -838,8 +755,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Viborg — se booking-link",
     "indoor": true,
     "region": "Vestjylland",
-    "bookingUrl": "https://rocketpadel.dk/centre/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://rocketpadel.dk/centre/"
   },
   {
     "kind": "link",
@@ -848,8 +764,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Brande — se booking-link",
     "indoor": true,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.smash.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.smash.dk/"
   },
   {
     "kind": "link",
@@ -858,8 +773,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Viborg — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.vltf.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vltf.dk/"
   },
   {
     "kind": "link",
@@ -868,8 +782,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Videbæk — se booking-link",
     "indoor": false,
     "region": "Vestjylland",
-    "bookingUrl": "https://www.vltk.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vltk.dk/"
   },
   {
     "kind": "link",
@@ -878,8 +791,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Auning — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://www.auningik.dk/padel-tennis/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.auningik.dk/padel-tennis/"
   },
   {
     "kind": "link",
@@ -888,8 +800,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Bredsten — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://bredstenif.dk/portfolio-item/tennis/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://bredstenif.dk/portfolio-item/tennis/"
   },
   {
     "kind": "link",
@@ -898,8 +809,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ebeltoft — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://ebeltofttennisklub.dk/default.aspx",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://ebeltofttennisklub.dk/default.aspx"
   },
   {
     "kind": "link",
@@ -908,8 +818,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Ry — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "http://www.glryeif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "http://www.glryeif.dk/"
   },
   {
     "kind": "link",
@@ -918,8 +827,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Jelling — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://jellingfs.dk/padel_tennis/velkommen/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://jellingfs.dk/padel_tennis/velkommen/"
   },
   {
     "kind": "link",
@@ -928,8 +836,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Højslev — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://nsif.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://nsif.dk/"
   },
   {
     "kind": "link",
@@ -938,8 +845,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Odder — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://www.odderpadelcenter.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.odderpadelcenter.dk/"
   },
   {
     "kind": "link",
@@ -948,8 +854,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Randers — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://padellounge.dk/padel/centre/randers/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padellounge.dk/padel/centre/randers/"
   },
   {
     "kind": "link",
@@ -958,8 +863,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Århus — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://padellounge.dk/padel/centre/aarhus/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://padellounge.dk/padel/centre/aarhus/"
   },
   {
     "kind": "link",
@@ -968,8 +872,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Rask Mølle — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://rask-molle.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://rask-molle.dk/"
   },
   {
     "kind": "link",
@@ -978,8 +881,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Randers — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://rocketpadel.dk/centre/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://rocketpadel.dk/centre/"
   },
   {
     "kind": "link",
@@ -988,8 +890,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Randers — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://www.sif-assentoft.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.sif-assentoft.dk/"
   },
   {
     "kind": "link",
@@ -998,8 +899,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Silkeborg — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://www.silkeborg-tennis.dk/newlook/default.asp",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.silkeborg-tennis.dk/newlook/default.asp"
   },
   {
     "kind": "link",
@@ -1008,8 +908,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Skanderborg — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://sportyfriends.com/da/skanderborg-lawn-tennisklub/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://sportyfriends.com/da/skanderborg-lawn-tennisklub/"
   },
   {
     "kind": "link",
@@ -1018,8 +917,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Horsens — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://www.smash.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.smash.dk/"
   },
   {
     "kind": "link",
@@ -1028,8 +926,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Juelsminde — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://truenorthefterskole.com/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://truenorthefterskole.com/"
   },
   {
     "kind": "link",
@@ -1038,8 +935,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Vildbjerg — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://www.vtop.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vtop.dk/"
   },
   {
     "kind": "link",
@@ -1048,8 +944,7 @@ export const BANER_VENUES_LINKS = [
     "address": "Silkeborg — se booking-link",
     "indoor": false,
     "region": "Østjylland",
-    "bookingUrl": "https://www.virklundboldklub.dk/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.virklundboldklub.dk/"
   },
   {
     "kind": "link",
@@ -1058,7 +953,6 @@ export const BANER_VENUES_LINKS = [
     "address": "Randers — se booking-link",
     "indoor": true,
     "region": "Østjylland",
-    "bookingUrl": "https://www.vorupfb.dk/tennis-padel/",
-    "note": "Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline."
+    "bookingUrl": "https://www.vorupfb.dk/tennis-padel/"
   }
 ];

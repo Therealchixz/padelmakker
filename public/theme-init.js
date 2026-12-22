@@ -20,3 +20,23 @@ try {
 } catch {
   // Uden dem falder siden tilbage til systemskriften.
 }
+
+// Forsidens foto hentes tidligt, men kun paa forsiden. Foer laa det i index.html
+// og blev hentet paa alle sider (100+ KB, som appen aldrig viste).
+try {
+  if (location.pathname === '/') {
+    var hero = [['/hero-bg-mobile.avif', '(max-width: 540px)'], ['/hero-bg.avif', '(min-width: 541px)']]
+    for (var h = 0; h < hero.length; h++) {
+      var l = document.createElement('link')
+      l.rel = 'preload'
+      l.as = 'image'
+      l.type = 'image/avif'
+      l.href = hero[h][0]
+      l.media = hero[h][1]
+      l.setAttribute('fetchpriority', 'high')
+      document.head.appendChild(l)
+    }
+  }
+} catch {
+  // Uden forhaandshentning kommer billedet bare lidt senere.
+}

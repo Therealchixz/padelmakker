@@ -55,6 +55,7 @@ export async function handleMatchiSlots(req, res) {
       scheduleDate: dateYmd,
       dateLabel: result.dateLabel || dateYmd,
       courts: result.courts,
+      ...(result.notice ? { notice: result.notice } : {}),
       bookingUrl: cfg.bookingUrl,
       fetchedAt: new Date().toISOString(),
     });

@@ -1075,19 +1075,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     whiteSpace: "nowrap",
   });
 
-  const activityHighlightRowStyle = {
-    borderColor: theme.infoBorder,
-    boxShadow: theme.shadowAccent,
-  };
-
-  const activityCardStyle = (isHighlight) => ({
-    ...activityRowBaseStyle,
-    ...(isHighlight ? activityHighlightRowStyle : null),
-  });
-
   const renderActivityRowCard = ({
     key,
-    isHighlight,
     tone,
     leading,
     tag,
@@ -1099,7 +1088,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   }) => (
     // Hele raekken kan trykkes (knappens ::after daekker raekken), saa kun lerknapperne staar frem.
     // Navne inde i raekken ligger ovenpaa og aabner stadig spillerens profil.
-    <div key={key} className={open ? 'pm-home-feed-row is-tappable' : 'pm-home-feed-row'} style={activityCardStyle(isHighlight)}>
+    <div key={key} className={open ? 'pm-home-feed-row is-tappable' : 'pm-home-feed-row'} style={activityRowBaseStyle}>
       <div style={activityLeadingSlotStyle}>{leading}</div>
       <div style={activityBodyStyle}>
         {(tag || meta) ? (
@@ -1157,7 +1146,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       if (showLabel) {
         items.push({ kind: "label", key: `label-${index}-${label}`, label });
       }
-      items.push({ kind: "row", key: `row-${index}`, row, index, isHighlight: index === 0 });
+      items.push({ kind: "row", key: `row-${index}`, row, index });
       return items;
     }),
     [feedRows, activityGroupLabel]
@@ -1566,7 +1555,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               }
               const row = entry.row;
               const i = entry.index;
-              const isHighlight = entry.isHighlight;
 
               if (row.type === 'americano_winner') {
                 const player = { id: row.userId, name: row.name };
@@ -1577,7 +1565,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   winnerEloChange > 0 ? theme.green : winnerEloChange < 0 ? theme.loss : theme.textMid;
                 return renderActivityRowCard({
                   key: `am-${i}`,
-                  isHighlight,
                   tone: theme.warm,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.warmBg, color: theme.amberText, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1605,7 +1592,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const c = row.champion;
                 return renderActivityRowCard({
                   key: `liga-${i}`,
-                  isHighlight,
                   tone: theme.textMid,
                   leading: (
                     <div style={{ position: "relative", width: "40px", height: "32px" }}>
@@ -1630,7 +1616,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const player = { id: row.creatorId, name: row.creatorName };
                 return renderActivityRowCard({
                   key: `open-${i}`,
-                  isHighlight,
                   tone: theme.green,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.greenBg, color: theme.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1659,7 +1644,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 ].filter(Boolean);
                 return renderActivityRowCard({
                   key: `amreg-${i}`,
-                  isHighlight,
                   tone: theme.warm,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.warmBg, color: theme.amberText, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1686,7 +1670,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const player = { id: row.userId, name: row.name };
                 return renderActivityRowCard({
                   key: `milestone-${i}`,
-                  isHighlight,
                   tone: theme.green,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.greenBg, color: theme.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1719,7 +1702,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const sub = [row.area, levelStr].filter(Boolean).join(' · ');
                 return renderActivityRowCard({
                   key: `seek-${row.userId}-${row.seekingChannel || 'x'}-${i}`,
-                  isHighlight,
                   tone: seekTone,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: seekBg, color: seekTone, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1739,7 +1721,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const isReg = row.status === 'registration';
                 return renderActivityRowCard({
                   key: `lnew-${i}`,
-                  isHighlight,
                   tone: theme.textMid,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, color: theme.text, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1767,7 +1748,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const loserNames = losers.map((p) => p.name.split(' ')[0]).join(' + ');
                 return renderActivityRowCard({
                   key: `match-${i}`,
-                  isHighlight,
                   tone: theme.textMid,
                   leading: (
                     <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, color: theme.text, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1798,7 +1778,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               const tone = change >= 0 ? theme.green : theme.loss;
               return renderActivityRowCard({
                 key: `elo-${i}`,
-                isHighlight,
                 tone,
                 leading: (
                   <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: won ? theme.greenBg : theme.lossBg, color: won ? theme.green : theme.loss, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

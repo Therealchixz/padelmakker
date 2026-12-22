@@ -1,6 +1,6 @@
 import { clockDa } from './clockDa.js';
 
-const AVATAR_COLORS = ['#16377E', '#059669', '#7C3AED', '#D97706', '#DC2626', '#0891B2'];
+const AVATAR_COLORS = ['#16377E', '#04704C', '#6D28D9', '#9A4A00', '#B4181E', '#075E78'];
 
 export function hashString(str) {
   let h = 0;

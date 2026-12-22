@@ -5,8 +5,7 @@ export function resolveBanerVenueBookingUrl(venue) {
   if (
     venue.kind === 'bookli' ||
     venue.kind === 'link' ||
-    venue.kind === 'matchi' ||
-    venue.kind === 'playtomic'
+    venue.kind === 'matchi'
   ) {
     return venue.bookingUrl || null;
   }

@@ -36,6 +36,9 @@
 /* Banen set oppefra (PadelCourtTopView) skal have plads over kortet */
 .pm-kd-hero--court {
   height: 176px;
+  background:
+    radial-gradient(ellipse 55% 97% at 50% 55%, rgba(59, 120, 192, 0.45), transparent),
+    linear-gradient(#1B4380, #0D2850);
 }
 
 /* Kort over stedet (VenueHeroMap): banens navn paa en lime naal, som i H-prototypen */
@@ -95,11 +98,14 @@
 .pm-kd-hero--map .leaflet-bottom { bottom: 24px; }
 .pm-kd-hero--map + .pm-kd-price-card { margin-top: -24px; }
 
-/* Stiliseret padelbane (SVG) fylder hele hero'en */
+/* Stiliseret padelbane (SVG): i midten og hoejst 400px bred, saa hele banen kan
+   ses paa en computer (foer blev den skaleret op og skaaret over). */
 .pm-kd-hero-court {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 400px);
   height: 100%;
   display: block;
 }

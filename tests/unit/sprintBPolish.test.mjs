@@ -32,10 +32,10 @@ test('Sprint B: chat header has no disabled More button', () => {
 });
 
 test('Sprint B: BanerTab uses abort + cache TTL', () => {
-  const baner = read('../../src/dashboard/BanerTab.jsx');
-  assert.match(baner, /AbortController/);
-  assert.match(baner, /BANER_CACHE_TTL_MS/);
-  assert.match(baner, /force: true/);
+  const schedule = read('../../src/components/VenueSchedule.jsx');
+  assert.match(schedule, /AbortController/);
+  assert.match(schedule, /force: true/);
+  assert.match(read('../../src/lib/venueSlots.js'), /CACHE_TTL_MS = 60_000/);
 });
 
 test('Sprint B: signup copy is honest about funnel', () => {

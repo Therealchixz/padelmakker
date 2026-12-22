@@ -10,8 +10,8 @@ test('baner booking help explains the booking flow in user-friendly language', a
 
   assert.match(banerTab, /Vælg først din region/)
   assert.match(banerTab, /expandedRegions/)
-  assert.match(banerTab, /Grøn tid/)
-  assert.match(banerTab, /Gul tid/)
+  assert.match(banerTab, /Tiderne i listen er ledige/)
+  assert.doesNotMatch(banerTab, /Grøn tid|Gul tid/)
   assert.match(banerTab, /Selve bookingen foregår altid hos centret/)
   assert.match(banerTab, /Rapportér fejl/)
   assert.doesNotMatch(banerTab, /konto-menuen/)
