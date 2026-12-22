@@ -12,7 +12,7 @@ function TeamPlayersHint({ players }) {
   return (
     <div style={{ fontSize: '12px', fontWeight: 400, marginTop: '6px', lineHeight: 1.45 }}>
       {players.map((p) => (
-        <div key={p.user_id || p.user_name}>{teamPlayerNameWithSide(p)}</div>
+        <div key={p.id || p.user_id || p.user_name}>{teamPlayerNameWithSide(p)}</div>
       ))}
     </div>
   );

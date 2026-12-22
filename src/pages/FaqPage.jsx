@@ -117,6 +117,13 @@ export function FaqPage() {
           </p>
         </Q>
 
+        <Q title="Kan jeg spille med en ven, der ikke er på PadelMakker?">
+          <p>
+            Ja. Åbn kampen, og tryk <strong style={strong}>Sæt en gæst på</strong>. Du skriver bare et navn. I kan stadig taste
+            resultatet, men kampen tæller ikke i ELO, fordi gæsten ikke har en rating at spille imod.
+          </p>
+        </Q>
+
         <Q title="Hvad er Americano og Mexicano?">
           <p>
             To sjove turneringsformer for 4 til 16 spillere, hvor man skifter makker undervejs.

@@ -86,7 +86,7 @@ const ELO_HISTORY_BATCH_COLUMNS =
  * @param {'elo' | 'full'} mode
  */
 async function fetchEloStatsFromHistoryBatch(userIds, mode = 'elo') {
-  const ids = [...new Set((userIds || []).map((x) => String(x)).filter(Boolean))];
+  const ids = [...new Set((userIds || []).filter((x) => x != null).map((x) => String(x)).filter(Boolean))];
   if (ids.length === 0) return mode === 'elo' ? {} : {};
 
   /** @type {Record<string, number | { elo: number; games: number; wins: number }>} */
@@ -305,7 +305,7 @@ export function usePartnerOpponentStats(userId, ratedRows) {
         // Aggregér stats pr. modspiller
         const statsMap = {};
         for (const p of players) {
-          if (p.user_id === userId) continue;
+          if (!p.user_id || p.user_id === userId) continue; // gæster har ingen konto
           const result = resultMap[p.match_id];
           if (!result || result === 'adjustment') continue;
           const myTeam = myTeamMap[p.match_id];

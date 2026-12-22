@@ -26,12 +26,14 @@ export function effectiveMatchStatus(match, now = Date.now()) {
 /**
  * Teksten over knappen på kampsiden: hvad sker der nu? Kun for dem, der er med.
  */
-export function matchNextStepNote({ status, joined, left, isFull, time }) {
+export function matchNextStepNote({ status, joined, left, isFull, time, canAddGuest = false }) {
   if (!joined) return '';
   const clock = String(time || '').slice(0, 5);
   if (status === 'open' && !isFull && left > 0) {
     const spillere = left === 1 ? '1 spiller' : `${left} spillere`;
-    return `I mangler ${spillere}. Del linket, så I bliver fire.`;
+    return canAddGuest
+      ? `I mangler ${spillere}. Del linket, eller sæt en ven på som gæst.`
+      : `I mangler ${spillere}. Del linket, så I bliver fire.`;
   }
   if (status === 'full' || (status === 'open' && isFull)) {
     return clock

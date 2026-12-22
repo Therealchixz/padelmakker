@@ -7,6 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { canAddGuest, canRemoveGuest, cleanGuestName } from '../../src/lib/matchGuests.js';
+import { matchNextStepNote } from '../../src/lib/matchLifecycle.js';
+import { validateMatchRosterForElo } from '../../src/lib/padelResultGuards.js';
+import { submitPadelMatchResult } from '../../src/lib/submitPadelMatchResult.js';
 import { LEGACY_ADMIN_REGION_TO_APP, canonicalAppRegion } from '../../src/lib/appRegions.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -60,4 +64,62 @@ test('match_players har kun én vej til profiles, ellers fejler admin-sidens kam
   const fk = migration('_gaest_added_by_fk.sql');
   assert.match(fk, /DROP CONSTRAINT IF EXISTS match_players_added_by_fkey/);
   assert.match(fk, /FOREIGN KEY \(added_by\) REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
+});
+
+const G = { id: 'g1', user_id: null, user_name: 'Thomas', is_guest: true, added_by: 'a', team: 2 };
+const P = (id, team) => ({ id: `r-${id}`, user_id: id, user_name: id, team });
+
+test('hvem må sætte en gæst på og fjerne den igen', () => {
+  const base = { status: 'open', joined: true, left: 1, isClosed: false, isCreator: false };
+  assert.equal(canAddGuest(base), true);
+  assert.equal(canAddGuest({ ...base, joined: false }), false);
+  assert.equal(canAddGuest({ ...base, left: 0 }), false);
+  assert.equal(canAddGuest({ ...base, status: 'in_progress' }), false);
+  assert.equal(canAddGuest({ ...base, isClosed: true }), false);
+  assert.equal(canAddGuest({ ...base, isClosed: true, isCreator: true }), true);
+  assert.equal(canRemoveGuest({ player: G, status: 'full', currentUserId: 'a', isCreator: false }), true);
+  assert.equal(canRemoveGuest({ player: G, status: 'full', currentUserId: 'b', isCreator: false }), false);
+  assert.equal(canRemoveGuest({ player: G, status: 'full', currentUserId: 'b', isCreator: true }), true);
+  assert.equal(canRemoveGuest({ player: G, status: 'in_progress', currentUserId: 'a', isCreator: true }), false);
+  assert.equal(cleanGuestName('  Thomas   Jensen '), 'Thomas Jensen');
+  assert.equal(cleanGuestName('x'.repeat(60)).length, 40);
+});
+
+test('en kamp med gæst kan få et resultat, men en kamp med tre spillere kan ikke', () => {
+  assert.equal(validateMatchRosterForElo([P('a', 1), P('b', 1), P('c', 2), G]).ok, true);
+  assert.equal(validateMatchRosterForElo([P('a', 1), P('b', 1), P('c', 2)]).ok, false);
+  // To gæster med samme navn er ikke "samme spiller to gange".
+  assert.equal(validateMatchRosterForElo([P('a', 1), P('b', 1), G, { ...G, id: 'g2' }]).ok, true);
+});
+
+const result = { completed: true, winner: 'team1', sets: [{ gamesTeam1: 6, gamesTeam2: 3 }, { gamesTeam1: 6, gamesTeam2: 4 }] };
+async function submit(players) {
+  const sent = [];
+  const out = await submitPadelMatchResult({
+    supabaseClient: { from: () => ({ insert: async () => ({ error: null }) }) },
+    createNotificationsForUsersFn: async (ids, type, title, body) => { sent.push({ ids, body }); },
+    matchId: 'm', players, submittedBy: 'a', submitterName: 'Anna', result,
+  });
+  return { out, sent };
+}
+
+test('gæster får ingen besked, og kun rigtige modstandere bliver bedt om at bekræfte', async () => {
+  const one = await submit([P('a', 1), P('b', 1), P('c', 2), G]);
+  assert.deepEqual(one.sent[0].ids, ['b', 'c']);
+  assert.match(one.sent[0].body, /Bekræft venligst/);
+  assert.equal(one.out.settledAtOnce, false);
+  const two = await submit([P('a', 1), P('b', 1), G, { ...G, id: 'g2' }]);
+  assert.deepEqual(two.sent[0].ids, ['b']);
+  assert.doesNotMatch(two.sent[0].body, /Bekræft/);
+  assert.equal(two.out.settledAtOnce, true);
+});
+
+test('teksten på kampsiden foreslår en gæst, når man må sætte en på', () => {
+  assert.equal(matchNextStepNote({ status: 'open', joined: true, left: 1, canAddGuest: true }), 'I mangler 1 spiller. Del linket, eller sæt en ven på som gæst.');
+});
+
+test('tomme id-er fra gæster sendes ikke med i opslag efter profiler', () => {
+  for (const f of ['src/lib/profileQueries.js', 'src/lib/eloHistoryUtils.js']) {
+    assert.match(readFileSync(join(root, f), 'utf8'), /\(userIds \|\| \[\]\)\.filter\(\(x\) => x != null\)/);
+  }
 });

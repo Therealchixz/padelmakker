@@ -40,6 +40,10 @@ export function PrivacyPage() {
           Americano-deltagelse, makkersøgning, beskeder/notifikationer i appen og præferencer for notifikationer.
         </li>
         <li style={li}>
+          <strong style={{ color: theme.text }}>Gæster på en kamp:</strong> sætter du en ven uden konto på en kamp, gemmer vi kun
+          det navn, du skriver. Brug gerne kun fornavnet. Du kan fjerne gæsten igen, så længe kampen ikke er gået i gang.
+        </li>
+        <li style={li}>
           <strong style={{ color: theme.text }}>Push-notifikationer:</strong> hvis du tilmelder dig browser-push,
           gemmer vi et teknisk abonnement (endpoint og nøgler) så vi kan sende relevante beskeder — du kan til enhver tid
           framelde dig i appen eller i browseren.

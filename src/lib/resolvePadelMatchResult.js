@@ -103,7 +103,9 @@ export async function confirmPadelMatchResult({
   const body =
     playersUpdated > 0
       ? `Kampen er afsluttet (${scoreDisplay}). Personlig ELO er opdateret.`
-      : `Kampen er afsluttet (${scoreDisplay}), men ELO blev ikke ændret.`;
+      : eloPayload?.guest_match
+        ? `Kampen er afsluttet (${scoreDisplay}). Den tæller ikke i ELO, fordi der var en gæst med.`
+        : `Kampen er afsluttet (${scoreDisplay}), men ELO blev ikke ændret.`;
 
   const playerIds = safePlayers(players).map((player) => player.user_id);
   if (createNotificationsForUsersFn) {
