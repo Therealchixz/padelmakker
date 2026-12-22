@@ -53,7 +53,7 @@ export default function MatchInviteNearby({ user, senderName, match, takenIds, s
   return (
     <section className="pm-match-invite" aria-labelledby="pm-match-invite-title">
       <h3 id="pm-match-invite-title">Invitér spillere nær dig</h3>
-      <p>De får invitationen under klokken i appen.</p>
+      <p>De får besked i appen og en mail, hvis de ikke har set den.</p>
       <PlayerRowList
         loading={loading && picks.length === 0}
         ghostRows={FIRST_ROWS}

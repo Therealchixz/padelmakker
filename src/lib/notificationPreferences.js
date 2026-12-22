@@ -16,8 +16,8 @@ export const NOTIFICATION_PUSH_CHANNELS = Object.freeze([
 export const NOTIFICATION_EMAIL_CHANNELS = Object.freeze([
   {
     id: 'kampe',
-    label: 'Dine kampe',
-    hint: 'Kun når en kamp bliver aflyst eller ændret, og dagen før du skal spille.',
+    label: 'Dine kampe, invitationer og beskeder',
+    hint: 'Når en kamp bliver aflyst eller ændret, dagen før du skal spille, når en spiller inviterer dig til en kamp, og første gang en spiller skriver til dig. Invitationer og beskeder sender vi kun mellem kl. 8 og 22.',
   },
   {
     id: 'opdagelse',

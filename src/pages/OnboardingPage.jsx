@@ -1120,7 +1120,8 @@ export function OnboardingPage() {
       >
         Vi sender dig en mail, når en spiller i dit område søger makker eller opretter
         en kamp, der passer til dig. Nyhederne samles i én mail kl. 17 —
-        højst én om dagen. Vi skriver også, hvis en af dine kampe bliver aflyst eller ændret, og dagen før du skal spille.
+        højst én om dagen. Vi skriver også, hvis en af dine kampe bliver aflyst eller ændret, dagen før du skal spille,
+        når en spiller inviterer dig til en kamp, og første gang en spiller skriver til dig.
         Du kan afmelde med ét klik direkte i mailen.
       </p>
       {turnstileEnabled && (

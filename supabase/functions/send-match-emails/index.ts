@@ -1,7 +1,8 @@
 // Supabase Edge Function: send-match-emails
-// Mail om ens EGNE kampe, men kun det vigtigste (ejeren 22. dec. 2026): kampen er
-// aflyst eller ændret, og dagen før man skal spille. Tilmeldinger, beskeder,
-// invitationer og resultater er kun notifikationer.
+// Kun de vigtigste mails (ejeren 22. dec. 2026): ens egen kamp er aflyst eller
+// ændret, dagen før man skal spille, en personlig invitation til en kamp, og den
+// første besked fra en ny spiller. Tilmeldinger, kamp-chat, resten af en samtale og
+// resultater er kun notifikationer.
 //
 // Kører hvert 5. minut (cron send-match-emails). Hvem der skal have hvad,
 // afgøres i databasen (get_due_match_emails): kun ulæste nyheder, samlet i én
@@ -10,8 +11,8 @@
 // Auth: x-cron-secret (samme som send-reminders / app_config.reminder_cron_secret).
 // Body (valgfri): { "dryRun": true } returnerer hvad der VILLE blive sendt.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildMatchMail, type MatchMailItem } from "./content.ts";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { buildMatchMail, type MatchMail, type MatchMailDm, type MatchMailInvite, type MatchMailItem } from "./content.ts";
 
 const CVR = "46403193";
 // Lidt under cron-intervallet: to kørsler oven i hinanden kan ikke sende samme mail.
@@ -23,6 +24,8 @@ type Row = {
   verified: boolean;
   first_name: string | null;
   items: MatchMailItem[] | null;
+  invites: MatchMailInvite[] | null;
+  dms: MatchMailDm[] | null;
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -30,6 +33,35 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/**
+ * Markerer nyhederne som sendt (eller tager det tilbage). Sker FØR afsendelsen: går
+ * det galt, udebliver én mail. Omvendt kunne den samme mail komme hvert 5. minut.
+ */
+async function setMailed(admin: SupabaseClient, userId: string, mail: MatchMail, mailed: boolean): Promise<boolean> {
+  if (mail.itemIds.length) {
+    const { error } = await admin
+      .from("notifications")
+      .update({ emailed_at: mailed ? new Date().toISOString() : null })
+      .in("id", mail.itemIds)
+      .eq("user_id", userId);
+    if (error) {
+      console.error("send-match-emails mark notifications:", error.message);
+      return false;
+    }
+  }
+  if (mail.senderIds.length) {
+    const table = admin.from("first_message_emails");
+    const { error } = mailed
+      ? await table.upsert(mail.senderIds.map((id) => ({ receiver_id: userId, sender_id: id })))
+      : await table.delete().eq("receiver_id", userId).in("sender_id", mail.senderIds);
+    if (error) {
+      console.error("send-match-emails mark messages:", error.message);
+      return false;
+    }
+  }
+  return true;
 }
 
 Deno.serve(async (req: Request) => {
@@ -70,6 +102,8 @@ Deno.serve(async (req: Request) => {
         user_id: r.user_id,
         verified: r.verified,
         items: (r.items || []).map((i) => i.type),
+        invites: (r.invites || []).length,
+        dms: (r.dms || []).length,
       })),
     });
   }
@@ -95,11 +129,17 @@ Deno.serve(async (req: Request) => {
       console.error("send-match-emails: intet frameldingstoken, springer over:", tokenErr?.message || "tomt token");
       continue;
     }
-    // k=kampe: afmelder kun mails om kampe, ikke den daglige mail.
+    // k=kampe: afmelder mails om kampe og beskeder, ikke den daglige mail.
     const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}&k=kampe`;
 
     const mail = buildMatchMail(
-      { items: row.items || [], firstName: row.first_name, verified: row.verified === true },
+      {
+        items: row.items || [],
+        invites: row.invites || [],
+        dms: row.dms || [],
+        firstName: row.first_name,
+        verified: row.verified === true,
+      },
       { siteUrl, unsubLink, cvr: CVR },
     );
     if (!mail) continue;
@@ -114,6 +154,17 @@ Deno.serve(async (req: Request) => {
       continue;
     }
     if (slotOk !== true) continue;
+
+    const release = async () => {
+      const { error: releaseErr } = await admin.rpc("release_email_send_slot", { p_user_id: row.user_id, p_kind: "kamp" });
+      if (releaseErr) console.error("send-match-emails release:", releaseErr.message);
+    };
+    if (!(await setMailed(admin, row.user_id, mail, true))) {
+      failed += 1;
+      await setMailed(admin, row.user_id, mail, false);
+      await release();
+      continue;
+    }
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -136,24 +187,11 @@ Deno.serve(async (req: Request) => {
       const errText = await res.text();
       console.error("send-match-emails resend:", res.status, errText.slice(0, 280));
       // Giv pladsen tilbage, så næste kørsel prøver igen.
-      const { error: releaseErr } = await admin.rpc("release_email_send_slot", {
-        p_user_id: row.user_id,
-        p_kind: "kamp",
-      });
-      if (releaseErr) console.error("send-match-emails release:", releaseErr.message);
+      await setMailed(admin, row.user_id, mail, false);
+      await release();
       continue;
     }
     sent += 1;
-
-    // Markér som sendt, så samme nyhed ikke kommer igen.
-    if (mail.itemIds.length) {
-      const { error: markErr } = await admin
-        .from("notifications")
-        .update({ emailed_at: new Date().toISOString() })
-        .in("id", mail.itemIds)
-        .eq("user_id", row.user_id);
-      if (markErr) console.error("send-match-emails mark emailed:", markErr.message);
-    }
   }
 
   return jsonResponse({ ok: true, sent, failed, candidates: rows.length });

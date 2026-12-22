@@ -108,11 +108,11 @@ export function EmailConfirmReminder({ user }) {
         </h2>
         <p style={{ fontSize: '14px', color: theme.textMid, margin: '4px 0 0', lineHeight: 1.5 }}>
           {missing ? (
-            'Så siger vi til, når nogen på dit niveau vil spille, og hvis din kamp bliver aflyst eller ændret. Ellers ser du det først, når du åbner appen.'
+            'Så siger vi til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret. Ellers ser du det først, når du åbner appen.'
           ) : (
             <>
               Vi har sendt et link til <strong style={{ color: theme.text }}>{pending}</strong>. Klik på det, så siger vi
-              til, når nogen på dit niveau vil spille, og hvis din kamp bliver aflyst eller ændret.
+              til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret.
             </>
           )}
         </p>

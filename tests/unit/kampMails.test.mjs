@@ -1,13 +1,13 @@
 /**
- * Ejeren 22. dec. 2026: kun de vigtigste mails (aflyst, ændret og dagen før), resten er
- * notifikationer. Og "Start kamp" er tilbage, for alle fire spillere.
+ * Ejeren 22. dec. 2026: kun de vigtigste mails (aflyst, ændret, dagen før, invitation til en
+ * kamp og en ny spillers første besked), resten er notifikationer. Og "Start kamp" er tilbage, for alle fire spillere.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildMatchMail, matchWhen, plainTitle } from '../../supabase/functions/send-match-emails/content.ts';
+import { buildMatchMail, matchWhen, personName, plainTitle } from '../../supabase/functions/send-match-emails/content.ts';
 import { isMatchOver, matchEndMs, matchNextStepNote, matchPlayerActions, matchStartMs } from '../../src/lib/matchLifecycle.js';
 import { buildKampeMatchLists } from '../../src/lib/matchListFilters.js';
 import { normalizeUnsubscribeKind } from '../../src/lib/emailUnsubscribe.js';
@@ -16,7 +16,9 @@ import { normalizeNotificationPrefs } from '../../src/lib/notificationPreference
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 const migrationsDir = join(root, 'supabase/migrations');
-const migration = read(`supabase/migrations/${readdirSync(migrationsDir).find((f) => f.endsWith('_start_kamp_og_faa_mails.sql'))}`);
+const migrationFil = (navn) => read(`supabase/migrations/${readdirSync(migrationsDir).find((f) => f.endsWith(`_${navn}.sql`))}`);
+const migration = migrationFil('start_kamp_og_faa_mails');
+const mailMigration = migrationFil('mail_ved_invitation');
 const opts = { siteUrl: 'https://www.padelmakker.dk', unsubLink: 'https://x.dk/u?t=1&k=kampe', cvr: '46403193', todayLabel: 'Tirsdag 22. december' };
 const item = (over = {}) => ({
   id: 'n1', type: 'match_cancelled', title: 'Kampen er aflyst ❌', body: 'Mads har aflyst kampen.', match_id: 'm1',
@@ -60,13 +62,65 @@ test('tekst fra andre spillere bliver ikke til html', () => {
   assert.equal(matchWhen('2026-12-24', '9:30'), 'torsdag 24. december kl. 09:30');
 });
 
+const invitation = (over = {}) => ({
+  ids: ['i1'], match_id: 'm9', from_name: 'Mads Holm', match_date: '2026-12-24', match_time: '19:00', court_name: 'Skansen Padel',
+  level_range: 'elo:1000-1067', free: 2, ...over,
+});
+
+test('en invitation til en kamp siger hvem, hvornår og hvor mange pladser', () => {
+  const mail = buildMatchMail({ items: [], invites: [invitation({ ids: ['i1', 'i2'] })], firstName: 'Jonas', verified: true }, opts);
+  assert.equal(mail.subject, 'Mads inviterer dig til padel · torsdag 24. december kl. 19:00');
+  assert.match(mail.html, /Mads Holm inviterer dig til padel/);
+  assert.match(mail.text, /2 ledige pladser · Niveau 4\.0–5\.0/);
+  assert.match(mail.html, /\/dashboard\/kampe\/2v2\/m9\?kilde=kamp/);
+  assert.match(mail.text, /fordi en spiller har inviteret dig til en kamp på PadelMakker/);
+  assert.deepEqual([mail.itemIds, mail.senderIds], [['i1', 'i2'], []], 'begge invitationer til kampen er dækket');
+  const to = buildMatchMail({ items: [], invites: [invitation(), invitation({ ids: ['i3'], match_id: 'm8' })], verified: true }, opts);
+  assert.equal(to.subject, 'Du er inviteret til 2 kampe');
+});
+
+test('en ny spillers første besked giver en mail uden selve beskeden', () => {
+  const mail = buildMatchMail({ items: [], dms: [{ sender_id: 's1', sender_name: 'Sofie Lund' }], firstName: 'Jonas', verified: true }, opts);
+  assert.equal(mail.subject, 'Sofie har skrevet til dig på PadelMakker');
+  assert.match(mail.html, /\/dashboard\/beskeder\?med=s1&amp;kilde=kamp/);
+  assert.match(mail.text, /Læs beskeden: https:/);
+  assert.deepEqual([mail.itemIds, mail.senderIds], [[], ['s1']]);
+  // Databasen sender ikke tekst, som andre har skrevet, videre til en mail.
+  const dm = mailMigration.slice(mailMigration.indexOf('dm_agg AS'));
+  assert.doesNotMatch(dm, /\.content|payload/);
+  const inv = mailMigration.slice(mailMigration.indexOf('invite_agg AS'), mailMigration.indexOf('dm_agg AS'));
+  assert.doesNotMatch(inv, /title|body|description/);
+});
+
+test('et navn kan ikke bruges til at sende links i vores mails', () => {
+  for (const navn of ['vind.dk', 'www.vind', 'Køb https://x.dk', 'a@b', '', null, '🎾']) assert.equal(personName(navn), 'En spiller', String(navn));
+  for (const navn of ['Mads Holm', 'J. P. Hansen', 'Anne-Marie Ø', "O'Neil"]) assert.equal(personName(navn), navn);
+  const mail = buildMatchMail({ items: [], invites: [invitation({ from_name: null })], dms: [{ sender_id: 's1', sender_name: '<b>x</b>' }], verified: true }, opts);
+  assert.match(mail.subject, /^En spiller inviterer dig til padel/);
+  assert.ok(!mail.html.includes('<b>x</b>'));
+});
+
+test('nyt om ens egen kamp står først, og en ubekræftet e-mail får heller ikke navne her', () => {
+  const alt = { items: [item()], invites: [invitation()], dms: [{ sender_id: 's1', sender_name: 'Sofie Lund' }], firstName: 'Jonas' };
+  const mail = buildMatchMail({ ...alt, verified: true }, opts);
+  assert.match(mail.subject, /^Kampen er aflyst/);
+  assert.match(mail.html, /Der er nyt om din kamp\./);
+  assert.deepEqual([mail.itemIds, mail.senderIds], [['n1', 'i1'], ['s1']]);
+  const neutral = buildMatchMail({ ...alt, items: [], verified: false }, opts);
+  assert.equal(neutral.subject, 'Der er nyt til dig på PadelMakker');
+  for (const ord of ['Mads', 'Sofie', 'Jonas']) assert.ok(!(neutral.html + neutral.text + neutral.subject).includes(ord), ord);
+});
+
 test('kun de vigtigste ting giver mail', () => {
-  const valg = migration.slice(migration.indexOf('CREATE FUNCTION public.get_due_match_emails()'));
+  const valg = mailMigration.slice(mailMigration.indexOf('CREATE FUNCTION public.get_due_match_emails()'));
   assert.match(valg, /n\.type IN \('match_cancelled', 'match_updated', 'americano_cancelled', 'league_cancelled'\)/);
   assert.match(valg, /n\.type IN \('match_reminder', 'tournament_reminder'\)\s+AND [^\n]*LIKE '%i morgen%'/);
-  assert.doesNotMatch(valg, /'match_join'|'match_chat'|'match_invite'|'result_|public\.messages/);
-  const fn = read('supabase/functions/send-match-emails/index.ts') + read('supabase/functions/send-match-emails/content.ts');
-  assert.doesNotMatch(fn, /\bdms\b|hasDms|match_chat/);
+  assert.doesNotMatch(valg, /'match_join'|'match_chat'|'result_|_invite'(?<!'match_invite')/);
+  assert.match(valg, /'Europe\/Copenhagen'\) BETWEEN 8 AND 21/, 'invitationer og beskeder venter til om morgenen');
+  assert.match(valg, /REVOKE ALL ON FUNCTION public\.get_due_match_emails\(\) FROM PUBLIC, anon, authenticated;/);
+  assert.match(mailMigration, /REVOKE ALL ON public\.first_message_emails FROM PUBLIC, anon, authenticated;/);
+  const fn = read('supabase/functions/send-match-emails/index.ts');
+  assert.ok(fn.indexOf('setMailed(admin, row.user_id, mail, true)') < fn.indexOf('api.resend.com'), 'markeres før afsendelsen, så samme mail ikke kan gentages');
   // Påmindelsen dagen før skal kunne kendes på teksten.
   const rem = read('supabase/functions/send-reminders/index.ts');
   assert.match(rem, /title: "Kamp i morgen/);
@@ -74,7 +128,8 @@ test('kun de vigtigste ting giver mail', () => {
   for (const f of ['src/lib/notificationPreferences.js', 'src/components/EmailConfirmReminder.jsx', 'src/pages/EmailUnsubscribePage.jsx', 'src/pages/FaqPage.jsx', 'src/pages/PrivacyPage.jsx', 'src/pages/OnboardingPage.jsx']) {
     const s = read(f);
     assert.match(s, /aflyst\s+eller\s+ændret/, f);
-    assert.doesNotMatch(s, /skriver til dig, når nogen|når nogen\s+(melder sig til|skriver til dig|sender dig)/i, f);
+    assert.match(s, /spiller\s+inviterer\s+dig/, f);
+    assert.doesNotMatch(s, /når nogen\s+(melder sig til|skriver til dig|sender dig)/i, f);
   }
 });
 

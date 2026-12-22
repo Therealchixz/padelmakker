@@ -72,8 +72,11 @@ export function PrivacyPage() {
         syv dage.
       </p>
       <p style={p}>
-        Vi sender også en mail, når en af dine egne kampe bliver aflyst eller ændret, og dagen før du skal spille. Alt andet
-        om dine kampe, også beskeder, får du kun som notifikation. Mailen kan rumme navnet på den spiller, der har ændret kampen. Har du ikke bekræftet din e-mail, står der kun, at der er nyt.
+        Vi sender også en mail, når en af dine egne kampe bliver aflyst eller ændret, dagen før du skal spille, når en
+        spiller inviterer dig til en kamp, og første gang en spiller skriver til dig. Resten af samtalen og alt andet om dine
+        kampe får du kun som notifikation. Mailen kan rumme navnet på den spiller, der har ændret kampen, inviteret dig eller
+        skrevet til dig, men aldrig selve beskeden. Vi gemmer, hvem du har fået sådan en mail om, så du kun får én. Har du ikke
+        bekræftet din e-mail, står der kun, at der er nyt.
       </p>
       <p style={p}>
         Behandlingen sker for at levere det, du har oprettet dig for (art. 6 stk. 1 litra b) og ud fra en berettiget
