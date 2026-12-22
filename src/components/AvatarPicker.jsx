@@ -61,7 +61,7 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
             {uploading ? 'Uploader…' : showingImage ? 'Skift billede' : 'Upload profilbillede'}
           </button>
           <div style={{ fontSize: '11px', color: theme.textLight, lineHeight: 1.4 }}>
-            JPG, PNG eller WebP · Maks 2 MB
+            JPG, PNG eller WebP
           </div>
         </div>
       </div>

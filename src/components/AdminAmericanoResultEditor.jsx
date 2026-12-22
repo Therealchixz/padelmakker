@@ -10,6 +10,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
   const ask = useConfirm();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [matches, setMatches] = useState([]);
   const [scores, setScores] = useState({});
@@ -24,6 +25,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [pRes, mRes] = await Promise.all([
         supabase.from('americano_participants').select('*').eq('tournament_id', tournament.id),
@@ -34,6 +36,8 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
           .order('round_number', { ascending: true })
           .order('court_index', { ascending: true }),
       ]);
+      if (pRes.error) throw pRes.error;
+      if (mRes.error) throw mRes.error;
       const plist = pRes.data || [];
       const mlist = mRes.data || [];
       setParticipants(plist);
@@ -49,6 +53,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
       setScores(sc);
     } catch (e) {
       console.warn('AdminAmericanoResultEditor load:', e);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -79,6 +84,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
   };
 
   const handleSave = async () => {
+    if (loadError || matches.length === 0) return;
     const payload = [];
     for (const m of matches) {
       const resolved = resolveScores(m.id);
@@ -141,6 +147,13 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
 
         {loading ? (
           <p style={{ fontSize: 13, color: theme.textMid, textAlign: 'center', padding: 24 }}>Henter kampe…</p>
+        ) : loadError ? (
+          <div role="alert" style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 12px' }}>Kampene kunne ikke hentes, så der er ikke ændret noget.</p>
+            <button type="button" onClick={() => void load()} style={btn(true)}>Prøv igen</button>
+          </div>
+        ) : matches.length === 0 ? (
+          <p style={{ fontSize: 13, color: theme.textMid }}>Der er ingen kampe i denne turnering.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {matches.map((m) => {

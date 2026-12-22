@@ -4,7 +4,10 @@ export function filterRatedEloHistoryRows(rows) {
 }
 
 /**
- * Stabil kronologi: samme dato -> match_id -> id.
+ * Kronologi: dato -> hvornår rækken blev skrevet (created_at) -> match_id -> id.
+ *
+ * `date` er kun en dag uden klokkeslæt. Uden created_at blev to kampe samme dag
+ * sorteret efter kampens tilfældige id, så graf, form og startværdi kunne blive forkerte.
  *
  * Invalid eller manglende dato sorteres til SLUT (Infinity), så `sorted[0]` altid
  * bruges som ELO-base fra en gyldig datapunkt. Tidligere fallback til `0` placerede
@@ -15,10 +18,17 @@ export function eloHistoryTimeMs(h) {
   return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
 }
 
+function eloHistoryCreatedMs(h) {
+  return h?.created_at ? new Date(h.created_at).getTime() : NaN;
+}
+
 export function compareEloHistoryChronological(a, b) {
   const ta = eloHistoryTimeMs(a);
   const tb = eloHistoryTimeMs(b);
   if (ta !== tb) return ta - tb;
+  const ca = eloHistoryCreatedMs(a);
+  const cb = eloHistoryCreatedMs(b);
+  if (Number.isFinite(ca) && Number.isFinite(cb) && ca !== cb) return ca - cb;
   const ma = String(a?.match_id ?? '');
   const mb = String(b?.match_id ?? '');
   if (ma !== mb) return ma < mb ? -1 : ma > mb ? 1 : 0;
@@ -57,12 +67,21 @@ export function currentEloFromSortedHistory(sorted) {
   return Math.max(100, r);
 }
 
-/** Seneste ELO + antal kampe/sejre ud fra rated elo_history. */
-export function statsFromEloHistoryRows(rows) {
+/**
+ * Nuværende ELO + antal kampe/sejre.
+ *
+ * Er spillerens profil med, er det profilens ELO, der gælder: databasen holder den ajour
+ * ved hver kamp, og den rummer også admins justeringer, som ikke er kampe. Så står der
+ * det samme tal på Hjem, Profil, Rangliste, Makkere og i Admin.
+ */
+export function statsFromEloHistoryRows(rows, profile = null) {
   const list = filterRatedEloHistoryRows(rows);
   if (!list.length) return null;
   const sorted = sortEloHistoryChronological(list);
-  const elo = currentEloFromSortedHistory(sorted);
+  const fromProfile = Number(profile?.elo_rating);
+  const elo = profile?.elo_rating != null && Number.isFinite(fromProfile)
+    ? Math.round(fromProfile)
+    : currentEloFromSortedHistory(sorted);
   const games = sorted.length;
   let wins = 0;
   for (const h of sorted) {
