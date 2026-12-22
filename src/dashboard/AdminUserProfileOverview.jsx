@@ -111,7 +111,7 @@ export const AdminUserProfileOverview = memo(function AdminUserProfileOverview({
 
       <Section title="Konto">
         <InfoRow label="E-mail" value={p.email || '—'} />
-        <InfoRow label="Rolle" value={p.role || 'player'} />
+        <InfoRow label="Rolle" value={p.role === 'admin' ? 'Admin' : 'Spiller'} />
         <InfoRow label="Oprettet" value={formatDateTime?.(p.created_at) || '—'} />
         <InfoRow label="Sidst aktiv" value={formatDateTime?.(p.last_active_at) || '—'} />
         {p.is_banned ? (

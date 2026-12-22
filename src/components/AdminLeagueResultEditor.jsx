@@ -10,6 +10,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
   const ask = useConfirm();
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [teams, setTeams] = useState([]);
   const [matches, setMatches] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -21,6 +22,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [tRes, mRes] = await Promise.all([
         supabase.from('league_teams').select('*').eq('league_id', league.id),
@@ -31,6 +33,8 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
           .eq('status', 'reported')
           .order('round_number', { ascending: true }),
       ]);
+      if (tRes.error) throw tRes.error;
+      if (mRes.error) throw mRes.error;
       const teamRows = tRes.data || [];
       const matchRows = mRes.data || [];
       setTeams(teamRows);
@@ -45,6 +49,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
       setDrafts(d);
     } catch (e) {
       console.warn('AdminLeagueResultEditor load:', e);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -107,6 +112,11 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
 
         {loading ? (
           <p style={{ fontSize: 13, color: theme.textMid, textAlign: 'center', padding: 24 }}>Henter kampe…</p>
+        ) : loadError ? (
+          <div role="alert" style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 12px' }}>Kampene kunne ikke hentes. Prøv igen om lidt.</p>
+            <button type="button" onClick={() => void load()} style={btn(true)}>Prøv igen</button>
+          </div>
         ) : matches.length === 0 ? (
           <p style={{ fontSize: 13, color: theme.textMid }}>Ingen rapporterede kampe i denne liga.</p>
         ) : (

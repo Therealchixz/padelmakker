@@ -39,7 +39,8 @@ import {
   resolveOnboardingFieldIdFromMissing,
 } from '../lib/formValidationScroll';
 
-import { savePendingAvatar, tagPendingAvatarEmail } from '../lib/avatarUpload';
+import { savePendingAvatar, tagPendingAvatarEmail, clearPendingAvatar } from '../lib/avatarUpload';
+import { birthDateProblem } from '../lib/birthDate';
 
 import { AvatarPicker } from '../components/AvatarPicker';
 import { TurnstileWidget } from '../components/TurnstileWidget';
@@ -64,7 +65,7 @@ const LEVEL_CARDS = [
 ];
 
 export function OnboardingPage() {
-  const { signUpWithPhone, user, profile, profileLoading, updateProfile, refreshProfileQuiet } = useAuth();
+  const { signUpWithPhone, signOut, user, profile, profileLoading, updateProfile, refreshProfileQuiet } = useAuth();
   const oauthSession = Boolean(user);
   const [serverPhoneExempt, setServerPhoneExempt] = useState(null);
   const phoneExempt = isPhoneVerificationExempt(user, profile, serverPhoneExempt === true);
@@ -96,6 +97,8 @@ export function OnboardingPage() {
   const [form, setForm]           = useState({ first_name: "", last_name: "", email: "", phone: "", password: "", levelNumeric: null, style: "", court_side: "", intent_now: "", area: "", city: "", latitude: null, longitude: null, cityLabel: "", availability: [], available_days: [], bio: "", avatar: "🎾", birth_year: "", birth_month: "", birth_day: "" });
   const [avatarFile, setAvatarFile]         = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
+  /** Har brugeren selv valgt billede eller ikon? Så må Google-billedet ikke komme igen. */
+  const avatarChosenRef = useRef(false);
   /** Undgå gentaget auto-spring fra trin 1 → 0 → 1 når brugeren går tilbage. */
   const didAutoSkipAccountStepRef = useRef(false);
 
@@ -180,7 +183,7 @@ export function OnboardingPage() {
       email: f.email || email,
     }));
     const pic = oauthAvatarUrl(user);
-    if (pic && !avatarPreviewUrl && !avatarFile) {
+    if (pic && !avatarChosenRef.current && !avatarPreviewUrl && !avatarFile) {
       setAvatarPreviewUrl(pic);
     }
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps -- prefill once per OAuth session
@@ -195,6 +198,11 @@ export function OnboardingPage() {
     touched.email && form.email.trim().length > 0 && !isValidSignupEmail(form.email);
   const phoneTouchedInvalid =
     touched.phone && form.phone.trim().length > 0 && !isValidSignupPhone(form.phone);
+
+  const birthDateFilled = form.birth_year.length === 4 && form.birth_month !== "" && form.birth_day !== "";
+  const birthDateError = birthDateFilled
+    ? birthDateProblem({ year: form.birth_year, month: form.birth_month, day: form.birth_day })
+    : "";
 
   const missingStepRequirements = (targetStep = step) => {
     const missing = [];
@@ -212,7 +220,7 @@ export function OnboardingPage() {
       ) {
         missing.push("gyldigt telefonnummer");
       }
-      if (!(form.birth_year.length === 4 && form.birth_month !== "" && form.birth_day !== "")) missing.push("fødselsdato");
+      if (!birthDateFilled || birthDateError) missing.push("fødselsdato");
     }
 
     if (targetStep === 1) {
@@ -347,7 +355,9 @@ export function OnboardingPage() {
 
     if (hasDraft) {
       const confirmed = await ask({
-        message: "Vil du annullere oprettelsen? Dine indtastninger bliver ikke gemt.",
+        message: oauthSession
+          ? "Vil du annullere oprettelsen? Dine indtastninger bliver ikke gemt, og du bliver logget ud."
+          : "Vil du annullere oprettelsen? Dine indtastninger bliver ikke gemt.",
         confirmLabel: "Ja, annuller",
         cancelLabel: "Bliv her",
         danger: true,
@@ -361,7 +371,16 @@ export function OnboardingPage() {
     }
 
     setAvatarFile(null);
+    clearPendingAvatar();
     setErr("");
+    if (oauthSession) {
+      // Er man logget ind uden færdig profil, sender forsiden én tilbage hertil igen.
+      try {
+        await signOut();
+      } catch (e) {
+        console.warn('annuller oprettelse, log ud:', e?.message || e);
+      }
+    }
     navigate("/");
   };
 
@@ -414,6 +433,9 @@ export function OnboardingPage() {
         return;
       }
       const levelNum = Number(form.levelNumeric);
+      // Google-billedet bruges kun, hvis det stadig er det, der vises.
+      const googlePic = oauthAvatarUrl(user);
+      const keepsGooglePic = Boolean(googlePic) && avatarPreviewUrl === googlePic;
       const profilePayload = {
         full_name: sanitizeText(displayName),
         name: sanitizeText(displayName),
@@ -428,14 +450,21 @@ export function OnboardingPage() {
         availability: form.availability,
         available_days: form.available_days,
         bio: sanitizeText(form.bio),
-        avatar: avatarFile ? "🎾" : (oauthAvatarUrl(user) || form.avatar),
+        avatar: avatarFile ? "🎾" : (keepsGooglePic ? googlePic : form.avatar),
         birth_year: parseInt(form.birth_year, 10) || null,
         birth_month: form.birth_month ? parseInt(form.birth_month, 10) : null,
         birth_day: form.birth_day ? parseInt(form.birth_day, 10) : null,
       };
 
       if (oauthSession) {
-        if (avatarFile) await savePendingAvatar(avatarFile);
+        // Accepten gemmes først. Er telefonnummeret optaget, fejler det sidste kald, og så
+        // stod profilen i databasen uden bevis for, at vilkårene var accepteret.
+        const { error: consentErr } = await supabase.auth.updateUser({ data: consentMeta });
+        if (consentErr) throw consentErr;
+        if (avatarFile) {
+          await savePendingAvatar(avatarFile);
+          tagPendingAvatarEmail(user?.email);
+        }
         await updateProfile(profilePayload);
         if (phoneExempt) {
           const { error: metaErr } = await supabase.auth.updateUser({
@@ -682,10 +711,14 @@ export function OnboardingPage() {
             placeholder="År"
             type="text"
             inputMode="numeric"
-            style={{ ...obInput, padding: "12px 10px" }}
+            aria-invalid={birthDateError ? true : undefined}
+            aria-describedby={birthDateError ? "onb-birth-error" : undefined}
+            style={{ ...obInput, padding: "12px 10px", ...inputBorder(Boolean(birthDateError)) }}
           />
         </div>
-        <div style={fieldHint}>Bruges kun til aldersbekræftelse og vises ikke offentligt.</div>
+        {birthDateError
+          ? <p id="onb-birth-error" role="alert" style={errorText}>{birthDateError}</p>
+          : <div style={fieldHint}>Bruges kun til aldersbekræftelse og vises ikke offentligt.</div>}
       </div>
       {phoneExemptResolved && phoneExempt ? (
         <div style={{ ...insetCard, marginBottom: "14px", fontSize: "13px", color: theme.textMid, lineHeight: 1.55 }}>
@@ -990,14 +1023,17 @@ export function OnboardingPage() {
           value={form.avatar}
           previewUrl={avatarPreviewUrl}
           onFileSelect={async (file) => {
+            avatarChosenRef.current = true;
             if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
             setAvatarPreviewUrl(URL.createObjectURL(file));
             setAvatarFile(file);
             await savePendingAvatar(file);
           }}
           onEmojiSelect={(emoji) => {
+            avatarChosenRef.current = true;
             set("avatar", emoji);
             setAvatarFile(null);
+            clearPendingAvatar();
             if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
             setAvatarPreviewUrl(null);
           }}
@@ -1138,7 +1174,7 @@ export function OnboardingPage() {
         <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "6px 0 12px" }}>
           <button
             type="button"
-            onClick={step > 0 ? () => setStep(s => s - 1) : cancelOnboarding}
+            onClick={step > 0 ? () => { setErr(''); setStep(s => s - 1); } : cancelOnboarding}
             aria-label={step > 0 ? "Tilbage" : "Annuller oprettelse"}
             style={circleBtn}
           >

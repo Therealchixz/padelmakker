@@ -319,7 +319,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // profilen. Så står der det samme tal på Hjem og Profil (ejeren 16. dec. 2026).
   const homeEloSyncKey = `${user?.elo_rating}|${user?.games_played}|${user?.games_won}`;
   const { bundleLoading: homeBundleLoading, profileFresh: homeProfileFresh, ratedRows: homeRatedRows } = useProfileEloBundle(user?.id, homeEloSyncKey);
-  const homeHistStats = useMemo(() => statsFromEloHistoryRows(homeRatedRows), [homeRatedRows]);
+  const homeHistStats = useMemo(() => statsFromEloHistoryRows(homeRatedRows, homeProfileFresh), [homeRatedRows, homeProfileFresh]);
 
   // Ranglisten i din landsdel (tre raekker omkring dig). Hentes, naar dine tal er klar,
   // saa din ELO er den samme som i tal-striben og paa Ranglisten.

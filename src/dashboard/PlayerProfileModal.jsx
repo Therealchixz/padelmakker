@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { theme, btn, tag } from '../lib/platformTheme';
 import { availabilityTags } from '../lib/platformUtils';
-import { filterRatedEloHistoryRows, statsFromEloHistoryRows, winStreaksFromEloHistory } from '../lib/eloHistoryUtils';
+import { filterRatedEloHistoryRows, sortEloHistoryChronological, statsFromEloHistoryRows, winStreaksFromEloHistory } from '../lib/eloHistoryUtils';
 import { eloOf } from '../lib/matchDisplayUtils';
 import { MessageCircle, X, AlertTriangle } from 'lucide-react';
 import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
@@ -229,7 +229,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
     () => (dataLoading ? (player || {}) : (profileRow || player || {})),
     [dataLoading, player, profileRow],
   );
-  const histStatsModal = statsFromEloHistoryRows(ratedHistoryRows);
+  const histStatsModal = statsFromEloHistoryRows(ratedHistoryRows, profileRow);
   const elo = dataLoading ? null : (histStatsModal?.elo ?? eloOf(pRef));
   const games = dataLoading ? null : (histStatsModal?.games ?? (pRef.games_played || 0));
   const wins = dataLoading ? null : (histStatsModal?.wins ?? (pRef.games_won || 0));
@@ -249,8 +249,9 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
 
   const recentForm = useMemo(
     () =>
-      [...ratedHistoryRows]
-        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+      // Nyeste først, også når der er spillet flere kampe samme dag.
+      sortEloHistoryChronological(ratedHistoryRows)
+        .reverse()
         .slice(0, 4)
         .map((row) => (row.result === 'win' ? 'V' : row.result === 'loss' ? 'T' : 'U')),
     [ratedHistoryRows],

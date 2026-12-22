@@ -298,7 +298,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [venueOptions, newMatch.court_booked]);
 
   const myElo = useMemo(() => {
-    const fromHist = statsFromEloHistoryRows(kampeRatedRows)?.elo;
+    const fromHist = statsFromEloHistoryRows(kampeRatedRows, kampeProfileFresh)?.elo;
     if (fromHist != null) return fromHist;
     if (kampeProfileFresh != null) {
       const raw = kampeProfileFresh.elo_rating;

@@ -69,7 +69,8 @@ export function computeAdminConsoleStats(input = {}) {
         m.completed_at &&
         new Date(m.completed_at).getTime() >= oneDayAgo,
     ).length,
-    americanoOpen: americanoRows.filter((t) => t.status === 'open').length,
+    // En turnering, man kan melde sig til, hedder 'registration' i databasen.
+    americanoOpen: americanoRows.filter((t) => t.status === 'registration' || t.status === 'open').length,
     americanoActive: americanoRows.filter((t) => isAmericanoActive(t.status)).length,
     americanoCompleted7d: americanoRows.filter(
       (t) =>
@@ -80,6 +81,33 @@ export function computeAdminConsoleStats(input = {}) {
     openFlags: flags.filter((f) => f.status === 'open').length,
     highFlags: flags.filter((f) => f.status === 'open' && f.severity === 'high').length,
   };
+}
+
+/** Hvilket filter hører en kamp, turnering eller liga til i Admin → Kampe? */
+export function adminMatchStatusBucket(status, kind) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'completed') return 'completed';
+  if (s === 'cancelled') return 'cancelled';
+  if (kind === '2v2') return s === 'in_progress' ? 'in_progress' : 'open';
+  if (kind === 'americano') return s === 'playing' || s === 'active' ? 'in_progress' : 'open';
+  return s === 'active' ? 'in_progress' : 'open';
+}
+
+/** Dansk tekst til en 2v2-kamps status. */
+export function adminMatchStatusLabel(status) {
+  if (status === 'completed') return 'Afsluttet';
+  if (status === 'in_progress') return 'I gang';
+  if (status === 'cancelled') return 'Aflyst';
+  if (status === 'full') return 'Fuld';
+  return 'Åben';
+}
+
+/** ELO skrevet i et felt → helt tal på mindst 100, ellers null. Et tomt felt er ikke 0. */
+export function parseAdminEloInput(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d{3,4}$/.test(text)) return null;
+  const elo = Number(text);
+  return elo >= 100 ? elo : null;
 }
 
 /**

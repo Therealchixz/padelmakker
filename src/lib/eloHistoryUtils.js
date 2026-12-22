@@ -12,6 +12,7 @@ import {
   winStreaksFromEloHistory as winStreaksFromEloHistoryPure,
 } from './eloHistoryMath';
 import { rankPartnerOpponentRelations } from './partnerOpponentRanking';
+import { fetchRowsInChunks } from './supabaseChunkFetch';
 
 export { MIN_RELATION_GAMES_TOGETHER, rankPartnerOpponentRelations } from './partnerOpponentRanking';
 
@@ -20,7 +21,7 @@ export function filterRatedEloHistoryRows(rows) {
   return filterRatedEloHistoryRowsPure(rows);
 }
 
-/** Stabil kronologi: samme dato → match_id → id (undgår at "seneste" række bliver forkert). */
+/** Kronologi: dato → created_at → match_id → id (undgår at "seneste" række bliver forkert). */
 export function eloHistoryTimeMs(h) {
   return eloHistoryTimeMsPure(h);
 }
@@ -42,9 +43,9 @@ export function currentEloFromSortedHistory(sorted) {
   return currentEloFromSortedHistoryPure(sorted);
 }
 
-/** Seneste ELO + antal kampe/sejre ud fra elo_history (kilde til graf). null hvis ingen rækker. */
-export function statsFromEloHistoryRows(rows) {
-  return statsFromEloHistoryRowsPure(rows);
+/** Nuværende ELO (fra profilen, når den er med) + kampe/sejre fra elo_history. null hvis ingen rækker. */
+export function statsFromEloHistoryRows(rows, profile = null) {
+  return statsFromEloHistoryRowsPure(rows, profile);
 }
 
 /** Kræver rækker med `date` og `result` ("win" / andet). Sorterer kronologisk internt. */
@@ -77,64 +78,42 @@ export function eloHistoryRowDateKey(h) {
   return formatLocalDateYMD(t);
 }
 
-const ELO_HISTORY_BATCH_COLUMNS =
-  'user_id, result, change, old_rating, new_rating, date, match_id, id';
-
 /**
- * ELO-statistik pr. bruger fra elo_history (chunked).
- * @param {string[]} userIds
- * @param {'elo' | 'full'} mode
+ * ELO + kampe + sejre pr. bruger, læst fra profilerne.
+ *
+ * Databasen opdaterer profilen, hver gang der skrives i elo_history. Før blev hele
+ * kamphistorikken for op til 100 spillere hentet på én gang og lagt sammen i appen, men
+ * databasen sender højst 1000 rækker ad gangen, så tallene ville blive forkerte, når der
+ * er spillet nok kampe. Admins justeringer kom heller ikke med.
+ *
+ * Kun spillere med mindst én kamp er med i svaret (som før).
  */
-async function fetchEloStatsFromHistoryBatch(userIds, mode = 'elo') {
+export async function fetchEloStatsBatchByUserIds(userIds) {
   const ids = [...new Set((userIds || []).filter((x) => x != null).map((x) => String(x)).filter(Boolean))];
-  if (ids.length === 0) return mode === 'elo' ? {} : {};
-
-  /** @type {Record<string, number | { elo: number; games: number; wins: number }>} */
+  /** @type {Record<string, { elo: number; games: number; wins: number }>} */
   const out = {};
-  const chunkSize = 100;
-  for (let i = 0; i < ids.length; i += chunkSize) {
-    const chunk = ids.slice(i, i + chunkSize);
-    const { data, error } = await supabase
-      .from('elo_history')
-      .select(ELO_HISTORY_BATCH_COLUMNS)
-      .in('user_id', chunk);
-    if (error) {
-      console.warn('elo_history batch:', error.message);
-      continue;
-    }
-    const byUser = {};
-    for (const h of data || []) {
-      const u = String(h.user_id);
-      if (!byUser[u]) byUser[u] = [];
-      byUser[u].push(h);
-    }
-    for (const uid of chunk) {
-      const st = statsFromEloHistoryRows(byUser[String(uid)] || []);
-      if (st == null) continue;
-      out[String(uid)] =
-        mode === 'full' ? { elo: st.elo, games: st.games, wins: st.wins } : st.elo;
-    }
+  if (ids.length === 0) return out;
+  let rows = [];
+  try {
+    rows = await fetchRowsInChunks(supabase, 'profiles', 'id', ids, 'id, elo_rating, games_played, games_won');
+  } catch (error) {
+    console.warn('elo batch:', error?.message || error);
+    return out;
+  }
+  for (const row of rows) {
+    const games = Number(row?.games_played) || 0;
+    const elo = Number(row?.elo_rating);
+    if (games <= 0 || row.elo_rating == null || !Number.isFinite(elo)) continue;
+    out[String(row.id)] = { elo: Math.round(elo), games, wins: Number(row.games_won) || 0 };
   }
   return out;
 }
 
-/**
- * ELO pr. bruger ud fra elo_history (samme som profil/ranking). Virker selv når RLS kun tillader
- * at læse egne profiles — historikken er typisk synlig for alle authenticated (til ranking).
- */
+/** Kun ELO pr. bruger (samme kilde som ovenfor). Navnet er historisk. */
 export async function fetchEloByUserIdFromHistory(userIds) {
-  return /** @type {Promise<Record<string, number>>} */ (
-    fetchEloStatsFromHistoryBatch(userIds, 'elo')
-  );
-}
-
-/**
- * ELO + kampe + sejre pr. bruger fra elo_history (samme som PlayerProfileModal / ranking).
- * Bruges på Find makker så listen ikke viser forældede profiles.elo_rating / games_played.
- */
-export async function fetchEloStatsBatchByUserIds(userIds) {
-  return /** @type {Promise<Record<string, { elo: number; games: number; wins: number }>>} */ (
-    fetchEloStatsFromHistoryBatch(userIds, 'full')
+  const stats = await fetchEloStatsBatchByUserIds(userIds);
+  return /** @type {Record<string, number>} */ (
+    Object.fromEntries(Object.entries(stats).map(([id, st]) => [id, st.elo]))
   );
 }
 
@@ -201,17 +180,20 @@ export function useProfileEloBundle(userId, syncKey) {
             .select('*')
             .eq('user_id', userId)
             .order('date', { ascending: true })
-            .order('match_id', { ascending: true })
+            .order('created_at', { ascending: true })
             .order('id', { ascending: true }),
         ]);
+        // Uden dette blev en netfejl gemt som "ingen kampe" i 90 sekunder.
+        if (pr.error) throw pr.error;
+        if (hist.error) throw hist.error;
         const fresh = normalizeProfileRow(pr.data || null);
         const rated = filterRatedEloHistoryRows(hist.data || []);
         writeProfileEloBundleCache(userId, syncKeyRef.current, fresh, rated);
         setProfileFresh(fresh);
         setRatedRows(rated);
-      } catch {
-        setProfileFresh(null);
-        setRatedRows([]);
+      } catch (e) {
+        // Behold de tal, der allerede vises; der prøves igen næste gang siden åbnes.
+        console.warn('elo-historik:', e?.message || e);
       } finally {
         setLoading(false);
       }
@@ -342,23 +324,4 @@ export function usePartnerOpponentStats(userId, ratedRows) {
   }, [userId, matchIdsKey]);
 
   return { partnerOpponentStats: stats, partnerOpponentLoading: loading };
-}
-
-/** Per bruger: seneste ELO + kampe/sejre fra elo_history (til ranking all-time). */
-export function allTimeStatsMapFromEloHistory(eloHistory) {
-  const byUser = {};
-  for (const h of eloHistory || []) {
-    if (h.old_rating == null || h.match_id == null) continue;
-    const uid = h.user_id;
-    if (uid == null) continue;
-    const key = String(uid);
-    if (!byUser[key]) byUser[key] = [];
-    byUser[key].push(h);
-  }
-  const out = {};
-  for (const key of Object.keys(byUser)) {
-    const s = statsFromEloHistoryRows(byUser[key]);
-    if (s) out[key] = s;
-  }
-  return out;
 }

@@ -26,6 +26,8 @@ import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { deleteMyAccount } from '../lib/deleteMyAccount';
 import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
 import { uploadAvatar, hasPendingAvatar, applyPendingAvatar } from '../lib/avatarUpload';
+import { birthDateProblem } from '../lib/birthDate';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { isValidCityPlace, hasIncompleteCityProfile, resolveCityPlaceFromName } from '../lib/dawaPlaceSearch';
@@ -208,7 +210,7 @@ export function ProfilTab({ user, showToast, setTab }) {
   const eloSyncKey = `${user.elo_rating}|${user.games_played}|${user.games_won}`;
   const { bundleLoading, profileFresh, ratedRows } = useProfileEloBundle(user.id, eloSyncKey);
   const pStats = profileFresh || user;
-  const histStats = useMemo(() => statsFromEloHistoryRows(ratedRows), [ratedRows]);
+  const histStats = useMemo(() => statsFromEloHistoryRows(ratedRows, profileFresh), [ratedRows, profileFresh]);
   const elo = histStats?.elo ?? Math.round(Number(pStats.elo_rating) || 1000);
   const games = histStats?.games ?? (pStats.games_played || 0);
   const wins = histStats?.wins ?? (pStats.games_won || 0);
@@ -301,7 +303,7 @@ export function ProfilTab({ user, showToast, setTab }) {
       setQuickCityPlace(resolved);
       showToast('By bekræftet — afstande vises nu på Makkere', 'success');
     } catch (e) {
-      showToast(e?.message || 'Kunne ikke gemme by', 'error');
+      showToast(mapUserFacingError(e, 'Byen kunne ikke gemmes. Prøv igen.'), 'error');
     } finally {
       setQuickCitySaving(false);
     }
@@ -326,7 +328,7 @@ export function ProfilTab({ user, showToast, setTab }) {
       });
       showToast('By gemt', 'success');
     } catch (e) {
-      showToast(e?.message || 'Kunne ikke gemme by', 'error');
+      showToast(mapUserFacingError(e, 'Byen kunne ikke gemmes. Prøv igen.'), 'error');
     } finally {
       setQuickCitySaving(false);
     }
@@ -337,7 +339,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     if (!user?.id || !hasPendingAvatar()) return;
     let cancelled = false;
     (async () => {
-      const url = await applyPendingAvatar(user.id);
+      const url = await applyPendingAvatar(user.id, authUser?.email);
       if (cancelled || !url) return;
       try {
         await updateProfile({ avatar: url });
@@ -548,7 +550,23 @@ export function ProfilTab({ user, showToast, setTab }) {
     }
     const region = canonicalRegionForForm(form.area) || form.area;
     if (!isValidProfileRegion(region)) {
-      showToast('Vælg din region — by er valgfri.');
+      showToast('Vælg din region.', 'error');
+      return;
+    }
+    // Kun en ændret fødselsdato tjekkes, så en ældre profil altid kan gemme resten.
+    const savedBirth = profileFormState(user, authUser?.user_metadata);
+    const birthChanged = ['birth_year', 'birth_month', 'birth_day'].some(
+      (k) => String(form[k] || '') !== String(savedBirth[k] || ''),
+    );
+    const birthProblem = birthChanged
+      ? birthDateProblem(
+        { year: form.birth_year, month: form.birth_month, day: form.birth_day },
+        // Dag og måned kan mangle på ældre profiler. Er de sat, må de ikke fjernes igen.
+        { requireDayAndMonth: Boolean(savedBirth.birth_month && savedBirth.birth_day) },
+      )
+      : '';
+    if (birthProblem) {
+      showToast(birthProblem, 'error');
       return;
     }
     const cityText = String(form.city || '').trim();
@@ -570,7 +588,7 @@ export function ProfilTab({ user, showToast, setTab }) {
             longitude: resolved.longitude,
           };
         } catch (e) {
-          showToast(e?.message || 'Kunne ikke slå by op', 'error');
+          showToast(mapUserFacingError(e, 'Byen kunne ikke slås op. Prøv igen.'), 'error');
           return;
         } finally {
           setSaving(false);
@@ -587,7 +605,8 @@ export function ProfilTab({ user, showToast, setTab }) {
       try {
         avatarValue = await uploadAvatar(user.id, pendingAvatarFile);
       } catch (e) {
-        showToast('Billedet kunne ikke uploades: ' + e.message);
+        console.warn('avatar upload:', e?.message || e);
+        showToast(mapUserFacingError(e, 'Billedet kunne ikke uploades. Vælg et JPG-, PNG- eller WebP-billede.'), 'error');
         setSaving(false);
         setAvatarUploading(false);
         return;
@@ -1595,7 +1614,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                         setBlockedUsers((prev) => prev.filter((x) => x.id !== b.id));
                         showToast?.(`${b.name} er ikke længere blokeret`, 'success');
                       } catch (e) {
-                        showToast?.(e?.message || 'Kunne ikke fjerne blokering', 'error');
+                        showToast?.(mapUserFacingError(e, 'Blokeringen kunne ikke fjernes. Prøv igen.'), 'error');
                       } finally {
                         setUnblockingId(null);
                       }

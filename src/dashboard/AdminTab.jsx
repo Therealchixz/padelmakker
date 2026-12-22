@@ -36,9 +36,12 @@ import {
 import { explainRatingAdminFlag } from '../lib/ratingAdminFlagExplain';
 import { fetchAdminAuditLogRecent, adminAuditActionLabel } from '../lib/adminAuditLog';
 import {
+  adminMatchStatusBucket,
+  adminMatchStatusLabel,
   buildRatingFlagStatusUpdate,
   computeAdminConsoleStats,
   filterRatingAdminFlags,
+  parseAdminEloInput,
 } from '../lib/adminConsoleUtils';
 import { growthCampaignEntriesToCsv, fetchAdminGrowthCampaignDrawStatus, adminDrawGrowthCampaign, formatCampaignSpotsLabel } from '../lib/growthCampaign';
 
@@ -68,7 +71,10 @@ const ADMIN_MATCH_STATUS_FILTERS = [
   { id: 'open', label: 'Åbne' },
   { id: 'in_progress', label: 'I gang' },
   { id: 'completed', label: 'Afsluttet' },
+  { id: 'cancelled', label: 'Aflyst' },
 ];
+
+const ADMIN_MATCH_LOAD_ERROR = 'Listen kunne ikke hentes. Tjek forbindelsen, og åbn fanen igen.';
 
 function adminMatchSortMs(row, kind) {
   if (kind === '2v2') {
@@ -78,23 +84,6 @@ function adminMatchSortMs(row, kind) {
     return new Date(row.updated_at || row.tournament_date || row.created_at || 0).getTime() || 0;
   }
   return new Date(row.updated_at || row.created_at || row.start_date || 0).getTime() || 0;
-}
-
-function adminMatchStatusBucket(status, kind) {
-  const s = String(status || '').toLowerCase();
-  if (kind === '2v2') {
-    if (s === 'completed') return 'completed';
-    if (s === 'in_progress') return 'in_progress';
-    return 'open';
-  }
-  if (kind === 'americano') {
-    if (s === 'completed') return 'completed';
-    if (s === 'playing' || s === 'active') return 'in_progress';
-    return 'open';
-  }
-  if (s === 'completed') return 'completed';
-  if (s === 'active') return 'in_progress';
-  return 'open';
 }
 
 function adminMatchHasPendingResult(row) {
@@ -189,6 +178,9 @@ export function AdminTab({ initialSubTab = null }) {
   const [matchSubTab, setMatchSubTab] = useState('2v2'); // '2v2' | 'americano' | 'liga'
   const [matchStatusFilter, setMatchStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  // Uden disse stod der "Ingen spillere/kampe fundet", når listen slet ikke kunne hentes.
+  const [usersError, setUsersError] = useState('');
+  const [matchesError, setMatchesError] = useState('');
   const [users, setUsers] = useState([]);
   const [matches, setMatches] = useState([]);
   const [americanoTournaments, setAmericanoTournaments] = useState([]);
@@ -343,6 +335,7 @@ export function AdminTab({ initialSubTab = null }) {
   const fetchUsers = useCallback(async () => {
     const seq = ++usersLoadSeqRef.current;
     setLoading(true);
+    setUsersError('');
     try {
       const { data, error } = await supabase.rpc('admin_profiles_with_email');
       if (error) throw error;
@@ -366,6 +359,7 @@ export function AdminTab({ initialSubTab = null }) {
       if (seq !== usersLoadSeqRef.current) return;
       console.warn('AdminTab fetchUsers:', err?.message || err);
       setUsers([]);
+      setUsersError('Spillerne kunne ikke hentes. Tryk på Opdater for at prøve igen.');
     } finally {
       if (seq === usersLoadSeqRef.current) setLoading(false);
     }
@@ -420,6 +414,7 @@ export function AdminTab({ initialSubTab = null }) {
   const fetchMatches = useCallback(async () => {
     const seq = ++matchesLoadSeqRef.current;
     setLoading(true);
+    setMatchesError('');
     try {
       const MATCH_EMBED = `*, match_results(*), match_players(${MATCH_PLAYERS_SAFE_SELECT}, profiles(full_name, name))`;
       const [recentRes, pendingIdsRes] = await Promise.all([
@@ -459,6 +454,7 @@ export function AdminTab({ initialSubTab = null }) {
       if (seq !== matchesLoadSeqRef.current) return;
       console.warn('AdminTab fetchMatches:', err?.message || err);
       setMatches([]);
+      setMatchesError(ADMIN_MATCH_LOAD_ERROR);
     } finally {
       if (seq === matchesLoadSeqRef.current) setLoading(false);
     }
@@ -467,6 +463,7 @@ export function AdminTab({ initialSubTab = null }) {
   const fetchAmericano = useCallback(async () => {
     const seq = ++matchesLoadSeqRef.current;
     setLoading(true);
+    setMatchesError('');
     try {
       const { data, error } = await supabase
         .from('americano_tournaments')
@@ -481,6 +478,7 @@ export function AdminTab({ initialSubTab = null }) {
       if (seq !== matchesLoadSeqRef.current) return;
       console.warn('AdminTab fetchAmericano:', err?.message || err);
       setAmericanoTournaments([]);
+      setMatchesError(ADMIN_MATCH_LOAD_ERROR);
     } finally {
       if (seq === matchesLoadSeqRef.current) setLoading(false);
     }
@@ -489,6 +487,7 @@ export function AdminTab({ initialSubTab = null }) {
   const fetchLiga = useCallback(async () => {
     const seq = ++matchesLoadSeqRef.current;
     setLoading(true);
+    setMatchesError('');
     try {
       const { data: leagues, error } = await supabase
         .from('leagues')
@@ -511,6 +510,7 @@ export function AdminTab({ initialSubTab = null }) {
       if (seq !== matchesLoadSeqRef.current) return;
       console.warn('AdminTab fetchLiga:', err?.message || err);
       setLigaLeagues([]);
+      setMatchesError(ADMIN_MATCH_LOAD_ERROR);
     } finally {
       if (seq === matchesLoadSeqRef.current) setLoading(false);
     }
@@ -1111,6 +1111,21 @@ export function AdminTab({ initialSubTab = null }) {
     e.preventDefault();
     if (!editingUser || editingUserSaving) return;
 
+    // Kun det, admin faktisk har ændret, sendes. Før blev ELO skrevet igen ved hver
+    // gemning, så en kamp afsluttet imens blev rullet tilbage, og et tomt felt gav ELO 100.
+    const before = editingUserOverview || {};
+    const changed = (key) => String(editingUser[key] ?? '').trim() !== String(before[key] ?? '').trim();
+    const eloChanged = changed('elo_rating');
+    const americanoEloChanged = changed('americano_elo_rating');
+    const exemptChanged =
+      (editingUser.phone_verification_exempt === true) !== (before.phone_verification_exempt === true);
+    const newElo = parseAdminEloInput(editingUser.elo_rating);
+    const newAmericanoElo = parseAdminEloInput(editingUser.americano_elo_rating);
+    if ((eloChanged && newElo == null) || (americanoEloChanged && newAmericanoElo == null)) {
+      await ask({ message: 'ELO skal være et helt tal på mindst 100.', notice: true });
+      return;
+    }
+
     try {
       setEditingUserSaving(true);
       const { error: profErr } = await supabase
@@ -1130,34 +1145,30 @@ export function AdminTab({ initialSubTab = null }) {
 
       if (profErr) throw profErr;
 
-      const { error: eloErr } = await supabase
-        .rpc('admin_adjust_elo', { 
-          p_user_id: editingUser.id, 
-          p_new_elo: Number(editingUser.elo_rating) 
-        });
-
-      if (eloErr) throw eloErr;
-
-      const { error: americanoEloErr } = await supabase
-        .rpc('admin_adjust_americano_elo', {
-          p_user_id: editingUser.id,
-          p_new_elo: Number(editingUser.americano_elo_rating),
-        });
-
-      if (americanoEloErr) throw americanoEloErr;
-
-      const { data: exemptData, error: exemptRpcErr } = await supabase.rpc(
-        'admin_set_phone_verification_exempt',
-        {
-          p_user_id: editingUser.id,
-          p_exempt: editingUser.phone_verification_exempt === true,
-        },
-      );
-      if (exemptRpcErr && !String(exemptRpcErr.message || '').includes('admin_set_phone_verification_exempt')) {
-        throw exemptRpcErr;
+      if (eloChanged) {
+        const { error: eloErr } = await supabase
+          .rpc('admin_adjust_elo', { p_user_id: editingUser.id, p_new_elo: newElo });
+        if (eloErr) throw eloErr;
       }
-      if (exemptData?.error) throw new Error(String(exemptData.error));
-      
+
+      if (americanoEloChanged) {
+        const { error: americanoEloErr } = await supabase
+          .rpc('admin_adjust_americano_elo', { p_user_id: editingUser.id, p_new_elo: newAmericanoElo });
+        if (americanoEloErr) throw americanoEloErr;
+      }
+
+      if (exemptChanged) {
+        const { data: exemptData, error: exemptRpcErr } = await supabase.rpc(
+          'admin_set_phone_verification_exempt',
+          {
+            p_user_id: editingUser.id,
+            p_exempt: editingUser.phone_verification_exempt === true,
+          },
+        );
+        if (exemptRpcErr) throw exemptRpcErr;
+        if (exemptData?.error) throw new Error(String(exemptData.error));
+      }
+
       closeUserEditor();
       setTimeout(() => fetchUsers(), 300);
       await ask({ message: 'Bruger blev opdateret.', notice: true });
@@ -1186,6 +1197,8 @@ export function AdminTab({ initialSubTab = null }) {
       String(u.email || '').toLowerCase().includes(q)
     );
   });
+
+  const matchListEmptyText = (emptyText) => matchesError || (loading ? 'Henter…' : emptyText);
 
   const SortIcon = ({ columnKey }) => {
     if (sortConfig.key !== columnKey) return <ChevronDown size={12} style={{ opacity: 0.3, marginLeft: '4px' }} />;
@@ -1360,7 +1373,9 @@ export function AdminTab({ initialSubTab = null }) {
   ];
 
   const matchStatusPills = [
-    ...ADMIN_MATCH_STATUS_FILTERS.map((f) => ({ id: f.id, label: f.label })),
+    // Kun 2v2-kampe kan stå som aflyst.
+    ...ADMIN_MATCH_STATUS_FILTERS.filter((f) => f.id !== 'cancelled' || matchSubTab === '2v2')
+      .map((f) => ({ id: f.id, label: f.label })),
     ...(matchSubTab === '2v2' && pendingConfirmCount > 0
       ? [{ id: 'pending_confirm', label: `Afventer bekræftelse (${pendingConfirmCount})` }]
       : []),
@@ -1564,7 +1579,9 @@ export function AdminTab({ initialSubTab = null }) {
           </div>
 
           {filteredUsers.length === 0 ? (
-            <div className="pm-ui-card pm-admin-empty">Ingen spillere matcher søgningen.</div>
+            <div className="pm-ui-card pm-admin-empty" role="status">
+              {usersError || (loading ? 'Henter spillere…' : 'Ingen spillere matcher søgningen.')}
+            </div>
           ) : (
             <div className="pm-admin-card-list pm-admin-card-list--grid">
               {filteredUsers.map((u) => (
@@ -1586,7 +1603,7 @@ export function AdminTab({ initialSubTab = null }) {
                   <div className="pm-admin-card-footer">
                     <div className="pm-admin-badge-row">
                       <span className={u.role === 'admin' ? 'pm-admin-badge pm-admin-badge--admin pm-admin-badge--sm' : 'pm-admin-badge pm-admin-badge--sm'}>
-                        {u.role}
+                        {u.role === 'admin' ? 'Admin' : 'Spiller'}
                       </span>
                       {u.is_banned && <span className="pm-admin-badge pm-admin-badge--danger pm-admin-badge--sm">Bannet</span>}
                       {u.phone_verification_exempt && (
@@ -1692,7 +1709,7 @@ export function AdminTab({ initialSubTab = null }) {
           {matchSubTab === 'americano' && (
             <div className="pm-admin-list">
               <h3 className="pm-admin-section-title">Americano/Mexicano</h3>
-              {americanoTournaments.length === 0 && <div className="pm-admin-empty">Ingen Americano/Mexicano fundet.</div>}
+              {americanoTournaments.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen Americano/Mexicano fundet.')}</div>}
               {americanoTournaments.length > 0 && filteredAmericano.length === 0 && (
                 <div className="pm-admin-empty">Ingen Americano/Mexicano i denne kategori.</div>
               )}
@@ -1705,7 +1722,7 @@ export function AdminTab({ initialSubTab = null }) {
                     <div className="pm-admin-row-card-body">
                       <div className="pm-admin-row-card-title">{t.name}</div>
                       <div className="pm-admin-row-card-meta">
-                        <span>{t.tournament_date || formatEloHistoryDate(t.created_at)}</span>
+                        <span>{formatEloHistoryDate(t.tournament_date || t.created_at)}</span>
                         <span className="pm-admin-status-pill" style={{ color: statusColor, background: `${statusColor}15` }}>{statusLabel}</span>
                       </div>
                     </div>
@@ -1740,7 +1757,7 @@ export function AdminTab({ initialSubTab = null }) {
           {matchSubTab === 'liga' && (
             <div className="pm-admin-list">
               <h3 className="pm-admin-section-title">Ligaer</h3>
-              {ligaLeagues.length === 0 && <div className="pm-admin-empty">Ingen ligaer fundet.</div>}
+              {ligaLeagues.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen ligaer fundet.')}</div>}
               {ligaLeagues.length > 0 && filteredLiga.length === 0 && (
                 <div className="pm-admin-empty">Ingen ligaer i denne kategori.</div>
               )}
@@ -1790,7 +1807,7 @@ export function AdminTab({ initialSubTab = null }) {
           {matchSubTab === '2v2' && (
             <div className="pm-admin-list">
               <h3 className="pm-admin-section-title">Admin: Detaljeret Kamp-overblik</h3>
-              {matches.length === 0 && <div className="pm-admin-empty">Ingen kampe fundet.</div>}
+              {matches.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen kampe fundet.')}</div>}
               {matches.length > 0 && filteredMatches.length === 0 && (
                 <div className="pm-admin-empty">Ingen kampe i denne kategori.</div>
               )}
@@ -1799,7 +1816,7 @@ export function AdminTab({ initialSubTab = null }) {
                 const t2 = (m.match_players || []).filter((p) => p.team === 2);
                 const status = m.status;
                 const statusColor = status === 'completed' ? theme.accent : status === 'in_progress' ? theme.warm : theme.textMid;
-                const statusLabel = status === 'completed' ? 'Afsluttet' : status === 'in_progress' ? 'I gang' : status === 'full' ? 'Fuld' : 'Åben';
+                const statusLabel = adminMatchStatusLabel(status);
                 const confirmedResult = (m.match_results || []).find((r) => r.confirmed) || null;
                 const pendingResult = (m.match_results || []).find((r) => !r.confirmed) || null;
                 const canEditResult = status === 'completed' && confirmedResult;

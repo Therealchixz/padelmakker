@@ -5,7 +5,6 @@ import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
-import { fetchEloStatsBatchByUserIds } from '../lib/eloHistoryUtils';
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
@@ -37,7 +36,7 @@ import { FILTER_RETURN_MAKKERE } from '../lib/filterReturnNavigation';
 import {
   loadFavoritesForUser,
   readLocalFavoritesSet,
-  toggleFavoriteForUser,
+  setFavoriteForUser,
   writeLocalFavoritesSet,
 } from '../lib/userFavorites';
 import { formatProfileLocationLine, distanceBetweenProfiles } from '../lib/profileLocationLabel.js';
@@ -78,7 +77,6 @@ export function MakkereTab({ user, showToast }) {
   const [filterFav, setFilterFav]     = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [players, setPlayers]         = useState([]);
-  const [statsById, setStatsById]     = useState({});
   const [loading, setLoading]         = useState(true);
   const [loadError, setLoadError]     = useState(null);
   const [page, setPage]               = useState(0);
@@ -155,18 +153,19 @@ export function MakkereTab({ user, showToast }) {
 
   const toggleFavorite = (playerId) => {
     const id = String(playerId);
+    // Beslut til eller fra ÉN gang, ud fra det man ser. Før læste skyen selv den lokale
+    // liste efter trykket, så det første tryk på stjernen fjernede favoritten igen.
+    const makeFavorite = !favorites.has(id);
     setFavorites((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (makeFavorite) next.add(id);
+      else next.delete(id);
       writeLocalFavoritesSet(user.id, next);
       return next;
     });
-    void toggleFavoriteForUser(user.id, id).then((synced) => {
-      setFavorites(synced);
-    }).catch((e) => {
+    setFavoriteForUser(user.id, id, makeFavorite).catch((e) => {
       console.warn('toggleFavorite cloud sync:', e?.message || e);
-      showToast?.('Kunne ikke synce favorit. Prøv igen.', 'error');
+      showToast?.('Kunne ikke gemme favoritten. Prøv igen.', 'error');
       void loadFavoritesForUser(user.id).then(setFavorites);
     });
   };
@@ -178,9 +177,6 @@ export function MakkereTab({ user, showToast }) {
       const data = await fetchMakkerePlayerProfiles();
       const list = (data || []).filter((p) => p.id !== user.id);
       setPlayers(list);
-      const ids = list.map((p) => p.id);
-      const batch = await fetchEloStatsBatchByUserIds(ids);
-      setStatsById(batch);
     } catch (e) {
       console.error(e);
       const msg = 'Kunne ikke hente spillere. Tjek din forbindelse og prøv igen.';
@@ -268,29 +264,24 @@ export function MakkereTab({ user, showToast }) {
     };
   }, [user?.id]);
 
-  const displayElo = useCallback((player) => {
-    const stats = statsById[String(player.id)];
-    return stats != null ? stats.elo : eloOf(player);
-  }, [statsById]);
-
+  // ELO og antal kampe står på profilerne, som databasen holder ajour efter hver kamp.
   const eloByUserId = useMemo(() => {
     const map = {};
     players.forEach((player) => {
-      map[String(player.id)] = displayElo(player);
+      map[String(player.id)] = eloOf(player);
     });
     map[String(user.id)] = Number.isFinite(Number(myElo)) ? Number(myElo) : 1000;
     return map;
-  }, [players, displayElo, user.id, myElo]);
+  }, [players, user.id, myElo]);
 
   const gamesByUserId = useMemo(() => {
     const map = {};
-    for (const [id, stats] of Object.entries(statsById)) {
-      if (stats != null && Number.isFinite(Number(stats.games))) {
-        map[id] = Number(stats.games);
-      }
-    }
+    players.forEach((player) => {
+      const games = Number(player.games_played);
+      if (Number.isFinite(games)) map[String(player.id)] = games;
+    });
     return map;
-  }, [statsById]);
+  }, [players]);
 
   const { exposureCountByUserId, inviteStatsByUserId } = useMemo(
     () => {

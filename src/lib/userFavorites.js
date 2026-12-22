@@ -41,8 +41,32 @@ export async function fetchCloudFavorites(userId) {
   return new Set((data || []).map((r) => String(r.favorite_id)));
 }
 
+/** Er denne enheds gamle, lokale favoritter allerede lagt i skyen? */
+function favoritesMigratedKey(userId) {
+  return `pm_favorites_migrated_v1_${String(userId)}`;
+}
+
+function readFavoritesMigrated(userId) {
+  try {
+    return localStorage.getItem(favoritesMigratedKey(userId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markFavoritesMigrated(userId) {
+  try {
+    localStorage.setItem(favoritesMigratedKey(userId), '1');
+  } catch {
+    /* privat browsing */
+  }
+}
+
 /**
- * Load: merge cloud + local, push manglende local→cloud, returnér union.
+ * Hent favoritter. Skyen bestemmer.
+ *
+ * Kun første gang på en enhed lægges gamle, lokale favoritter op i skyen. Før skete det
+ * hver gang, så en favorit, man havde fjernet på telefonen, kom tilbage fra computeren.
  */
 export async function loadFavoritesForUser(userId) {
   const local = readLocalFavoritesSet(userId);
@@ -50,21 +74,37 @@ export async function loadFavoritesForUser(userId) {
 
   try {
     const cloud = await fetchCloudFavorites(userId);
-    const merged = new Set([...cloud, ...local]);
+    if (readFavoritesMigrated(userId)) {
+      writeLocalFavoritesSet(userId, cloud);
+      return cloud;
+    }
 
+    const merged = new Set([...cloud, ...local]);
     const missingInCloud = [...merged].filter((id) => !cloud.has(id));
+    let migrated = true;
     if (missingInCloud.length > 0) {
       const rows = missingInCloud.map((favorite_id) => ({
         user_id: userId,
         favorite_id,
       }));
-      const { error } = await supabase.from('user_favorites').upsert(rows, {
-        onConflict: 'user_id,favorite_id',
-        ignoreDuplicates: true,
-      });
-      if (error) console.warn('user_favorites migrate local→cloud:', error.message || error);
+      const opts = { onConflict: 'user_id,favorite_id', ignoreDuplicates: true };
+      let { error } = await supabase.from('user_favorites').upsert(rows, opts);
+      // 23503: en af de gemte spillere har slettet sin konto. Tag dem enkeltvis, så resten kommer med.
+      if (error?.code === '23503') {
+        error = null;
+        for (const row of rows) {
+          const { error: rowError } = await supabase.from('user_favorites').upsert(row, opts);
+          if (rowError?.code === '23503') merged.delete(row.favorite_id);
+          else if (rowError) error = rowError;
+        }
+      }
+      if (error) {
+        migrated = false;
+        console.warn('user_favorites migrate local→cloud:', error.message || error);
+      }
     }
 
+    if (migrated) markFavoritesMigrated(userId);
     writeLocalFavoritesSet(userId, merged);
     return merged;
   } catch (e) {
@@ -73,42 +113,19 @@ export async function loadFavoritesForUser(userId) {
   }
 }
 
-export async function addFavorite(userId, favoriteId) {
+/** Gem (til = true) eller fjern (til = false) en favorit i skyen. */
+export async function setFavoriteForUser(userId, favoriteId, isFavorite) {
   const id = String(favoriteId);
   if (!userId || !id || id === String(userId)) return;
-  const { error } = await supabase.from('user_favorites').upsert(
-    { user_id: userId, favorite_id: id },
-    { onConflict: 'user_id,favorite_id', ignoreDuplicates: true },
-  );
+  const { error } = isFavorite
+    ? await supabase.from('user_favorites').upsert(
+      { user_id: userId, favorite_id: id },
+      { onConflict: 'user_id,favorite_id', ignoreDuplicates: true },
+    )
+    : await supabase
+      .from('user_favorites')
+      .delete()
+      .eq('user_id', userId)
+      .eq('favorite_id', id);
   if (error) throw error;
-  const next = readLocalFavoritesSet(userId);
-  next.add(id);
-  writeLocalFavoritesSet(userId, next);
-}
-
-export async function removeFavorite(userId, favoriteId) {
-  const id = String(favoriteId);
-  if (!userId || !id) return;
-  const { error } = await supabase
-    .from('user_favorites')
-    .delete()
-    .eq('user_id', userId)
-    .eq('favorite_id', id);
-  if (error) throw error;
-  const next = readLocalFavoritesSet(userId);
-  next.delete(id);
-  writeLocalFavoritesSet(userId, next);
-}
-
-export async function toggleFavoriteForUser(userId, favoriteId) {
-  const id = String(favoriteId);
-  const current = readLocalFavoritesSet(userId);
-  if (current.has(id)) {
-    await removeFavorite(userId, id);
-    current.delete(id);
-  } else {
-    await addFavorite(userId, id);
-    current.add(id);
-  }
-  return current;
 }

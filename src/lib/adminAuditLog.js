@@ -18,6 +18,7 @@ export async function fetchAdminAuditLogRecent(limit = 50) {
 export const ADMIN_AUDIT_ACTION_LABELS = {
   pin_verified: 'PIN godkendt',
   adjust_elo: 'ELO justeret',
+  adjust_americano_elo: 'Turnerings-ELO justeret',
   delete_user: 'Bruger slettet',
   restore_deleted_profile: 'Profil gendannet',
   phone_verification_exempt: 'Telefon-undtagelse',

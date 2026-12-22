@@ -76,7 +76,7 @@ export function MereTab({
   const eloSyncKey = `${user?.elo_rating}|${user?.games_played}|${user?.games_won}`;
   const { bundleLoading, profileFresh, ratedRows } = useProfileEloBundle(user?.id, eloSyncKey);
   const pStats = profileFresh || user || {};
-  const histStats = useMemo(() => statsFromEloHistoryRows(ratedRows), [ratedRows]);
+  const histStats = useMemo(() => statsFromEloHistoryRows(ratedRows, profileFresh), [ratedRows, profileFresh]);
   const elo = histStats?.elo ?? Math.round(Number(pStats.elo_rating) || 1000);
   const games = histStats?.games ?? (Number(pStats.games_played) || 0);
   const wins = histStats?.wins ?? (Number(pStats.games_won) || 0);

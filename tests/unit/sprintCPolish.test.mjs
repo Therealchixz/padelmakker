@@ -24,7 +24,7 @@ test('Sprint C: favorites use cloud helper', () => {
   const makkere = read('../../src/dashboard/MakkereTab.jsx');
   const fav = read('../../src/lib/userFavorites.js');
   assert.match(makkere, /loadFavoritesForUser/);
-  assert.match(makkere, /toggleFavoriteForUser/);
+  assert.match(makkere, /setFavoriteForUser/);
   assert.match(fav, /user_favorites/);
 });
 
