@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayPhrase, groupFreeCourts } from '../lib/freeCourts';
+import { dayPhrase, eveningHasStarted, firstShownHour, groupFreeCourts } from '../lib/freeCourts';
 import '../styles/free-courts.css';
 
 /** "Alt er optaget hos A, B og C": navnene er links til centrets booking. */
@@ -80,9 +80,15 @@ export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = nu
   const free = groups.free.map((v) => (openIds.has(v.id) ? all.free.find((x) => x.id === v.id) || v : v));
   const rows = limit ? free.slice(0, limit) : free;
   const when = dayPhrase(data.date);
+  // Er aftenen i gang, er alt før kl. 17 alligevel gået, og så er linjen overflødig.
+  const someHidden = !eveningHasStarted(data.date) && rows.some((v) => v.hidden > 0);
 
   return (
     <div className="pm-fc">
+      {/* Uden linjen lignede det, at der først var ledigt fra kl. 17 (ejeren 22. dec. 2026). */}
+      {someHidden ? (
+        <p className="pm-fc-note">Vi viser tiderne fra kl. {firstShownHour(data.date)} først. Tryk på + for at se resten af dagen.</p>
+      ) : null}
       {rows.length > 0 ? (
         <ul className="pm-fc-list">
           {rows.map((v) => (

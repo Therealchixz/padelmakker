@@ -12,7 +12,8 @@ import { BANER_VENUES } from '../../src/lib/banerVenues.js';
 import {
   CITY_RADIUS_KM, DEFAULT_CITY_SLUG, PADEL_CITIES, cityBySlug, citySlug, nearestCity, neighbourCities, venuesNearCity,
 } from '../../src/lib/padelCities.js';
-import { dayPhrase, groupFreeCourts, pickTimes } from '../../src/lib/freeCourts.js';
+import { DateTime } from 'luxon';
+import { dayPhrase, eveningHasStarted, firstShownHour, groupFreeCourts, pickTimes } from '../../src/lib/freeCourts.js';
 import { cityIntro, cityMeta } from '../../src/lib/courtsPageText.js';
 import { anonymousUrl, startWebAnalytics } from '../../src/lib/webAnalytics.js';
 import { cityBody, renderPage } from '../../scripts/prerender-baner.mjs';
@@ -101,6 +102,13 @@ test('aftenens tider vises først; resten kan foldes ud', () => {
   const today = '2026-12-22';
   const list = T('10:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00');
   const a = pickTimes(list, today, { today });
+  // Siden siger selv, hvilken time der vises fra.
+  assert.equal(firstShownHour('2026-12-23', '2026-12-22'), 17);
+  assert.equal(firstShownHour('2026-12-26', '2026-12-22'), 10);
+  const kl = (t) => DateTime.fromISO(`2026-12-22T${t}`, { zone: 'Europe/Copenhagen' });
+  assert.equal(eveningHasStarted('2026-12-22', kl('16:30')), false);
+  assert.equal(eveningHasStarted('2026-12-22', kl('20:14')), true);
+  assert.equal(eveningHasStarted('2026-12-23', kl('20:14')), false);
   assert.deepEqual(a.shown.map((t) => t.time), ['17:00', '18:00', '19:00', '20:00', '21:00', '22:00']);
   assert.equal(a.hidden, 3);
   // Er aftenen fyldt, siger vi det, i stedet for at vise formiddagen som "i aften".
