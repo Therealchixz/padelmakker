@@ -43,6 +43,18 @@ test('ELO for mange spillere læses fra profilerne, ikke fra hele kamphistorikke
   assert.match(utils, /if \(hist\.error\) throw hist\.error/);
 });
 
+test('databasen regner altid ELO fra 1000, uanset kampenes rækkefølge', async () => {
+  const name = 'elo_fast_startvaerdi_og_dansk_dato';
+  const sql = await src(`supabase/migrations/20261222205236_${name}.sql`);
+  assert.equal(sql, await src(`supabase/sql/${name}.sql`));
+  const recalc = sql.slice(sql.indexOf('recalc_profile_stats_from_elo_history'), sql.indexOf('ALTER TABLE'));
+  assert.match(recalc, /ROUND\(1000 \+ v_delta\)/);
+  assert.doesNotMatch(recalc, /ORDER BY/, 'startværdien må ikke afhænge af, hvilken kamp der kom først');
+  assert.match(sql, /p_new_elo IS NULL OR p_new_elo < 100/);
+  assert.match(sql, /_admin_audit_log\(\s*'adjust_elo'/);
+  assert.match(sql, /now\(\) AT TIME ZONE 'Europe\/Copenhagen'/);
+});
+
 // --- Favoritter ----------------------------------------------------------
 
 test('favorit-stjernen siger selv til eller fra, og skyen bestemmer bagefter', async () => {
