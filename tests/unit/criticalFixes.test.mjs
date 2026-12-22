@@ -52,11 +52,11 @@ test('KampeTab list load skips global completed dump and duplicate elo reload', 
   const kampeTab = await readFile(new URL('../../src/dashboard/KampeTab.jsx', import.meta.url), 'utf8');
 
   assert.doesNotMatch(kampeTab, /\.eq\("status",\s*"completed"\)[\s\S]{0,180}\.limit\(300\)/);
-  assert.match(kampeTab, /\}, \[user\.id, showToast\]\);/);
   assert.match(kampeTab, /completedMatchIds/);
   assert.match(kampeTab, /ELO-historik hentes på detail/);
   const loadDataStart = kampeTab.indexOf('const loadData = useCallback');
-  const loadDataEnd = kampeTab.indexOf('}, [user.id, showToast]);');
+  // loadData må kun afhænge af brugeren og faste funktioner, ellers hentes listen igen og igen.
+  const loadDataEnd = kampeTab.indexOf('}, [\n    user.id, showToast, cacheKey, setCourts,');
   assert.ok(loadDataStart >= 0 && loadDataEnd > loadDataStart);
   assert.equal(kampeTab.slice(loadDataStart, loadDataEnd).includes('fetchEloByUserIdFromHistory'), false);
 });

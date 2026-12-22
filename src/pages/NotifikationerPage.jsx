@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Bell, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { theme, font, btn } from '../lib/platformTheme';
 import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
 import { notificationCtaLabel } from '../lib/notificationCta';
@@ -28,12 +29,13 @@ export function NotifikationerPage({ onBack }) {
   const openSettings = Boolean(location.state?.openSettings)
     || new URLSearchParams(location.search).get('indstillinger') === '1';
   const userId = authUser?.id;
-  const [notifs, setNotifs] = useState([]);
-  const [unreadTotal, setUnreadTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `notifikationer:${userId || ''}`;
+  const [notifs, setNotifs] = useScreenState(`${cacheKey}:rows`, []);
+  const [unreadTotal, setUnreadTotal] = useScreenState(`${cacheKey}:unread`, 0);
+  const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError] = useState('');
   const [markingAll, setMarkingAll] = useState(false);
-  const [matchMetaById, setMatchMetaById] = useState({});
+  const [matchMetaById, setMatchMetaById] = useScreenState(`${cacheKey}:meta`, {});
   const [confirmClear, setConfirmClear] = useState(false);
 
   const load = useCallback(async () => {
@@ -44,7 +46,9 @@ export function NotifikationerPage({ onBack }) {
       setLoadError('');
       return;
     }
-    setLoading(true);
+    // Kun første gang vises "Indlæser…"; bagefter bliver listen stående, mens der hentes nyt.
+    const hasList = isScreenLoaded(cacheKey);
+    if (!hasList) setLoading(true);
     setLoadError('');
     try {
       const [{ data, error }, { count: unreadCount, error: unreadError }] = await Promise.all([
@@ -69,6 +73,7 @@ export function NotifikationerPage({ onBack }) {
       );
       setUnreadTotal(Math.max(0, (unreadCount || 0) - expiredIds.length));
       setNotifs(filtered);
+      markScreenLoaded(cacheKey);
       if (expiredIds.length) {
         void supabase.from('notifications').update({ read: true }).in('id', expiredIds).eq('user_id', userId)
           .then(({ error: markErr }) => { if (!markErr) emitNotificationsSync(); });
@@ -85,12 +90,13 @@ export function NotifikationerPage({ onBack }) {
       (matchRows || []).forEach((m) => { nextMeta[String(m.id)] = m; });
       setMatchMetaById(nextMeta);
     } catch (err) {
+      if (hasList) return;
       setNotifs([]);
       setUnreadTotal(0);
       setMatchMetaById({});
       setLoadError(err?.message || 'Kunne ikke hente notifikationer.');
     } finally { setLoading(false); }
-  }, [userId]);
+  }, [userId, cacheKey, setNotifs, setUnreadTotal, setMatchMetaById]);
 
   useEffect(() => { void load(); }, [load]);
 

@@ -470,7 +470,10 @@
 }
 
 .pm-kd-slot--empty.pm-kd-slot--clickable { cursor: pointer; }
-.pm-kd-slot--empty.pm-kd-slot--clickable:hover { border-color: var(--pm-accent); }
+.pm-kd-slot--empty.pm-kd-slot--clickable:active { border-color: var(--pm-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .pm-kd-slot--empty.pm-kd-slot--clickable:hover { border-color: var(--pm-accent); }
+}
 
 .pm-kd-ghost {
   width: 43px;

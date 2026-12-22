@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Gift } from 'lucide-react';
 import { theme } from '../lib/platformTheme';
+import { useAuth } from '../lib/AuthContext';
+import { useScreenState } from '../lib/screenCache';
 import {
   fetchMyGrowthCampaignStatus,
   formatCampaignSpotsLabel,
@@ -9,23 +11,20 @@ import {
 } from '../lib/growthCampaign';
 
 export function GrowthCampaignBanner() {
-  const [status, setStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  // Huskes, så banneret ikke skubber Hjem ned igen, hver gang man kommer tilbage.
+  const [status, setStatus] = useScreenState(`growth-campaign:${user?.id || ''}`, null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
       const next = await tryAutoEnrollGrowthCampaign();
-      if (!cancelled) {
-        setStatus(next);
-        setLoading(false);
-      }
+      if (!cancelled) setStatus(next);
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [setStatus]);
 
-  if (loading || !status?.found) return null;
+  if (!status?.found) return null;
 
   const spots = formatCampaignSpotsLabel(status);
 

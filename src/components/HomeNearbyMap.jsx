@@ -5,6 +5,7 @@ import { BANER_VENUES } from '../lib/banerVenues';
 import { parseGeoCoords } from '../lib/geoDistance';
 import { buildDemoMatches, buildNearbyVenues, formatNearbyKm, nearbyPinTimeLabel, nearbyVenueMeta } from '../lib/homeNearbyMap';
 import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
+import { useScreenState } from '../lib/screenCache';
 
 /**
  * Kort paa Hjem (redesign v4, som prototypen): pinde med antal aabne kampe (ler) eller
@@ -42,7 +43,7 @@ export default function HomeNearbyMap({ user, openMatches = [], onSeeMatches, on
   const venues = useMemo(() => buildNearbyVenues(BANER_VENUES, me, openMatches), [me, openMatches]);
   // Forsidens kampliste er kun de 5 nyeste. Kortet henter alle kommende aabne kampe selv
   // (falder tilbage til forsidens liste, hvis det fejler).
-  const [allOpenMatches, setAllOpenMatches] = useState(null);
+  const [allOpenMatches, setAllOpenMatches] = useScreenState('nearby-open-matches', null);
   useEffect(() => {
     if (!me) return undefined;
     let cancelled = false;
@@ -66,7 +67,7 @@ export default function HomeNearbyMap({ user, openMatches = [], onSeeMatches, on
       }
     })();
     return () => { cancelled = true; };
-  }, [me]);
+  }, [me, setAllOpenMatches]);
   // Begge lister samlet (efter kamp-id), saa kortet aldrig viser faerre kampe end forsiden.
   const matchSource = useMemo(() => {
     const byId = new Map();

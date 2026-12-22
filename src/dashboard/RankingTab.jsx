@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { isScreenLoaded, markScreenLoaded, readScreenValue, useScreenState, writeScreenValue } from '../lib/screenCache';
 import { theme, btn } from '../lib/platformTheme';
 import { canonicalAppRegion } from '../lib/appRegions';
 import { REGIONS } from '../lib/platformConstants';
@@ -53,49 +54,64 @@ function periodCutoffDate(period) {
   return d;
 }
 
+function readStoredChoice(key, fallback) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readRegionFromUrl() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('region');
+    return fromUrl && REGIONS.includes(fromUrl) ? fromUrl : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+/** Nøglen til den huskede liste: "Alle tider" pr. visning og landsdel, ellers pr. periode. */
+function rankingCacheKey(userId, { period, mode = '', area = '' }) {
+  return period === 'all' ? `ranking:${userId}:all:${mode}:${area}` : `ranking:${userId}:${period}`;
+}
+
+/** Startvalgene og det, ranglisten viste sidst med netop de valg (eller intet). */
+function readKnownRanking(userId) {
+  const mode = readStoredChoice('pm-rank-mode', '2v2');
+  const period = readStoredChoice('pm-rank-period', 'all');
+  const area = readRegionFromUrl();
+  const key = rankingCacheKey(userId, { period, mode, area });
+  const saved = isScreenLoaded(key) ? readScreenValue(key, null) : null;
+  return { mode, period, area, list: period === 'all' ? saved : null, history: period === 'all' ? null : saved };
+}
+
 export function RankingTab({ user }) {
-  const [players, setPlayers] = useState([]);
-  const [profileById, setProfileById] = useState({});
-  const [eloHistory, setEloHistory] = useState([]);
-  const [americanoHistory, setAmericanoHistory] = useState([]);
+  // Ranglisten, som den stod sidst (samme visning og landsdel): vises straks, mens der hentes nyt.
+  const [known] = useState(() => readKnownRanking(user.id));
+  const [players, setPlayers] = useState(known.list?.players || []);
+  const [profileById, setProfileById] = useScreenState(`ranking:${user.id}:profiles`, {});
+  const [eloHistory, setEloHistory] = useState(known.history?.elo || []);
+  const [americanoHistory, setAmericanoHistory] = useState(known.history?.americano || []);
   // Hvilken periode den hentede historik dækker ('' = intet hentet endnu).
-  const [historyPeriod, setHistoryPeriod] = useState('');
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [historyPeriod, setHistoryPeriod] = useState(known.history ? known.period : '');
+  const [initialLoading, setInitialLoading] = useState(!(known.list || known.history));
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(known.list?.hasMore || false);
   const [visibleCount, setVisibleCount] = useState(RANKING_PAGE_SIZE);
   // Placeringen gemmes sammen med den visning, den er talt til (`rankScope`), så en
   // 2v2-placering aldrig bruges på Turnerings-ranglisten, mens den nye hentes.
-  const [myRankInfo, setMyRankInfo] = useState(null);
+  const [myRankInfo, setMyRankInfo] = useScreenState(`ranking:${user.id}:my-rank`, null);
   // Antal spillede, der er hentet, og om det er dem alle (så "af N" er endeligt).
-  const [rankedCount, setRankedCount] = useState(0);
-  const [rankedComplete, setRankedComplete] = useState(false);
+  const [rankedCount, setRankedCount] = useState(known.list?.cursor.ranked || 0);
+  const [rankedComplete, setRankedComplete] = useState(known.list?.rankedComplete || false);
   const [viewPlayer, setViewPlayer] = useState(null);
-  const [rankMode, setRankMode] = useState(() => {
-    try {
-      return localStorage.getItem('pm-rank-mode') || '2v2';
-    } catch {
-      return '2v2';
-    }
-  });
-  const [period, setPeriod] = useState(() => {
-    try {
-      return localStorage.getItem('pm-rank-period') || 'all';
-    } catch {
-      return 'all';
-    }
-  });
+  const [rankMode, setRankMode] = useState(known.mode);
+  const [period, setPeriod] = useState(known.period);
   // "Hele listen" fra Hjem åbner ranglisten for din landsdel (?region=Nordjylland).
-  const [filterArea, setFilterArea] = useState(() => {
-    try {
-      const fromUrl = new URLSearchParams(window.location.search).get('region');
-      return fromUrl && REGIONS.includes(fromUrl) ? fromUrl : 'all';
-    } catch {
-      return 'all';
-    }
-  });
+  const [filterArea, setFilterArea] = useState(known.area);
 
   const profileCursorRef = useRef(RANKING_START_CURSOR);
   const profileFetchGenRef = useRef(0);
@@ -187,7 +203,7 @@ export function RankingTab({ user }) {
       return;
     }
     setMyGlobalRank((count ?? 0) + 1);
-  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, orderColumn, gamesColumn, filterArea, user.area, rankScope]);
+  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, orderColumn, gamesColumn, filterArea, user.area, rankScope, setMyRankInfo]);
 
   const loadPeriodHistory = useCallback(async (activePeriod) => {
     const cutoff = periodCutoffDate(activePeriod);
@@ -255,18 +271,25 @@ export function RankingTab({ user }) {
       setRankedCount(page.cursor.ranked);
       setRankedComplete(page.rankedComplete);
       profileCursorRef.current = page.cursor;
+      if (!append) {
+        const key = rankingCacheKey(user.id, { period: 'all', mode: rankMode, area: filterArea });
+        writeScreenValue(key, { players: page.rows, hasMore: page.hasMore, rankedComplete: page.rankedComplete, cursor: page.cursor }, null);
+        markScreenLoaded(key);
+      }
     },
-    [orderColumn, gamesColumn, filterArea],
+    [orderColumn, gamesColumn, filterArea, rankMode, user.id],
   );
 
   const loadAllTimeProfiles = useCallback(
-    async ({ background = false } = {}) => {
+    async ({ background = false, silent = false } = {}) => {
       profileFetchGenRef.current += 1;
       const gen = profileFetchGenRef.current;
       setLoadingMore(false);
-      setHasMore(false);
+      if (!silent) setHasMore(false);
       setLoadError(null);
-      if (!background) {
+      if (silent) {
+        /* listen fra sidst bliver stående, som den er, til de nye tal er her */
+      } else if (!background) {
         setInitialLoading(true);
         setPlayers([]);
         profileCursorRef.current = RANKING_START_CURSOR;
@@ -298,13 +321,13 @@ export function RankingTab({ user }) {
   // tilbage til "denne maaned" for alt andet end 'week' - saa uge-ranglisten
   // kunne stille genindlaese maanedstal. Alle kaldere sender perioden selv.
   const ensurePeriodHistory = useCallback(
-    async ({ background = false, activePeriod, force = false } = {}) => {
+    async ({ background = false, silent = false, activePeriod, force = false } = {}) => {
       if (!activePeriod) return;
       if (!force && periodHistoryLoadedRef.current === activePeriod) return;
       profileFetchGenRef.current += 1;
       const gen = profileFetchGenRef.current;
       setLoadError(null);
-      if (!background) setInitialLoading(true);
+      if (silent) { /* tallene fra sidst bliver stående */ } else if (!background) setInitialLoading(true);
       else setRefreshing(true);
       try {
         const history = await loadPeriodHistory(activePeriod);
@@ -314,6 +337,9 @@ export function RankingTab({ user }) {
         setAmericanoHistory(history.americano);
         setHistoryPeriod(activePeriod);
         periodHistoryLoadedRef.current = activePeriod;
+        const key = rankingCacheKey(user.id, { period: activePeriod });
+        writeScreenValue(key, history, null);
+        markScreenLoaded(key);
       } catch (e) {
         console.error(e);
         if (gen === profileFetchGenRef.current) {
@@ -326,7 +352,7 @@ export function RankingTab({ user }) {
         }
       }
     },
-    [loadPeriodHistory],
+    [loadPeriodHistory, user.id],
   );
 
   const resetAndLoad = useCallback(async () => {
@@ -347,10 +373,18 @@ export function RankingTab({ user }) {
     } else {
       await ensurePeriodHistory({ background: false, activePeriod: period });
     }
-  }, [period, loadAllTimeProfiles, ensurePeriodHistory]);
+  }, [period, loadAllTimeProfiles, ensurePeriodHistory, setMyRankInfo, setProfileById]);
 
+  const showsKnownRef = useRef(Boolean(known.list || known.history));
   useEffect(() => {
     periodHistoryLoadedRef.current = '';
+    if (showsKnownRef.current) {
+      // Listen fra sidst står der allerede: hent nyt stille, uden at tømme den.
+      showsKnownRef.current = false;
+      if (period === 'all') void loadAllTimeProfiles({ silent: true });
+      else void ensurePeriodHistory({ silent: true, activePeriod: period });
+      return;
+    }
     setEloHistory([]);
     setAmericanoHistory([]);
     setHistoryPeriod('');
@@ -375,7 +409,7 @@ export function RankingTab({ user }) {
       periodHistoryLoadedRef.current = '';
       void ensurePeriodHistory({ background: true, activePeriod: period });
     }
-  }, [period, loadAllTimeProfiles, ensurePeriodHistory, players.length]);
+  }, [period, loadAllTimeProfiles, ensurePeriodHistory, players.length, setMyRankInfo]);
 
   useEffect(() => {
     if (prevRankModeRef.current === rankMode) return;
@@ -391,7 +425,7 @@ export function RankingTab({ user }) {
     setVisibleCount(RANKING_PAGE_SIZE);
     setMyRankInfo(null);
     if (period === 'all') void loadAllTimeProfiles({ background: players.length > 0 });
-  }, [filterArea, period, loadAllTimeProfiles, players.length]);
+  }, [filterArea, period, loadAllTimeProfiles, players.length, setMyRankInfo]);
 
   useEffect(() => {
     if (period === 'all' && !myBundleLoading && myId) {
@@ -511,7 +545,7 @@ export function RankingTab({ user }) {
     return () => {
       cancelled = true;
     };
-  }, [period, periodRankList, periodVisibleCount, profileById]);
+  }, [period, periodRankList, periodVisibleCount, profileById, setProfileById]);
 
   const buildAllTimeRanking = useCallback(
     (list) =>

@@ -3398,10 +3398,14 @@ button,
   padding: 0;
 }
 
-.pm-play-intent-chip__x:hover,
+.pm-play-intent-chip__x:active,
 .pm-play-intent-chip__x:focus-visible {
   color: var(--pm-red);
   background: var(--pm-red-bg);
+}
+/* Kun med mus: på telefonen bliver "hover" hængende efter et tryk. */
+@media (hover: hover) and (pointer: fine) {
+  .pm-play-intent-chip__x:hover { color: var(--pm-red); background: var(--pm-red-bg); }
 }
 
 .pm-play-intent-chip__x:disabled {

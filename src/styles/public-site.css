@@ -41,8 +41,10 @@
   text-underline-offset: 6px;
   text-decoration-thickness: 2px;
 }
-.pm-pub-nav a:hover,
 .pm-pub-nav a.active { text-decoration-line: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-pub-nav a:hover { text-decoration-line: underline; }
+}
 .pm-pub-nav a.active { text-decoration-color: var(--pm-accent-solid); }
 .pm-pub-actions { display: flex; gap: 8px; }
 .pm-pub-btn {
@@ -140,7 +142,9 @@
   color: var(--pm-text);
   text-decoration: none;
 }
-.pm-pub-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-pub-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
 .pm-pub-footer-base { margin-top: 16px; font-size: 13px; }
 .pm-pub-footer-base > span a { display: inline; min-height: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .pm-pub-footer-base nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }

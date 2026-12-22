@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarClock, Check, Clock, X, Users } from 'lucide-react';
 import { theme, btn, font } from '../lib/platformTheme';
+import { useScreenState } from '../lib/screenCache';
 import { openQuickMatch } from '../lib/quickMatchOpen.js';
 import { AppModal } from './AppModal';
 import { AvatarCircle } from './AvatarCircle';
@@ -193,8 +194,10 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
 export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, showStart = true }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [intents, setIntents] = useState([]);
-  const [proposals, setProposals] = useState([]);
+  const userId = user?.id;
+  // Huskes, så dine spilletider og forslag står der med det samme, når man kommer tilbage.
+  const [intents, setIntents] = useScreenState(`play-intents:${userId}`, []);
+  const [proposals, setProposals] = useScreenState(`play-proposals:${userId}`, []);
   const [droppingId, setDroppingId] = useState(null);
   const [busyProposal, setBusyProposal] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -202,7 +205,6 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
   const [viewPlayer, setViewPlayer] = useState(null);
   const skipMissingFocusToastRef = useRef(false);
 
-  const userId = user?.id;
   const focusId = parseProposalFocusId(location.search);
   const focusedProposal = useMemo(
     () => pickFocusedProposal(proposals, focusId),
@@ -225,7 +227,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
     setIntents(mine);
     setProposals(pending);
     setProposalsLoaded(true);
-  }, [userId]);
+  }, [userId, setIntents, setProposals]);
 
   const clearProposalFocus = useCallback(() => {
     if (!parseProposalFocusId(location.search)) return;

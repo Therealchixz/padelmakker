@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
+import { readScreenValue, useScreenState } from './screenCache.js';
 import { aggregateAmericanoRelationStats } from './americanoRelationStatsCore.js';
 
 export { aggregateAmericanoRelationStats, outcomeForUserInAmericanoRound } from './americanoRelationStatsCore.js';
@@ -15,7 +16,8 @@ const EMPTY_STATS = {
  * Makker/modstander-statistik fra afsluttede Americano-turneringer (per runde på banen).
  */
 export function useAmericanoPartnerOpponentStats(userId, enabled = true) {
-  const [stats, setStats] = useState(null);
+  const cacheKey = `rel-americano:${userId || ''}`;
+  const [stats, setStats] = useScreenState(cacheKey, null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -26,7 +28,9 @@ export function useAmericanoPartnerOpponentStats(userId, enabled = true) {
     }
 
     let cancelled = false;
-    setLoading(true);
+    // Vis tallene fra sidst, mens der hentes nyt.
+    const known = readScreenValue(cacheKey, null);
+    if (!known) setLoading(true);
 
     (async () => {
       try {
@@ -124,7 +128,7 @@ export function useAmericanoPartnerOpponentStats(userId, enabled = true) {
         if (!cancelled) setStats(aggregated);
       } catch (e) {
         console.warn('americano relation stats:', e?.message || e);
-        if (!cancelled) setStats(EMPTY_STATS);
+        if (!cancelled && !known) setStats(EMPTY_STATS);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -133,7 +137,7 @@ export function useAmericanoPartnerOpponentStats(userId, enabled = true) {
     return () => {
       cancelled = true;
     };
-  }, [userId, enabled]);
+  }, [userId, enabled, cacheKey, setStats]);
 
   return { americanoRelationStats: stats, americanoRelationLoading: loading };
 }

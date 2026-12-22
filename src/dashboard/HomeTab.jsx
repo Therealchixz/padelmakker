@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { DateTime } from 'luxon';
 import { useAuth } from '../lib/AuthContext';
 import { theme, btn, font } from '../lib/platformTheme';
@@ -15,6 +15,8 @@ import { AppModal } from '../components/AppModal';
 
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
+import { preloadable } from '../lib/preloadable';
+import { useScreenState } from '../lib/screenCache';
 import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
@@ -45,7 +47,7 @@ import { computeStandings } from '../lib/ligaStandings';
 import { mapUserFacingError } from '../lib/userFacingErrors';
 
 // Hentes kun, når der ingen kamp er på vej.
-const HomeFreeCourtsLazy = lazy(() => import('../components/HomeFreeCourts'));
+const HomeFreeCourtsLazy = preloadable(() => import('../components/HomeFreeCourts'), (m) => m.default);
 
 const HOME_FEED_CACHE_BY_USER = new Map();
 
@@ -326,7 +328,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const homeArea = String(user?.area || '').trim();
   const homeMyElo = homeHistStats?.elo ?? Math.round(Number((homeProfileFresh || user)?.elo_rating) || 1000);
   const homeMyGames = homeHistStats?.games ?? (Number((homeProfileFresh || user)?.games_played) || 0);
-  const [homeRank, setHomeRank] = useState(null);
+  const [homeRank, setHomeRank] = useScreenState(`home-rank:${user?.id}:${homeArea}`, null);
   useEffect(() => {
     if (!user?.id || !homeArea || homeBundleLoading) return undefined;
     let cancelled = false;
@@ -337,7 +339,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         if (!cancelled) setHomeRank(null);
       });
     return () => { cancelled = true; };
-  }, [user?.id, homeArea, homeMyElo, homeMyGames, homeBundleLoading]);
+  }, [user?.id, homeArea, homeMyElo, homeMyGames, homeBundleLoading, setHomeRank]);
   const [viewTournament, setViewTournament] = useState(null);
   const [viewPlayer, setViewPlayer] = useState(null);
   const displayName = resolveDisplayName(user, authUser);
@@ -352,12 +354,15 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   };
 
   // Kommende kampe: 2v2-kampe, Americano/Mexicano og liga-kampe brugeren er en del af, fra i dag og frem.
-  const [upcomingItems, setUpcomingItems] = useState([]);
+  // Har Hjem været vist før, starter den med det, der stod der sidst, i stedet for grå bokse.
+  const [cachedHome] = useState(() => HOME_FEED_CACHE_BY_USER.get(String(user?.id))?.payload ?? null);
+  const cachedUpcoming = Array.isArray(cachedHome?.upcomingItems) ? cachedHome.upcomingItems : null;
+  const [upcomingItems, setUpcomingItems] = useState(cachedUpcoming || []);
   const [upcomingLoadError, setUpcomingLoadError] = useState('');
-  const [upcomingLoading, setUpcomingLoading] = useState(true);
+  const [upcomingLoading, setUpcomingLoading] = useState(!cachedUpcoming);
 
   // Invitationer: (1) anmodninger om at komme med i DINE kampe, (2) holdinvitationer i ligaen, (3) dine egne ventende anmodninger.
-  const [inviteItems, setInviteItems] = useState([]);
+  const [inviteItems, setInviteItems] = useScreenState(`home-invites:${user?.id}`, []);
   const [invitesLoadError, setInvitesLoadError] = useState('');
   useEffect(() => {
     if (!user?.id) {
@@ -408,13 +413,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       } catch (err) {
         console.warn('home invites load:', err?.message || err);
         if (!cancelled) {
-          setInviteItems([]);
           setInvitesLoadError(err?.message || 'Kunne ikke hente invitationer.');
         }
       }
     })();
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, setInviteItems]);
 
   // Accepter/afvis en anmodning direkte fra Invitationer (samme logik som Kampe-fanen).
   const [busyInviteId, setBusyInviteId] = useState(null);
@@ -441,7 +445,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     } finally {
       setBusyInviteId(null);
     }
-  }, [busyInviteId, user, showToast]);
+  }, [busyInviteId, user, showToast, setInviteItems]);
   const rejectInvite = useCallback(async (it) => {
     if (busyInviteId) return;
     setBusyInviteId(it.key);
@@ -458,27 +462,22 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     } finally {
       setBusyInviteId(null);
     }
-  }, [busyInviteId, showToast]);
+  }, [busyInviteId, showToast, setInviteItems]);
 
   const fetchIdRef = useRef(0);
-  const [feed, setFeed] = useState([]);
-  const [americanoFeed, setAmericanoFeed] = useState([]);
-  const [ligaFeed, setLigaFeed] = useState([]);
-  const [openMatchFeed, setOpenMatchFeed] = useState([]);
-  const [americanoRegFeed, setAmericanoRegFeed] = useState([]);
-  const [milestoneFeed, setMilestoneFeed] = useState([]);
-  const [seekingFeed, setSeekingFeed] = useState([]);
-  const [leagueNewFeed, setLeagueNewFeed] = useState([]);
-  const [feedLoading, setFeedLoading] = useState(true);
+  const [feed, setFeed] = useState(cachedHome?.feed || []);
+  const [americanoFeed, setAmericanoFeed] = useState(cachedHome?.americanoFeed || []);
+  const [ligaFeed, setLigaFeed] = useState(cachedHome?.ligaFeed || []);
+  const [openMatchFeed, setOpenMatchFeed] = useState(cachedHome?.openMatchFeed || []);
+  const [americanoRegFeed, setAmericanoRegFeed] = useState(cachedHome?.americanoRegFeed || []);
+  const [milestoneFeed, setMilestoneFeed] = useState(cachedHome?.milestoneFeed || []);
+  const [seekingFeed, setSeekingFeed] = useState(cachedHome?.seekingFeed || []);
+  const [leagueNewFeed, setLeagueNewFeed] = useState(cachedHome?.leagueNewFeed || []);
+  const [feedLoading, setFeedLoading] = useState(!cachedHome);
   const [feedLoadError, setFeedLoadError] = useState(null);
   // iOS: Web Push kræver en installeret PWA → vis et synligt banner på hjem-skærmen.
-  const [showIosInstallHint, setShowIosInstallHint] = useState(false);
-
-  useEffect(() => {
-    // Sættes i en effect (ikke ved initial render) så server/klient matcher og
-    // navigator/matchMedia kun læses i browseren.
-    setShowIosInstallHint(shouldShowIosInstallHint());
-  }, []);
+  // Afgøres med det samme, så banneret ikke skubber siden ned, efter den er vist.
+  const [showIosInstallHint, setShowIosInstallHint] = useState(shouldShowIosInstallHint);
   const [viewLeague, setViewLeague] = useState(null);
   const [viewMatch, setViewMatch] = useState(null);
   const closeViewTournament = useCallback(() => setViewTournament(null), []);
@@ -1925,7 +1924,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               </span>
             )}
           </div>
-          {invitesLoadError ? (
+          {invitesLoadError && inviteItems.length === 0 ? (
             <div>
               <div className="pm-state-card pm-state-card--error">
                 <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>

@@ -8,6 +8,8 @@ import { DEFAULT_REGION } from './platformConstants'
 import { isSeekingActiveProfile } from './seekingFeedTtl'
 import { fetchPhoneVerificationExemptFromServer } from './phoneVerification'
 import { clearAllChatCaches } from './chatCacheUtils'
+import { clearScreenCache } from './screenCache'
+import { clearScrollMemory } from './scrollMemory'
 import { BanNoticeModal } from '../components/BanNoticeModal'
 import { startPresence, stopPresence } from './presence'
 import { PROFILE_SAFE_SELECT } from './profileQueries'
@@ -392,6 +394,8 @@ export function AuthProvider({ children }) {
           loadingUidRef.current = ''
           setProfileLoading(false)
           clearAllChatCaches()
+          clearScreenCache()
+          clearScrollMemory()
         }
       }
     )

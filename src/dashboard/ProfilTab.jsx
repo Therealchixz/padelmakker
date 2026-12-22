@@ -4,6 +4,7 @@ import { RankedinButton, RankedinSheet } from '../components/RankedinSheet';
 import { parseRankedinId } from '../lib/rankedin.js';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
 import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platformUtils';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
@@ -357,10 +358,13 @@ export function ProfilTab({ user, showToast, setTab }) {
   const [avatarPreviewUrl, setAvatarPreviewUrl]     = useState(null);
   const [avatarUploading, setAvatarUploading]       = useState(false);
   const [overviewMode, setOverviewMode] = useState("2v2");
-  const [americanoEloHistoryRows, setAmericanoEloHistoryRows] = useState([]);
-  const [americanoEloHistoryLoading, setAmericanoEloHistoryLoading] = useState(true);
-  const [ligaLoading, setLigaLoading] = useState(true);
-  const [ligaStats, setLigaStats] = useState({
+  // Huskes (screenCache), så grafen og tallene står der med det samme, når man kommer tilbage.
+  const americanoKey = `profil-americano:${user.id}`;
+  const ligaKey = `profil-liga:${user.id}`;
+  const [americanoEloHistoryRows, setAmericanoEloHistoryRows] = useScreenState(americanoKey, []);
+  const [americanoEloHistoryLoading, setAmericanoEloHistoryLoading] = useState(() => !isScreenLoaded(americanoKey));
+  const [ligaLoading, setLigaLoading] = useState(() => !isScreenLoaded(ligaKey));
+  const [ligaStats, setLigaStats] = useScreenState(ligaKey, {
     leagues: 0,
     matches: 0,
     wins: 0,
@@ -395,7 +399,7 @@ export function ProfilTab({ user, showToast, setTab }) {
       return;
     }
     let cancelled = false;
-    setAmericanoEloHistoryLoading(true);
+    if (!isScreenLoaded(americanoKey)) setAmericanoEloHistoryLoading(true);
     (async () => {
       try {
         const { data, error } = await supabase
@@ -414,15 +418,16 @@ export function ProfilTab({ user, showToast, setTab }) {
           match_id: row.id,
         }));
         setAmericanoEloHistoryRows(mapped);
+        markScreenLoaded(americanoKey);
       } catch (error) {
         console.warn('americano_elo_history load:', error?.message || error);
-        if (!cancelled) setAmericanoEloHistoryRows([]);
+        if (!cancelled && !isScreenLoaded(americanoKey)) setAmericanoEloHistoryRows([]);
       } finally {
         if (!cancelled) setAmericanoEloHistoryLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [user?.id, pStats?.americano_elo_rating]);
+  }, [user?.id, pStats?.americano_elo_rating, americanoKey, setAmericanoEloHistoryRows]);
 
   useEffect(() => {
     if (statsLoading || !user?.id) return;
@@ -452,7 +457,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     }
 
     let cancelled = false;
-    setLigaLoading(true);
+    if (!isScreenLoaded(ligaKey)) setLigaLoading(true);
 
     (async () => {
       try {
@@ -470,6 +475,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         if (teamIds.length === 0) {
           if (!cancelled) {
             setLigaStats({ leagues: leagueIds.length, matches: 0, wins: 0, losses: 0, draws: 0 });
+            markScreenLoaded(ligaKey);
             setLigaLoading(false);
           }
           return;
@@ -524,10 +530,11 @@ export function ProfilTab({ user, showToast, setTab }) {
             losses: lossesCount,
             draws: drawsCount,
           });
+          markScreenLoaded(ligaKey);
         }
       } catch (error) {
         console.warn("Liga overview stats fejlede:", error?.message || error);
-        if (!cancelled) {
+        if (!cancelled && !isScreenLoaded(ligaKey)) {
           setLigaStats({ leagues: 0, matches: 0, wins: 0, losses: 0, draws: 0 });
         }
       } finally {
@@ -539,7 +546,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     })();
 
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, ligaKey, setLigaStats]);
 
   const handleSave = async () => {
     const rankedinInput = String(form.rankedin || '').trim();

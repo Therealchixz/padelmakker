@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './supabase';
+import { readScreenValue, useScreenState } from './screenCache.js';
 import { normalizeProfileRow } from './profileUtils';
 import { PROFILE_SAFE_SELECT } from './profileQueries';
 import {
@@ -121,12 +122,12 @@ export async function fetchEloByUserIdFromHistory(userIds) {
 const profileEloBundleCache = new Map();
 const PROFILE_ELO_CACHE_TTL_MS = 90_000;
 
-function readProfileEloBundleCache(userId, syncKey) {
+function readProfileEloBundleCache(userId, syncKey, { allowOld = false } = {}) {
   if (!userId) return null;
   const entry = profileEloBundleCache.get(String(userId));
   if (!entry) return null;
   if (entry.syncKey !== syncKey) return null;
-  if (Date.now() - entry.fetchedAt > PROFILE_ELO_CACHE_TTL_MS) return null;
+  if (!allowOld && Date.now() - entry.fetchedAt > PROFILE_ELO_CACHE_TTL_MS) return null;
   return entry;
 }
 
@@ -150,7 +151,9 @@ export function invalidateProfileEloBundleCache(userId) {
  * vises loading igen så vi ikke flasher forældede tal. Ved fokus/genvisning opdateres stille.
  */
 export function useProfileEloBundle(userId, syncKey) {
-  const cached = readProfileEloBundleCache(userId, syncKey);
+  // Er profilens tal de samme (syncKey), er historikken det også. Så vises de gamle tal
+  // straks, og de hentes stille igen, hvis de er mere end 90 sekunder gamle.
+  const cached = readProfileEloBundleCache(userId, syncKey, { allowOld: true });
   const [loading, setLoading] = useState(() => !cached);
   const [profileFresh, setProfileFresh] = useState(() => cached?.profileFresh ?? null);
   const [ratedRows, setRatedRows] = useState(() => cached?.ratedRows ?? []);
@@ -210,7 +213,7 @@ export function useProfileEloBundle(userId, syncKey) {
       setLoading(false);
       return;
     }
-    fetchBundle(true);
+    fetchBundle(!readProfileEloBundleCache(userId, syncKey, { allowOld: true }));
   }, [userId, syncKey, fetchBundle]);
 
   useEffect(() => {
@@ -247,11 +250,11 @@ export function useProfileEloBundle(userId, syncKey) {
  * Joiner elo_history (resultater) med match_players (hold-sammensætning).
  */
 export function usePartnerOpponentStats(userId, ratedRows) {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(false);
-
   const matchIdsKey = (ratedRows || [])
     .map(r => r.match_id).filter(Boolean).sort().join(',');
+  const cacheKey = `rel-2v2:${userId || ''}:${matchIdsKey}`;
+  const [stats, setStats] = useScreenState(cacheKey, null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!userId || !matchIdsKey) {
@@ -259,13 +262,15 @@ export function usePartnerOpponentStats(userId, ratedRows) {
       return;
     }
     const matchIds = matchIdsKey.split(',').filter(Boolean);
-    setLoading(true);
+    const known = readScreenValue(cacheKey, null);
+    if (!known) setLoading(true);
 
     supabase
       .from('match_players')
       .select('match_id, user_id, team, user_name, user_emoji')
       .in('match_id', matchIds)
       .then(({ data: players, error }) => {
+        if ((error || !players) && known) return;
         if (error || !players) {
           setStats({ partners: [], opponents: [], maxPartnerGames: 0 });
           setLoading(false);
@@ -321,7 +326,7 @@ export function usePartnerOpponentStats(userId, ratedRows) {
         setLoading(false);
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, matchIdsKey]);
+  }, [userId, matchIdsKey, cacheKey, setStats]);
 
   return { partnerOpponentStats: stats, partnerOpponentLoading: loading };
 }

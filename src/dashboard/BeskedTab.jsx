@@ -70,11 +70,17 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   ) || null;
   const seededMessages = cachedDmMessages(user?.id, initWithUser);
 
-  const [conversations, setConversations] = useState([]);
-  const [teamConversations, setTeamConversations] = useState([]);
-  const [profiles, setProfiles] = useState(() => (
-    seededPartner?.id ? { [seededPartner.id]: seededPartner } : {}
-  ));
+  // Samtalerne fra sidst vises fra første billede (før blev de først sat bagefter: et blink).
+  const [knownInbox] = useState(() => {
+    const cached = CONVO_CACHE_BY_USER.get(String(user?.id));
+    return cached?.ok ? cached : null;
+  });
+  const [conversations, setConversations] = useState(knownInbox?.conversations || []);
+  const [teamConversations, setTeamConversations] = useState(knownInbox?.teamConversations || []);
+  const [profiles, setProfiles] = useState(() => ({
+    ...(knownInbox?.profiles || {}),
+    ...(seededPartner?.id ? { [seededPartner.id]: seededPartner } : {}),
+  }));
   const [selectedId, setSelectedId] = useState(initWithTeam ? null : (initWithUser || null));
   const [selectedTeamId, setSelectedTeamId] = useState(initWithTeam || null);
   const [teamMeta, setTeamMeta] = useState(null);
@@ -95,7 +101,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   const [messages, setMessages] = useState(() => seededMessages || []);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
-  const [loadingConvos, setLoadingConvos] = useState(true);
+  const [loadingConvos, setLoadingConvos] = useState(!knownInbox);
   const [convoLoadError, setConvoLoadError] = useState(null);
   const [loadingMsgs, setLoadingMsgs] = useState(() => Boolean(initWithUser) && !seededMessages);
   const [messageLoadError, setMessageLoadError] = useState(null);
