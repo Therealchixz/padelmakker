@@ -14,10 +14,11 @@ export async function fetchAmericanoMessages(tournamentId, limit = 120) {
     .from('americano_messages')
     .select(COLS)
     .eq('tournament_id', tournamentId)
-    .order('created_at', { ascending: true })
+    // Nyeste foerst, saa graensen skaerer de aeldste fra. Vises i raekkefoelge.
+    .order('created_at', { ascending: false })
     .limit(Math.max(1, Math.min(Number(limit) || 120, 200)));
   if (error) throw error;
-  return data || [];
+  return (data || []).reverse();
 }
 
 /**

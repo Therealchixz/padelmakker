@@ -514,7 +514,8 @@ function useUnreadNotificationsCount(userId) {
           },
         },
       ],
-      intervalMs: 10000,
+      // Realtime holder tallet opdateret; dette er kun en sikkerhedsline.
+      intervalMs: BADGE_POLL_VISIBLE_MS,
       onInterval: (runtime) => {
         if (runtime.isPageVisible()) runtime.scheduleRefetch({ delay: 50 });
       },

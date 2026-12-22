@@ -29,6 +29,44 @@ function navigateForType(type: string, entityId?: string | null) {
   return `${origin}/dashboard`;
 }
 
+/**
+ * Følger modtagerens valg i appen: hovedvalget (Alle / Kun det vigtige / Fra),
+ * kanalen og "Stille om natten" (standard kl. 22-07). Samme regler som send-push.
+ */
+function skipReasonFromPrefs(
+  prefs: Record<string, unknown> | null,
+  channel: string,
+  critical: boolean,
+  now: Date = new Date(),
+): string | null {
+  const wanted = typeof prefs?.pushLevel === "string" ? prefs.pushLevel : "all";
+  if (wanted === "off" || (wanted === "important" && !critical)) return "push_level";
+
+  const push = prefs?.push && typeof prefs.push === "object"
+    ? (prefs.push as Record<string, unknown>)
+    : {};
+  if (push[channel] === false) return "user_prefs";
+  if (critical) return null;
+
+  const quiet = prefs?.quietHours && typeof prefs.quietHours === "object"
+    ? (prefs.quietHours as Record<string, unknown>)
+    : {};
+  if (quiet.enabled === false) return null;
+  const hourOr = (v: unknown, fallback: number) =>
+    Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 23 ? (v as number) : fallback;
+  const start = hourOr(quiet.start, 22);
+  const end = hourOr(quiet.end, 7);
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Copenhagen",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(now));
+  const within = start === end
+    ? false
+    : start > end ? hour >= start || hour < end : hour >= start && hour < end;
+  return within ? "quiet_hours" : null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -82,6 +120,18 @@ Deno.serve(async (req: Request) => {
   const isProposal = type === "match_proposal" || type === "match_proposal_reminder";
   const channel = isProposal ? "invitation" : "opdagelse";
   const level = isProposal ? "critical" : "normal";
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("notification_prefs")
+    .eq("id", targetUserId)
+    .maybeSingle();
+  const skipped = skipReasonFromPrefs(
+    (profile?.notification_prefs ?? null) as Record<string, unknown> | null,
+    channel,
+    isProposal,
+  );
+  if (skipped) return jsonResponse({ sent: 0, skipped });
 
   const { data: subs, error: subsError } = await admin
     .from("push_subscriptions")

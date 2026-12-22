@@ -20,6 +20,7 @@ import {
   describeMatchFilter,
   dayKeyFromDate,
 } from './matchSearchFilterCore';
+import { copenhagenTodayYmd } from './matchDisplayUtils';
 
 export {
   MATCH_FILTER_PREFS_VERSION,
@@ -57,7 +58,7 @@ export async function saveMatchSearchPrefs(prefs, profile = {}) {
 export async function countOpenMatchesMatchingFilter(profile, prefs, userId) {
   if (!isMatchFilterConfigured(prefs, profile)) return 0;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = copenhagenTodayYmd();
   const { data: matches, error } = await supabase
     .from('matches')
     .select('id, creator_id, date, court_name, status, match_type, current_players, max_players, level_range, created_at')

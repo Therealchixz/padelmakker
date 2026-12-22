@@ -4,6 +4,7 @@ import '../styles/home.css';
 import { BANER_VENUES } from '../lib/banerVenues';
 import { parseGeoCoords } from '../lib/geoDistance';
 import { buildDemoMatches, buildNearbyVenues, formatNearbyKm, nearbyPinTimeLabel, nearbyVenueMeta } from '../lib/homeNearbyMap';
+import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
 /**
  * Kort paa Hjem (redesign v4, som prototypen): pinde med antal aabne kampe (ler) eller
@@ -48,7 +49,7 @@ export default function HomeNearbyMap({ user, openMatches = [], onSeeMatches, on
     (async () => {
       try {
         const { supabase } = await import('../lib/supabase');
-        const today = new Date().toISOString().slice(0, 10);
+        const today = copenhagenTodayYmd();
         const { data, error } = await supabase
           .from('matches')
           .select('id, date, time, court_name')

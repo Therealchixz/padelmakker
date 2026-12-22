@@ -149,7 +149,8 @@ export function parseMatchiScheduleHtml(html, dateYmd) {
       const range = parseTitleRange(title);
       if (!range) continue;
       const startMin = parseMinutes(range.start);
-      const endMin = parseMinutes(range.end);
+      // Sidste tid paa dagen slutter 00:00, dvs. ved midnat og ikke foer den begyndte.
+      const endMin = range.end === '00:00' ? 24 * 60 : parseMinutes(range.end);
       if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) continue;
       const booked = /\bred\b/i.test(cls) || /booked/i.test(title);
       const free = /\bfree\b/i.test(cls) || /available/i.test(title);

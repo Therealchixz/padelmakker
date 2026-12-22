@@ -101,9 +101,8 @@ test('KO runde 1: byes til power-of-2 og kun top seeds', () => {
     const byeCount = bracket - n;
     const byes = pairs.filter((p) => !p.team2_id);
     assert.equal(byes.length, byeCount, `n=${n} bye-count`);
-    for (let i = 0; i < byeCount; i += 1) {
-      assert.equal(byes[i].team1_id, seeds[i], `n=${n} bye seed ${i + 1}`);
-    }
+    // Kampene står i skema-rækkefølge, så byes kan ligge hvor som helst i listen.
+    assert.deepEqual(byes.map((p) => p.team1_id).sort(), seeds.slice(0, byeCount).sort(), `n=${n} byes til top seeds`);
     const playing = teamsInRound(pairs);
     assert.equal(playing.size, n, `n=${n} alle seeds i runde 1`);
     assert.equal(knockoutTotalRounds(n), Math.ceil(Math.log2(n)));
@@ -182,6 +181,29 @@ test('KO next: kun vindere, finalist → done via dispatcher', () => {
   assert.deepEqual(generateKnockoutNextRound([{ winner_id: 't1' }]), []);
 });
 
+test('KO: nr. 1 og 2 mødes først i finalen, uanset id-rækkefølge', () => {
+  for (const n of [4, 5, 6, 7, 8, 9, 12, 16]) {
+    const teams = makeTeams(n);
+    const total = knockoutTotalRounds(n);
+    const league = { id: 'Lk', match_system: 'knockout', total_rounds: total };
+    const elo = (id) => teams.find((t) => t.id === id).elo_combined;
+    // Id'er i databasen er tilfældige; her er de baglæns, så kun created_at kan redde skemaet.
+    const play = (rows, round) => rows.map((m, i) => ({
+      ...m,
+      id: `${round}-${String(99 - i).padStart(2, '0')}`,
+      status: 'reported',
+      winner_id: !m.team2_id || elo(m.team1_id) >= elo(m.team2_id) ? m.team1_id : m.team2_id,
+    }));
+    let matches = play(buildInitialLeagueMatches({ league, teamsByDivision: [[1, teams]] }).rows, 1);
+    for (let round = 1; round < total; round += 1) {
+      const next = buildNextLeagueRound({ league: { ...league, current_round: round }, teamsByDivision: [[1, teams]], allMatches: [...matches].reverse() });
+      matches = [...matches, ...play(next.rows, round + 1)];
+    }
+    const top = matches.filter((m) => [m.team1_id, m.team2_id].sort().join('|') === 't1|t2');
+    assert.deepEqual(top.map((m) => m.round_number), [total], `n=${n}`);
+  }
+});
+
 // ── Swiss via dispatcher ────────────────────────────────────────────────────
 
 test('Swiss dispatcher: runde 1 + næste uden rematch', () => {
@@ -212,6 +234,39 @@ test('Swiss dispatcher: runde 1 + næste uden rematch', () => {
   for (const p of next.rows) {
     if (!p.team2_id) continue;
     assert.equal(played.has(pairKey(p.team1_id, p.team2_id)), false, 'ingen rematch');
+  }
+});
+
+test('Swiss: ingen omkampe, og højst ét hold sidder over ad gangen', () => {
+  for (let n = 4; n <= 12; n += 1) {
+    const teams = makeTeams(n);
+    const total = swissTotalRounds(n);
+    const league = { id: 'Lsw', match_system: 'swiss', total_rounds: total };
+    const met = new Set();
+    const byes = [];
+    let matches = [];
+    let rows = buildInitialLeagueMatches({ league, teamsByDivision: [[1, teams]] }).rows;
+    for (let round = 1; round <= total; round += 1) {
+      const roundByes = rows.filter((m) => !m.team2_id);
+      assert.equal(roundByes.length, n % 2, `n=${n} runde ${round}: byes`);
+      assert.equal(teamsInRound(rows).size, n, `n=${n} runde ${round}: alle er med`);
+      byes.push(...roundByes.map((m) => m.team1_id));
+      for (const m of rows.filter((r) => r.team2_id)) {
+        const key = pairKey(m.team1_id, m.team2_id);
+        assert.equal(met.has(key), false, `n=${n} runde ${round}: omkamp ${key}`);
+        met.add(key);
+      }
+      matches = [...matches, ...rows.map((m, i) => ({
+        ...m,
+        id: `${round}-${i}`,
+        status: 'reported',
+        winner_id: !m.team2_id || (i + round) % 2 ? m.team1_id : m.team2_id,
+        score_text: m.team2_id ? '6-4' : null,
+      }))];
+      if (round === total) break;
+      rows = buildNextLeagueRound({ league: { ...league, current_round: round }, teamsByDivision: [[1, teams]], allMatches: matches }).rows;
+    }
+    assert.equal(new Set(byes).size, byes.length, `n=${n}: samme hold sad over to gange`);
   }
 });
 

@@ -35,6 +35,7 @@ import { VenueRegionPicker } from '../../components/VenueRegionPicker'
 import { DateInputField } from '../../components/DateInputField'
 import { LevelRangeSlider } from '../../components/LevelRangeSlider.jsx'
 import { formatPlaytomicLevelRange } from '../../lib/padelLevelUtils'
+import { copenhagenTodayYmd } from '../../lib/matchDisplayUtils'
 
 type CourtOption = { id: string; name: string }
 
@@ -150,7 +151,7 @@ export function CreateAmericanoTournamentForm({
   // Step 1 state
   const [tournamentFormat, setTournamentFormat] = useState<AmericanoTournamentFormat>('americano')
   const [name, setName] = useState('')
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [date, setDate] = useState(() => copenhagenTodayYmd())
   const [timeSlot, setTimeSlot] = useState(() => nearestHalfHour())
   const [durationMinutes, setDurationMinutes] = useState(120)
   const venueOptions = useMemo(() => getMatchVenueOptions(courts), [courts])

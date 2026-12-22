@@ -52,6 +52,7 @@ import {
 } from '../lib/chatCacheUtils';
 import { cachedDmMessages, getCachedChatPartner } from '../lib/playerChat';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
+import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
 const CHAT_WINDOW_SIZE = 80;
 
@@ -235,6 +236,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     const cached = CONVO_CACHE_BY_USER.get(cacheKey);
     if (cached?.ok) {
       setConversations(cached.conversations);
+      setTeamConversations(cached.teamConversations || []);
       if (cached.profiles && Object.keys(cached.profiles).length > 0) {
         setProfiles(prev => ({ ...cached.profiles, ...prev }));
       }
@@ -274,6 +276,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         at: Date.now(),
         ok: true,
         conversations: convos,
+        teamConversations: teamConvos,
         profiles: profilesRef.current,
       });
     } catch (e) {
@@ -701,10 +704,8 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   };
 
   const openTimePicker = () => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
     setTimeDraft({
-      date: tomorrow.toISOString().slice(0, 10),
+      date: copenhagenTodayYmd(new Date(Date.now() + 24 * 60 * 60 * 1000)),
       time: '18:00',
     });
     setActionSheet('time');
@@ -909,9 +910,10 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
       at: Date.now(),
       ok: true,
       conversations,
+      teamConversations,
       profiles,
     });
-  }, [conversations, loadingConvos, profiles, user?.id]);
+  }, [conversations, teamConversations, loadingConvos, profiles, user?.id]);
 
   const getName = (id) => {
     const fromPartner = partnerProfile && String(partnerProfile.id) === String(id) ? partnerProfile : null;

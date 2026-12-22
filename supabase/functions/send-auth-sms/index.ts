@@ -124,7 +124,10 @@ Deno.serve(async (req) => {
     const messageBody = `Din PadelMakker-kode er: ${otp}. Den udløber om kort tid.`
     const twilioResult = await sendTwilioSms(phone, messageBody)
 
-    if (twilioResult?.status && twilioResult.status !== 'queued' && twilioResult.status !== 'sent') {
+    // Twilio svarer typisk 'accepted' eller 'queued', når beskeden er taget imod.
+    // Kun disse betyder, at den ikke kommer frem.
+    const failedStatuses = ['failed', 'undelivered', 'canceled']
+    if (failedStatuses.includes(String(twilioResult?.status || ''))) {
       return jsonResponse(
         {
           error: {

@@ -119,7 +119,7 @@ for (const [navn, funktion, type] of [
     assert.match(m.sql, /v_max_per_day constant integer := 5;/, 'dagsgraensen skal vaere 5');
     assert.match(m.sql, /interval '7 days'/, '7-dages gentagelsesspaerren skal bestaa');
     assert.match(m.sql, /SECURITY DEFINER/, 'rettighederne skal bevares');
-    assert.match(m.sql, /SET row_security = off/, 'row_security skal vaere off');
+    assert.match(m.sql, /SET row_security (?:= off|TO 'off')/, 'row_security skal vaere off');
   });
 }
 

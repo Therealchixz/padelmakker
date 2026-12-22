@@ -4,7 +4,7 @@
  * rækkefølge, de sker, med en kort forklaring og hurtigvalg for sæsonens længde.
  */
 import { DateInputField } from '../components/DateInputField';
-import { formatMatchDateDa } from '../lib/matchDisplayUtils';
+import { formatMatchDateDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { addDaysYmd, resolveLeagueEndDate, seasonLengthLabel } from '../lib/ligaCreateDefaults.js';
 
 const LENGTH_WEEKS = [4, 6, 8];
@@ -37,7 +37,7 @@ function Step({ n, title, hint, error, children, last = false }) {
  * }} props
  */
 export function LigaSchedulePicker({ form, onChange, errors = {}, inputStyle, errorStyle, startRef, endRef }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = copenhagenTodayYmd();
   const endShown = form.start_date
     ? (form.end_date || resolveLeagueEndDate(form.start_date, '', form.season_type))
     : '';

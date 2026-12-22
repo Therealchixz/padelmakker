@@ -1,5 +1,7 @@
+import { copenhagenTodayYmd } from './matchDisplayUtils.js';
+
 /** Samme regel som chat-invitationer: kun kommende kampe/turneringer. */
-export function mapInviteMatchOptions(matchRows, tourRows, today = new Date().toISOString().slice(0, 10)) {
+export function mapInviteMatchOptions(matchRows, tourRows, today = copenhagenTodayYmd()) {
   return [
     ...(Array.isArray(matchRows) ? matchRows : [])
       .filter((m) => !m.date || m.date >= today)

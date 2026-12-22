@@ -273,10 +273,13 @@ export async function createNotificationsForUsers(
   let inserted = 0;
 
   const batch = await insertNotificationsBatchRpc(ids, type, title, body, matchId, options);
+  if (batch.error && !isBatchRpcUnavailable(batch.error)) {
+    // Databasen har sagt nej (fx pausen paa 30 min.). Et forsoeg pr. person ville
+    // bare faa samme svar og bruge af graensen for antal beskeder.
+    console.warn('Batch notification RPC fejl:', batch.error.message || batch.error);
+    return batch.error;
+  }
   if (batch.error) {
-    if (!isBatchRpcUnavailable(batch.error)) {
-      console.warn('Batch notification RPC fejl:', batch.error.message || batch.error);
-    }
     const results = await Promise.allSettled(
       ids.map((id) => insertNotificationRpc(id, type, title, body, matchId, options)),
     );

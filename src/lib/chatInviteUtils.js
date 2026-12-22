@@ -4,6 +4,7 @@ import { rpcJoinOpenMatch } from './matchJoinUtils';
 import { listShareableCourts } from './chatVenueShareUtils';
 import { createNotificationsForUsers, sendPushNotificationsForUsers } from './notifications';
 import { matchJoinPushContent } from './matchJoinNotice';
+import { copenhagenTodayYmd } from './matchDisplayUtils';
 
 export { mapBanerVenueToShareableCourt } from './chatVenueShareUtils';
 export async function fetchInvitableMatches(userId) {
@@ -28,7 +29,7 @@ export async function fetchInvitableMatches(userId) {
 
   if (matchErr) throw matchErr;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = copenhagenTodayYmd();
   return (matches || []).filter((m) => !m.date || m.date >= today);
 }
 
@@ -71,6 +72,9 @@ export async function joinMatchFromChatInvite({
 
   const matchType = matchRow.match_type || 'open';
   const status = (matchRow.status || 'open').toLowerCase();
+  if (!['open', 'full'].includes(status)) {
+    throw new Error('Kampen accepterer ikke tilmeldinger lige nu.');
+  }
   if (matchType === 'closed') {
     const { error } = await supabase.from('match_join_requests').insert({
       match_id: matchId,
@@ -90,9 +94,6 @@ export async function joinMatchFromChatInvite({
     });
     if (nErr) console.warn('notify_creator_join_request (chat invite):', nErr.message || nErr);
     return { requested: true };
-  }
-  if (!['open', 'full'].includes(status)) {
-    throw new Error('Kampen accepterer ikke tilmeldinger lige nu.');
   }
   const maxPlayers = Number(matchRow.max_players) || 4;
   if (Number(matchRow.current_players) >= maxPlayers) {

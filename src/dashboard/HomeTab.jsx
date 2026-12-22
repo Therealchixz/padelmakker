@@ -18,7 +18,7 @@ import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
 import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
 import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
-import { matchTimeLabel, relativeDayLabelDa } from '../lib/matchDisplayUtils';
+import { matchTimeLabel, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { matchPlayerActions } from '../lib/matchLifecycle';
 import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
@@ -41,6 +41,8 @@ import { isAvatarUrl } from '../lib/avatarUpload';
 import { isDefaultAvatar } from '../components/PadelRacketIcon';
 import { sharePadelMatch, shareInviteFriendToApp } from '../lib/shareUtils';
 import { shareResultToastMessage } from '../lib/shareFeedback';
+import { computeStandings } from '../lib/ligaStandings';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 // Hentes kun, når der ingen kamp er på vej.
 const HomeFreeCourtsLazy = lazy(() => import('../components/HomeFreeCourts'));
@@ -435,7 +437,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       setInviteItems((prev) => prev.filter((x) => x.key !== it.key));
     } catch (e) {
       console.warn("home approve invite:", e?.message || e);
-      showToast?.(e?.message || "Kunne ikke godkende anmodningen.");
+      showToast?.(mapUserFacingError(e, "Kunne ikke godkende anmodningen."), "error");
     } finally {
       setBusyInviteId(null);
     }
@@ -452,7 +454,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       setInviteItems((prev) => prev.filter((x) => x.key !== it.key));
     } catch (e) {
       console.warn("home reject invite:", e?.message || e);
-      showToast?.(e?.message || "Kunne ikke afvise anmodningen.");
+      showToast?.(mapUserFacingError(e, "Kunne ikke afvise anmodningen."), "error");
     } finally {
       setBusyInviteId(null);
     }
@@ -543,7 +545,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       if (items.length) setUpcomingLoadError('');
     });
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = copenhagenTodayYmd();
       const sinceSeeking = new Date(Date.now() - SEEK_FEED_QUERY_TTL_MS).toISOString();
       const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -561,7 +563,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .select('id, name, tournament_date, updated_at, format').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('leagues')
-          .select('id, name, updated_at').eq('status', 'completed')
+          .select('id, name, updated_at, points_win, points_draw, points_loss').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('matches')
           .select('id, creator_id, date, time, time_end, court_name, level_range, description, created_at').eq('status', 'open')
@@ -621,8 +623,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         completedAmIds.length ? supabase.from('americano_participants').select('id, tournament_id, user_id, display_name').in('tournament_id', completedAmIds)                                                                                   : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_elo_history').select('tournament_id, user_id, old_rating, new_rating, change').in('tournament_id', completedAmIds)                                                                     : Promise.resolve({ data: [] }),
-        completedLgIds.length ? supabase.from('league_teams').select('id, league_id, name, player1_id, player1_name, player1_avatar, player2_id, player2_name, player2_avatar').eq('status', 'ready').in('league_id', completedLgIds)            : Promise.resolve({ data: [] }),
-        completedLgIds.length ? supabase.from('league_matches').select('league_id, team1_id, team2_id, winner_id, score_text').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
+        completedLgIds.length ? supabase.from('league_teams').select('id, league_id, name, player1_id, player1_name, player1_avatar, player2_id, player2_name, player2_avatar, elo_combined').eq('status', 'ready').in('league_id', completedLgIds)            : Promise.resolve({ data: [] }),
+        completedLgIds.length ? supabase.from('league_matches').select('league_id, team1_id, team2_id, winner_id, score_text, status').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
         creatorIds.length     ? supabase.from('profiles').select('id, full_name, name, avatar, area').in('id', creatorIds)                                                                                                                       : Promise.resolve({ data: [] }),
         regAmIds.length       ? supabase.from('americano_participants').select('tournament_id').in('tournament_id', regAmIds)                                                                                                                     : Promise.resolve({ data: [] }),
         newLigaIds.length     ? supabase.from('league_teams').select('league_id').in('league_id', newLigaIds).eq('status', 'ready')                                                                                                              : Promise.resolve({ data: [] }),
@@ -737,18 +739,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const completedLgFeed = completedLg.map(l => {
         const lTeams = lgTeams.filter(t => t.league_id === l.id);
         const lMs = lgMatches.filter(m => m.league_id === l.id);
-        const map = {};
-        for (const t of lTeams) map[t.id] = { ...t, points: 0, wins: 0, losses: 0 };
-        for (const m of lMs) {
-          if (!m.winner_id) continue;
-          const winner = map[m.winner_id];
-          const loserId = m.winner_id === m.team1_id ? m.team2_id : m.team1_id;
-          const loser = loserId ? map[loserId] : null;
-          const tb = m.score_text && /7-6|6-7/.test(m.score_text);
-          if (winner) { winner.wins++; winner.points += 3; }
-          if (loser) { loser.losses++; if (tb) loser.points += 1; }
-        }
-        const standings = Object.values(map).sort((a, b) => b.points - a.points);
+        // Samme regler som ligaens egen tabel, så forsiden ikke kårer en anden vinder.
+        const standings = computeStandings(lTeams, lMs, {
+          pointsWin: l.points_win,
+          pointsDraw: l.points_draw,
+          pointsLoss: l.points_loss,
+        });
         if (!standings.length) return null;
         return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, champion: standings[0], standings, created_at: l.updated_at };
       }).filter(Boolean);

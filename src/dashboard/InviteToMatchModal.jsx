@@ -112,12 +112,13 @@ export function InviteToMatchModal({ open = true, invitee, currentUser, showToas
         const dateStr = dt.setLocale('da').toFormat('EEE d. MMM');
         const timeStr = fmtClock(item.time);
         const desc = item.description ? ` - "${item.description}"` : '';
-        await createNotification(
+        const inviteError = await createNotification(
           invitee.id, 'match_invite',
           `${senderName} inviterer dig til padel!`,
           `Du er inviteret til en kamp ${dateStr} kl. ${timeStr}${desc}. Gå til Kampe for at tilmelde dig.`,
           item.id
         );
+        if (inviteError) throw inviteError;
         onInviteSent?.({ candidateId: invitee.id, matchId: item.id });
       } else {
         const { DateTime } = await import('luxon');
@@ -125,12 +126,13 @@ export function InviteToMatchModal({ open = true, invitee, currentUser, showToas
         const dateStr = dt.setLocale('da').toFormat('EEE d. MMM');
         const timeStr = fmtClock(item.time_slot);
         const desc = item.description ? ` - "${item.description}"` : '';
-        await createNotification(
+        const inviteError = await createNotification(
           invitee.id, 'americano_invite',
           `${senderName} inviterer dig til en Americano/Mexicano!`,
           `Du er inviteret til "${item.name}" ${dateStr} kl. ${timeStr}${desc}. Gå til Kampe → Americano/Mexicano for at tilmelde dig.`,
           null, { entityType: 'americano', entityId: item.id }
         );
+        if (inviteError) throw inviteError;
       }
       showToast(`Invitation sendt til ${inviteeName}! 🎾`);
       onClose();

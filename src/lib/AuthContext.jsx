@@ -21,6 +21,8 @@ const AuthContext = createContext(null)
 
 const SESSION_TIMEOUT_MS = 8000
 const PROFILE_TIMEOUT_MS = 8000
+/** Så længe regnes en lige hentet profil for frisk (se loadProfile). */
+const PROFILE_FRESH_MS = 30_000
 
 /** Trigger/default-rækker sætter ofte "Ny spiller" før app-metadata når email skal bekræftes først. */
 function isGenericProfileName(s) {
@@ -133,6 +135,9 @@ export function AuthProvider({ children }) {
   const [banNotice, setBanNotice] = useState(null)
   const profileReqId = useRef(0)
   const profileIdRef = useRef('')
+  /** Bruger, hvis profil er ved at blive hentet lige nu ('' = ingen). */
+  const loadingUidRef = useRef('')
+  const profileLoadedAtRef = useRef(0)
   /** Til pending-avatar merge: undgå at sætte profil efter logout når core-load timeout gav prev=null */
   const activeUserIdRef = useRef('')
   /** Forhindrer dobbelt ban-logout fra loadProfile + realtime-lytter */
@@ -159,6 +164,7 @@ export function AuthProvider({ children }) {
     setUser(null)
     setProfile(null)
     profileIdRef.current = ''
+    loadingUidRef.current = ''
     setProfileLoading(false)
     setProfileLoadError(false)
     signingOutRef.current = false
@@ -225,21 +231,34 @@ export function AuthProvider({ children }) {
   }, [enforceBanLogout])
 
   const loadProfile = useCallback((userRow, opts = {}) => {
-    const quiet = opts.quiet === true
-    const id = ++profileReqId.current
     const uid = userRow?.id != null ? String(userRow.id) : ''
+    // Login og sidevisning udløser flere signaler lige efter hinanden (getSession,
+    // INITIAL_SESSION, SIGNED_IN). Med dedupe henter kun det første profilen.
+    if (opts.dedupe === true && uid) {
+      if (loadingUidRef.current === uid) return
+      if (profileIdRef.current === uid && Date.now() - profileLoadedAtRef.current < PROFILE_FRESH_MS) return
+    }
+    // Er profilen allerede vist, opdateres den i stilhed, så appen ikke blinker.
+    const quiet = opts.quiet === true || (opts.dedupe === true && profileIdRef.current === uid)
+    const id = ++profileReqId.current
     if (!userRow?.id) {
       setProfile(null)
       setPhoneVerificationExempt(false)
       profileIdRef.current = ''
+      loadingUidRef.current = ''
       setProfileLoadError(false)
       if (!quiet) setProfileLoading(false)
       return
     }
 
     if (quiet && profileIdRef.current === uid) {
+      loadingUidRef.current = ''
       void fetchProfileQuery(userRow.id).then((fresh) => {
-        if (!fresh || profileReqId.current !== id) return
+        if (profileReqId.current !== id) return
+        // Afløser vi en hentning, der viste spinner, skal spinneren også væk igen.
+        setProfileLoading(false)
+        if (!fresh) return
+        profileLoadedAtRef.current = Date.now()
         if (fresh.is_banned) {
           void enforceBanLogout(fresh.ban_reason || '')
           return
@@ -252,9 +271,11 @@ export function AuthProvider({ children }) {
 
     if (!quiet) setProfileLoading(true)
     setProfileLoadError(false)
+    loadingUidRef.current = uid
 
     void fetchPhoneVerificationExemptFromServer(supabase).then((exempt) => {
-      if (profileReqId.current !== id) return
+      // Kun bruger-tjek: en stille opdatering imens må ikke kaste svaret væk.
+      if (activeUserIdRef.current !== uid) return
       setPhoneVerificationExempt(exempt === true)
     })
 
@@ -287,11 +308,13 @@ export function AuthProvider({ children }) {
         }
 
         profileIdRef.current = uid
+        profileLoadedAtRef.current = Date.now()
         setProfile(profileRow)
         runProfileBackgroundSync(userRow, profileRow, id, uid)
       })
       .finally(() => {
         if (profileReqId.current !== id) return
+        loadingUidRef.current = ''
         setProfileLoading(false)
       })
   }, [enforceBanLogout, runProfileBackgroundSync])
@@ -317,6 +340,14 @@ export function AuthProvider({ children }) {
 
     let cancelled = false
 
+    let lastTouch = 0
+    const touchIfDue = (uid) => {
+      const now = Date.now()
+      if (now - lastTouch < 5 * 60 * 1000) return // maks. ét kald pr. 5 min
+      lastTouch = now
+      void touchLastActiveRef.current(uid)
+    }
+
     const init = async () => {
       try {
         const result = await withTimeout(
@@ -327,7 +358,7 @@ export function AuthProvider({ children }) {
         const s = result?.data?.session ?? null
         setSession(s)
         setUser(s?.user ?? null)
-        if (s?.user) loadProfileRef.current(s.user)
+        if (s?.user) loadProfileRef.current(s.user, { dedupe: true })
         else setProfile(null)
       } catch (e) {
         if (!cancelled) {
@@ -351,12 +382,14 @@ export function AuthProvider({ children }) {
           // TOKEN_REFRESHED sker ofte når fanen bliver aktiv igen — uden quiet bliver
           // profileLoading true og hele appen erstattes af spinner (blink).
           const quietRefresh = event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED'
-          loadProfileRef.current(s.user, { quiet: quietRefresh })
-          if (event === 'SIGNED_IN') void touchLastActiveRef.current(s.user.id)
+          // SIGNED_IN og INITIAL_SESSION kommer også, når fanen bare bliver aktiv igen.
+          loadProfileRef.current(s.user, quietRefresh ? { quiet: true } : { dedupe: true })
+          if (event === 'SIGNED_IN') touchIfDue(s.user.id)
         } else {
           profileReqId.current += 1
           setProfile(null)
           profileIdRef.current = ''
+          loadingUidRef.current = ''
           setProfileLoading(false)
           clearAllChatCaches()
         }
@@ -364,13 +397,8 @@ export function AuthProvider({ children }) {
     )
 
     // Touch last_active_at når brugeren kommer tilbage til appen
-    let lastTouch = 0
     const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') return
-      const now = Date.now()
-      if (now - lastTouch < 5 * 60 * 1000) return // maks. ét kald pr. 5 min
-      lastTouch = now
-      void touchLastActiveRef.current()
+      if (document.visibilityState === 'visible') touchIfDue()
     }
 
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -565,7 +593,7 @@ export function AuthProvider({ children }) {
     if (data.user) {
       setSession(data.session)
       setUser(data.user)
-      loadProfile(data.user)
+      loadProfile(data.user, { dedupe: true })
       void touchLastActive(data.user.id)
     }
     return data
@@ -585,6 +613,7 @@ export function AuthProvider({ children }) {
     setProfile(null)
     setPhoneVerificationExempt(false)
     profileIdRef.current = ''
+    loadingUidRef.current = ''
     setProfileLoading(false)
     setProfileLoadError(false)
   }

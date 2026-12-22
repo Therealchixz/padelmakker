@@ -24,7 +24,7 @@ const MineKampeLazy = lazy(() => import('../components/kampe/MineKampe'));
 import { theme, btn } from '../lib/platformTheme';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, fetchEloByUserIdFromHistory } from '../lib/eloHistoryUtils';
-import { eloOf, fmtClock, timeToMinutes, matchCompletedSortMs, formatMatchDateDa } from '../lib/matchDisplayUtils';
+import { eloOf, fmtClock, timeToMinutes, matchCompletedSortMs, formatMatchDateDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { calculateAndApplyElo } from '../lib/applyEloMatch';
 import {
   createNotification,
@@ -268,7 +268,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [newMatch, setNewMatch]       = useState({
     court_id: MATCH_VENUE_TBD,
     custom_court: "", // navn, når banen ikke er på listen ("Anden bane – skriv selv")
-    date: new Date().toISOString().split("T")[0],
+    date: copenhagenTodayYmd(),
     time: nearestHalfHour(),
     duration: "120",
     court_booked: false,
@@ -1159,9 +1159,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         });
         if (nErr) {
           console.warn("notify_match_creator_on_join:", nErr.message || nErr);
-          showToast(
-            "Tilmelding gemt, men notifikation fejlede. Kør opdateret create_notification_rpc.sql (notify_match_creator_on_join) i Supabase."
-          );
         } else if (match?.creator_id && String(match.creator_id) !== String(user.id)) {
           const push = matchJoinPushContent(joinNotice, fallbackBody);
           if (push) {
@@ -1633,6 +1630,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const status = getStatus(match);
     if (status === "completed" && !adminCanAct) {
       showToast("Du kan ikke slette en afsluttet kamp.");
+      return;
+    }
+    // Databasen siger også nej; her stopper vi, før de andre får besked om en aflysning.
+    if (matchResults[matchId] && !adminCanAct) {
+      showToast("Resultatet er tastet, så kampen kan ikke slettes.");
       return;
     }
 

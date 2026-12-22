@@ -62,11 +62,12 @@ export async function fetchMatchMessages(matchId, limit = 80) {
     .from('match_messages')
     .select('id, match_id, sender_id, sender_name, sender_avatar, content, created_at')
     .eq('match_id', matchId)
-    .order('created_at', { ascending: true })
+    // Nyeste foerst, saa graensen skaerer de aeldste fra. Vises i raekkefoelge.
+    .order('created_at', { ascending: false })
     .limit(safeLimit);
 
   if (error) throw error;
-  return data || [];
+  return (data || []).reverse();
 }
 
 export async function sendMatchMessage({
