@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChatInputBar } from '../components/chat/ChatInputBar';
 import { ChatMessageList } from '../components/chat/ChatMessageList';
 import {
@@ -25,13 +25,6 @@ export function LigaTeamChatPanel({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [otherTyping, setOtherTyping] = useState(false);
-  const listRef = useRef(null);
-
-  const scrollToBottom = useCallback((behavior = 'auto') => {
-    const el = listRef.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
-  }, []);
 
   useEffect(() => {
     if (!teamId) {
@@ -60,7 +53,6 @@ export function LigaTeamChatPanel({
       (row) => {
         if (!row?.id) return;
         setMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, row]));
-        window.requestAnimationFrame(() => scrollToBottom('smooth'));
       },
       (row) => {
         if (!row?.id) return;
@@ -81,11 +73,7 @@ export function LigaTeamChatPanel({
       typingUnsub();
       setOtherTyping(false);
     };
-  }, [teamId, userId, scrollToBottom]);
-
-  useEffect(() => {
-    if (!loading && messages.length > 0) scrollToBottom('auto');
-  }, [loading, messages.length, scrollToBottom]);
+  }, [teamId, userId]);
 
   const handleDraftChange = (next) => {
     setDraft(next);
@@ -108,7 +96,6 @@ export function LigaTeamChatPanel({
       });
       if (msg) {
         setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-        window.requestAnimationFrame(() => scrollToBottom('smooth'));
       }
     } catch {
       setDraft(text);
@@ -136,7 +123,7 @@ export function LigaTeamChatPanel({
         Beskeder til {teamName || 'holdet'}
       </div>
       <ChatMessageList
-        listRef={listRef}
+        key={teamId}
         userId={userId}
         messages={messages}
         loading={loading}
@@ -150,7 +137,6 @@ export function LigaTeamChatPanel({
         showSenderNames
         typingVisible={otherTyping}
         onReact={handleReact}
-        className="pm-liga-v2-team-chat-list pm-chat-v2-message-list"
       />
       {canWrite ? (
         <ChatInputBar

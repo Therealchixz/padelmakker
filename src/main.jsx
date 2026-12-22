@@ -15,6 +15,7 @@ import { captureVisitSource } from './lib/visitSource.js'
 import { reloadOnceForStaleChunk } from './lib/staleChunkReload.js'
 import { isOnlyPreloadingQuietly } from './lib/quietPreload.js'
 import { startWebAnalytics } from './lib/webAnalytics.js'
+import { startIosAppViewport } from './lib/iosAppViewport.js'
 
 initSentry()
 
@@ -43,6 +44,13 @@ window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault()
   }
 })
+
+// iPhone fra hjemmeskærmen: ingen tom stribe under bundmenuen og chatten.
+try {
+  startIosAppViewport()
+} catch {
+  /* appen virker uden */
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

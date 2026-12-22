@@ -25,8 +25,7 @@ export function ChatInitialsAvatar({
             width: size,
             height: size,
             fontSize: size * 0.38,
-            color,
-            background: `${color}22`,
+            '--pm-avatar-color': color,
           }}
           aria-hidden={!name}
         >

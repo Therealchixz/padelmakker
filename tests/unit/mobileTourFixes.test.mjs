@@ -20,7 +20,8 @@ test('tour shows Spil and the Mere page and scrolls activity/profile to top', ()
   assert.match(dash, /id: 'mere',\s*tab: 'mere',\s*selector: tabTourSelector\('mere'\)/);
   assert.match(bottomNav, /data-tour="mobile-tab-spil"/);
   assert.match(dash, /hideMobileBottomNavForKampeDetail[\s\S]*isKampeDetailRoute\(location\.pathname\)/);
-  assert.match(dash, /hideMobileBottomNavForChat \? " pm-dash-main--chat"/);
+  // Chatten ligger nu oven på indbakken i hele skærmen, så menuen skal ikke fjernes under den.
+  assert.doesNotMatch(dash, /hideMobileBottomNavForChat/);
   assert.match(dash, /hideMobileBottomNavForKampeDetail \? " pm-dash-main--kampe-detail"/);
   assert.match(dash, /const active = isNavTabActive\(t\.id\)/);
   assert.match(dash, /scrollBlock: 'start'/);

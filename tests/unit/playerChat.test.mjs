@@ -38,7 +38,8 @@ test('Send besked fra profil lukker ikke arket før chatten er klar', () => {
   assert.match(chatList, /loading && messages\.length === 0/);
 
   const besked = readFileSync('src/dashboard/BeskedTab.jsx', 'utf8');
-  assert.match(besked, /cachedDmMessages/);
-  assert.match(besked, /if \(!hasCachedThread\)/);
-  assert.doesNotMatch(besked, /setPartnerProfile\(null\)/);
+  // Samtalen læses fra lageret i første billede, og "henter" vises kun, når den aldrig er hentet.
+  assert.match(besked, /useChatThread\(threadKey\)/);
+  assert.match(besked, /loading=\{!threadLoaded && !threadFailed\}/);
+  assert.match(besked, /profiles\[selectedId\] \|\| getCachedChatPartner\(selectedId\)/);
 });

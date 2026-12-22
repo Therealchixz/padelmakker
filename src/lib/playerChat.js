@@ -3,6 +3,7 @@ import {
   MESSAGE_CACHE_TTL_MS,
   setMessageThreadCache,
 } from './chatCacheUtils.js';
+import { mergeFetched } from './chatOutbox.js';
 
 /** @type {Map<string, object>} */
 const PARTNER_CACHE = new Map();
@@ -46,23 +47,18 @@ export function rememberChatPartner(player) {
   PARTNER_CACHE.set(snapshot.id, snapshot);
 }
 
-export function cachedDmMessages(userId, otherId) {
-  if (!userId || !otherId) return null;
-  const cached = MESSAGE_CACHE_BY_THREAD.get(`${userId}:${otherId}`);
-  return cached?.ok ? (cached.messages || []) : null;
-}
-
 export function prefetchBeskedTabChunk() {
   void import('../dashboard/BeskedTab');
 }
 
-export function prefetchDmThread(userId, otherId) {
+/** Hent en samtale til lageret. Er den hentet for nylig (`maxAgeMs`), hentes den ikke igen. */
+export function prefetchDmThread(userId, otherId, { maxAgeMs = MESSAGE_CACHE_TTL_MS } = {}) {
   const uid = String(userId || '');
   const oid = String(otherId || '');
   if (!uid || !oid || uid === oid) return Promise.resolve(null);
   const key = `${uid}:${oid}`;
   const cached = MESSAGE_CACHE_BY_THREAD.get(key);
-  if (cached?.ok && Date.now() - cached.at < MESSAGE_CACHE_TTL_MS) {
+  if (cached?.ok && Date.now() - cached.at < maxAgeMs) {
     return Promise.resolve(cached.messages);
   }
   if (inflight.has(key)) return inflight.get(key);
@@ -74,7 +70,9 @@ export function prefetchDmThread(userId, otherId) {
         fetchChatPartnerProfile(oid).catch(() => null),
       ]),
     )
-    .then(([messages, partner]) => {
+    .then(([fetched, partner]) => {
+      // Det, der er skrevet eller kommet ind, mens vi hentede, må ikke forsvinde.
+      const messages = mergeFetched(MESSAGE_CACHE_BY_THREAD.get(key)?.messages || [], fetched);
       setMessageThreadCache(key, messages);
       if (partner) rememberChatPartner(partner);
       inflight.delete(key);

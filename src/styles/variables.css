@@ -367,6 +367,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* iPhone, app fra hjemmeskærmen: siden skal altid være en anelse højere end skærmen, ellers
+   gør iOS appen for lav, og der står en tom stribe nederst (se lib/iosAppViewport.js). */
+html.pm-ios-app { min-height: calc(var(--pm-screen-h, 100%) + 1px); }
+
 button,
 a,
 [role="button"] {

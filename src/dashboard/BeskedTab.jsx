@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { theme, btn } from '../lib/platformTheme';
@@ -7,11 +7,9 @@ import { AvatarCircle } from '../components/AvatarCircle';
 import { MessageCircle, Search, X } from 'lucide-react';
 import {
   fetchConversations,
-  fetchMessages,
   sendMessage,
   markMessagesRead,
   setDmMessageReaction,
-  fetchChatPartnerProfile,
 } from '../lib/chatUtils';
 import {
   fetchLeagueTeamConversations,
@@ -24,7 +22,7 @@ import {
 import { fetchInvitableMatches, buildInvitePayloadForMatch, joinMatchFromChatInvite, fetchShareableCourts } from '../lib/chatInviteUtils';
 import { mapUserFacingError } from '../lib/userFacingErrors';
 import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes';
-import { CHAT_MESSAGE_TYPES, buildTimeSuggestionPayload, buildVenueSharePayload, messagePreview } from '../lib/chatMessageUtils';
+import { CHAT_MESSAGE_TYPES, buildTimeSuggestionPayload, buildVenueSharePayload, formatMatchInviteTitle, messagePreview, timeAcceptText } from '../lib/chatMessageUtils';
 import { onlineStatusLabel } from '../lib/chatPresenceUtils';
 import { useOnlineIds } from '../lib/presence';
 import { broadcastDmTyping, subscribeDmTyping, broadcastTeamTyping, subscribeTeamTyping } from '../lib/dmTypingUtils';
@@ -42,33 +40,47 @@ import {
   blurActiveMobileChatFocus,
   nudgeMobileChatViewportAfterKeyboard,
 } from '../lib/mobileChatViewport';
-import {
-  CONVO_CACHE_TTL_MS,
-  CONVO_CACHE_BY_USER,
-  MESSAGE_CACHE_TTL_MS,
-  MESSAGE_CACHE_BY_THREAD,
-  PROCESSED_UNREAD_MESSAGE_IDS,
-  setMessageThreadCache,
-} from '../lib/chatCacheUtils';
-import { cachedDmMessages, getCachedChatPartner } from '../lib/playerChat';
+import { CONVO_CACHE_TTL_MS, CONVO_CACHE_BY_USER, PROCESSED_UNREAD_MESSAGE_IDS } from '../lib/chatCacheUtils';
+import { useChatThread } from '../lib/chatThreadStore';
+import { createPendingMessage, markUnsent, mergeFetched, receiveMessage, removeMessage } from '../lib/chatOutbox';
+import { getCachedChatPartner, prefetchDmThread } from '../lib/playerChat';
+import { sanitizeText } from '../lib/platformUtils';
+import { uniqueChannelName } from '../lib/realtimeChannel';
+import { useScreenState } from '../lib/screenCache';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
 import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
 const CHAT_WINDOW_SIZE = 80;
+/** De øverste samtaler hentes på forhånd, så de åbner med det samme. */
+const PREPARE_THREADS = 3;
+/** Så længe tager det, samtalen glider ud (se .pm-mobile-chat-overlay.is-leaving). */
+const LEAVE_MS = 200;
+/** Lidt mere end afstanden mellem to "skriver…"-signaler. */
+const TYPING_VISIBLE_MS = 3200;
+/** Er samtalen lige hentet på forhånd, hentes den ikke en gang til. */
+const THREAD_FRESH_MS = 5000;
+const NO_DRAFTS = {};
 
-export function BeskedTab({ user, showToast, setTab, onMobileConversationStateChange }) {
+/** Den åbne samtale står i adressen (`?med=`, `?hold=`) eller i historikken (`pmThread`). */
+function threadFromLocation({ search, state }) {
+  const query = new URLSearchParams(search);
+  const [, kind, id] = /^(dm|hold):(.+)$/.exec(state?.pmThread || '') || [];
+  const team = query.get('hold') || (kind === 'hold' ? id : null);
+  return { dm: team ? null : query.get('med') || (kind === 'dm' ? id : null), team };
+}
+
+export function BeskedTab({ user, showToast, setTab }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const initWithUser = new URLSearchParams(location.search).get('med');
-  const initWithTeam = new URLSearchParams(location.search).get('hold');
+  const [initial] = useState(() => threadFromLocation(location));
+  const initWithUser = initial.dm;
   const locationPartner = location.state?.chatPartner;
   const seededPartner = (
     locationPartner && initWithUser && String(locationPartner.id) === String(initWithUser)
       ? locationPartner
       : getCachedChatPartner(initWithUser)
   ) || null;
-  const seededMessages = cachedDmMessages(user?.id, initWithUser);
 
   // Samtalerne fra sidst vises fra første billede (før blev de først sat bagefter: et blink).
   const [knownInbox] = useState(() => {
@@ -79,17 +91,12 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   const [teamConversations, setTeamConversations] = useState(knownInbox?.teamConversations || []);
   const [profiles, setProfiles] = useState(() => ({
     ...(knownInbox?.profiles || {}),
-    ...(seededPartner?.id ? { [seededPartner.id]: seededPartner } : {}),
+    ...(seededPartner?.id ? { [seededPartner.id]: { ...knownInbox?.profiles?.[seededPartner.id], ...seededPartner } } : {}),
   }));
-  const [selectedId, setSelectedId] = useState(initWithTeam ? null : (initWithUser || null));
-  const [selectedTeamId, setSelectedTeamId] = useState(initWithTeam || null);
+  const [selectedId, setSelectedId] = useState(initial.dm);
+  const [selectedTeamId, setSelectedTeamId] = useState(initial.team);
   const [teamMeta, setTeamMeta] = useState(null);
-  const [teamMessages, setTeamMessages] = useState([]);
-  const [teamLoading, setTeamLoading] = useState(() => Boolean(initWithTeam));
-  const [teamLoadError, setTeamLoadError] = useState(null);
-  const [teamSending, setTeamSending] = useState(false);
   const [inboxSearch, setInboxSearch] = useState('');
-  const [partnerProfile, setPartnerProfile] = useState(() => seededPartner);
   const [otherTyping, setOtherTyping] = useState(false);
   const [actionSheet, setActionSheet] = useState(null);
   const [pickerLoading, setPickerLoading] = useState(false);
@@ -97,41 +104,76 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   const [shareableCourts, setShareableCourts] = useState([]);
   const [timeDraft, setTimeDraft] = useState({ date: '', time: '18:00' });
   const [joiningInviteId, setJoiningInviteId] = useState(null);
-  const [acceptingTimeId, setAcceptingTimeId] = useState(null);
-  const [messages, setMessages] = useState(() => seededMessages || []);
-  const [inputText, setInputText] = useState('');
-  const [sending, setSending] = useState(false);
   const [loadingConvos, setLoadingConvos] = useState(!knownInbox);
   const [convoLoadError, setConvoLoadError] = useState(null);
-  const [loadingMsgs, setLoadingMsgs] = useState(() => Boolean(initWithUser) && !seededMessages);
-  const [messageLoadError, setMessageLoadError] = useState(null);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeQuery, setComposeQuery] = useState('');
   const [composeResults, setComposeResults] = useState([]);
   const [composeSearching, setComposeSearching] = useState(false);
-  const [chatVisibleCount, setChatVisibleCount] = useState(CHAT_WINDOW_SIZE);
   const [isMobileView, setIsMobileView] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 768 : false));
   const [dmHiddenIds, setDmHiddenIds] = useState(() => new Set());
   const [blockedByMeIds, setBlockedByMeIds] = useState(() => new Set());
-  const bottomRef = useRef(null);
-  const messagesPaneRef = useRef(null);
+  /** Åbnet fra indbakken: samtalen glider ind (og ud igen). */
+  const [slide, setSlide] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  /** Tæller op, når appen kommer frem igen, så samtalen hentes stille på ny. */
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const threadKey = selectedId
+    ? `${user?.id}:${selectedId}`
+    : (selectedTeamId ? `${user?.id}:hold:${selectedTeamId}` : null);
+  const { messages, loaded: threadLoaded, update: updateThread, sync: syncThread } = useChatThread(threadKey);
+  const [threadError, setThreadError] = useState(null);
+  const threadFailed = !threadLoaded && threadError === threadKey;
+
+  // En påbegyndt besked hører til sin egen samtale (før fulgte teksten med over i den næste).
+  const [drafts, setDrafts] = useScreenState(`besked-kladder:${user?.id}`, NO_DRAFTS);
+  const inputText = (threadKey && drafts[threadKey]) || '';
+  const setInputText = useCallback((text) => {
+    if (threadKey) setDrafts((prev) => ({ ...prev, [threadKey]: text }));
+  }, [setDrafts, threadKey]);
+
+  // Lange samtaler: vis de nyeste, og hent resten frem med en knap.
+  const [older, setOlder] = useState({ key: null, hidden: 0 });
+  let hiddenMessageCount = older.key === threadKey ? older.hidden : 0;
+  if (older.key !== threadKey && (threadLoaded || !threadKey)) {
+    hiddenMessageCount = threadKey ? Math.max(0, messages.length - CHAT_WINDOW_SIZE) : 0;
+    setOlder({ key: threadKey, hidden: hiddenMessageCount });
+  }
+  const visibleMessages = useMemo(
+    () => (hiddenMessageCount > 0 ? messages.slice(hiddenMessageCount) : messages),
+    [hiddenMessageCount, messages],
+  );
+
   const inputRef = useRef(null);
   const composeRef = useRef(null);
-  const prevMessageCountRef = useRef(0);
-  const profilesRef = useRef({});
+  const profilesRef = useRef(profiles);
   const profileRequestsRef = useRef(new Set());
   const markReadTimerRef = useRef(null);
+  const typingTimerRef = useRef(null);
+  const leaveTimerRef = useRef(null);
   const composeSearchSeqRef = useRef(0);
-  const shouldStickToBottomRef = useRef(true);
-  const lastScrolledMessageIdRef = useRef(null);
+  const sendQueueRef = useRef(Promise.resolve());
+  const openDmRef = useRef(null);
+  const dmHiddenRef = useRef(dmHiddenIds);
 
   useEffect(() => {
     profilesRef.current = profiles;
   }, [profiles]);
 
   useEffect(() => {
+    openDmRef.current = selectedId ? String(selectedId) : null;
+  }, [selectedId]);
+
+  useEffect(() => {
+    dmHiddenRef.current = dmHiddenIds;
+  }, [dmHiddenIds]);
+
+  useEffect(() => {
     return () => {
-      if (markReadTimerRef.current) clearTimeout(markReadTimerRef.current);
+      clearTimeout(markReadTimerRef.current);
+      clearTimeout(typingTimerRef.current);
+      clearTimeout(leaveTimerRef.current);
     };
   }, []);
 
@@ -172,13 +214,6 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     }, delay);
   }, [user?.id]);
 
-  const updateStickToBottom = useCallback(() => {
-    const pane = messagesPaneRef.current;
-    if (!pane) return;
-    const distanceFromBottom = pane.scrollHeight - (pane.scrollTop + pane.clientHeight);
-    shouldStickToBottomRef.current = distanceFromBottom < 96;
-  }, []);
-
   const clearConversationUnread = useCallback((otherId) => {
     setConversations(prev => prev.map((c) => (
       c.otherId === otherId && c.unread
@@ -187,22 +222,31 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     )));
   }, []);
 
+  const showTyping = useCallback((typing) => {
+    clearTimeout(typingTimerRef.current);
+    setOtherTyping(typing);
+    if (typing) typingTimerRef.current = setTimeout(() => setOtherTyping(false), TYPING_VISIBLE_MS);
+  }, []);
+
   const upsertConversationFromMessage = useCallback((msg, { incomingRead = false } = {}) => {
     if (!msg || !user?.id) return;
     const otherId = msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
     if (!otherId) return;
     ensureProfile(otherId);
+    const isIncomingUnread = msg.receiver_id === user.id && msg.is_read === false && !incomingRead;
+    const countUnread = isIncomingUnread && !PROCESSED_UNREAD_MESSAGE_IDS.has(msg.id);
+    if (countUnread) PROCESSED_UNREAD_MESSAGE_IDS.add(msg.id);
     setConversations(prev => {
       const idx = prev.findIndex(c => c.otherId === otherId);
       const existing = idx >= 0 ? prev[idx] : null;
-      const prevLastMs = existing?.lastMessage?.created_at ? new Date(existing.lastMessage.created_at).getTime() : 0;
+      const last = existing?.lastMessage;
+      const prevLastMs = last?.created_at ? new Date(last.created_at).getTime() : 0;
       const nextLastMs = msg.created_at ? new Date(msg.created_at).getTime() : 0;
-      const lastMessage = nextLastMs >= prevLastMs ? msg : existing?.lastMessage || msg;
-      const isIncomingUnread = msg.receiver_id === user.id && msg.is_read === false;
-      const alreadyCounted = msg.id && PROCESSED_UNREAD_MESSAGE_IDS.has(msg.id);
-      const shouldCountUnread = isIncomingUnread && !alreadyCounted && !incomingRead;
-      if (shouldCountUnread && msg.id) PROCESSED_UNREAD_MESSAGE_IDS.add(msg.id);
-      const unread = incomingRead ? 0 : (existing?.unread || 0) + (shouldCountUnread ? 1 : 0);
+      // En besked, der var på vej, viger altid for den rigtige (telefonens ur kan gå forkert).
+      const lastMessage = nextLastMs >= prevLastMs || last?.sendState ? msg : last;
+      // Er det allerede den nyeste på listen, har serveren talt den med.
+      const isCounted = !countUnread || last?.id === msg.id;
+      const unread = incomingRead ? 0 : (existing?.unread || 0) + (isCounted ? 0 : 1);
       const nextConversation = { otherId, lastMessage, unread };
       const next = idx >= 0
         ? prev.map((c, i) => (i === idx ? nextConversation : c))
@@ -236,18 +280,13 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     void refreshBlockState();
   }, [refreshBlockState]);
 
-  const loadConversations = useCallback(async () => {
+  const loadConversations = useCallback(async ({ force = false } = {}) => {
     if (!user?.id) return;
     const cacheKey = String(user.id);
     const cached = CONVO_CACHE_BY_USER.get(cacheKey);
-    if (cached?.ok) {
-      setConversations(cached.conversations);
-      setTeamConversations(cached.teamConversations || []);
-      if (cached.profiles && Object.keys(cached.profiles).length > 0) {
-        setProfiles(prev => ({ ...cached.profiles, ...prev }));
-      }
+    if (!force && cached?.ok && Date.now() - (cached.fetchedAt || 0) < CONVO_CACHE_TTL_MS) {
       setLoadingConvos(false);
-      if (Date.now() - cached.at < CONVO_CACHE_TTL_MS) return;
+      return;
     }
     setConvoLoadError(null);
     try {
@@ -255,12 +294,11 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         fetchConversations(user.id),
         fetchLeagueTeamConversations(user.id).catch(() => []),
       ]);
-      setConversations(convos);
+      // Den åbne samtale er læst, også selv om serveren ikke har nået at notere det.
+      setConversations(convos.map((c) => (String(c.otherId) === openDmRef.current ? { ...c, unread: 0 } : c)));
       setTeamConversations(teamConvos);
 
       const otherIds = convos.map(c => c.otherId);
-      if (initWithUser && !otherIds.includes(initWithUser)) otherIds.push(initWithUser);
-
       const missingIds = otherIds.filter((id) => !profilesRef.current[id] && !profileRequestsRef.current.has(id));
       if (missingIds.length > 0) {
         missingIds.forEach((id) => profileRequestsRef.current.add(id));
@@ -279,369 +317,313 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         }
       }
       CONVO_CACHE_BY_USER.set(cacheKey, {
-        at: Date.now(),
+        fetchedAt: Date.now(),
         ok: true,
         conversations: convos,
         teamConversations: teamConvos,
         profiles: profilesRef.current,
       });
+      // De øverste samtaler gøres klar i baggrunden.
+      otherIds.slice(0, PREPARE_THREADS).forEach((id) => void prefetchDmThread(user.id, id).catch(() => {}));
     } catch (e) {
       console.warn('load conversations:', e);
-      const msg = 'Kunne ikke hente samtaler. Tjek din forbindelse og prøv igen.';
-      setConvoLoadError(msg);
-      showToast?.(msg);
+      // Står listen der allerede, er en fejlet opdatering i baggrunden ikke noget at forstyrre med.
+      if (!CONVO_CACHE_BY_USER.get(cacheKey)?.ok) {
+        setConvoLoadError('Kunne ikke hente samtaler. Tjek din forbindelse og prøv igen.');
+      }
     } finally {
       setLoadingConvos(false);
     }
-  }, [user?.id, initWithUser, showToast]);
+  }, [user?.id]);
 
-  useEffect(() => { loadConversations(); }, [loadConversations]);
+  useEffect(() => { void loadConversations(); }, [loadConversations]);
 
   // Sikrer profil til ny samtale via URL param
   useEffect(() => {
     if (initWithUser) ensureProfile(initWithUser);
   }, [initWithUser, ensureProfile]);
 
+  // Mens appen lå i baggrunden, kan der være kommet beskeder: hent stille, når den kommer frem.
   useEffect(() => {
-    if (!initWithTeam) return;
-    fetchLeagueTeamMeta(initWithTeam)
-      .then((meta) => { if (meta) setTeamMeta(meta); })
-      .catch(() => {});
-  }, [initWithTeam]);
-
-  // Indlæs beskeder + real-time subscription når samtale vælges
-  useEffect(() => {
-    if (!selectedId || !user?.id) {
-      setMessages([]);
-      setMessageLoadError(null);
-      return;
-    }
-    const threadKey = `${user.id}:${selectedId}`;
-    const cachedThread = MESSAGE_CACHE_BY_THREAD.get(threadKey);
-    const hasCachedThread = cachedThread?.ok === true;
-    const isCacheFresh = hasCachedThread && (Date.now() - cachedThread.at < MESSAGE_CACHE_TTL_MS);
-
-    if (hasCachedThread) {
-      setMessages(cachedThread.messages || []);
-      setLoadingMsgs(false);
-      scheduleMarkRead(selectedId, 60);
-      clearConversationUnread(selectedId);
-    } else {
-      setLoadingMsgs(true);
-    }
-
-    let cancelled = false;
-    const loadPartnerId = selectedId;
-
-    if (!isCacheFresh) {
-      if (!hasCachedThread) {
-        setLoadingMsgs(true);
-        setMessageLoadError(null);
-      }
-      fetchMessages(user.id, loadPartnerId)
-        .then(msgs => {
-          if (cancelled || loadPartnerId !== selectedId) return;
-          setMessages(msgs);
-          setMessageThreadCache(threadKey, msgs);
-          const lastMsg = msgs[msgs.length - 1];
-          if (lastMsg) upsertConversationFromMessage(lastMsg, { incomingRead: true });
-          scheduleMarkRead(loadPartnerId, 60);
-          clearConversationUnread(loadPartnerId);
-        })
-        .catch((e) => {
-          if (cancelled || loadPartnerId !== selectedId) return;
-          console.warn('load messages:', e);
-          const msg = 'Kunne ikke hente beskeder. Prøv igen.';
-          setMessageLoadError(msg);
-          showToast?.(msg);
-        })
-        .finally(() => {
-          if (!cancelled && loadPartnerId === selectedId) setLoadingMsgs(false);
-        });
-    }
-
-    const handleIncomingMessage = (payload) => {
-      const msg = payload.new;
-      const relevant =
-        (msg.sender_id === user.id && msg.receiver_id === selectedId) ||
-        (msg.sender_id === selectedId && msg.receiver_id === user.id);
-      if (!relevant) return;
-      setMessages(prev => {
-        if (prev.find(m => m.id === msg.id)) return prev;
-        return [...prev, msg];
-      });
-      upsertConversationFromMessage(msg, { incomingRead: msg.receiver_id === user.id });
-      if (msg.receiver_id === user.id) {
-        scheduleMarkRead(selectedId, 120);
-        clearConversationUnread(selectedId);
-      }
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      setRefreshTick((n) => n + 1);
+      void loadConversations();
     };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [loadConversations]);
 
-    const incomingChannel = supabase
-      .channel(`chat-in-${user.id}-${selectedId}`)
+  // Indbakken er live: en ny besked rykker samtalen øverst med det samme.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const channel = supabase
+      .channel(uniqueChannelName(`chat-inbox-${user.id}`))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` },
-        handleIncomingMessage
+        ({ new: msg }) => {
+          const from = String(msg?.sender_id || '');
+          // Den åbne samtale tager selv imod.
+          if (!from || dmHiddenRef.current.has(from) || openDmRef.current === from) return;
+          upsertConversationFromMessage(msg);
+          void prefetchDmThread(user.id, from, { maxAgeMs: 0 }).catch(() => {});
+        }
       )
       .subscribe();
-
-    const outgoingChannel = supabase
-      .channel(`chat-out-${user.id}-${selectedId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` },
-        handleIncomingMessage
-      )
-      .subscribe();
-
-    const handleMessageUpdate = (payload) => {
-      const msg = payload.new;
-      const relevant =
-        (msg.sender_id === user.id && msg.receiver_id === selectedId) ||
-        (msg.sender_id === selectedId && msg.receiver_id === user.id);
-      if (!relevant) return;
-      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, ...msg } : m)));
+    return () => {
+      supabase.removeChannel(channel);
     };
+  }, [upsertConversationFromMessage, user?.id]);
 
-    const updateChannelIncoming = supabase
-      .channel(`chat-up-in-${user.id}-${selectedId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` },
-        handleMessageUpdate
-      )
-      .subscribe();
+  // Hent den åbne samtale. Ligger den i lageret, vises den straks og opdateres stille.
+  useEffect(() => {
+    if (!selectedId || !user?.id) return undefined;
+    const key = `${user.id}:${selectedId}`;
+    let cancelled = false;
+    setThreadError(null);
+    scheduleMarkRead(selectedId, 60);
+    clearConversationUnread(selectedId);
 
-    const updateChannelOutgoing = supabase
-      .channel(`chat-up-out-${user.id}-${selectedId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` },
-        handleMessageUpdate
-      )
-      .subscribe();
-
-    fetchChatPartnerProfile(selectedId)
-      .then((p) => { if (p) { setPartnerProfile(p); setProfiles((prev) => ({ ...prev, [p.id]: p })); } })
-      .catch(() => {});
-
-    const typingUnsub = subscribeDmTyping(user.id, selectedId, () => {
-      setOtherTyping(true);
-      window.setTimeout(() => setOtherTyping(false), 2800);
-    });
+    prefetchDmThread(user.id, selectedId, { maxAgeMs: THREAD_FRESH_MS })
+      .then((list) => {
+        syncThread(key);
+        if (cancelled) return;
+        const partner = getCachedChatPartner(selectedId);
+        if (partner) setProfiles((prev) => ({ ...prev, [partner.id]: { ...prev[partner.id], ...partner } }));
+        const lastMsg = list?.[list.length - 1];
+        if (lastMsg) upsertConversationFromMessage(lastMsg, { incomingRead: true });
+        scheduleMarkRead(selectedId, 60);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        console.warn('load messages:', e);
+        setThreadError(key);
+      });
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(incomingChannel);
-      supabase.removeChannel(outgoingChannel);
-      supabase.removeChannel(updateChannelIncoming);
-      supabase.removeChannel(updateChannelOutgoing);
-      typingUnsub();
-      setOtherTyping(false);
     };
-  }, [clearConversationUnread, scheduleMarkRead, selectedId, showToast, upsertConversationFromMessage, user?.id]);
+  }, [clearConversationUnread, refreshTick, scheduleMarkRead, selectedId, syncThread, upsertConversationFromMessage, user?.id]);
+
+  // Nye beskeder, "Læst" og reaktioner i den åbne samtale.
+  useEffect(() => {
+    if (!selectedId || !user?.id) return undefined;
+    const key = `${user.id}:${selectedId}`;
+    const isBetweenUs = (msg) =>
+      (msg.sender_id === user.id && msg.receiver_id === selectedId)
+      || (msg.sender_id === selectedId && msg.receiver_id === user.id);
+
+    const onInsert = ({ new: msg }) => {
+      if (!isBetweenUs(msg)) return;
+      updateThread(key, (list) => receiveMessage(list, msg));
+      const incoming = msg.receiver_id === user.id;
+      // "Læst" sættes kun, når man faktisk har appen fremme.
+      const seen = incoming && document.visibilityState === 'visible';
+      upsertConversationFromMessage(msg, { incomingRead: seen });
+      if (incoming) showTyping(false);
+      if (seen) scheduleMarkRead(selectedId, 120);
+    };
+    const onUpdate = ({ new: msg }) => {
+      if (!isBetweenUs(msg)) return;
+      updateThread(key, (list) => list.map((m) => (m.id === msg.id ? { ...m, ...msg } : m)));
+    };
+
+    let channel = supabase.channel(uniqueChannelName(`chat-${user.id}-${selectedId}`));
+    for (const side of ['receiver_id', 'sender_id']) {
+      const table = { schema: 'public', table: 'messages', filter: `${side}=eq.${user.id}` };
+      channel = channel
+        .on('postgres_changes', { event: 'INSERT', ...table }, onInsert)
+        .on('postgres_changes', { event: 'UPDATE', ...table }, onUpdate);
+    }
+    channel.subscribe();
+    const typingUnsub = subscribeDmTyping(user.id, selectedId, () => showTyping(true));
+
+    return () => {
+      supabase.removeChannel(channel);
+      typingUnsub();
+      showTyping(false);
+    };
+  }, [scheduleMarkRead, selectedId, showTyping, updateThread, upsertConversationFromMessage, user?.id]);
 
   // Liga-hold chat
   useEffect(() => {
-    if (!selectedTeamId || !user?.id) {
-      setTeamMessages([]);
-      setTeamLoadError(null);
-      return;
-    }
-
+    if (!selectedTeamId || !user?.id) return undefined;
+    const key = `${user.id}:hold:${selectedTeamId}`;
     let cancelled = false;
-    setTeamLoading(true);
-    setTeamLoadError(null);
+    setThreadError(null);
 
     fetchLeagueTeamMeta(selectedTeamId)
       .then((meta) => { if (!cancelled && meta) setTeamMeta(meta); })
       .catch(() => {});
 
     fetchLeagueTeamMessages(selectedTeamId)
-      .then((rows) => { if (!cancelled) setTeamMessages(rows); })
-      .catch(() => {
-        if (!cancelled) setTeamLoadError('Kunne ikke hente beskeder.');
-      })
-      .finally(() => { if (!cancelled) setTeamLoading(false); });
+      .then((rows) => updateThread(key, (list) => mergeFetched(list, rows), { loaded: true }))
+      .catch(() => { if (!cancelled) setThreadError(key); });
 
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshTick, selectedTeamId, updateThread, user?.id]);
+
+  useEffect(() => {
+    if (!selectedTeamId || !user?.id) return undefined;
+    const key = `${user.id}:hold:${selectedTeamId}`;
     const unsubscribe = subscribeToLeagueTeamMessages(
       selectedTeamId,
       (row) => {
         if (!row?.id) return;
-        setTeamMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, row]));
+        updateThread(key, (list) => receiveMessage(list, row));
+        if (row.sender_id !== user.id) showTyping(false);
       },
       (row) => {
         if (!row?.id) return;
-        setTeamMessages((prev) => prev.map((m) => (m.id === row.id ? { ...m, ...row } : m)));
+        updateThread(key, (list) => list.map((m) => (m.id === row.id ? { ...m, ...row } : m)));
       }
     );
-
-    const typingUnsub = subscribeTeamTyping(selectedTeamId, user.id, () => {
-      setOtherTyping(true);
-      window.setTimeout(() => setOtherTyping(false), 2800);
-    });
+    const typingUnsub = subscribeTeamTyping(selectedTeamId, user.id, () => showTyping(true));
 
     return () => {
-      cancelled = true;
       unsubscribe();
       typingUnsub();
-      setOtherTyping(false);
+      showTyping(false);
     };
-  }, [selectedTeamId, user?.id]);
+  }, [selectedTeamId, showTyping, updateThread, user?.id]);
 
-  useEffect(() => {
-    setChatVisibleCount(CHAT_WINDOW_SIZE);
-    prevMessageCountRef.current = 0;
-    shouldStickToBottomRef.current = true;
-    lastScrolledMessageIdRef.current = null;
-  }, [selectedId, selectedTeamId]);
-
-  useEffect(() => {
-    const prevCount = prevMessageCountRef.current;
-    if (messages.length > prevCount && prevCount > 0 && chatVisibleCount >= prevCount) {
-      setChatVisibleCount(messages.length);
-    }
-    prevMessageCountRef.current = messages.length;
-  }, [messages.length, chatVisibleCount]);
-
-  // Scroll til bund ved nye beskeder når bruger allerede er tæt på bunden
-  useEffect(() => {
-    const lastMessageId = messages[messages.length - 1]?.id;
-    if (!lastMessageId || lastScrolledMessageIdRef.current === lastMessageId) return;
-    if (!shouldStickToBottomRef.current && messages.length > 1) return;
-    bottomRef.current?.scrollIntoView({ behavior: messages.length <= 15 ? 'auto' : 'smooth' });
-    lastScrolledMessageIdRef.current = lastMessageId;
-  }, [messages]);
-
-  useEffect(() => {
-    if (!selectedId || !user?.id) return;
-    setMessageThreadCache(`${user.id}:${selectedId}`, messages);
-  }, [messages, selectedId, user?.id]);
-
-  const upsertTeamConversationFromMessage = useCallback((msg) => {
-    if (!msg || !selectedTeamId) return;
-    const previewText = messagePreview(msg);
+  const upsertTeamConversationFromMessage = useCallback((msg, teamId) => {
+    if (!msg || !teamId) return;
     setTeamConversations((prev) => {
-      const idx = prev.findIndex((c) => c.teamId === selectedTeamId);
+      const existing = prev.find((c) => c.teamId === teamId);
       const nextItem = {
         type: 'league_team',
-        teamId: selectedTeamId,
-        teamName: teamMeta?.teamName || 'Hold',
-        leagueId: teamMeta?.leagueId,
-        leagueName: teamMeta?.leagueName || '',
+        teamId,
+        teamName: teamMeta?.teamName || existing?.teamName || 'Hold',
+        leagueId: teamMeta?.leagueId || existing?.leagueId,
+        leagueName: teamMeta?.leagueName || existing?.leagueName || '',
         lastMessage: msg,
-        preview: `Dig: ${previewText}`,
+        preview: `${msg.sendState === 'failed' ? 'Ikke sendt' : 'Dig'}: ${messagePreview(msg)}`,
         unread: 0,
       };
-      if (idx >= 0) {
-        return prev.map((c, i) => (i === idx ? nextItem : c)).sort(
-          (a, b) => new Date(b.lastMessage.created_at) - new Date(a.lastMessage.created_at)
-        );
-      }
-      return [nextItem, ...prev];
+      return [nextItem, ...prev.filter((c) => c.teamId !== teamId)];
     });
-  }, [selectedTeamId, teamMeta?.leagueId, teamMeta?.leagueName, teamMeta?.teamName]);
+  }, [teamMeta?.leagueId, teamMeta?.leagueName, teamMeta?.teamName]);
 
-  const handleTeamSend = async () => {
-    const text = inputText.trim();
-    if (!text || !selectedTeamId || teamSending || !user?.id) return;
-    setTeamSending(true);
-    setInputText('');
-    try {
-      const msg = await sendLeagueTeamMessage({
-        teamId: selectedTeamId,
-        leagueId: teamMeta?.leagueId,
-        senderId: user.id,
-        senderName: user.full_name || user.name || 'Spiller',
-        senderAvatar: user.avatar || null,
-        content: text,
-      });
-      if (msg) {
-        setTeamMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-        upsertTeamConversationFromMessage(msg);
+  /** Send en besked, der allerede står i samtalen. Én ad gangen, så rækkefølgen holder. */
+  const deliver = (key, target, pending) => {
+    const run = async () => {
+      const upsert = target.teamId
+        ? (msg) => upsertTeamConversationFromMessage(msg, target.teamId)
+        : upsertConversationFromMessage;
+      try {
+        const real = target.teamId
+          ? await sendLeagueTeamMessage({
+            teamId: target.teamId,
+            leagueId: target.leagueId,
+            senderId: user.id,
+            senderName: pending.sender_name,
+            senderAvatar: pending.sender_avatar,
+            content: pending.content,
+            messageType: pending.message_type,
+            payload: pending.payload,
+          })
+          : await sendMessage(user.id, target.otherId, pending.content, {
+            messageType: pending.message_type,
+            payload: pending.payload,
+          });
+        if (!real) throw new Error('Beskeden blev ikke gemt');
+        updateThread(key, (list) => receiveMessage(list, real, pending.id));
+        upsert(real);
+        return true;
+      } catch (e) {
+        updateThread(key, (list) => markUnsent(list, pending.id, 'failed'));
+        upsert({ ...pending, sendState: 'failed' });
+        if (String(e?.message || '').toLowerCase().includes('bloker')) {
+          void refreshBlockState();
+          showToast?.('Du kan ikke sende beskeder til denne bruger.');
+        }
+        return false;
       }
-    } catch {
-      setInputText(text);
-      showToast?.('Kunne ikke sende besked. Prøv igen.');
-    } finally {
-      setTeamSending(false);
-    }
+    };
+    const sent = sendQueueRef.current.then(run);
+    sendQueueRef.current = sent;
+    return sent;
   };
 
-  const sendRichMessage = async ({ messageType, payload, content = '' }) => {
-    if (selectedTeamId) {
-      if (teamSending || !user?.id) return;
-      setTeamSending(true);
-      try {
-        const msg = await sendLeagueTeamMessage({
-          teamId: selectedTeamId,
-          leagueId: teamMeta?.leagueId,
-          senderId: user.id,
-          senderName: user.full_name || user.name || 'Spiller',
-          senderAvatar: user.avatar || null,
-          content,
-          messageType,
-          payload,
-        });
-        if (msg) {
-          setTeamMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-          upsertTeamConversationFromMessage(msg);
-        }
-      } catch {
-        showToast?.('Kunne ikke sende besked. Prøv igen.');
-      } finally {
-        setTeamSending(false);
-      }
-      return;
-    }
+  const send = ({ content = '', messageType = CHAT_MESSAGE_TYPES.TEXT, payload = null }) => {
+    if (!threadKey || !user?.id) return Promise.resolve(false);
+    const isTeam = Boolean(selectedTeamId);
+    const text = (isTeam ? content : sanitizeText(content)).trim() || messagePreview({ message_type: messageType, payload });
+    if (!text) return Promise.resolve(false);
+    const pending = createPendingMessage({
+      senderId: user.id,
+      content: text,
+      messageType,
+      payload,
+      ...(isTeam
+        ? { team_id: selectedTeamId, sender_name: user.full_name || user.name || 'Spiller', sender_avatar: user.avatar || null }
+        : { receiver_id: selectedId }),
+    });
+    const target = isTeam ? { teamId: selectedTeamId, leagueId: teamMeta?.leagueId } : { otherId: selectedId };
+    updateThread(threadKey, (list) => [...list, pending]);
+    if (isTeam) upsertTeamConversationFromMessage(pending, selectedTeamId);
+    else upsertConversationFromMessage(pending);
+    return deliver(threadKey, target, pending);
+  };
 
-    if (!selectedId || sending || !user?.id) return;
-    setSending(true);
-    try {
-      const msg = await sendMessage(user.id, selectedId, content, { messageType, payload });
-      setMessages((prev) => (prev.find((m) => m.id === msg.id) ? prev : [...prev, msg]));
-      upsertConversationFromMessage(msg);
-    } catch (e) {
-      const errMsg = String(e?.message || '');
-      if (errMsg.toLowerCase().includes('bloker')) {
-        void refreshBlockState();
-        showToast?.('Du kan ikke sende beskeder til denne bruger.');
-      } else {
-        showToast?.('Kunne ikke sende besked. Prøv igen.');
-      }
-    } finally {
-      setSending(false);
+  const handleRetry = ({ id }) => {
+    const pending = messages.find((m) => m.id === id);
+    if (!pending) return;
+    updateThread(threadKey, (list) => markUnsent(list, id, 'sending'));
+    void deliver(
+      threadKey,
+      pending.team_id ? { teamId: pending.team_id, leagueId: teamMeta?.leagueId } : { otherId: pending.receiver_id },
+      pending,
+    );
+  };
+
+  const handleDiscard = ({ id }) => {
+    const rest = removeMessage(messages, id);
+    updateThread(threadKey, (list) => removeMessage(list, id));
+    if (selectedTeamId) {
+      void loadConversations({ force: true });
+    } else if (rest.length > 0) {
+      upsertConversationFromMessage(rest[rest.length - 1], { incomingRead: true });
+    } else {
+      setConversations((prev) => prev.filter((c) => c.otherId !== selectedId));
     }
   };
 
   const handleInputChange = useCallback((next) => {
     setInputText(next);
+    if (!next.trim()) return;
     if (selectedTeamId && user?.id) {
       broadcastTeamTyping(selectedTeamId, user.id);
     } else if (selectedId && user?.id) {
       broadcastDmTyping(user.id, selectedId);
     }
-  }, [selectedId, selectedTeamId, user?.id]);
+  }, [selectedId, selectedTeamId, setInputText, user?.id]);
+
+  const handleAcceptTime = ({ payload }) => {
+    if (payload) void send({ content: timeAcceptText(payload) });
+  };
 
   const handleReact = useCallback(async (message, emoji) => {
-    const nextReaction = message.reaction === emoji ? '' : emoji;
+    const before = message.reaction || '';
+    const nextReaction = before === emoji ? '' : emoji;
+    const show = (reaction) => updateThread(threadKey, (list) => list.map((m) => (m.id === message.id ? { ...m, reaction } : m)));
+    show(nextReaction);
     try {
-      if (selectedTeamId) {
-        const updated = await setLeagueTeamMessageReaction(message.id, nextReaction);
-        if (updated) {
-          setTeamMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
-        }
-      } else {
-        const updated = await setDmMessageReaction(message.id, nextReaction);
-        if (updated) {
-          setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
-        }
-      }
+      if (selectedTeamId) await setLeagueTeamMessageReaction(message.id, nextReaction);
+      else await setDmMessageReaction(message.id, nextReaction);
     } catch {
+      show(before);
       showToast?.('Kunne ikke gemme reaktion.');
     }
-  }, [selectedTeamId, showToast]);
+  }, [selectedTeamId, showToast, threadKey, updateThread]);
 
   const handleJoinInvite = useCallback(async (invite) => {
     if (!invite?.match_id || !user?.id || joiningInviteId) return;
@@ -664,22 +646,6 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
       setJoiningInviteId(null);
     }
   }, [joiningInviteId, showToast, user]);
-
-  const handleAcceptTime = useCallback(async (message) => {
-    const payload = message?.payload;
-    if (!payload || !selectedId || acceptingTimeId) return;
-    const label = payload.label || `${payload.date || ''} · ${payload.time || ''}`.trim();
-    setAcceptingTimeId(message.id);
-    try {
-      const msg = await sendMessage(user.id, selectedId, `✅ ${label} passer mig 👍`);
-      setMessages(prev => prev.find(m => m.id === msg.id) ? prev : [...prev, msg]);
-      upsertConversationFromMessage(msg);
-    } catch {
-      showToast?.('Kunne ikke sende svar.');
-    } finally {
-      setAcceptingTimeId(null);
-    }
-  }, [selectedId, acceptingTimeId, user, showToast, upsertConversationFromMessage]);
 
   const openMatchPicker = async () => {
     setActionSheet('match');
@@ -721,111 +687,76 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     setActionSheet(null);
     try {
       const payload = await buildInvitePayloadForMatch(match);
-      await sendRichMessage({
-        messageType: CHAT_MESSAGE_TYPES.MATCH_INVITE,
-        payload,
-        content: payload.title,
-      });
+      await send({ messageType: CHAT_MESSAGE_TYPES.MATCH_INVITE, payload });
     } catch {
       showToast?.('Kunne ikke sende invitation.');
     }
   };
 
-  const handlePickCourt = async (court) => {
+  const handlePickCourt = (court) => {
     setActionSheet(null);
-    const payload = buildVenueSharePayload(court);
-    await sendRichMessage({
-      messageType: CHAT_MESSAGE_TYPES.VENUE_SHARE,
-      payload,
-      content: payload.venue,
-    });
+    void send({ messageType: CHAT_MESSAGE_TYPES.VENUE_SHARE, payload: buildVenueSharePayload(court) });
   };
 
-  const handlePickTime = async () => {
+  const handlePickTime = () => {
     if (!timeDraft.date) {
       showToast?.('Vælg en dato.');
       return;
     }
     setActionSheet(null);
-    const payload = buildTimeSuggestionPayload(timeDraft.date, timeDraft.time);
-    await sendRichMessage({
+    void send({
       messageType: CHAT_MESSAGE_TYPES.TIME_SUGGESTION,
-      payload,
-      content: payload.label,
+      payload: buildTimeSuggestionPayload(timeDraft.date, timeDraft.time),
     });
   };
 
-  const handleSend = async () => {
-    if (selectedTeamId) {
-      await handleTeamSend();
-      return;
-    }
+  const handleSend = () => {
     const text = inputText.trim();
-    if (!text || !selectedId || sending) return;
-    setSending(true);
+    if (!text || !threadKey) return;
     setInputText('');
-    try {
-      const msg = await sendMessage(user.id, selectedId, text);
-      setMessages(prev => prev.find(m => m.id === msg.id) ? prev : [...prev, msg]);
-      upsertConversationFromMessage(msg);
-    } catch (e) {
-      setInputText(text);
-      const errMsg = String(e?.message || '');
-      if (errMsg.toLowerCase().includes('bloker')) {
-        void refreshBlockState();
-        showToast?.('Du kan ikke sende beskeder til denne bruger.');
-      } else {
-        const msg = 'Kunne ikke sende besked. Prøv igen.';
-        showToast?.(msg);
-      }
-    } finally {
-      setSending(false);
-      if (isMobileView) {
-        inputRef.current?.blur();
-      } else {
-        inputRef.current?.focus();
-      }
-    }
+    void send({ content: text });
+    // Tastaturet bliver fremme, så man kan skrive videre (inde i trykket, ellers siger iPhone nej).
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent?.isComposing) return;
+    e.preventDefault();
+    handleSend();
+  };
+
+  const closeCompose = () => {
+    setComposeOpen(false);
+    setComposeQuery('');
+    setComposeResults([]);
   };
 
   const openConversation = (otherId) => {
-    const cached = cachedDmMessages(user?.id, otherId);
-    if (cached) {
-      setMessages(cached);
-      setLoadingMsgs(false);
-    } else {
-      setMessages([]);
-      setLoadingMsgs(true);
-    }
-    const known = profiles[otherId] || getCachedChatPartner(otherId);
-    if (known) setPartnerProfile(known);
+    setSlide(true);
     setSelectedId(otherId);
     setSelectedTeamId(null);
-    setTeamMeta(null);
     // Samtalen er et skridt i historikken (uden ny adresse), saa telefonens tilbage lukker
     // samtalen og viser indbakken i stedet for at springe til den forrige fane.
     navigate('/dashboard/beskeder', { replace: Boolean(location.state?.pmThread), state: { pmThread: `dm:${otherId}` } });
     ensureProfile(otherId);
-    setComposeOpen(false);
-    setComposeQuery('');
-    setComposeResults([]);
+    closeCompose();
   };
 
   const openTeamConversation = (teamId) => {
+    const known = teamConversations.find((c) => c.teamId === teamId);
+    setTeamMeta(known ? { teamId, teamName: known.teamName, leagueId: known.leagueId, leagueName: known.leagueName } : null);
+    setSlide(true);
     setSelectedTeamId(teamId);
     setSelectedId(null);
     navigate(`/dashboard/beskeder?hold=${teamId}`, { replace: Boolean(location.state?.pmThread), state: { pmThread: `hold:${teamId}` } });
-    setComposeOpen(false);
-    setComposeQuery('');
-    setComposeResults([]);
+    closeCompose();
   };
 
   const closeThread = () => {
+    if (leaving) return;
     const finishClose = () => {
+      setSlide(false);
+      setLeaving(false);
       setSelectedId(null);
       setSelectedTeamId(null);
       setTeamMeta(null);
@@ -833,34 +764,33 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
       if (location.state?.pmThread) navigate(-1);
       else navigate('/dashboard/beskeder', { replace: true });
     };
-    if (isMobileView) {
-      blurActiveMobileChatFocus();
-      onMobileConversationStateChange?.(false);
-      // Giv iOS tid til at lukke tastaturet før overlay fjernes (undgår race).
-      window.setTimeout(finishClose, 140);
+    if (!isMobileView) {
+      finishClose();
       return;
     }
-    finishClose();
+    // Tastaturet lukker, mens samtalen glider ud.
+    blurActiveMobileChatFocus();
+    setLeaving(true);
+    leaveTimerRef.current = window.setTimeout(finishClose, LEAVE_MS);
   };
 
-  // Telefonens tilbage (eller browserens) fra en aabnet samtale: luk samtalen.
+  // Adressen bestemmer, hvilken samtale der er åben: telefonens tilbage lukker den, og et link
+  // til en anden samtale (fx fra en notifikation), mens man står på Beskeder, åbner den.
   useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    if (location.state?.pmThread || q.get('med') || q.get('hold')) return;
-    if (!selectedId && !selectedTeamId) return;
-    setSelectedId(null);
-    setSelectedTeamId(null);
+    const next = threadFromLocation(location);
+    if (next.dm === selectedId && next.team === selectedTeamId) return;
+    clearTimeout(leaveTimerRef.current);
+    setSlide(false);
+    setLeaving(false);
+    setActionSheet(null);
     setTeamMeta(null);
+    setSelectedId(next.dm);
+    setSelectedTeamId(next.team);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- kun naar historikken skifter
   }, [location.key]);
 
-  const mobileChatActive = Boolean((selectedId || selectedTeamId) && isMobileView);
-
-  useLayoutEffect(() => {
-    if (!onMobileConversationStateChange) return undefined;
-    onMobileConversationStateChange(mobileChatActive);
-    return () => onMobileConversationStateChange(false);
-  }, [mobileChatActive, onMobileConversationStateChange]);
+  const threadOpen = Boolean(threadKey);
+  const mobileChatActive = threadOpen && isMobileView;
 
   // Debounced søgning efter brugere til ny besked
   useEffect(() => {
@@ -910,20 +840,15 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     if (composeOpen) setTimeout(() => composeRef.current?.focus(), 50);
   }, [composeOpen]);
 
+  // Husk listen, som den står nu, til næste gang man åbner Beskeder.
   useEffect(() => {
-    if (!user?.id || loadingConvos) return;
-    CONVO_CACHE_BY_USER.set(String(user.id), {
-      at: Date.now(),
-      ok: true,
-      conversations,
-      teamConversations,
-      profiles,
-    });
-  }, [conversations, teamConversations, loadingConvos, profiles, user?.id]);
+    const cached = CONVO_CACHE_BY_USER.get(String(user?.id));
+    if (!cached?.ok) return;
+    CONVO_CACHE_BY_USER.set(String(user.id), { ...cached, conversations, teamConversations, profiles });
+  }, [conversations, teamConversations, profiles, user?.id]);
 
   const getName = (id) => {
-    const fromPartner = partnerProfile && String(partnerProfile.id) === String(id) ? partnerProfile : null;
-    const p = fromPartner || profiles[id];
+    const p = profiles[id] || getCachedChatPartner(id);
     return p?.full_name || p?.name || 'Spiller';
   };
 
@@ -941,7 +866,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         title: p?.full_name || p?.name || 'Spiller',
         avatarId: convo.otherId,
         avatarUrl: p?.avatar || null,
-        preview: `${isFromMe ? 'Dig: ' : ''}${previewText}`,
+        preview: `${convo.lastMessage.sendState === 'failed' ? 'Ikke sendt: ' : isFromMe ? 'Dig: ' : ''}${previewText}`,
         time: convo.lastMessage.created_at,
         unread: convo.unread,
         online: onlineIds.has(String(convo.otherId)),
@@ -952,7 +877,8 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
       key: `team:${convo.teamId}`,
       kind: 'team',
       id: convo.teamId,
-      title: `${convo.teamName} 🎾`,
+      title: convo.teamName,
+      tag: 'Hold',
       avatarId: convo.teamId,
       preview: convo.preview || convo.lastMessage?.content || '',
       time: convo.lastMessage?.created_at,
@@ -965,18 +891,12 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
   }, [conversations, teamConversations, profiles, user.id, onlineIds]);
 
   // ── Beskedtråd (DM eller liga-hold) ───────────────────────────────────────
-  if (selectedId || selectedTeamId) {
+  const renderThread = () => {
     const isTeamThread = Boolean(selectedTeamId);
-    const otherProfile = !isTeamThread ? (partnerProfile || profiles[selectedId]) : null;
+    const otherProfile = !isTeamThread ? (profiles[selectedId] || getCachedChatPartner(selectedId)) : null;
     const chatIsBlocked = !isTeamThread && dmHiddenIds.has(String(selectedId));
     const iBlockedThem = !isTeamThread && blockedByMeIds.has(String(selectedId));
     const partnerOnline = !isTeamThread && onlineIds.has(String(selectedId));
-    const hiddenMessageCount = isTeamThread
-      ? 0
-      : Math.max(0, messages.length - chatVisibleCount);
-    const visibleMessages = isTeamThread
-      ? teamMessages
-      : (hiddenMessageCount > 0 ? messages.slice(-chatVisibleCount) : messages);
     const threadTitle = isTeamThread
       ? (teamMeta?.teamName || 'Hold')
       : getName(selectedId);
@@ -997,20 +917,21 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         avatarUrl={otherProfile?.avatar || null}
         online={partnerOnline}
         onBack={closeThread}
-        levelTag={partnerLevelTag}
+        levelTag={threadSubtitle === partnerLevelTag ? null : partnerLevelTag}
         actionsSlot={!isTeamThread ? (
           <BeskedChatActions
             otherUserId={selectedId}
             otherName={getName(selectedId)}
             iBlockedThem={iBlockedThem}
+            round
             onBlocked={async () => {
               await refreshBlockState();
               closeThread();
-              void loadConversations();
+              void loadConversations({ force: true });
             }}
             onUnblocked={async () => {
               await refreshBlockState();
-              void loadConversations();
+              void loadConversations({ force: true });
             }}
           />
         ) : null}
@@ -1028,11 +949,16 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         )}
 
         <ChatMessageList
-          listRef={messagesPaneRef}
+          key={threadKey}
           userId={user.id}
           messages={visibleMessages}
-          loading={isTeamThread ? teamLoading : loadingMsgs}
-          error={isTeamThread ? teamLoadError : messageLoadError}
+          loading={!threadLoaded && !threadFailed}
+          error={threadFailed ? (
+            <>
+              Beskederne kunne ikke hentes. Tjek din forbindelse.
+              <button type="button" className="pm-chat-v2-rich-btn" onClick={() => setRefreshTick((n) => n + 1)}>Prøv igen</button>
+            </>
+          ) : null}
           emptyText={
             isTeamThread
               ? `Skriv den første besked til ${threadTitle}.`
@@ -1052,6 +978,8 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
           selfProfile={user}
           typingVisible={otherTyping}
           onReact={handleReact}
+          onRetry={handleRetry}
+          onDiscard={handleDiscard}
           onJoinInvite={handleJoinInvite}
           joiningInviteId={joiningInviteId}
           onOpenInviteMatch={(invite) => {
@@ -1065,22 +993,18 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
             navigate(buildKampe2v2DetailPath(invite.match_id), { state: { backTo } });
           }}
           onAcceptTime={handleAcceptTime}
-          acceptingTimeId={acceptingTimeId}
-          onScroll={updateStickToBottom}
-          loadOlderSlot={!isTeamThread && hiddenMessageCount > 0 ? (
+          loadOlderSlot={hiddenMessageCount > 0 ? (
             <div className="pm-besked-load-older">
               <button
                 type="button"
                 className="pm-ui-btn-chip"
-                onClick={() => setChatVisibleCount((prev) => Math.min(messages.length, prev + CHAT_WINDOW_SIZE))}
+                onClick={() => setOlder({ key: threadKey, hidden: Math.max(0, hiddenMessageCount - CHAT_WINDOW_SIZE) })}
               >
-                Vis {Math.min(CHAT_WINDOW_SIZE, hiddenMessageCount)} tidligere beskeder
+                Vis tidligere beskeder
               </button>
             </div>
           ) : null}
         />
-
-        <div ref={bottomRef} aria-hidden style={{ height: 1, flexShrink: 0 }} />
       </>
     );
 
@@ -1102,7 +1026,6 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
             : (chatIsBlocked ? 'Beskeder er blokeret' : 'Besked…')
         }
         disabled={!isTeamThread && chatIsBlocked}
-        sending={isTeamThread ? teamSending : sending}
       />
     );
 
@@ -1127,10 +1050,8 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
                 className="pm-chat-v2-action-sheet-row"
                 onClick={() => void handlePickMatch(match)}
               >
-                <span className="pm-chat-v2-action-sheet-row-title">{match.court_name || 'Kamp'}</span>
-                <span className="pm-chat-v2-action-sheet-row-sub">
-                  {match.date}{match.time ? ` · ${String(match.time).slice(0, 5)}` : ''}
-                </span>
+                <span className="pm-chat-v2-action-sheet-row-title">{formatMatchInviteTitle(match)}</span>
+                <span className="pm-chat-v2-action-sheet-row-sub">{match.court_name || 'Bane ikke angivet'}</span>
               </button>
             ))
           )}
@@ -1151,7 +1072,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
                 key={court.id}
                 type="button"
                 className="pm-chat-v2-action-sheet-row"
-                onClick={() => void handlePickCourt(court)}
+                onClick={() => handlePickCourt(court)}
               >
                 <span className="pm-chat-v2-action-sheet-row-title">{court.name}</span>
                 {court.city ? <span className="pm-chat-v2-action-sheet-row-sub">{court.city}</span> : null}
@@ -1187,7 +1108,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
                 aria-label="Tid"
               />
             </label>
-            <button type="button" className="pm-chat-v2-time-picker-send" onClick={() => void handlePickTime()}>
+            <button type="button" className="pm-chat-v2-time-picker-send" onClick={handlePickTime}>
               Send forslag
             </button>
           </div>
@@ -1198,7 +1119,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     if (mobileChatActive) {
       return (
         <>
-          <MobileChatOverlay header={threadHeader} footer={threadFooter} onClose={closeThread}>
+          <MobileChatOverlay header={threadHeader} footer={threadFooter} onClose={closeThread} slide={slide} leaving={leaving}>
             <div className="pm-chat-v2-thread pm-chat-v2-thread--mobile">
               {threadMessages}
             </div>
@@ -1216,7 +1137,11 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         {threadSheets}
       </div>
     );
-  }
+  };
+
+  // På computer fylder samtalen siden. På telefonen lægger den sig oven på indbakken, så listen
+  // står klar nedenunder, når man går tilbage (før blev den bygget forfra: et blink).
+  if (threadOpen && !isMobileView) return renderThread();
 
   // ── Samtaleliste ──────────────────────────────────────────────────────────
   return (
@@ -1247,6 +1172,9 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         onOpenItem={(item) => {
           if (item.kind === 'team') openTeamConversation(item.id);
           else openConversation(item.id);
+        }}
+        onPrepareItem={(item) => {
+          if (item.kind === 'dm') void prefetchDmThread(user.id, item.id, { maxAgeMs: THREAD_FRESH_MS }).catch(() => {});
         }}
         composeSlot={(
           <div className="pm-ui-card pm-besked-compose">
@@ -1333,11 +1261,12 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
       />
       {convoLoadError ? (
         <div className="pm-state-actions" style={{ marginTop: 12 }}>
-          <button type="button" onClick={() => void loadConversations()} style={{ ...btn(true), fontSize: '13px' }}>
+          <button type="button" onClick={() => { setLoadingConvos(true); void loadConversations({ force: true }); }} style={{ ...btn(true), fontSize: '13px' }}>
             Prøv igen
           </button>
         </div>
       ) : null}
+      {mobileChatActive ? renderThread() : null}
     </div>
   );
 }
