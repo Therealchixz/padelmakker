@@ -397,7 +397,7 @@ export function MakkereTab({ user, showToast }) {
       const c = (p.city || '').toLowerCase();
       if (q && !n.includes(q) && !c.includes(q)) return false;
       if (filterArea !== 'all' && canonicalAppRegion(p.area) !== filterArea) return false;
-      if (filterElo === 'close' && Math.abs(displayElo(p) - myElo) > 150) return false;
+      if (filterElo === 'close' && !(Math.abs(Number(p.level) - Number(user?.level)) <= 0.5)) return false;
       if (filterStyle !== 'all' && p.play_style !== filterStyle) return false;
       if (filterIntent !== 'all' && p.intent_now !== filterIntent) return false;
       if (filterCourtSide !== 'all' && p.court_side !== filterCourtSide) return false;
@@ -416,7 +416,7 @@ export function MakkereTab({ user, showToast }) {
   }, [
     players, search, user, filterArea, filterElo,
     filterStyle, filterIntent, filterCourtSide, filterSeeking, filterFav, favorites,
-    displayElo, myElo, eloByUserId, gamesByUserId, inviteStatsByUserId,
+    eloByUserId, gamesByUserId, inviteStatsByUserId,
     exposureCountByUserId, pastMatchesByUserId,
   ]);
 
@@ -709,8 +709,8 @@ export function MakkereTab({ user, showToast }) {
         <div className="pm-filter-panel">
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <select value={filterElo} onChange={e => handleFilterChange(() => setFilterElo(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle ELO-niveauer</option>
-              <option value="close">±150 ELO om dig ({myElo})</option>
+              <option value="all">Alle niveauer</option>
+              <option value="close" disabled={user?.level == null}>Tæt på dit niveau{user?.level != null ? ` (${formatPlaytomicLevel(user.level)})` : ''}</option>
             </select>
             <select value={filterArea} onChange={e => handleFilterChange(() => setFilterArea(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
               <option value="all">Alle regioner</option>

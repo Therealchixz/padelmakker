@@ -18,5 +18,5 @@ test('KampeTab passes preloaded elo history into activateSeekingPlayer', () => {
   const src = readFileSync(join(root, 'src/dashboard/KampeTab.jsx'), 'utf8');
   assert.match(src, /eloFromHistoryByUserId/);
   assert.match(src, /activateSeekingPlayer\([\s\S]*eloByUserId:\s*eloFromHistoryByUserId/s);
-  assert.match(src, /ELO \$\{eloMin\}–\$\{eloMax\}/);
+  assert.match(src, /på jeres niveau har fået besked/);
 });

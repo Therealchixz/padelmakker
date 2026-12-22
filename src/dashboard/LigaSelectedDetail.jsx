@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Play, Plus, Search, Check, Trash2 } from 'lucide-react';
-import { formatPlaytomicLevel, profilePlaytomicLevel } from '../lib/padelLevelUtils';
+import { formatPlaytomicLevel, levelAndEloLabel, profilePlaytomicLevel } from '../lib/padelLevelUtils';
 import { supabase } from '../lib/supabase';
 import { theme, btn, inputStyle, labelStyle } from '../lib/platformTheme';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -200,7 +200,7 @@ function PartnerSearch({ userId, onSelect, selectedId = null }) {
       }
       const { data } = await supabase
         .from('profiles')
-        .select('id, full_name, name, avatar, elo_rating, level')
+        .select('id, full_name, name, avatar, elo_rating, games_played, level')
         .or(orFilter)
         .neq('id', userId)
         .limit(6);
@@ -493,7 +493,7 @@ function RegistrationDetail({
             <div className="pm-card-row-item pm-card-row-item--accent" style={{ marginTop: 8 }}>
               <AvatarCircle avatar={selectedPartner.avatar} name={selectedPartner.full_name || selectedPartner.name} size={24} emojiSize="12px" style={{ background: theme.surface, border: '1px solid ' + theme.border }} />
               <span style={{ fontSize: 13, fontWeight: 600 }}>{selectedPartner.full_name || selectedPartner.name}</span>
-              <span style={{ fontSize: 11, color: theme.textLight }}>ELO {Math.round(Number(selectedPartner.elo_rating) || 1000)}</span>
+              <span style={{ fontSize: 12, color: theme.textLight }}>{levelAndEloLabel({ level: selectedPartner.level, elo: selectedPartner.elo_rating, games: selectedPartner.games_played })}</span>
               <button onClick={() => setSelectedPartner(null)} style={{ ...btn(false), padding: '2px 8px', fontSize: 11, marginLeft: 'auto' }}>×</button>
             </div>
           ) : null}

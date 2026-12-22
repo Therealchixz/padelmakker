@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } fr
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { theme, btn } from '../lib/platformTheme';
-import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
+import { levelAndEloLabel } from '../lib/padelLevelUtils';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { MessageCircle, Search, X } from 'lucide-react';
 import {
@@ -148,7 +148,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('id, full_name, name, avatar, elo_rating, level, last_active_at')
+        .select('id, full_name, name, avatar, elo_rating, games_played, level, last_active_at')
         .eq('id', id)
         .maybeSingle();
       if (data) setProfiles(prev => ({ ...prev, [data.id]: data }));
@@ -259,7 +259,7 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
         try {
           const { data } = await supabase
             .from('profiles')
-            .select('id, full_name, name, avatar, last_active_at, elo_rating, level')
+            .select('id, full_name, name, avatar, last_active_at, elo_rating, games_played, level')
             .in('id', missingIds);
           const map = {};
           for (const p of data || []) map[p.id] = p;
@@ -972,16 +972,13 @@ export function BeskedTab({ user, showToast, setTab, onMobileConversationStateCh
     const threadTitle = isTeamThread
       ? (teamMeta?.teamName || 'Hold')
       : getName(selectedId);
+    const partnerLevelTag = !isTeamThread && otherProfile
+      ? (levelAndEloLabel({ level: otherProfile.level, elo: otherProfile.elo_rating, games: otherProfile.games_played }) || null)
+      : null;
+
     const threadSubtitle = isTeamThread
       ? (teamMeta?.leagueName ? `Liga · ${teamMeta.leagueName}` : 'Liga-hold')
-      : onlineStatusLabel(partnerOnline, otherProfile?.last_active_at, {
-          elo: otherProfile?.elo_rating,
-          level: otherProfile?.level,
-        });
-
-    const partnerLevelTag = !isTeamThread && (otherProfile?.elo_rating || otherProfile?.level)
-      ? `${Math.round(Number(otherProfile?.elo_rating) || 1000)} ELO${otherProfile?.level ? ` · Niveau ${formatPlaytomicLevel(otherProfile.level)}` : ''}`
-      : null;
+      : onlineStatusLabel(partnerOnline, otherProfile?.last_active_at, partnerLevelTag || '');
 
     const threadHeader = (
       <ChatThreadHeader

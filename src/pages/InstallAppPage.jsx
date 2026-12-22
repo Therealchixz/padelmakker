@@ -6,7 +6,7 @@ export function InstallAppPage() {
     <LegalPageLayout title="Læg PadelMakker på telefonen" showUpdated={false}>
       <p style={{ marginTop: 0, color: theme.textMid }}>
         PadelMakker ligger ikke i App Store eller Google Play. Du lægger siden på din hjemmeskærm og åbner den som en
-        almindelig app. På iPhone er det også dét, der skal til, for at vi kan sende dig beskeder på telefonen.
+        almindelig app. På iPhone er det også dét, der skal til, for at vi kan sende dig notifikationer på telefonen.
       </p>
 
       <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>iPhone og iPad (Safari)</h2>

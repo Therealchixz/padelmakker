@@ -52,12 +52,9 @@ export function lastSeenLabel(lastActiveAt, nowMs = Date.now()) {
  * @param {boolean} isOnline – fra realtime-presence
  * @param {string}  lastActiveAt – profilens last_active_at (til "sidst aktiv")
  */
-export function onlineStatusLabel(isOnline, lastActiveAt, { elo, level } = {}) {
+export function onlineStatusLabel(isOnline, lastActiveAt, ratingLabel = '') {
   if (isOnline) return 'Aktiv nu';
   const seen = lastSeenLabel(lastActiveAt);
   if (seen && seen !== 'Offline') return seen;
-  if (elo && level) return `${elo} ELO · Niveau ${level}`;
-  if (elo) return `${elo} ELO`;
-  if (level) return `Niveau ${level}`;
-  return 'Offline';
+  return ratingLabel || 'Offline';
 }

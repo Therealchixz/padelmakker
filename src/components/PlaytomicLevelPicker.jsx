@@ -18,11 +18,12 @@ import {
  * @param {(n: number) => void} onChange
  */
 export function PlaytomicLevelPicker({ value, onChange }) {
-  const level = clampPlaytomicLevel(
-    value != null && value !== '' && Number.isFinite(Number(value)) ? value : DEFAULT_PLAYTOMIC_LEVEL,
-  );
-  const bandTitle = levelBandTitleForNum(level);
-  const desc = levelDescriptionForNum(level);
+  // Intet er valgt på forhånd (ejeren 22. dec. 2026): linjen står i midten, men tallet er
+  // tomt, til man selv trækker eller skriver.
+  const chosen = value != null && value !== '' && Number.isFinite(Number(value));
+  const level = clampPlaytomicLevel(chosen ? value : DEFAULT_PLAYTOMIC_LEVEL);
+  const bandTitle = chosen ? levelBandTitleForNum(level) : '';
+  const desc = chosen ? levelDescriptionForNum(level) : null;
 
   const setLevel = (n) => onChange(clampPlaytomicLevel(n));
 
@@ -36,7 +37,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
       }}
     >
       <p style={{ fontSize: 12, color: theme.textLight, margin: '0 0 14px', lineHeight: 1.45 }}>
-        Træk linjen og læs beskrivelsen — passer den til dig lige nu? Vær ærlig, så kampe bliver fair.
+        Træk i linjen, til beskrivelsen passer på dig lige nu. Vær ærlig, så bliver kampene lige.
       </p>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
@@ -49,11 +50,11 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           onChange={(e) => setLevel(Number(e.target.value))}
           onInput={(e) => setLevel(Number(e.target.value))}
           style={{ flex: 1, accentColor: theme.accent }}
-          aria-valuetext={`Niveau ${formatPlaytomicLevel(level)}${bandTitle ? `, ${bandTitle}` : ''}`}
+          aria-valuetext={chosen ? `Niveau ${formatPlaytomicLevel(level)}${bandTitle ? `, ${bandTitle}` : ''}` : 'Ikke valgt endnu'}
           aria-label="Træk for at vælge dit padel-niveau"
         />
         <LevelNumberInput
-          value={level}
+          value={chosen ? level : null}
           min={PLAYTOMIC_LEVEL_MIN}
           max={PLAYTOMIC_LEVEL_MAX}
           onChange={setLevel}
@@ -83,7 +84,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
           <span style={{ fontSize: 22, fontWeight: 800, color: theme.text, lineHeight: 1 }}>
-            {formatPlaytomicLevel(level)}
+            {chosen ? formatPlaytomicLevel(level) : '–'}
           </span>
           {bandTitle && (
             <span style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>{bandTitle}</span>
@@ -92,7 +93,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
         {desc ? (
           <p style={{ fontSize: 13, color: theme.textMid, margin: 0, lineHeight: 1.55 }}>{desc}</p>
         ) : (
-          <p style={{ fontSize: 13, color: theme.textLight, margin: 0 }}>Træk slideren for at se beskrivelse.</p>
+          <p style={{ fontSize: 13, color: theme.textLight, margin: 0 }}>Træk i linjen, eller skriv dit niveau i feltet.</p>
         )}
       </div>
     </div>

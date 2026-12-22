@@ -32,7 +32,7 @@ test('Min statistik: 2v2-tallene og Genveje er væk, de unikke tal er tilbage', 
 test('Filter-teksterne peger ikke på Hjem længere', async () => {
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
-  assert.match(kamp, /Du slår beskederne til og fra under Profil → Indstillinger for beskeder\./);
+  assert.match(kamp, /Du slår det til og fra under Profil → Indstillinger for notifikationer\./);
   assert.match(makker, /Du slår søgningen til og fra på Find makker\./);
   assert.doesNotMatch(kamp + makker, /på Hjem eller/);
 });

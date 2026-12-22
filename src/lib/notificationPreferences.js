@@ -40,17 +40,17 @@ export const REACTIVATION_OPEN_MATCHES_OPTIONS = Object.freeze([
   {
     id: 'weekly',
     label: 'Ugentligt',
-    description: 'Max én push om ugen, når der er åbne kampe nær dig (standard).',
+    description: 'Højst én gang om ugen, når der er åbne kampe i nærheden.',
   },
   {
     id: 'daily',
     label: 'Dagligt',
-    description: 'Max én push om dagen, når der er kampe i nærheden.',
+    description: 'Højst én gang om dagen, når der er åbne kampe i nærheden.',
   },
   {
     id: 'off',
     label: 'Fra',
-    description: 'Ingen tips om åbne kampe — hverken push eller den slags in-app besked.',
+    description: 'Ingen tips.',
   },
 ]);
 

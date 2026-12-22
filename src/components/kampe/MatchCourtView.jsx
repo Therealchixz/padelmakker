@@ -1,7 +1,7 @@
 import { Plus, UserPlus } from 'lucide-react';
 import { AvatarCircle } from '../AvatarCircle';
 import { CreatorTag } from './CreatorTag';
-import { formatPlaytomicLevel } from '../../lib/padelLevelUtils';
+import { levelAndEloLabel } from '../../lib/padelLevelUtils';
 import { toPersonNameCase } from '../../lib/profileUtils';
 import {
   getMatchCourtHeaderLabel,
@@ -86,10 +86,6 @@ export function MatchCourtView({
   const renderPlayerSlot = (player, teamNum, side) => {
     if (isGuestPlayer(player)) return renderGuestSlot(player, side);
     const prof = profilesById[String(player.user_id)];
-    const levelLabel =
-      prof?.level != null && prof.level !== ''
-        ? formatPlaytomicLevel(prof.level)
-        : null;
     const games = Number(prof?.games_played) || 0;
     const otherTeam = teamNum === 1 ? 2 : 1;
     const canKick =
@@ -114,6 +110,9 @@ export function MatchCourtView({
 
     const delta = playerEloChange(player);
     const newElo = delta != null ? playerElo(player) + delta : null;
+    // Er kampen spillet, har spilleren en ELO, også hvis det var den første.
+    const ratingLabel = levelAndEloLabel({ level: prof?.level, elo: playerElo(player), games: delta != null ? 1 : games })
+      || 'Ny spiller';
     const sideText = courtSideLabel(side);
 
     return (
@@ -146,17 +145,7 @@ export function MatchCourtView({
               {creatorId != null && String(player.user_id) === String(creatorId) ? <CreatorTag /> : null}
             </button>
             <div className="pm-kd-slot-meta">
-              {showEloChanges && delta != null ? (
-                <span className="pm-kd-lvl-badge">
-                  ELO {playerElo(player)}
-                  {levelLabel ? ` · Niveau ${levelLabel}` : ''}
-                </span>
-              ) : (
-                <span className="pm-kd-lvl-badge">
-                  ELO {playerElo(player)}
-                  {levelLabel ? ` · Niveau ${levelLabel}` : ''}
-                </span>
-              )}
+              {ratingLabel ? <span className="pm-kd-lvl-badge">{ratingLabel}</span> : null}
               {!showEloChanges && games > 0 ? (
                 <span className="pm-kd-slot-kampe">{kampeCount(games)}</span>
               ) : null}
@@ -268,7 +257,7 @@ export function MatchCourtView({
       <div key={`team-${teamNum}`}>
         <div className="pm-kd-team-label">
           {headerLabel}
-          {teamAvg != null ? ` · Gns. ${teamAvg}` : ''}
+          {teamAvg != null ? ` · Gns. ELO ${teamAvg}` : ''}
         </div>
         {slots.map(({ side, player }) =>
           player ? renderPlayerSlot(player, teamNum, side) : renderEmptySlot(teamNum, side)

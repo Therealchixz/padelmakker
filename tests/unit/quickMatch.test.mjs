@@ -1,5 +1,5 @@
 /**
- * "Jeg vil spille" opretter en åben kamp (ejerens beslutning 24. sep. 2026).
+ * "Hvornår vil du spille?" opretter en åben kamp (ejerens beslutning 24. sep. 2026).
  * Puljen gav ingen kampe: fem tilmeldinger fra én konto på en måned.
  */
 import test from 'node:test';
@@ -31,7 +31,7 @@ test('et tidsrum må højst være 3 timer', () => {
 });
 
 test('panelet opretter kampen, giver besked og viser overlappende kampe først', () => {
-  const panel = readFileSync('src/components/PlayIntentPanel.jsx', 'utf8');
+  const panel = readFileSync('src/components/QuickMatchModal.jsx', 'utf8');
   assert.match(panel, /createQuickMatch\(/);
   assert.doesNotMatch(panel, /createPlayIntents\(/);
   assert.match(panel, /skipOverlapCheck/);

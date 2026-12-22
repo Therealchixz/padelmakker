@@ -184,7 +184,7 @@ test('engangsmail med kampe og spillere: kort, emne og mærke', () => {
   assert.match(email.html, /Du får denne mail én gang/);
   const appLinks = [...email.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&')).filter((h) => h.includes('/dashboard'));
   for (const h of appLinks) assert.match(h, /[?&]kilde=winback$/, h);
-  assert.match(email.text, /Jeg vil spille: https:\/\/www\.padelmakker\.dk\/dashboard\?kilde=winback/);
+  assert.match(email.text, /Opret kamp: https:\/\/www\.padelmakker\.dk\/dashboard\/hjem\?spil=1&kilde=winback/);
   assert.match(email.text, /Afmeld mails med ét klik: https:\/\/x\.supabase\.co/);
 });
 
@@ -194,7 +194,7 @@ test('engangsmail uden noget i nærheden: kun det nye i appen', () => {
   assert.equal(email.subject, 'Anna, nu er det nemmere at finde nogen at spille padel med');
   assert.doesNotMatch(email.html, /Kampe der passer til dig|Spillere der søger makker/);
   for (const n of WINBACK_NEWS) assert.ok(email.html.includes(n.title));
-  assert.match(email.html, /Jeg vil spille →/);
+  assert.match(email.html, /Opret kamp →/);
 });
 
 test('send-winback kører ikke af sig selv og holder alle spærrer', () => {

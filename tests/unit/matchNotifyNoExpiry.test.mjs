@@ -58,7 +58,7 @@ test('switchen slår kun besked til/fra og rører ikke synligheden', () => {
   assert.equal(off.match_search_prefs.notify, false);
 });
 
-test('Kampe viser "Jeg vil spille" og en ren besked-switch', async () => {
+test('Kampe viser "Opret kamp" og en ren besked-switch', async () => {
   const kampe = await readFile(new URL('../../src/dashboard/KampeTab.jsx', import.meta.url), 'utf8');
   assert.match(kampe, /<PlayIntentPanel/);
   const panel = await readFile(new URL('../../src/components/ActiveSeekingPanel.jsx', import.meta.url), 'utf8');

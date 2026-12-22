@@ -7,7 +7,8 @@ import { formatWinPredictionPct } from '../lib/matchWinPrediction';
  * @param {{ prediction: { team1WinPct: number, team2WinPct: number, approximate: boolean, quality: string, eloDiff: number } }} props
  */
 export function MatchWinPrediction({ prediction }) {
-  if (!prediction) return null;
+  // Har en af de fire ikke spillet endnu, har vi intet at regne på (alle starter på 1000).
+  if (!prediction || prediction.minGamesPlayed === 0) return null;
 
   const { team1WinPct, team2WinPct, approximate, quality, eloDiff } = prediction;
   const t1Label = formatWinPredictionPct(team1WinPct, approximate);
@@ -45,10 +46,10 @@ export function MatchWinPrediction({ prediction }) {
       </div>
       <div style={{ textAlign: 'center', marginTop: 6, fontSize: 11, color: theme.textMid, lineHeight: 1.45 }}>
         {quality}
-        {eloDiff > 0 ? ` — ${eloDiff} ELO forskel` : ''}
+        {eloDiff > 0 ? ` · ${eloDiff} ELO i forskel` : ''}
         {approximate ? (
           <span style={{ display: 'block', marginTop: 2, fontSize: 11, opacity: 0.9 }}>
-            Baseret på 2v2-ELO · lav datamængde på mindst én spiller
+            Et gæt: mindst én af jer har ikke spillet så mange kampe endnu
           </span>
         ) : null}
       </div>

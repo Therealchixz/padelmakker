@@ -9,7 +9,7 @@ import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
  */
 export function LevelNumberInput({ value, onChange, min, max, style, ariaLabel }) {
   const [draft, setDraft] = useState(null);
-  const shown = draft ?? formatPlaytomicLevel(value);
+  const shown = draft ?? (value == null ? '' : formatPlaytomicLevel(value));
   return (
     <input
       type="text"

@@ -82,7 +82,7 @@ export function NotificationPushControls({
       setPushSubscribed(subscribed);
       try { setPermission(getPushPermission()); } catch { /* ignore */ }
       if (subscribed) {
-        showPushMessage('Push-beskeder aktiveret!');
+        showPushMessage('Notifikationer er slået til!');
       } else if (result === 'denied') {
         showPushMessage('Tilladelse afvist — tjek telefonens indstillinger');
       } else if (result === 'blocked') {
@@ -106,7 +106,7 @@ export function NotificationPushControls({
     try {
       await unsubscribeFromPush();
       setPushSubscribed(false);
-      showPushMessage('Push-beskeder slået fra');
+      showPushMessage('Notifikationer er slået fra');
     } finally {
       setPushLoading(false);
     }
@@ -262,11 +262,11 @@ export function NotificationPushControls({
             <span style={{ fontSize: 16 }} aria-hidden>{pushSubscribed ? '🔔' : '🔕'}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: isPage ? 13 : 12, fontWeight: 700, color: theme.text, lineHeight: 1.35 }}>
-                {pushSubscribed ? 'Push-beskeder er aktiveret' : 'Få push-beskeder på telefonen'}
+                {pushSubscribed ? 'Notifikationer er slået til på telefonen' : 'Få notifikationer på telefonen'}
               </div>
               <div style={{ fontSize: isPage ? 12 : 11, color: theme.textMid, lineHeight: 1.4, marginTop: 2 }}>
                 {pushMessage || (pushSubscribed
-                  ? 'Du kan slå dem fra her, hvis du ikke vil have lock-screen-beskeder.'
+                  ? 'Du kan altid slå dem fra igen her.'
                   : 'Virker også når appen er lukket.')}
               </div>
             </div>
@@ -288,7 +288,7 @@ export function NotificationPushControls({
               disabled={pushLoading || pushTestLoading}
               style={{ ...actionBtn(!pushSubscribed), flex: isPage ? 1 : undefined }}
             >
-              {pushLoading ? '…' : pushSubscribed ? 'Slå fra' : 'Aktiver'}
+              {pushLoading ? '…' : pushSubscribed ? 'Slå fra' : 'Slå til'}
             </button>
           </div>
         </div>

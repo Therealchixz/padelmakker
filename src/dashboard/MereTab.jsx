@@ -81,6 +81,7 @@ export function MereTab({
   const games = histStats?.games ?? (Number(pStats.games_played) || 0);
   const wins = histStats?.wins ?? (Number(pStats.games_won) || 0);
   const winPct = games > 0 ? Math.round((wins / games) * 100) : null;
+  const showElo = games > 0 || !hasLevel;
   const { currentStreak } = useMemo(() => winStreaksFromEloHistory(ratedRows), [ratedRows]);
   // ELO-aendring i denne kalendermaaned (kun rigtige kampe fra historikken).
   const monthDelta = useMemo(() => {
@@ -169,18 +170,24 @@ export function MereTab({
         <button type="button" className="pm-prof-edit" onClick={() => setTab('profil', { state: { edit: true } })}>Rediger</button>
       </div>
 
-      <section className="pm-prof-elo" aria-label="Din ELO">
+      {/* Niveau først; ELO, når den første kamp er spillet. Alle starter på 1000, så tallet
+          sagde intet om en ny spiller (ejeren 22. dec. 2026). */}
+      <section className="pm-prof-elo" aria-label={showElo ? 'Din ELO' : 'Dit niveau'}>
         <div className="pm-prof-elo-top">
-          <span className="pm-prof-elo-label">ELO</span>
-          <span className="pm-prof-elo-num">{elo}</span>
+          <span className="pm-prof-elo-label">{showElo ? 'ELO' : 'Niveau'}</span>
+          <span className="pm-prof-elo-num">{showElo ? elo : formatPlaytomicLevel(user.level)}</span>
         </div>
         {bundleLoading ? null : ratedRows.length >= 2 ? (
           <EloGraph data={ratedRows} valueLabel="2v2-ELO" emptyText="" dark />
         ) : (
-          <p className="pm-prof-elo-empty">Spil mindst 2 kampe for at se din ELO-graf.</p>
+          <p className="pm-prof-elo-empty">
+            {games === 0
+              ? 'Når din første kamp er spillet og godkendt, får du også en ELO, som går op og ned med dine resultater.'
+              : 'Spil én kamp mere, så kan du følge din ELO på en graf.'}
+          </p>
         )}
         <div className="pm-prof-elo-facts">
-          {hasLevel ? <span><b>Niveau {formatPlaytomicLevel(user.level)}</b><small>af 7</small></span> : null}
+          {hasLevel && showElo ? <span><b>Niveau {formatPlaytomicLevel(user.level)}</b><small>af 7</small></span> : null}
           <button type="button" onClick={() => setTab('ranking')}><b>Rangliste</b><small>se din plads</small></button>
           {monthDelta != null ? (
             <span><b className="pm-prof-lime">{monthDelta > 0 ? `+${monthDelta}` : monthDelta}</b><small>denne måned</small></span>
@@ -236,7 +243,7 @@ export function MereTab({
       {/* "Rediger profil" er knappen "Rediger" øverst. Notifikationerne selv er klokken i
           toplinjen; her åbner indstillingerne direkte. */}
       <MereGroup title="Konto">
-        <MereRow icon={<Bell size={18} />} label="Indstillinger for beskeder" onClick={() => setTab('notifikationer', { state: { openSettings: true } })} />
+        <MereRow icon={<Bell size={18} />} label="Indstillinger for notifikationer" onClick={() => setTab('notifikationer', { state: { openSettings: true } })} />
       </MereGroup>
 
       <MereGroup title="PadelMakker">

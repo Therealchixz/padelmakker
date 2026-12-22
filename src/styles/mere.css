@@ -476,3 +476,34 @@
 .pm-prof-partner-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pm-prof-partner small { font-size: 12px; color: var(--pm-text-mid); }
 .pm-prof-partner b { font-size: 15px; font-weight: 700; }
+
+/* "Har du allerede en bane?" i "Hvornår vil du spille?" */
+.pm-quick-match-full {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0 0 18px;
+  padding: 8px 12px 8px 14px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface-muted);
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-quick-match-full > span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pm-quick-match-full b { font-size: 14px; font-weight: 600; }
+.pm-quick-match-full small { font-size: 13px; color: var(--pm-text-mid); }
+.pm-quick-match-full svg { flex-shrink: 0; color: var(--pm-text-light); }
+.pm-quick-match-windows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+@media (max-width: 359px) {
+  .pm-quick-match-windows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

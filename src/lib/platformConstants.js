@@ -38,10 +38,10 @@ export const LEVEL_FINE_DESCS = {
   1.5: 'Du har spillet lidt og kender reglerne, men teknikken er ikke automatiseret endnu. Du kan returnere langsomme bolde og begynder at bruge glasvæggene, men dueller er korte og fejl kommer ofte under pres. Fair match: spillere omkring 1,0–2,0 der vil øve uden højt pres.',
   2: 'Du spiller med begyndende kontrol og kan deltage i hyggelige kampe i lavt tempo. Du rammer de fleste grundslag i ro, men har begrænset taktik og positionering. Serve og netspil er uforudsigelige under pres. Fair match: 1,5–2,5 — gerne hygge eller let træning.',
   2.5: 'Du har udviklet mere stabilt banespil og forstår hvornår du skal stå højt eller dybt. Du kan holde længere dueller i moderat tempo og bruger væggene bevidst. Stadig taktiske huller og fejl når tempoet stiger. Fair match: 2,0–3,0 i klubkampe eller sociale turneringer.',
-  3: 'Du spiller jævnligt med god sikkerhed i grundslagene og kan styre retning i normalt tempo. Du forstår double-positioner og simple taktikker (lob, drop, angreb på net). Du laver stadig mange uprovokerede fejl og kan blive for offensiv. Typisk 3. division eller DPF50-turneringer. Fair match: 2,5–3,5.',
-  3.5: 'Du spiller ugentligt med færre fejl, bedre boldkontrol og længere dueller. Du varierer tempo, bruger væggene taktisk og har styr på netspil i de fleste situationer. Du kan stadig miste fokus mod stærkere pres. Typisk 2. division eller DPF100-turneringer. Fair match: 3,0–4,0.',
-  4: 'Du mestrer de fleste slag med retningskontrol og kan spille fladt, med slice og i højere tempo. Du forstår kampens rytme, teamwork og hvornår du skal angribe eller forsvare. Du har svært ved at lukke point mod meget stærke modstandere. Typisk 1. division eller DPF200-turneringer. Fair match: 3,5–4,5.',
-  4.5: 'Du har stærk teknik og taktik, god fysik og få lette fejl i normale kampe. Du spiller bandeja/vibora-lignende slag med rimelig sikkerhed og læser modstanderens spil. Du kan stadig blive presset af top-amatører. Typisk Elitedivision eller DPF400-turneringer. Fair match: 4,0–5,0.',
+  3: 'Du spiller jævnligt med god sikkerhed i grundslagene og kan styre retning i normalt tempo. Du forstår double-positioner og simple taktikker (lob, drop, angreb på net). Du laver stadig en del lette fejl og kan blive for offensiv. Spiller du turnering, er det typisk 3. division eller DPF50. Fair match: 2,5–3,5.',
+  3.5: 'Du spiller ugentligt med færre fejl, bedre boldkontrol og længere dueller. Du varierer tempo, bruger væggene taktisk og har styr på netspil i de fleste situationer. Du kan stadig miste fokus under pres. Spiller du turnering, er det typisk 2. division eller DPF100. Fair match: 3,0–4,0.',
+  4: 'Du mestrer de fleste slag med retningskontrol og kan spille fladt, med slice og i højere tempo. Du forstår kampens rytme, teamwork og hvornår du skal angribe eller forsvare. Du har svært ved at lukke point mod meget stærke modstandere. Spiller du turnering, er det typisk 1. division eller DPF200. Fair match: 3,5–4,5.',
+  4.5: 'Du har stærk teknik og taktik, god fysik og få lette fejl i normale kampe. Du spiller bandeja/vibora-lignende slag med rimelig sikkerhed og læser modstanderens spil. Du kan stadig blive presset af top-amatører. Spiller du turnering, er det typisk Elitedivision eller DPF400. Fair match: 4,0–5,0.',
   5: 'Du har høj teknisk og taktisk standard, spiller hurtigt og konsekvent med få uprovokerede fejl. Du dominerer net og vægge i de fleste kampe og tænker flere slag frem. Typisk Elitedivision og DPF1000, eller topseedet i DPF400. Fair match: 4,5–5,5.',
   5.5: 'Du er blandt de stærkeste amatører i regionen med turneringserfaring og høj intensitet hele kampen. Du har avancerede slag, mental styrke og fysisk kapacitet til lange kampe. Typisk landsholdsniveau. Fair match: 5,0–6,0.',
   6: 'Du spiller på meget højt amatør- eller semi-professionelt niveau med dyb taktisk forståelse, kraft og præcision. Du forsvares solidt på vægge og afslutter point ved nettet. Typisk professionel og top 500 på FIP-ranglisten. Fair match: 5,5–6,5.',
@@ -70,8 +70,8 @@ export function levelLabel(num) {
   const n = Number(num);
   if (n < 2) return 'Begynder';
   if (n < 3) return 'Let øvet';
-  if (n < 3.25) return 'Øvet (3.0)';
-  if (n < 4) return 'Avanceret øvet (3.5)';
+  if (n < 3.25) return 'Øvet';
+  if (n < 4) return 'Avanceret øvet';
   if (n < 5) return 'Meget øvet';
   return 'Elite';
 }
@@ -104,12 +104,12 @@ export function defaultLevelForPreset(levelString) {
   return Math.round(nums[0] * 10) / 10;
 }
 
-/** Fuld kategori-titel for et niveau-tal (fx 3.3 → "Avanceret øvet (3.5)"). */
+/** Fuld kategori-titel for et niveau-tal, med komma (fx 3.3 → "Avanceret øvet (3,5)"). Kun til visning. */
 export function levelBandTitleForNum(num) {
   const n = Number(num);
   if (!Number.isFinite(n)) return '';
   for (const l of LEVELS) {
-    if (levelMatchesPreset(n, l)) return l;
+    if (levelMatchesPreset(n, l)) return l.replace(/(\d)\.(\d)/g, '$1,$2');
   }
   return '';
 }
@@ -117,7 +117,7 @@ export function levelBandTitleForNum(num) {
 /** Detaljeret beskrivelse mens bruger trækker slideren (nærmeste 0,5-trin). */
 export function levelDescriptionForNum(num) {
   const step = nearestFineLevelStep(num);
-  return LEVEL_FINE_DESCS[step] || LEVEL_DESCS[levelBandTitleForNum(num)] || null;
+  return LEVEL_FINE_DESCS[step] || null;
 }
 
 /** Konvertér gemt tal til fuld LEVELS-streng til brug i formular */
@@ -162,7 +162,7 @@ export const DAYS_OF_WEEK = [
 ];
 
 export const PARTNER_LEVELS = [
-  { value: 'same',     label: 'Samme niveau',           desc: 'Find spillere tæt på mit ELO' },
+  { value: 'same',     label: 'Samme niveau',           desc: 'Find spillere tæt på mit niveau' },
   { value: 'stronger', label: 'Lidt stærkere',          desc: 'Jeg vil udfordres' },
   { value: 'weaker',   label: 'Lidt svagere',           desc: 'Jeg vil hygge' },
   { value: 'wide',     label: 'Bredt — alle niveauer',  desc: 'Jeg er fleksibel om niveau' },

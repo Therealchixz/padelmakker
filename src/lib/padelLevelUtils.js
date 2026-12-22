@@ -90,6 +90,17 @@ export function formatMatchLevelRangeLabel(eloMin, eloMax) {
   return parts.niveau;
 }
 
+/**
+ * Niveau først, og ELO efter den første kamp (ejeren 22. dec. 2026). Alle starter på 1000,
+ * så tallet siger intet om en ny spiller: "Niveau 2,5" eller "Niveau 2,5 · ELO 1042".
+ */
+export function levelAndEloLabel({ level, elo, games }) {
+  const parts = [];
+  if (level != null && level !== '') parts.push(`Niveau ${formatPlaytomicLevel(level)}`);
+  if (Number(games) > 0 && Number.isFinite(Number(elo))) parts.push(`ELO ${Math.round(Number(elo))}`);
+  return parts.join(' · ');
+}
+
 /** Visning af profilniveau: Playtomic-tal (fx 2,3), evt. med band-label i parentes. */
 export function profileLevelDisplayText(level) {
   if (level == null || level === '') return null;
