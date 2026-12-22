@@ -57,11 +57,11 @@ test.describe('Logged-in dashboard flows', () => {
 
   test('marketing-forside viser Gå til appen (ikke Opret/Log ind)', async ({ page }) => {
     await page.goto('/?forside=1')
-    await expect(page.getByRole('button', { name: /Gå til appen/i }).first()).toBeVisible({
+    await expect(page.getByRole('link', { name: /Gå til appen/i }).first()).toBeVisible({
       timeout: 15_000,
     })
-    await expect(page.getByRole('button', { name: /Opret gratis profil/i })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^Log ind$/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Opret gratis profil/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Log ind$/i })).toHaveCount(0)
   })
 
   test('kan åbne profil via konto-menu (desktop)', async ({ page }) => {
