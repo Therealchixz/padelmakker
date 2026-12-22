@@ -58,16 +58,16 @@ fra en skabelon. Når noget ændres i appen, skal det ændres her.
 | **Modtagere** | Browserens push-tjeneste (Google/Apple/Mozilla, afhængigt af enhed) |
 | **Framelding** | I appen eller i browserens indstillinger |
 
-## 5. E-mails om nye makkere og kampe
+## 5. E-mails om nye makkere og kampe, egne kampe, invitationer og første besked
 
 | | |
 |---|---|
-| **Formål** | Fortælle brugeren, at en spiller i hans område søger makker eller har oprettet en kamp, der passer |
+| **Formål** | Fortælle brugeren, at en spiller i hans område søger makker eller har oprettet en kamp, der passer. Desuden (kanalen `kampe`): egen kamp aflyst eller ændret, dagen før kampen, personlig invitation til en kamp, og første besked fra en ny spiller |
 | **Retsgrundlag** | Art. 6, stk. 1, litra b og litra f (berettiget interesse i at tjenesten er brugbar) |
-| **Personoplysninger** | E-mailadresse, navn, region, niveau; log over hvornår der sidst blev sendt |
-| **Hvor** | `email_send_log`, `email_unsubscribe_tokens`; afsendelse i edge-funktionerne `send-discovery-email` og `send-reactivation` |
+| **Personoplysninger** | E-mailadresse, navn, region, niveau; log over hvornår der sidst blev sendt; hvem der er sendt mail om første besked fra. Beskedens tekst er aldrig med i mailen |
+| **Hvor** | `email_send_log`, `email_unsubscribe_tokens`, `first_message_emails`; afsendelse i edge-funktionerne `send-discovery-email`, `send-reactivation` og `send-match-emails` |
 | **Modtagere** | Resend (e-mailleverandør) |
-| **Begrænsninger i systemet** | Højst én mail per bruger per døgn (`claim_email_send_slot`), højst 8 modtagere per søgning, aldrig den samme spiller to gange inden for syv dage |
+| **Begrænsninger i systemet** | Højst én mail per bruger per døgn (`claim_email_send_slot`), højst 8 modtagere per søgning, aldrig den samme spiller to gange inden for syv dage. Invitation: én mail pr. kamp. Første besked: én mail pr. afsender, højst 10 modtagere pr. afsender pr. døgn. Begge kun kl. 8-22 |
 | **Framelding** | Afmeldingslink med ét klik i hver mail (RFC 8058, virker uden login) samt Profil → Notifikationer |
 | **Oplyst hvornår** | På oprettelsessiden, før kontoen oprettes |
 
