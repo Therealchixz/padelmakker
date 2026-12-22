@@ -2,6 +2,8 @@
 
 /** Under denne højde antages tastaturet at være åbent (ios-chat-mønster). */
 export const MOBILE_CHAT_KEYBOARD_VV_HEIGHT = 600;
+/** På store telefoner er der mere end 600 tilbage over tastaturet: så er det forskellen, der tæller. */
+const KEYBOARD_MIN_HEIGHT = 150;
 
 const SETTLE_DELAYS_MS = [0, 50, 120, 280, 500, 800, 1200];
 const NUDGE_DELAYS_MS = [0, 80, 220, 480, 800];
@@ -13,7 +15,6 @@ const NUDGE_DELAYS_MS = [0, 80, 220, 480, 800];
 export function clearMobileChatViewportCssVars(root = document.documentElement) {
   root.style.removeProperty('--vvh');
   root.style.removeProperty('--vv-top');
-  root.style.removeProperty('--vv-kb-offset');
   root.style.removeProperty('--vvs');
 }
 
@@ -72,15 +73,11 @@ export function syncMobileChatViewportVars(
   if (!vv || typeof window === 'undefined') return;
   // Brugt som event-handler får vi et event i stedet for et element (Sentry JAVASCRIPT-REACT-9).
   if (!root?.style) root = document.documentElement;
-  const layoutHeight = window.innerHeight;
-  const kbOffset = Math.max(0, layoutHeight - vv.height - vv.offsetTop);
+  const keyboardOpen = vv.height < MOBILE_CHAT_KEYBOARD_VV_HEIGHT
+    || window.innerHeight - vv.height > KEYBOARD_MIN_HEIGHT;
   root.style.setProperty('--vvh', `${vv.height}px`);
   root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
-  root.style.setProperty('--vv-kb-offset', `${kbOffset}px`);
-  root.style.setProperty(
-    '--vvs',
-    vv.height < MOBILE_CHAT_KEYBOARD_VV_HEIGHT ? '0px' : 'env(safe-area-inset-bottom)',
-  );
+  root.style.setProperty('--vvs', keyboardOpen ? '0px' : 'env(safe-area-inset-bottom)');
 }
 
 /**
@@ -106,15 +103,17 @@ let settleSeq = 0;
 let settleTimers = [];
 
 /**
- * Nulstil dokument-scroll — iOS kan efter tastatur efterlade offsetTop.
+ * iOS kan efterlade skærmen forskudt, når tastaturet lukker. Et lille skub sætter den på plads.
+ * Er den ikke forskudt, røres siden ikke. Før sprang den til toppen i op til to sekunder, efter
+ * man havde lukket en samtale, også mens man selv rullede.
  */
 export function resetMobileDocumentScroll() {
   if (typeof window === 'undefined') return;
-  window.scrollTo(0, 0);
   const vv = window.visualViewport;
-  if (vv && vv.offsetTop > 0) {
-    window.scrollTo(0, window.scrollY + vv.offsetTop);
-  }
+  if (!vv || !(vv.offsetTop > 0)) return;
+  const y = window.scrollY || 0;
+  window.scrollTo(0, y + 1);
+  window.scrollTo(0, y);
 }
 
 /**
@@ -127,7 +126,10 @@ export function nudgeMobileChatViewportAfterKeyboard(root = document.documentEle
   const vv = window.visualViewport;
   if (!vv) return;
 
+  const boundAtStart = viewportBindCount > 0;
   const tick = () => {
+    // Samtalen er lukket imens: så er der ikke noget at rette.
+    if (boundAtStart && viewportBindCount === 0) return;
     syncMobileChatViewportVars(root, vv);
     resetMobileDocumentScroll();
   };
@@ -215,10 +217,11 @@ export function settleMobileViewportAfterChat() {
   settleTimers = [];
 
   const tick = () => {
-    if (seq !== settleSeq) return;
+    // En ny samtale er åbnet imens: den styrer selv skærmen.
+    if (seq !== settleSeq || viewportBindCount > 0) return;
     clearStaleMobileChatViewportLock();
     document.body.classList.remove('pm-mobile-chat-overlay-open');
-    nudgeMobileChatViewportAfterKeyboard();
+    resetMobileDocumentScroll();
   };
 
   SETTLE_DELAYS_MS.forEach((ms) => {

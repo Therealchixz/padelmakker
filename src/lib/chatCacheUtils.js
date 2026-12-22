@@ -1,4 +1,5 @@
-export const CONVO_CACHE_TTL_MS = 30_000;
+/** Kun et værn mod dobbelt hentning. Listen vises altid straks og opdateres stille bagefter. */
+export const CONVO_CACHE_TTL_MS = 4_000;
 export const MESSAGE_CACHE_TTL_MS = 20_000;
 export const MESSAGE_CACHE_MAX_THREADS = 20;
 
@@ -8,13 +9,10 @@ export const MESSAGE_CACHE_BY_THREAD = new Map();
 /** Track DM message ids already counted toward unread to avoid duplicate realtime inflation. */
 export const PROCESSED_UNREAD_MESSAGE_IDS = new Set();
 
-export function setMessageThreadCache(threadKey, messages) {
+/** `ok` betyder, at serveren har svaret. Er den falsk, må en tom liste ikke vises som "ingen beskeder". */
+export function setMessageThreadCache(threadKey, messages, { ok = true, at = Date.now() } = {}) {
   if (!threadKey) return;
-  MESSAGE_CACHE_BY_THREAD.set(threadKey, {
-    at: Date.now(),
-    ok: true,
-    messages: messages || [],
-  });
+  MESSAGE_CACHE_BY_THREAD.set(threadKey, { at, ok, messages: messages || [] });
   while (MESSAGE_CACHE_BY_THREAD.size > MESSAGE_CACHE_MAX_THREADS) {
     const oldestKey = MESSAGE_CACHE_BY_THREAD.keys().next().value;
     if (!oldestKey) break;

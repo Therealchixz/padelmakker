@@ -63,7 +63,7 @@ test('clearMobileChatViewportCssVars removes chat viewport variables', () => {
   assert.equal(root.style['--vvs'], undefined);
 });
 
-test('syncMobileChatViewportVars sætter --vvh, --vv-kb-offset og --vvs', () => {
+test('syncMobileChatViewportVars sætter --vvh, --vv-top og --vvs', () => {
   const root = {
     style: {
       setProperty(name, value) {
@@ -79,12 +79,15 @@ test('syncMobileChatViewportVars sætter --vvh, --vv-kb-offset og --vvs', () => 
 
   assert.equal(root.style['--vvh'], '800px');
   assert.equal(root.style['--vv-top'], '12px');
-  assert.equal(root.style['--vv-kb-offset'], '32px');
   assert.equal(root.style['--vvs'], 'env(safe-area-inset-bottom)');
 
   syncMobileChatViewportVars(root, { height: MOBILE_CHAT_KEYBOARD_VV_HEIGHT - 1, offsetTop: 44 });
   assert.equal(root.style['--vvs'], '0px');
-  assert.equal(root.style['--vv-kb-offset'], '201px');
+
+  // Stor telefon: mere end 600 tilbage, men tastaturet er åbent.
+  globalThis.window = { innerHeight: 956 };
+  syncMobileChatViewportVars(root, { height: 620, offsetTop: 0 });
+  assert.equal(root.style['--vvs'], '0px');
 
   delete globalThis.window;
 });
@@ -183,13 +186,21 @@ test('nudgeMobileChatViewportAfterKeyboard gensynkroniserer efter tastatur lukke
   globalThis.requestAnimationFrame = (fn) => fn();
   globalThis.window = {
     scrollTo: (...args) => scrollCalls.push(args),
+    scrollY: 300,
     visualViewport: { height: 820, offsetTop: 0 },
     setTimeout: (fn) => fn(),
   };
 
+  // Skærmen sidder rigtigt: siden må ikke flytte sig under fingeren.
   nudgeMobileChatViewportAfterKeyboard(root);
   assert.equal(root.style['--vvh'], '820px');
-  assert.ok(scrollCalls.length >= 1);
+  assert.equal(scrollCalls.length, 0);
+
+  // iOS har efterladt den forskudt: et skub, og tilbage til samme sted (ikke til toppen).
+  globalThis.window.visualViewport.offsetTop = 40;
+  nudgeMobileChatViewportAfterKeyboard(root);
+  assert.ok(scrollCalls.length >= 2);
+  assert.deepEqual(scrollCalls.at(-1), [0, 300]);
 
   delete globalThis.window;
 });

@@ -9,13 +9,13 @@ export function messagePreview(msg) {
   const type = msg?.message_type || msg?.messageType || CHAT_MESSAGE_TYPES.TEXT;
   const payload = msg?.payload || {};
   if (type === CHAT_MESSAGE_TYPES.MATCH_INVITE) {
-    return payload.title || '🎾 Kamp-invitation';
+    return payload.title ? `Kamp-invitation: ${payload.title}` : 'Kamp-invitation';
   }
   if (type === CHAT_MESSAGE_TYPES.VENUE_SHARE) {
-    return payload.venue ? `📍 ${payload.venue}` : '📍 Bane';
+    return payload.venue ? `Bane: ${payload.venue}` : 'Bane';
   }
   if (type === CHAT_MESSAGE_TYPES.TIME_SUGGESTION) {
-    return payload.label ? `📅 ${payload.label}` : '📅 Tidforslag';
+    return payload.label ? `Tidsforslag: ${payload.label}` : 'Tidsforslag';
   }
   return msg?.content || msg?.text || '';
 }
@@ -86,6 +86,8 @@ export function buildMatchInvitePayload(match, playerCount = 0) {
   return {
     match_id: match.id,
     title: formatMatchInviteTitle(match),
+    date: match.date || null,
+    time: match.time ? String(match.time).slice(0, 5) : null,
     venue: match.court_name || 'Bane ikke angivet',
     players: `${current}/${max}`,
     status,
@@ -117,6 +119,12 @@ export function buildTimeSuggestionPayload(date, time) {
     ? `${date}${time ? ` · ${time}` : ''}`
     : `${d.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' })} · ${time || '18:00'}`;
   return { date, time, label };
+}
+
+/** Svaret på et tidsforslag. Kortet kender det igen, så man ikke kan svare to gange. */
+export function timeAcceptText(payload) {
+  const label = payload?.label || `${payload?.date || ''} · ${payload?.time || ''}`.trim();
+  return `${label} passer mig 👍`;
 }
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎾'];

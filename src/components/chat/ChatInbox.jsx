@@ -29,6 +29,8 @@ export function ChatInbox({
   composeOpen = false,
   composeSlot = null,
   onOpenItem,
+  /** Fingeren rammer rækken: hent samtalen, så den er klar, når den åbner. */
+  onPrepareItem,
   emptySlot = null,
 }) {
   const q = searchQuery.trim().toLowerCase();
@@ -63,9 +65,16 @@ export function ChatInbox({
       </div>
 
       {loading ? (
-        <div className="pm-chat-v2-inbox-status">Indlæser samtaler…</div>
-      ) : error ? (
+        <div className="pm-chat-v2-inbox-loading" role="status">
+          <span className="pm-sr-only">Henter samtaler…</span>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="pm-chat-v2-inbox-ghost" aria-hidden />
+          ))}
+        </div>
+      ) : error && items.length === 0 ? (
         <div className="pm-chat-v2-inbox-status">{error}</div>
+      ) : filtered.length === 0 && q ? (
+        <div className="pm-chat-v2-inbox-status">Ingen samtaler med “{searchQuery.trim()}”.</div>
       ) : filtered.length === 0 ? (
         emptySlot || <div className="pm-chat-v2-inbox-status">Ingen samtaler endnu.</div>
       ) : (
@@ -77,28 +86,30 @@ export function ChatInbox({
                 key={item.key}
                 type="button"
                 className={`pm-chat-v2-inbox-row${unread > 0 ? ' pm-chat-v2-inbox-row--unread' : ''}`}
+                onPointerDown={() => onPrepareItem?.(item)}
                 onClick={() => onOpenItem(item)}
               >
                 <ChatInitialsAvatar
                   id={item.avatarId || item.key}
                   name={item.title}
                   avatar={item.avatarUrl}
-                  size={46}
+                  size={48}
                   online={item.online}
                 />
-                <div className="pm-chat-v2-inbox-row-main" style={{ flex: 1, minWidth: 0 }}>
+                <div className="pm-chat-v2-inbox-row-main">
                   <div className="pm-chat-v2-inbox-row-top">
-                    <span className="pm-chat-v2-inbox-row-name" style={{ fontSize: 14, fontWeight: 600 }}>{item.title}</span>
-                    <span className={`pm-chat-v2-inbox-row-time${unread > 0 ? ' pm-chat-v2-inbox-row-time--unread' : ''}`} style={{ fontSize: 11 }}>
+                    <span className="pm-chat-v2-inbox-row-name">{item.title}</span>
+                    {item.tag ? <span className="pm-chat-v2-inbox-row-tag">{item.tag}</span> : null}
+                    <span className={`pm-chat-v2-inbox-row-time${unread > 0 ? ' pm-chat-v2-inbox-row-time--unread' : ''}`}>
                       {formatInboxTime(item.time)}
                     </span>
                   </div>
-                  <div className="pm-chat-v2-inbox-row-bottom" style={{ marginTop: 3 }}>
-                    <span className={`pm-chat-v2-inbox-row-preview${unread > 0 ? ' pm-chat-v2-inbox-row-preview--unread' : ''}`} style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+                  <div className="pm-chat-v2-inbox-row-bottom">
+                    <span className={`pm-chat-v2-inbox-row-preview${unread > 0 ? ' pm-chat-v2-inbox-row-preview--unread' : ''}`}>
                       {item.preview || 'Ingen beskeder endnu'}
                     </span>
                     {unread > 0 ? (
-                      <span className="pm-chat-v2-inbox-unread" style={{ marginTop: 5, marginLeft: 'auto' }}>{unread > 99 ? '99+' : unread}</span>
+                      <span className="pm-chat-v2-inbox-unread">{unread > 99 ? '99+' : unread}</span>
                     ) : null}
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { fetchDmHiddenUserIds } from './userModeration';
 import { messagePreview } from './chatMessageUtils';
 import { sanitizeText } from './platformUtils';
+import { uniqueChannelName } from './realtimeChannel';
 
 /** Seneste beskeder der dækker samtalelisten (undgår fuld tabel-scan). */
 const CONVERSATION_SCAN_LIMIT = 800;
@@ -231,7 +232,7 @@ export function useUnreadMessageCount(userId) {
     void syncCount();
 
     const channel = supabase
-      .channel(`msg-unread-${userId}`)
+      .channel(uniqueChannelName(`msg-unread-${userId}`))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` },
@@ -239,8 +240,15 @@ export function useUnreadMessageCount(userId) {
       )
       .subscribe();
 
+    // iPhone lukker live-forbindelsen, når appen ligger i baggrunden: tæl igen, når den er fremme.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncCount();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, [userId]);

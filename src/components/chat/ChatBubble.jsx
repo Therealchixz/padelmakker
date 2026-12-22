@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SmilePlus } from 'lucide-react';
 import { ChatInitialsAvatar } from './ChatInitialsAvatar';
 import { ChatInviteCard, ChatTimeCard, ChatVenueCard } from './ChatRichCards';
 import { ChatTypingBubble } from './ChatTypingBubble';
@@ -15,15 +16,30 @@ export function ChatBubble({
   avatarUrl = null,
   showSenderName = false,
   onReact,
+  onRetry,
+  onDiscard,
+  inviteMatch,
   onJoinInvite,
   joiningInviteId = null,
   onOpenInviteMatch,
   onAcceptTime,
-  acceptingTimeId = null,
+  acceptedTimes,
 }) {
   const mine = message.from === 'me';
   const messageType = message.messageType || message.message_type || CHAT_MESSAGE_TYPES.TEXT;
   const [showReactions, setShowReactions] = useState(false);
+  const pickerRef = useRef(null);
+  const failed = message.sendState === 'failed';
+
+  // Et tryk et andet sted lukker vælgeren.
+  useEffect(() => {
+    if (!showReactions) return undefined;
+    const onDown = (e) => {
+      if (!pickerRef.current?.contains(e.target)) setShowReactions(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [showReactions]);
 
   if (messageType === 'typing' || message.type === 'typing') {
     return <ChatTypingBubble />;
@@ -36,7 +52,7 @@ export function ChatBubble({
   const isRich = messageType !== CHAT_MESSAGE_TYPES.TEXT;
 
   return (
-    <div className={`pm-chat-v2-bubble-wrap ${mine ? 'pm-chat-v2-bubble-wrap--mine' : 'pm-chat-v2-bubble-wrap--them'}`}>
+    <div ref={pickerRef} className={`pm-chat-v2-bubble-wrap ${mine ? 'pm-chat-v2-bubble-wrap--mine' : 'pm-chat-v2-bubble-wrap--them'}`}>
       <div className="pm-chat-v2-bubble-row">
         {!mine && (
           <div className="pm-chat-v2-bubble-avatar-slot">
@@ -66,6 +82,7 @@ export function ChatBubble({
               <ChatInviteCard
                 invite={message.payload}
                 mine={mine}
+                match={inviteMatch?.(message.payload?.match_id)}
                 onJoin={onJoinInvite}
                 joining={joiningInviteId === message.payload?.match_id}
                 onOpenMatch={onOpenInviteMatch}
@@ -77,7 +94,7 @@ export function ChatBubble({
                 payload={message.payload}
                 mine={mine}
                 onAccept={onAcceptTime ? () => onAcceptTime(message) : undefined}
-                accepting={acceptingTimeId === message.id}
+                accepted={Boolean(message.payload && acceptedTimes?.(message.payload))}
               />
             ) : (
               <div className={`pm-chat-v2-bubble ${mine ? 'pm-chat-v2-bubble--mine' : 'pm-chat-v2-bubble--them'} ${bubbleRadius}`}>
@@ -110,15 +127,23 @@ export function ChatBubble({
           </div>
         </div>
       </div>
-      {!groupedWithNext && (
+      {failed ? (
+        <div className="pm-chat-v2-bubble-meta pm-chat-v2-bubble-meta--mine pm-chat-v2-bubble-failed" role="alert">
+          <span>Ikke sendt</span>
+          <button type="button" onClick={() => onRetry?.(message)}>Prøv igen</button>
+          <button type="button" className="is-quiet" onClick={() => onDiscard?.(message)}>Fjern</button>
+        </div>
+      ) : !groupedWithNext && (
         <div className={`pm-chat-v2-bubble-meta ${mine ? 'pm-chat-v2-bubble-meta--mine' : 'pm-chat-v2-bubble-meta--them'}${isRich ? ' pm-chat-v2-bubble-meta--rich' : ''}`}>
           <span>{formatBubbleTime(message.createdAt)}</span>
+          {/* Vises først, hvis det trækker ud (se responsive.css). */}
+          {message.sendState === 'sending' ? <span className="pm-chat-v2-bubble-sending">· Sender…</span> : null}
           {mine && showReadReceipt && message.status === 'read' ? (
             <span className="pm-chat-v2-bubble-read">· Læst</span>
           ) : null}
-          {onReact && messageType === CHAT_MESSAGE_TYPES.TEXT ? (
+          {onReact && !mine ? (
             <button type="button" className="pm-chat-v2-bubble-react-btn" aria-label="Reagér på beskeden" aria-expanded={showReactions} onClick={() => setShowReactions((v) => !v)}>
-              +
+              <SmilePlus size={15} aria-hidden />
             </button>
           ) : null}
         </div>

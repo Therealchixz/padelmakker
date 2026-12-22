@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { messagePreview } from './chatMessageUtils';
+import { uniqueChannelName } from './realtimeChannel';
 
 const TEAM_MESSAGE_SELECT = 'id, team_id, league_id, sender_id, sender_name, sender_avatar, content, created_at, message_type, payload, reaction';
 
@@ -65,7 +66,7 @@ export function subscribeToLeagueTeamMessages(teamId, onInsert, onUpdate) {
   if (!teamId) return () => {};
 
   const channel = supabase
-    .channel(`liga-team-chat-${teamId}`)
+    .channel(uniqueChannelName(`liga-team-chat-${teamId}`))
     .on(
       'postgres_changes',
       {

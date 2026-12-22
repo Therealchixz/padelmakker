@@ -15,8 +15,8 @@ export function ChatThreadHeader({
 }) {
   return (
     <div className="pm-chat-v2-thread-header">
-      <button type="button" className="pm-chat-v2-thread-back" onClick={onBack} aria-label="Tilbage">
-        <ChevronLeft size={24} aria-hidden />
+      <button type="button" className="pm-subpage-head-back pm-chat-v2-thread-back" onClick={onBack} aria-label="Tilbage">
+        <ChevronLeft size={20} aria-hidden />
       </button>
       <ChatInitialsAvatar
         id={avatarId}

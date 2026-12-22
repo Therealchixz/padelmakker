@@ -19,6 +19,8 @@ export function BeskedChatActions({
   onReported,
   context = 'dm',
   ariaLabel = 'Chat-indstillinger',
+  /** Rund knap som de andre i toplinjen (bruges i chatten). */
+  round = false,
 }) {
   const ask = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,13 +102,14 @@ export function BeskedChatActions({
           disabled={busy}
           aria-label={ariaLabel}
           aria-expanded={menuOpen}
-          style={{
+          className={round ? 'pm-header-icon-btn' : undefined}
+          style={round ? undefined : {
             ...btn(false),
             padding: '6px 8px',
             minHeight: '34px',
           }}
         >
-          <MoreVertical size={18} />
+          <MoreVertical size={round ? 20 : 18} aria-hidden />
         </button>
         {menuOpen && (
           <>

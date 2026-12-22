@@ -9,10 +9,13 @@ import {
 } from '../../lib/mobileChatViewport';
 
 /**
- * Fuldskærms mobil-chat isoleret fra dashboard via portal.
- * Layout efter https://github.com/mattpilott/ios-chat (visualViewport + fixed footer).
+ * Fuldskærms mobil-chat oven på indbakken. Toplinje, beskeder og skrivefelt ligger under
+ * hinanden i den synlige del af skærmen (visualViewport), så skrivefeltet aldrig dækker den
+ * nyeste besked, heller ikke når det vokser, eller tastaturet er fremme.
+ *
+ * `slide`: samtalen er åbnet fra indbakken og glider ind fra højre. `leaving`: den glider ud.
  */
-export function MobileChatOverlay({ header, footer, children, onClose = undefined }) {
+export function MobileChatOverlay({ header, footer, children, onClose = undefined, slide = false, leaving = false }) {
   const overlayRef = useRef(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -56,7 +59,14 @@ export function MobileChatOverlay({ header, footer, children, onClose = undefine
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div ref={overlayRef} tabIndex={-1} className="pm-mobile-chat-overlay" role="dialog" aria-modal="true" aria-label="Beskedtråd">
+    <div
+      ref={overlayRef}
+      tabIndex={-1}
+      className={`pm-mobile-chat-overlay${slide ? ' is-sliding' : ''}${leaving ? ' is-leaving' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Beskedtråd"
+    >
       <div className="pm-mobile-chat-screen">
         <header className="pm-mobile-chat-header">{header}</header>
         <main className="pm-mobile-chat-content">{children}</main>

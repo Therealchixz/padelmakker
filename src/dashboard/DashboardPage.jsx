@@ -754,7 +754,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const [spilChooserOpen, setSpilChooserOpen] = useState(false);
   const [accountPos, setAccountPos] = useState(null);
   const [isMobileView, setIsMobileView] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 768 : false));
-  const [mobileConversationOpen, setMobileConversationOpen] = useState(false);
   const [kampeCreatePanelOpen, setKampeCreatePanelOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackCategory, setFeedbackCategory] = useState(FEEDBACK_DEFAULT_CATEGORY);
@@ -1100,10 +1099,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
   }, [tourOpen, tourStepIndex, tourSteps, tab, setTab]);
 
   useEffect(() => {
-    if (tab !== "beskeder") setMobileConversationOpen(false);
-  }, [tab]);
-
-  useEffect(() => {
     if (!user?.id || !isPushSupported()) return undefined;
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return undefined;
     subscribeToPush(user.id).catch(() => {});
@@ -1344,7 +1339,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
     setTab(tabId, { state: { keepScroll: true } });
   }, [tab, isMobileView, setTab]);
 
-  const hideMobileBottomNavForChat = isMobileView && tab === "beskeder" && mobileConversationOpen;
   const hideMobileBottomNavForKampeDetail = isMobileView && isKampeDetailRoute(location.pathname);
   const hideMobileBottomNavForKampeCreate = isMobileView && tab === "kampe" && kampeCreatePanelOpen;
   // Computerudgaven: Hjem, Kampe (oversigten), Find makker og Profil får to kolonner og
@@ -1352,7 +1346,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const wideLayout =
     ["hjem", "makkere", "mere"].includes(tab) ||
     (tab === "kampe" && !isKampeDetailRoute(location.pathname) && !kampeCreatePanelOpen);
-  const hideMobileBottomNav = hideMobileBottomNavForChat || hideMobileBottomNavForKampeDetail || hideMobileBottomNavForKampeCreate;
+  const hideMobileBottomNav = hideMobileBottomNavForKampeDetail || hideMobileBottomNavForKampeCreate;
 
   return (
     <div
@@ -1609,7 +1603,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       </div>
 
-      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForChat ? " pm-dash-main--chat" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
+      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
         <MessagesShortcutContext.Provider value={messagesShortcut}>
         {/* `key` pr. fane: er siden ikke hentet endnu, vises dens pladsholder straks, i stedet
             for at den gamle side bliver stående, som om trykket ikke virkede. */}
@@ -1644,7 +1638,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 user={user}
                 showToast={showToast}
                 setTab={setTab}
-                onMobileConversationStateChange={setMobileConversationOpen}
               />
             )}
             {tab === "profil"   && <ProfilTabLazy user={user} showToast={showToast} setTab={setTab} />}

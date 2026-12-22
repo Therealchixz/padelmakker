@@ -664,22 +664,6 @@ button,
   box-sizing: border-box;
 }
 
-/* Mobil besked-tråd: gør hovedområdet til en flex-kolonne uden polstring
-   eller maks-bredde, så chatten fylder hele området under app-headeren.
-   Bruger sammensat selector (.pm-dash-main.pm-dash-main--chat) så den slår
-   den senere mobil-media-query, der ellers lægger ~119px padding-bottom på
-   (reserveret til den skjulte bundnavigation) — det gav et tomt felt under
-   inputbaren. */
-.pm-dash-main.pm-dash-main--chat {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
 .pm-dash-main.pm-dash-main--notifikationer {
   display: flex;
   flex-direction: column;
@@ -926,36 +910,67 @@ button,
     padding-bottom: calc(12px + 72px + env(safe-area-inset-bottom));
   }
 
-  /* Mobil chat: portal-overlay efter https://github.com/mattpilott/ios-chat */
-  body.pm-mobile-chat-overlay-open {
+  /* Mobil chat: samtalen ligger oven på indbakken i hele skærmen. Toplinje, beskeder og
+     skrivefelt står under hinanden i den synlige del (--vvh følger tastaturet), så feltet
+     aldrig kan dække den nyeste besked. Fladen har sidens farve, så statuslinjen og en
+     eventuel stribe nederst på iPhone går i ét med den (ejeren 22. dec. 2026). */
+  html:not(.pm-ios-app) body.pm-mobile-chat-overlay-open {
     overflow: hidden;
-    touch-action: none;
   }
 
   .pm-mobile-chat-overlay {
     position: fixed;
     inset: 0;
     z-index: 55;
-    background: var(--pm-surface);
+    background: var(--pm-bg);
     isolation: isolate;
+    outline: none;
+    touch-action: none;
+  }
+
+  .pm-mobile-chat-overlay.is-sliding {
+    animation: pm-chat-in 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: -10px 0 30px rgba(11, 27, 51, 0.12);
+  }
+
+  .pm-mobile-chat-overlay.is-leaving {
+    animation: pm-chat-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    box-shadow: -10px 0 30px rgba(11, 27, 51, 0.12);
+    pointer-events: none;
+  }
+
+  @keyframes pm-chat-in { from { transform: translateX(100%); } }
+  @keyframes pm-chat-out { to { transform: translateX(100%); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pm-mobile-chat-overlay.is-sliding { animation: none; }
+    .pm-mobile-chat-overlay.is-leaving { animation: pm-chat-fade 120ms linear forwards; }
+    @keyframes pm-chat-fade { to { opacity: 0; } }
   }
 
   .pm-mobile-chat-screen {
+    position: absolute;
+    top: var(--vv-top, 0px);
+    left: 0;
+    right: 0;
     display: flex;
     flex-direction: column;
-    height: var(--vvh, 100dvh);
-    max-height: var(--vvh, 100dvh);
+    height: var(--vvh, 100%);
     overflow: hidden;
-    overscroll-behavior: contain;
+  }
+
+  .pm-mobile-chat-header,
+  .pm-mobile-chat-footer {
+    flex-shrink: 0;
   }
 
   .pm-mobile-chat-header {
-    flex-shrink: 0;
+    position: relative;
     z-index: 3;
   }
 
   .pm-mobile-chat-header .pm-chat-v2-thread-header {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
   }
 
   .pm-mobile-chat-content {
@@ -964,42 +979,26 @@ button,
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--pm-bg); /* var #F2F2F7 (iOS-graa): kun lys tilstand, gjorde chatten ulaeselig i moerk */
   }
 
   .pm-mobile-chat-content .pm-chat-v2-thread--mobile {
-    display: flex;
-    flex-direction: column;
     flex: 1;
     min-height: 0;
     height: auto;
     max-height: none;
-    overflow: hidden;
-    background: transparent;
   }
 
-  .pm-mobile-chat-content .pm-chat-v2-message-list {
-    padding-bottom: calc(72px + var(--vvs, env(safe-area-inset-bottom)));
+  /* iPhone har gjort appens højde for lille (se iosAppViewport.js): striben nederst har sidens
+     farve og holder selv afstand til kanten, så menuen og skrivefeltet skal ikke gøre det igen. */
+  .pm-app-short .pm-mobile-bottom-nav.pm-mobile-bottom-nav {
+    background: var(--pm-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding-bottom: 0;
   }
 
-  .pm-mobile-chat-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--vv-kb-offset, 0px);
-    width: 100%;
-    z-index: 4;
-    touch-action: none;
-    will-change: bottom;
-  }
-
-  .pm-mobile-chat-footer .pm-chat-v2-input-field:focus {
-    animation: pm-chat-ios-focus-blink 0.02s;
-  }
-
-  @keyframes pm-chat-ios-focus-blink {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
+  .pm-app-short .pm-mobile-chat-footer .pm-chat-v2-input-bar {
+    padding-bottom: 8px;
   }
 
   .pm-mobile-bottom-nav {
@@ -9144,7 +9143,7 @@ button,
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
+  height: 44px;
   padding: 0 12px;
   border-radius: var(--pm-radius-sm);
   border: 1px solid var(--pm-border);
@@ -9200,6 +9199,8 @@ button,
   }
 }
 
+.pm-chat-v2-inbox-row.pm-chat-v2-inbox-row:active { background: var(--pm-surface-muted); }
+
 .pm-chat-v2-inbox-row-main {
   flex: 1;
   min-width: 0;
@@ -9226,9 +9227,20 @@ button,
   font-weight: 800;
 }
 
-.pm-chat-v2-inbox-row-time {
+.pm-chat-v2-inbox-row-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface-muted);
   font-size: 12px;
-  color: var(--pm-text-light);
+  font-weight: 600;
+  color: var(--pm-text-mid);
+}
+
+.pm-chat-v2-inbox-row-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--pm-text-mid);
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -9282,49 +9294,22 @@ button,
   background: var(--pm-bg); /* var #F2F2F7 (iOS-graa): kun lys tilstand, gjorde chatten ulaeselig i moerk */
 }
 
-/* Mobil: tråden er et almindeligt flex-barn der fylder resten af siden
-   under den sticky app-header. Ingen position:fixed, ingen JS-måling og
-   ingen safe-area-matematik — beskedlisten scroller internt, og
-   input-baren bliver siddende i bunden. Virker ens på iOS og Android. */
-.pm-chat-v2-thread--mobile {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-  max-height: none;
-  overflow: hidden;
-  /* Hvid bund på mobil: beskedlisten har sin egen grå baggrund, så
-     området under input-baren (home-indicator-zonen) bliver hvidt. */
-  background: var(--pm-surface);
-}
-
-.pm-chat-v2-thread--mobile .pm-chat-v2-message-list {
-  background: var(--pm-bg); /* var #F2F2F7 (iOS-graa): kun lys tilstand, gjorde chatten ulaeselig i moerk */
-}
-
 .pm-chat-v2-thread-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--pm-border);
-  background: color-mix(in srgb, var(--pm-surface) 90%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--pm-border-soft);
+  background: var(--pm-bg);
   flex-shrink: 0;
-  /* Løft headerens lag over beskedlistens scroll-lag (som danner egen
-     stacking context via -webkit-overflow-scrolling), så ⋮-menuen åbner
-     OVENPÅ chatten og ikke bagved. */
+  /* ⋮-menuen skal åbne oven på beskederne. */
   position: relative;
   z-index: 5;
 }
 
 .pm-chat-v2-thread-back {
-  border: none;
-  background: none;
-  padding: 4px;
-  color: var(--pm-accent);
-  cursor: pointer;
-  display: flex;
+  flex-shrink: 0;
+  padding: 0;
 }
 
 .pm-chat-v2-thread-head-main {
@@ -9352,23 +9337,19 @@ button,
   color: var(--pm-green);
 }
 
-.pm-chat-v2-thread-more {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: var(--pm-surface-alt);
-  color: var(--pm-text-mid);
+.pm-chat-v2-message-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
+  flex-direction: column;
 }
 
 .pm-chat-v2-message-list {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 6px 14px 12px;
@@ -9377,10 +9358,95 @@ button,
   touch-action: pan-y;
 }
 
+/* De nyeste beskeder står altid nederst ved skrivefeltet, også i en kort samtale. Den ene
+   ekstra pixel gør, at listen altid selv tager imod et træk med fingeren (ellers flytter
+   iPhone hele siden bagved). */
 .pm-chat-v2-message-stack {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   gap: 2px;
+  min-height: calc(100% + 1px);
+  box-sizing: border-box;
+}
+
+/* Pilen ned til den nyeste besked, når man har rullet op. */
+.pm-chat-v2-to-bottom {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--pm-border);
+  border-radius: 50%;
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  box-shadow: 0 4px 14px rgba(11, 27, 51, 0.14);
+  cursor: pointer;
+  animation: pm-chat-pop 160ms ease-out;
+}
+
+.pm-chat-v2-to-bottom:active { transform: scale(0.94); }
+
+.pm-chat-v2-to-bottom-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pm-bg);
+  border-radius: 50%;
+  background: var(--pm-accent-solid);
+}
+
+@keyframes pm-chat-pop { from { opacity: 0; transform: scale(0.9); } }
+
+/* Pladsholdere, første gang en samtale eller listen hentes. */
+.pm-chat-v2-message-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 8px 36px;
+}
+
+.pm-chat-v2-message-ghost,
+.pm-chat-v2-inbox-ghost {
+  background: var(--pm-surface);
+  opacity: 0;
+  animation: pm-skeleton-in 0.2s ease-out 0.12s forwards, pm-skeleton-pulse 1.6s ease-in-out 0.4s infinite;
+}
+
+.pm-chat-v2-message-ghost {
+  align-self: flex-start;
+  width: 62%;
+  height: 40px;
+  border-radius: var(--pm-radius-lg);
+}
+
+.pm-chat-v2-message-ghost.is-short { width: 38%; }
+.pm-chat-v2-message-ghost.is-mine { align-self: flex-end; width: 50%; }
+
+.pm-chat-v2-inbox-loading {
+  display: grid;
+  gap: 1px;
+  padding: 12px 16px;
+}
+
+.pm-chat-v2-inbox-ghost {
+  height: 48px;
+  margin: 12px 0;
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-chat-v2-message-ghost,
+  .pm-chat-v2-inbox-ghost { animation: none; opacity: 1; }
+  .pm-chat-v2-to-bottom { animation: none; }
 }
 
 .pm-chat-v2-message-item {
@@ -9393,11 +9459,18 @@ button,
 
 .pm-chat-v2-message-status,
 .pm-chat-v2-message-empty {
+  margin: auto;
   text-align: center;
-  color: var(--pm-text-light);
-  font-size: 13px;
+  color: var(--pm-text-mid);
+  font-size: 14px;
   padding: 20px 8px;
   line-height: 1.5;
+}
+
+.pm-chat-v2-message-status button {
+  display: flex;
+  margin: 12px auto 0;
+  background: var(--pm-surface);
 }
 
 .pm-chat-v2-date-divider {
@@ -9407,12 +9480,9 @@ button,
 }
 
 .pm-chat-v2-date-divider span {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--pm-text-light);
-  background: rgba(0, 0, 0, 0.04);
-  padding: 4px 12px;
-  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pm-text-mid);
 }
 
 .pm-chat-v2-bubble-wrap {
@@ -9458,9 +9528,9 @@ button,
 
 .pm-chat-v2-bubble {
   padding: 9px 14px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.35;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -9496,11 +9566,37 @@ button,
   display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 18px;
   margin-top: 3px;
-  font-size: 11px;
-  color: var(--pm-text-light);
+  font-size: 12px;
+  color: var(--pm-text-mid);
   font-weight: 500;
 }
+
+/* "Sender…" kommer først, hvis det trækker ud. */
+.pm-chat-v2-bubble-sending {
+  opacity: 0;
+  animation: pm-skeleton-in 0.2s ease-out 0.8s forwards;
+}
+
+.pm-chat-v2-bubble-failed {
+  gap: 12px;
+  color: var(--pm-red);
+  font-weight: 600;
+}
+
+.pm-chat-v2-bubble-failed button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pm-chat-v2-bubble-failed button.is-quiet { color: var(--pm-text-mid); }
 
 .pm-chat-v2-bubble-meta--mine {
   margin-right: 2px;
@@ -9517,14 +9613,11 @@ button,
 
 .pm-chat-v2-input-bar {
   flex-shrink: 0;
-  border-top: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  /* Bund-afstanden er PRÆCIS enhedens safe-area (home-indicator/gestus-zonen).
-     Det er den laveste position hvor knapperne er fuldt synlige — skæres der
-     mere af, klipper systemet knapperne væk i home-indicator-zonen. --vvs =
-     env(safe-area-inset-bottom) når tastaturet er lukket, 0 når det er åbent.
-     På telefoner uden home-indicator (mange Samsung) er værdien 0 → helt i bund. */
-  padding: 8px 12px var(--vvs, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pm-border-soft);
+  background: var(--pm-bg);
+  /* --vvs er telefonens bundkant (home-stregen), når tastaturet er lukket, og 0, når det er
+     åbent. Der er altid mindst 8px luft under feltet. */
+  padding: 8px max(14px, env(safe-area-inset-right)) max(8px, var(--vvs, env(safe-area-inset-bottom))) max(14px, env(safe-area-inset-left));
 }
 
 .pm-chat-v2-input-row {
@@ -9535,8 +9628,9 @@ button,
 
 .pm-chat-v2-input-plus,
 .pm-chat-v2-input-send {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-radius: 50%;
   border: none;
   flex-shrink: 0;
@@ -9544,9 +9638,19 @@ button,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background: var(--pm-surface-alt);
-  color: var(--pm-text-mid);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  transition: transform 120ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
 }
+
+.pm-chat-v2-input-plus:active,
+.pm-chat-v2-input-send--active:active { transform: scale(0.94); }
+
+/* "+" drejer til et kryds, når handlingerne er åbne. */
+.pm-chat-v2-input-plus svg { transition: transform 160ms ease-out; }
+.pm-chat-v2-input-plus--active svg { transform: rotate(45deg); }
+
+.pm-chat-v2-input-send { color: var(--pm-text-light); }
 
 .pm-chat-v2-input-send--active {
   background: var(--pm-accent-solid);
@@ -9555,15 +9659,21 @@ button,
 
 .pm-chat-v2-input-field-wrap {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  min-height: 38px;
-  padding: 6px 6px 6px 14px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px 0 16px;
   border-radius: var(--pm-radius-lg);
   border: 1px solid var(--pm-border);
-  background: var(--pm-surface-alt);
-  transition: border-color 0.15s ease;
+  background: var(--pm-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-chat-v2-input-plus,
+  .pm-chat-v2-input-send,
+  .pm-chat-v2-input-plus svg { transition: none; }
 }
 
 /* Ingen blå fokus-boks: pillen beholder sin neutrale kant når feltet er i
@@ -9587,12 +9697,13 @@ button,
   -webkit-tap-highlight-color: transparent;
   background: transparent;
   font-family: inherit;
-  font-size: 15px;
-  line-height: 1.35;
+  font-size: 16px;
+  line-height: 22px;
   color: var(--pm-text);
-  padding: 2px 0;
-  margin: 0;
+  padding: 0;
+  margin: 10px 0;
   vertical-align: top;
+  touch-action: pan-y;
 }
 
 .pm-chat-v2-input-field:focus,
@@ -9602,94 +9713,85 @@ button,
   border: none !important;
 }
 
-.pm-chat-v2-input-emoji,
 .pm-chat-v2-input-emoji-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 42px;
+  padding: 0;
   border: none;
   background: transparent;
-  color: var(--pm-text-light);
-  flex-shrink: 0;
-  font-size: 18px;
-  line-height: 1;
+  color: var(--pm-text-mid);
   cursor: pointer;
-  padding: 0 4px;
 }
 
-.pm-chat-v2-input-plus--active {
-  background: var(--pm-accent-bg);
-  color: var(--pm-accent);
-}
+.pm-chat-v2-input-emoji-btn[aria-expanded='true'] { color: var(--pm-accent); }
 
-.pm-chat-v2-quick-actions {
+.pm-chat-v2-quick-actions,
+.pm-chat-v2-emoji-row {
   display: flex;
   gap: 8px;
-  padding: 0 0 10px;
+  margin: 0 -14px;
+  padding: 0 14px 8px;
   overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
 }
+
+.pm-chat-v2-quick-actions::-webkit-scrollbar,
+.pm-chat-v2-emoji-row::-webkit-scrollbar { display: none; }
 
 .pm-chat-v2-quick-action {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 999px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid var(--pm-border);
   background: var(--pm-surface);
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   color: var(--pm-text);
 }
 
-.pm-chat-v2-quick-action--blue {
-  border-color: rgba(11, 27, 51, 0.25);
-  background: rgba(11, 27, 51, 0.08);
-  color: #0B1B33;
-}
-
-.pm-chat-v2-quick-action--green {
-  border-color: rgba(34, 197, 94, 0.25);
-  background: rgba(34, 197, 94, 0.08);
-  color: #16a34a;
-}
-
-.pm-chat-v2-quick-action--amber {
-  border-color: rgba(245, 158, 11, 0.25);
-  background: rgba(245, 158, 11, 0.08);
-  color: #d97706;
-}
-
-.pm-chat-v2-emoji-row {
-  display: flex;
-  gap: 6px;
-  padding: 0 0 8px;
-  overflow-x: auto;
-}
+.pm-chat-v2-quick-action svg { color: var(--pm-accent); }
 
 .pm-chat-v2-emoji-btn {
+  flex: 1 0 44px;
+  height: 44px;
+  padding: 0;
   border: none;
-  background: var(--pm-surface-alt);
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 18px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
 }
+
+.pm-chat-v2-quick-action:active,
+.pm-chat-v2-emoji-btn:active { transform: scale(0.96); }
 
 .pm-chat-v2-bubble-shell {
   position: relative;
   max-width: min(100%, 320px);
 }
 
+.pm-chat-v2-bubble-wrap--mine .pm-chat-v2-bubble-shell { width: fit-content; margin-left: auto; }
+
 .pm-chat-v2-bubble-reaction {
   position: absolute;
-  bottom: -7px;
-  font-size: 11px;
+  bottom: -8px;
+  font-size: 13px;
   line-height: 1;
-  padding: 1px 4px;
+  padding: 3px 5px;
   border-radius: 999px;
   background: var(--pm-surface);
   border: 1px solid var(--pm-border);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .pm-chat-v2-bubble-reaction--mine {
@@ -9704,12 +9806,11 @@ button,
   position: absolute;
   bottom: calc(100% + 6px);
   display: flex;
-  gap: 4px;
-  padding: 6px 8px;
+  padding: 4px 6px;
   border-radius: 999px;
   background: var(--pm-surface);
   border: 1px solid var(--pm-border);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 16px rgba(11, 27, 51, 0.14);
   z-index: 2;
 }
 
@@ -9725,21 +9826,26 @@ button,
 }
 
 .pm-chat-v2-reaction-picker button {
+  width: 44px;
+  height: 40px;
   border: none;
   background: transparent;
-  font-size: 18px;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 0;
 }
+
+.pm-chat-v2-reaction-picker button:active { transform: scale(0.9); }
 
 .pm-chat-v2-bubble-react-btn {
   border: none;
   background: transparent;
   color: var(--pm-text-light);
-  font-size: 14px;
-  font-weight: 700;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  padding: 0 2px;
+  padding: 0 4px;
 }
 
 .pm-chat-v2-bubble-meta--rich {
@@ -9752,7 +9858,7 @@ button,
   gap: 4px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: var(--pm-surface-alt);
+  background: var(--pm-surface);
   border: 1px solid var(--pm-border);
 }
 
@@ -9766,6 +9872,8 @@ button,
 
 .pm-chat-v2-message-item--typing {
   align-self: flex-start;
+  /* Samme kant som modpartens bobler (28px billede + 8px luft). */
+  margin-left: 36px;
 }
 
 /* Roligt blink i stedet for hop (skills: impeccable + remove-animations). */
@@ -9774,176 +9882,86 @@ button,
   40% { opacity: 1; }
 }
 
-.pm-chat-v2-invite-card {
-  width: min(100%, 280px);
-  border-radius: var(--pm-radius-sm);
-  overflow: hidden;
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-}
-
-.pm-chat-v2-invite-head {
-  padding: 12px 14px 10px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(34, 197, 94, 0.08));
-}
-
-.pm-chat-v2-invite-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--pm-text-light);
-}
-
-.pm-chat-v2-invite-title {
-  margin-top: 6px;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--pm-text);
-  line-height: 1.35;
-}
-
-.pm-chat-v2-invite-body {
-  padding: 10px 14px 12px;
-}
-
-.pm-chat-v2-invite-venue {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--pm-text-mid);
-}
-
-.pm-chat-v2-invite-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.pm-chat-v2-invite-badge {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--pm-green);
-}
-
-.pm-chat-v2-invite-badge--full {
-  color: var(--pm-text-light);
-}
-
-.pm-chat-v2-invite-badge--closed {
-  color: var(--pm-text-muted, #6b7280);
-}
-
-.pm-chat-v2-invite-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pm-chat-v2-invite-view {
-  border: none;
-  background: none;
-  padding: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--pm-accent);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.pm-chat-v2-invite-join {
-  border: none;
-  border-radius: 999px;
-  padding: 7px 14px;
-  background: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.pm-chat-v2-invite-join:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-.pm-chat-v2-invite-sent {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--pm-text-light);
-}
-
+/* Kamp-invitation, bane og tidsforslag: samme rolige hvide kort. */
 .pm-chat-v2-rich-card {
-  width: min(100%, 260px);
-  padding: 12px 14px;
-  border-radius: var(--pm-radius-sm);
+  width: min(280px, 68vw);
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid var(--pm-border);
   background: var(--pm-surface);
-}
-
-.pm-chat-v2-rich-card--venue {
-  border-color: rgba(34, 197, 94, 0.25);
-  background: rgba(34, 197, 94, 0.06);
-}
-
-.pm-chat-v2-rich-card--time {
-  border-color: rgba(245, 158, 11, 0.25);
-  background: rgba(245, 158, 11, 0.06);
 }
 
 .pm-chat-v2-rich-kicker {
-  font-size: 11px;
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--pm-text-mid);
 }
 
+.pm-chat-v2-rich-kicker svg { color: var(--pm-accent); }
+
 .pm-chat-v2-rich-title {
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 800;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--pm-text);
 }
 
+.pm-chat-v2-rich-title::first-letter { text-transform: uppercase; }
+
 .pm-chat-v2-rich-sub {
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 14px;
   color: var(--pm-text-mid);
 }
 
-.pm-chat-v2-rich-link {
-  display: inline-block;
+.pm-chat-v2-rich-state {
   margin-top: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--pm-accent);
-  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pm-text-mid);
 }
 
-.pm-chat-v2-rich-accept {
+.pm-chat-v2-rich-state.is-open { color: var(--pm-green); }
+
+.pm-chat-v2-rich-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pm-chat-v2-rich-actions:empty { display: none; }
+
+.pm-chat-v2-rich-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 10px;
-  padding: 7px 16px;
-  border: none;
-  border-radius: 999px;
-  background: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-  font-size: 13px;
-  font-weight: 700;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-pill);
+  background: transparent;
+  color: var(--pm-text);
   font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.pm-chat-v2-rich-accept:disabled {
-  opacity: 0.6;
-  cursor: default;
+.pm-chat-v2-rich-btn.is-primary {
+  border-color: transparent;
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
 }
+
+.pm-chat-v2-rich-btn:active { transform: scale(0.97); }
+.pm-chat-v2-rich-btn:disabled { opacity: 0.6; cursor: default; }
 
 .pm-chat-v2-sheet-backdrop {
   position: fixed;
@@ -10129,11 +10147,14 @@ button,
 .pm-chat-v2-time-picker-send {
   margin-top: 4px;
   border: none;
-  border-radius: var(--pm-radius-sm);
+  border-radius: var(--pm-radius-pill);
+  min-height: 48px;
   padding: 12px 16px;
   background: var(--pm-accent-solid);
   color: var(--pm-on-accent);
-  font-weight: 800;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -10142,7 +10163,14 @@ button,
   flex-shrink: 0;
 }
 
+[data-theme='dark'] .pm-chat-v2-initials-avatar {
+  color: color-mix(in srgb, var(--pm-avatar-color) 40%, white);
+  background: color-mix(in srgb, var(--pm-avatar-color) 45%, transparent);
+}
+
 .pm-chat-v2-initials-avatar {
+  color: var(--pm-avatar-color);
+  background: color-mix(in srgb, var(--pm-avatar-color) 13%, transparent);
   border-radius: 50%;
   display: flex;
   align-items: center;
