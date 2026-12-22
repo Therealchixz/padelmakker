@@ -30,6 +30,18 @@ export function fetchedLabel(iso) {
   return dt.isValid ? `Hentet ${dt.toFormat('cccc d. LLLL')} kl. ${dt.toFormat('HH:mm')}` : '';
 }
 
+/** Fra hvilken time tiderne vises først: kl. 17 på hverdage og i dag, kl. 10 i weekenden. */
+export function firstShownHour(ymd, today = todayYmd()) {
+  const weekend = DateTime.fromISO(ymd, { zone: ZONE }).weekday >= 6 && ymd !== today;
+  return weekend ? 10 : 17;
+}
+
+/** Er det i dag, og er klokken over den time, der vises fra? */
+export function eveningHasStarted(ymd, now = DateTime.now()) {
+  const today = todayYmd(now);
+  return ymd === today && now.setZone(ZONE).hour >= firstShownHour(ymd, today);
+}
+
 /**
  * De tider, der vises først: aftenen på hverdage, hele dagen i weekenden (de fleste
  * spiller efter arbejde). Resten kan foldes ud.
@@ -37,8 +49,7 @@ export function fetchedLabel(iso) {
 export function pickTimes(times, ymd, { today = todayYmd(), limit = TIMES_SHOWN, all = false } = {}) {
   const list = times || [];
   if (all) return { shown: list, hidden: 0 };
-  const weekend = DateTime.fromISO(ymd, { zone: ZONE }).weekday >= 6 && ymd !== today;
-  const from = weekend ? '10:00' : '17:00';
+  const from = `${firstShownHour(ymd, today)}:00`;
   const best = list.filter((t) => t.time >= from);
   const shown = (best.length ? best : ymd === today ? [] : list).slice(0, limit);
   return { shown, hidden: list.length - shown.length };
