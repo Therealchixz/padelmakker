@@ -160,11 +160,9 @@ export function KampeFilterSheet({
               ))}
             </div>
             <p className="pm-kampe-v2-sheet-copy">
-              {format === 'americano'
-                ? 'Med valgt bane filtreres efter centerets region — ellers efter opretterens profil-region.'
-                : format === 'liga'
-                  ? 'Vis ligaer oprettet af spillere i den valgte region.'
-                  : 'Med valgt bane filtreres efter centerets region — uden bane bruges opretterens profil-region.'}
+              {format === 'liga'
+                ? 'Ligaer oprettet af spillere i den region.'
+                : 'Vi går efter banens region. Er banen ikke valgt endnu, bruger vi opretterens.'}
             </p>
           </div>
         ) : null}
@@ -191,7 +189,7 @@ export function KampeFilterSheet({
               ))}
             </div>
             <p className="pm-kampe-v2-sheet-copy">
-              Viser kampe, hvis niveau overlapper dit valgte spænd.
+              Du ser kampe, hvor en del af niveauet passer.
             </p>
           </div>
         ) : null}

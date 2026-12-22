@@ -23,7 +23,7 @@ test('alle steder med spillere giver navnet med, så forbogstaverne kan vises', 
   const files = [
     'src/dashboard/RankingTab.jsx', 'src/dashboard/MakkereTab.jsx', 'src/dashboard/HomeTab.jsx',
     'src/dashboard/LigaSelectedDetail.jsx', 'src/dashboard/LigaTeamProfileSheet.jsx', 'src/dashboard/KampeTab.jsx',
-    'src/components/kampe/KampeMatchListCard.jsx', 'src/components/kampe/MatchCourtView.jsx',
+    'src/components/kampe/KampeCard.jsx', 'src/components/kampe/MatchCourtView.jsx',
     'src/components/kampe/MatchCompletedDetail.jsx', 'src/features/americano/AmericanoResultsPanel.tsx',
     'src/dashboard/PlayerProfileModal.jsx', 'src/dashboard/MereTab.jsx', 'src/dashboard/InviteToMatchModal.jsx',
   ];

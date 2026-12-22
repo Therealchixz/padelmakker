@@ -19,15 +19,11 @@ export const TOURNAMENT_RANKING_LABEL = 'Turnerings-rangliste';
 export const TOURNAMENT_KAMPE_PATH = 'Kampe → Americano/Mexicano';
 
 export const TOURNAMENT_EMPTY = {
-  none: 'Ingen Americano/Mexicano endnu',
-  noneOpen: 'Ingen åbne Americano/Mexicano',
-  nonePlaying: 'Ingen Americano/Mexicano i gang',
-  noneCompleted: 'Ingen afsluttede Americano/Mexicano endnu',
-  createPrompt: 'Opret en Americano eller Mexicano — og del linket i Messenger, når du mangler spillere.',
-  createPromptEmbedded: 'Opret den første, og del linket med dem, du vil spille med.',
+  noneOpen: 'Ingen åbne turneringer lige nu',
+  nonePlaying: 'Der er ingen Americano/Mexicano i gang lige nu.',
+  noneCompleted: 'Der er ingen spillede Americano/Mexicano endnu.',
+  createPrompt: 'Opret den første, og del linket med dem, du vil spille med.',
   createButton: 'Opret Americano/Mexicano',
-  tryOtherTab: 'Prøv en anden statusfane, eller opret en ny Americano/Mexicano.',
-  tryOtherTabEmbedded: 'Kig under de andre faner, eller opret en ny.',
 };
 
 export const TOURNAMENT_LOADING = 'Indlæser Americano/Mexicano…';

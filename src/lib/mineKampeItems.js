@@ -81,6 +81,8 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
       kind: 'americano',
       id: t.id,
       tag,
+      date,
+      time,
       inLabel: mineInLabel(date, todayYmd),
       whenLabel: [cap(mineDayWord(date, false, todayYmd)), time ? `kl. ${time}` : null].filter(Boolean).join(' '),
       title: t.name || tag,

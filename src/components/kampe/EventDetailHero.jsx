@@ -11,7 +11,8 @@
 import { ArrowUpRight } from 'lucide-react';
 import { banerMapsDirectionsUrl } from '../../lib/banerMapLinks';
 import { PadelCourtTopView } from './PadelCourtTopView';
-import { VenueHeroMap, venueCoordsByName } from './VenueHeroMap';
+import { venueCoordsByName } from '../../lib/venueCoords';
+import { VenueHeroMap } from './VenueHeroMap';
 
 /**
  * @param {{

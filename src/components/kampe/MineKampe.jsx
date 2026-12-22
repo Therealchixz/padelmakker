@@ -1,102 +1,116 @@
 /**
- * "Mine kampe" (H-designet): vises på Kampe-siden, når man har valgt "Mine kampe".
- * Alle formater i én liste (ejeren 16. dec. 2026): 2v2-kampe med ansigter og "Mangler N",
- * og turneringer og ligakampe med et lille mærke (Americano, Mexicano, Liga).
- * Kommende kampe som kort, et lime banner når et resultat skal indtastes eller bekræftes
- * (og et roligt banner, når man venter på modstanderne), og de spillede kampe som rækker
- * med Vundet/Tabt, score og ELO-ændring. Al data kommer fra Kampe-siden; denne fil er ren visning.
+ * "Mine kampe": alt, du er med i, på tværs af formater (ejeren 16. dec. 2026). Kommende står
+ * dag for dag med samme kort som listen over åbne kampe, så man genkender kampen (ejeren
+ * 22. dec. 2026). Øverst et lime banner, når du skal gøre noget (starte kampen, indtaste eller
+ * bekræfte resultatet), og et roligt banner, når I venter på modstanderne. De spillede kampe
+ * er rækker med Vundet/Tabt, score og ELO-ændring. Data kommer fra Kampe-siden.
  */
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { KampeCard } from './KampeCard';
+import { KampeDayList, KampeEmpty, KampeListSkeleton, KampeSection } from './KampeListParts';
 import '../../styles/mine-kampe.css';
 
-function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+/** En turnering eller ligakamp, du er med i. 2v2-kampene tegnes af Kampe-siden (renderMatch). */
+function OtherCard({ item, onOpen }) {
+  return (
+    <KampeCard
+      lead={item.time || ''}
+      title={item.title}
+      meta={item.subtitle}
+      tags={[{ label: item.tag }]}
+      detail={item.time ? '' : item.whenLabel}
+      seats={item.status}
+      seatsTone="quiet"
+      action={{ label: 'Åbn', secondary: true }}
+      onOpen={() => onOpen(item.id, item)}
+    />
+  );
 }
 
-export default function MineKampe({ upcoming, played, needsResult, onOpen, onCreate, initialView = 'kommende', onViewChange = undefined }) {
+export default function MineKampe({
+  upcoming,
+  played,
+  needsResult,
+  onOpen,
+  onCreate,
+  renderMatch,
+  onFind = undefined,
+  loading = false,
+  initialView = 'kommende',
+  onViewChange = undefined,
+}) {
   const [view, setViewState] = useState(initialView === 'spillede' ? 'spillede' : 'kommende');
   const setView = (next) => {
     setViewState(next);
     onViewChange?.(next);
   };
   const showPlayed = view === 'spillede';
+  // Ligakampe har ingen dag: holdene aftaler selv tiden. De står samlet efter kampene med dag.
+  const dated = upcoming.filter((m) => m.kind !== 'liga');
+  const league = upcoming.filter((m) => m.kind === 'liga');
+  const count = (n) => (loading ? '' : ` · ${n}`);
+
   return (
-    <section className="pm-mine" aria-labelledby="pm-mine-title">
+    <section className="pm-mine pm-kl-grid--solo" aria-labelledby="pm-mine-title">
       {/* "Mine kampe" står allerede på den valgte knap øverst, så overskriften er kun til skærmlæsere. */}
       <h2 id="pm-mine-title" className="pm-sr-only">Mine kampe</h2>
-      <div className="pm-mine-seg" role="tablist" aria-label="Vis">
+      <div className="pm-kampe-pills" role="tablist" aria-label="Vis">
         <button type="button" role="tab" aria-selected={!showPlayed} onClick={() => setView('kommende')}>
-          Kommende · {upcoming.length}
+          Kommende{count(upcoming.length)}
         </button>
         <button type="button" role="tab" aria-selected={showPlayed} onClick={() => setView('spillede')}>
-          Spillede · {played.length}
+          Spillede{count(played.length)}
         </button>
       </div>
 
-      {needsResult.map((m) => (
-        <button
-          key={m.id}
-          type="button"
-          className={`pm-mine-banner${m.kind === 'wait' ? ' pm-mine-banner--wait' : ''}`}
-          onClick={() => onOpen(m.id)}
-        >
-          <span className="pm-mine-banner-text">
-            <b>{m.title || `Indtast resultatet fra ${m.whenLabel}`}</b>
-            <small>{m.meta}</small>
-          </span>
-          <ChevronRight size={20} aria-hidden />
-        </button>
-      ))}
+      {needsResult.length > 0 ? (
+        <div className="pm-mine-banners">
+          {needsResult.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`pm-mine-banner${m.kind === 'wait' ? ' pm-mine-banner--wait' : ''}`}
+              onClick={() => onOpen(m.id)}
+            >
+              <span className="pm-mine-banner-text">
+                <b>{m.title || `Indtast resultatet fra ${m.whenLabel}`}</b>
+                <small>{m.meta}</small>
+              </span>
+              <ChevronRight size={20} aria-hidden />
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-      {!showPlayed ? (
+      {loading ? (
+        <KampeListSkeleton label="Henter dine kampe" />
+      ) : !showPlayed ? (
         upcoming.length > 0 ? (
-          <div className="pm-mine-list">
-            {upcoming.map((m) => (m.kind && m.kind !== 'match' ? (
-              <button key={m.key} type="button" className="pm-mine-card" onClick={() => onOpen(m.id, m)}>
-                <span className="pm-mine-card-top">
-                  {m.inLabel ? <small>{m.inLabel}</small> : null}
-                  <b>{m.whenLabel}</b>
-                  <span>{m.title}</span>
-                  {m.subtitle ? <small>{m.subtitle}</small> : null}
-                </span>
-                <span className="pm-mine-card-bottom">
-                  <span className="pm-mine-tag">{m.tag}</span>
-                  <span className="pm-mine-card-status">{m.status}</span>
-                  <span className="pm-mine-card-go">Åbn</span>
-                </span>
-              </button>
-            ) : (
-              <button key={m.id} type="button" className="pm-mine-card" onClick={() => onOpen(m.id, m)}>
-                <span className="pm-mine-card-top">
-                  {m.inLabel ? <small>{m.inLabel}</small> : null}
-                  <b>{m.whenLabel}</b>
-                  <span>{m.court || 'Bane ikke valgt endnu'}</span>
-                  {m.meta ? <small>{m.meta}</small> : null}
-                  {m.attention ? <em className="pm-mine-card-note">{m.attention}</em> : null}
-                </span>
-                <span className="pm-mine-card-bottom">
-                  <span className="pm-mine-faces" aria-hidden>
-                    {m.players.slice(0, 4).map((name, i) => (
-                      <span key={`${name}-${i}`} className="pm-mine-face">{initials(name)}</span>
-                    ))}
-                    {Array.from({ length: Math.max(0, Math.min(4, m.left)) }, (_, i) => (
-                      <span key={`tom-${i}`} className="pm-mine-face pm-mine-face--empty" />
-                    ))}
-                  </span>
-                  <span className="pm-mine-card-status">{m.left > 0 ? `Mangler ${m.left}` : 'Fuldt hold'}</span>
-                  <span className="pm-mine-card-go">Åbn</span>
-                </span>
-              </button>
-            )))}
-          </div>
+          <>
+            {dated.length > 0 ? (
+              <KampeDayList
+                items={dated}
+                getDate={(m) => m.date}
+                showDistance
+                renderItem={(m) => (m.kind === 'match'
+                  ? renderMatch(m.match)
+                  : <OtherCard key={m.key} item={m} onOpen={onOpen} />)}
+              />
+            ) : null}
+            {league.length > 0 ? (
+              <KampeSection title="Ligakampe" note="I aftaler selv tiden">
+                {league.map((m) => <OtherCard key={m.key} item={m} onOpen={onOpen} />)}
+              </KampeSection>
+            ) : null}
+          </>
         ) : (
-          <div className="pm-mine-empty">
-            <p>Du har ingen kommende kampe.</p>
-            <button type="button" className="pm-mine-empty-cta" onClick={onCreate}>Opret en kamp</button>
-          </div>
+          <KampeEmpty
+            title="Du har ingen kommende kampe"
+            copy="Meld dig til en åben kamp, eller opret en, så finder vi spillere på dit niveau."
+            primary={{ label: 'Opret en kamp', onClick: onCreate }}
+            secondary={onFind ? { label: 'Se åbne kampe', onClick: onFind } : null}
+          />
         )
       ) : played.length > 0 ? (
         <div className="pm-mine-played">
@@ -114,7 +128,11 @@ export default function MineKampe({ upcoming, played, needsResult, onOpen, onCre
           ))}
         </div>
       ) : (
-        <div className="pm-mine-empty"><p>Du har ikke spillet nogen kampe endnu.</p></div>
+        <KampeEmpty
+          title="Du har ikke spillet nogen kampe endnu"
+          copy="Når du har spillet, står resultatet og din ELO-ændring her."
+          secondary={onFind ? { label: 'Se åbne kampe', onClick: onFind } : null}
+        />
       )}
     </section>
   );

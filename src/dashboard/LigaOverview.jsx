@@ -1,23 +1,20 @@
 /**
  * Liga-oversigten i H-stil (prototypen "H · Ligaer", ejeren 17. nov. 2026).
  *
- * I stedet for tre faner (Tilmelding · Aktiv · Afsluttede) vises alt på én side:
- * åbne ligaer med holdpladser og "Tilmeld dit hold", derunder "Sådan foregår det",
- * ligaer i gang og afsluttede ligaer.
+ * Alt står på én side: åbne ligaer med holdpladser og "Tilmeld hold", ligaer i gang,
+ * "Sådan foregår det" og afsluttede ligaer.
  *
- * Ligaerne vises med samme slags kort som 2v2-kampe og Americano (EventListCard),
- * så de tre faner på Kampe ser ens ud (ejeren 16. dec. 2026).
+ * Ligaerne vises med samme kort som 2v2-kampe og Americano (KampeCard), så alle
+ * formater på Kampe ser ens ud (ejeren 16. og 22. dec. 2026).
  *
- * Kun rigtige tal: ligaer har ikke et niveau-spænd i databasen, så prototypens
- * niveau-spaendet og "passer til dit niveau" fra prototypen vises ikke.
+ * Kun rigtige tal: ligaer har ikke et niveau-spænd i databasen, så niveauet og "passer
+ * til dit niveau" fra prototypen vises ikke.
  */
 import { DateTime } from 'luxon';
-import {
-  EventListCard,
-  ListCardCta,
-  ListRosterCount,
-  ListSlots,
-} from '../components/kampe/EventListCard';
+import { KampeCard, seatsLabel } from '../components/kampe/KampeCard';
+import { listDateParts } from '../components/kampe/listDateParts.js';
+import { KampeEmpty, KampeFilterEmpty, KampeListHead, KampeSection } from '../components/kampe/KampeListParts';
+import { countLabel } from '../lib/danishCount';
 import '../styles/liga-h.css';
 
 const STEPS = [
@@ -26,145 +23,103 @@ const STEPS = [
   'Resultaterne tæller i ligaens stilling.',
 ];
 
-function fmtDay(value) {
-  if (!value) return '';
-  const d = DateTime.fromISO(String(value).slice(0, 10), { locale: 'da' });
-  return d.isValid ? d.toFormat('ccc d. LLL') : '';
-}
-
 function fmtShort(value) {
   if (!value) return '';
   const d = DateTime.fromISO(String(value).slice(0, 10), { locale: 'da' });
   return d.isValid ? d.toFormat('d. LLL') : '';
 }
 
-/** "7 runder" med fast mellemrum, så tal og ord ikke deles på to linjer. */
-function plural(n, one, many) {
-  return `${n}\u00A0${n === 1 ? one : many}`;
+const joinMeta = (parts) => parts.filter(Boolean).join(' · ');
+
+function LeagueCard({ league, date, ...card }) {
+  const parts = listDateParts(date);
+  return (
+    <KampeCard
+      id={`pm-liga-${league.id}`}
+      lead={parts ? `${parts.day}.` : ''}
+      leadNote={parts ? parts.mon : ''}
+      title={league.name}
+      {...card}
+    />
+  );
 }
 
-function OpenLeagueCard({ item, onSignUp, onOpen }) {
+/** En liga med åben tilmelding. Bruges også i listen med alle åbne kampe. */
+export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
   const { league, regionLabel, regCount, maxTeams, joined, totalRounds } = item;
   const free = maxTeams ? Math.max(0, maxTeams - regCount) : null;
   const isFull = free === 0;
-  const when = [
-    league.start_date ? `Start ${fmtDay(league.start_date)}` : null,
-    totalRounds ? plural(totalRounds, 'runde', 'runder') : null,
-  ].filter(Boolean).join(' · ');
-  const deadline = league.registration_deadline ? `Tilmelding senest ${fmtShort(league.registration_deadline)}` : '';
-  const badge = joined
-    ? { label: 'Tilmeldt', tone: 'green' }
-    : isFull
-      ? { label: 'Fuld', tone: 'full' }
-      : free === 1
-        ? { label: '1 plads', tone: 'warm' }
-        : { label: 'Åben', tone: 'open' };
-
+  const deadline = league.registration_deadline && !joined && !isFull
+    ? `Tilmelding senest ${fmtShort(league.registration_deadline)}`
+    : '';
   return (
-    <EventListCard
-      id={`pm-liga-${league.id}`}
+    <LeagueCard
+      league={league}
       date={league.start_date}
-      title={league.name}
-      meta={(
-        <>
-          {when ? <span>{when}</span> : null}
-          {regionLabel ? <span className="pm-kampe-v2-list-meta-place">{regionLabel}</span> : null}
-        </>
-      )}
-      chips={[{ label: '2 spillere pr. hold', tone: 'neutral' }]}
-      badge={badge}
-      note={deadline && !joined && !isFull ? deadline : null}
-      ariaLabel={`Åbn liga: ${league.name}`}
-      onClick={onOpen}
-      style={{ scrollMarginTop: '88px' }}
-    >
-      <div className="pm-kampe-v2-list-card-bottom pm-kampe-v2-list-card-bottom--open">
-        <div className="pm-kampe-v2-list-roster">
-          {maxTeams ? (
-            <ListSlots
-              taken={regCount}
-              max={maxTeams}
-              mine={joined ? 1 : 0}
-              label={`${regCount} af ${maxTeams} holdpladser taget${joined ? ', heraf jeres' : ''}`}
-            />
-          ) : null}
-          <ListRosterCount filled={regCount} max={maxTeams || 0} unit="hold" full={isFull && !joined} />
-        </div>
-        {joined || isFull ? (
-          <ListCardCta secondary label="Se ligaen" />
-        ) : (
-          <ListCardCta label="Tilmeld dit hold" onClick={onSignUp} />
-        )}
-      </div>
-    </EventListCard>
+      meta={joinMeta([
+        league.start_date ? `Starter ${fmtShort(league.start_date)}` : '',
+        totalRounds ? countLabel(totalRounds, 'runde', 'runder') : '',
+        regionLabel,
+      ])}
+      tags={[{ label: 'Liga' }, ...(joined ? [{ label: 'I er med', tone: 'mine' }] : [])]}
+      detail={deadline}
+      seats={maxTeams ? `${regCount} af ${maxTeams} hold${isFull ? '' : ` · ${seatsLabel(free)}`}` : countLabel(regCount, 'hold', 'hold')}
+      seatsTone={isFull ? 'quiet' : 'open'}
+      dull={isFull && !joined}
+      action={joined || isFull || !onSignUp
+        ? { label: 'Se ligaen', secondary: joined || isFull }
+        : { label: 'Tilmeld hold', onClick: onSignUp }}
+      onOpen={onOpen}
+    />
   );
 }
 
 function ActiveLeagueCard({ item, onOpen, onSchedule }) {
   const { league, teamCount, regionLabel, totalRounds, myTeamRank } = item;
-  const round = league.current_round && totalRounds ? `Runde ${league.current_round} af ${totalRounds}` : 'I gang';
+  const round = league.current_round && totalRounds ? `Runde ${league.current_round} af ${totalRounds}` : '';
   return (
-    <EventListCard
-      id={`pm-liga-${league.id}`}
+    <LeagueCard
+      league={league}
       date={league.start_date}
-      title={league.name}
-      meta={(
-        <>
-          <span>{round} · {plural(teamCount, 'hold', 'hold')}</span>
-          {regionLabel ? <span className="pm-kampe-v2-list-meta-place">{regionLabel}</span> : null}
-        </>
-      )}
-      chips={myTeamRank ? [{ label: `I er nr. ${myTeamRank}`, tone: 'neutral' }] : []}
-      badge={{ label: 'I gang', tone: 'green' }}
-      ariaLabel={`Åbn liga: ${league.name}`}
-      onClick={onOpen}
-      style={{ scrollMarginTop: '88px' }}
-    >
-      <div className="pm-kampe-v2-list-card-bottom pm-kampe-v2-list-card-bottom--open">
-        <ListCardCta secondary label="Se stillingen" onClick={onSchedule} />
-      </div>
-    </EventListCard>
+      meta={joinMeta([round, countLabel(teamCount, 'hold', 'hold'), regionLabel])}
+      tags={[{ label: 'I gang', tone: 'live' }, ...(myTeamRank ? [{ label: `I er nr. ${myTeamRank}`, tone: 'mine' }] : [])]}
+      action={{ label: 'Se stillingen', secondary: true, onClick: onSchedule }}
+      onOpen={onOpen}
+    />
   );
 }
 
 function CompletedLeagueCard({ item, onOpen, onSchedule }) {
   const { league, regionLabel } = item;
   return (
-    <EventListCard
-      id={`pm-liga-${league.id}`}
+    <LeagueCard
+      league={league}
       date={league.end_date || league.start_date}
-      title={league.name}
-      meta={(
-        <>
-          <span>{league.end_date ? `Sluttede ${fmtShort(league.end_date)}` : 'Afsluttet'}</span>
-          {regionLabel ? <span className="pm-kampe-v2-list-meta-place">{regionLabel}</span> : null}
-        </>
-      )}
-      badge={{ label: 'Afsluttet', tone: 'warm' }}
-      ariaLabel={`Åbn liga: ${league.name}`}
-      onClick={onOpen}
-      style={{ scrollMarginTop: '88px' }}
-    >
-      <div className="pm-kampe-v2-list-card-bottom pm-kampe-v2-list-card-bottom--open">
-        <ListCardCta secondary label="Se resultater →" onClick={onSchedule} />
-      </div>
-    </EventListCard>
+      meta={joinMeta([league.end_date ? `Sluttede ${fmtShort(league.end_date)}` : 'Afsluttet', regionLabel])}
+      action={{ label: 'Se resultater', secondary: true, onClick: onSchedule }}
+      onOpen={onOpen}
+    />
   );
 }
 
 /**
  * @param {{
  *   open: any[], active: any[], completed: any[],
- *   isAdmin: boolean, emptyAdminHint?: string,
+ *   isAdmin: boolean, emptyAdminHint?: string, listHead?: { filterCount?: number }, onFilterReset?: () => void,
  *   onSignUp: (id: string) => void, onOpen: (id: string) => void,
  *   onSchedule: (id: string) => void, onContact: () => void,
  * }} props
  */
-export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint, onSignUp, onOpen, onSchedule, onContact }) {
+export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint, listHead = {}, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
+  const filtered = open.length === 0 && (listHead.filterCount ?? 0) > 0 && !!onFilterReset;
   return (
-    <div className="pm-lh">
+    <div className="pm-lh pm-kl-grid--solo">
+      <KampeListHead
+        title={open.length > 0 ? countLabel(open.length, 'åben liga', 'åbne ligaer') : filtered ? 'Ingen ligaer passer' : 'Ingen åbne ligaer lige nu'}
+        {...listHead}
+      />
       {open.length > 0 ? (
-        <div className="pm-kampe-v2-list">
+        <div className="pm-kl-days">
           {open.map((item) => (
             <OpenLeagueCard
               key={item.league.id}
@@ -174,19 +129,29 @@ export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint,
             />
           ))}
         </div>
+      ) : filtered ? (
+        <KampeFilterEmpty onReset={onFilterReset} />
+      ) : isAdmin ? (
+        <KampeEmpty copy={emptyAdminHint} />
       ) : (
-        <section className="pm-lh-empty">
-          <h2>Ingen åbne ligaer lige nu</h2>
-          {isAdmin ? (
-            <p>{emptyAdminHint}</p>
-          ) : (
-            <>
-              <p>Ligaer oprettes af PadelMakker. Skriv til os, hvis I vil have en liga i jeres område.</p>
-              <button type="button" className="pm-lh-empty-btn" onClick={onContact}>Skriv til os</button>
-            </>
-          )}
-        </section>
+        <KampeEmpty
+          copy="Ligaer oprettes af PadelMakker. Skriv til os, hvis I vil have en liga i jeres område."
+          secondary={{ label: 'Skriv til os', onClick: onContact }}
+        />
       )}
+
+      {active.length > 0 ? (
+        <KampeSection title="I gang">
+          {active.map((item) => (
+            <ActiveLeagueCard
+              key={item.league.id}
+              item={item}
+              onOpen={() => onOpen(item.league.id)}
+              onSchedule={() => onSchedule(item.league.id)}
+            />
+          ))}
+        </KampeSection>
+      ) : null}
 
       <section className="pm-lh-how" aria-labelledby="pm-lh-how-title">
         <h2 id="pm-lh-how-title">Sådan foregår det</h2>
@@ -197,39 +162,20 @@ export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint,
         </ol>
       </section>
 
-      {active.length > 0 ? (
-        <section className="pm-lh-list" aria-labelledby="pm-lh-active-title">
-          <h2 id="pm-lh-active-title" className="pm-lh-list-title">I gang</h2>
-          <div className="pm-kampe-v2-list">
-            {active.map((item) => (
-              <ActiveLeagueCard
-                key={item.league.id}
-                item={item}
-                onOpen={() => onOpen(item.league.id)}
-                onSchedule={() => onSchedule(item.league.id)}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {completed.length > 0 ? (
-        <section className="pm-lh-list" aria-labelledby="pm-lh-done-title">
-          <h2 id="pm-lh-done-title" className="pm-lh-list-title">Afsluttede</h2>
-          <div className="pm-kampe-v2-list">
-            {completed.map((item) => (
-              <CompletedLeagueCard
-                key={item.league.id}
-                item={item}
-                onOpen={() => onOpen(item.league.id)}
-                onSchedule={() => onSchedule(item.league.id)}
-              />
-            ))}
-          </div>
-        </section>
+        <KampeSection title="Afsluttede">
+          {completed.map((item) => (
+            <CompletedLeagueCard
+              key={item.league.id}
+              item={item}
+              onOpen={() => onOpen(item.league.id)}
+              onSchedule={() => onSchedule(item.league.id)}
+            />
+          ))}
+        </KampeSection>
       ) : null}
 
-      <p className="pm-lh-foot">Ligaer oprettes af PadelMakker.</p>
+      {open.length > 0 ? <p className="pm-lh-foot">Ligaer oprettes af PadelMakker.</p> : null}
     </div>
   );
 }

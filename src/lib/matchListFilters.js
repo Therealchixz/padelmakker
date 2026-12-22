@@ -74,6 +74,9 @@ export function buildKampeMatchLists({
       const status = getMatchStatus(match);
       if (status !== 'open' && status !== 'full') return false;
       if (awaitsResult(match)) return false;
+      // En kamp, hvor tiden er gået, kan man ikke melde sig til. Er den din, står den under
+      // "Mine kampe" (ejeren 22. dec. 2026).
+      if (!isMine && isMatchOver(match, now)) return false;
       if ((matchPlayers[match.id] || []).length === 0) return false;
       // Mine kampe: både dem, du har oprettet, og dem du har meldt dig til (ejeren 16. dec.
       // 2026; før stod kun dine egne, så kampe du var med i manglede).

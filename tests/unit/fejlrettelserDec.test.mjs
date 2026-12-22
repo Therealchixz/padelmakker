@@ -35,7 +35,7 @@ test('tekster henviser ikke til en plusknap, der ikke findes', () => {
   }
   assert.match(read('src/lib/kampeCreateHint.js'), /Spil i menuen/);
   // En tom Americano-liste har sin egen knap i stedet for en henvisning til menuen.
-  assert.match(read('src/features/americano/AmericanoTab.tsx'), /onClick=\{\(\) => setShowCreate\(true\)\}[^\n]*TOURNAMENT_EMPTY\.createButton/);
+  assert.match(read('src/features/americano/AmericanoTab.tsx'), /label: TOURNAMENT_EMPTY\.createButton, onClick: \(\) => setShowCreate\(true\)/);
 });
 
 test('guiden beder kun om push på iPhone, når det kan lade sig gøre', () => {

@@ -25,11 +25,15 @@ const matchPlayers = {
   'completed-new': [{ user_id: 'me', user_name: 'Mig' }],
 };
 
+// Dagen før de første kampe, så testen ikke afhænger af, hvornår den køres.
+const NOW = Date.parse('2026-01-19T12:00:00Z');
+
 // Ejeren 16. dec. 2026: åbne kampe står med den tidligste først (dato og tid), ikke
 // efter hvornår de blev oprettet, og ikke med ens egne kampe først.
 test('buildKampeMatchLists keeps open matches with players and sorts them by date and time', () => {
   const lists = buildKampeMatchLists({
     matches,
+    now: NOW,
     matchPlayers,
     joinedMatchIds: new Set(['joined-open', 'active-mine', 'completed-old', 'completed-new']),
     currentUserId: 'me',
@@ -45,6 +49,7 @@ test('buildKampeMatchLists keeps open matches with players and sorts them by dat
 test('buildKampeMatchLists: Mine kampe tager både oprettede og tilmeldte kampe', () => {
   const lists = buildKampeMatchLists({
     matches,
+    now: NOW,
     matchPlayers,
     joinedMatchIds: new Set(['joined-open', 'active-mine', 'completed-old', 'completed-new']),
     isMine: true,
@@ -60,6 +65,7 @@ test('buildKampeMatchLists: Mine kampe tager både oprettede og tilmeldte kampe'
 test('buildKampeMatchLists searches players, court name, description and level range', () => {
   const byPlayer = buildKampeMatchLists({
     matches,
+    now: NOW,
     matchPlayers,
     joinedMatchIds: new Set(),
     currentUserId: 'me',
@@ -67,6 +73,7 @@ test('buildKampeMatchLists searches players, court name, description and level r
   });
   const byCourt = buildKampeMatchLists({
     matches,
+    now: NOW,
     matchPlayers,
     joinedMatchIds: new Set(),
     currentUserId: 'me',
@@ -74,6 +81,7 @@ test('buildKampeMatchLists searches players, court name, description and level r
   });
   const byLevel = buildKampeMatchLists({
     matches,
+    now: NOW,
     matchPlayers,
     joinedMatchIds: new Set(),
     currentUserId: 'me',
@@ -94,4 +102,12 @@ test('compareMatchWhen: kampe uden dato står sidst, ellers dato og tid', async 
     { id: 'd', date: '2026-12-18', time: '08:30' },
   ];
   assert.deepEqual([...list].sort(compareMatchWhen).map((m) => m.id), ['a', 'd', 'b', 'c']);
+});
+
+// Ejeren 22. dec. 2026: man skal ikke kunne se (og trykke på) en kamp, der er spillet.
+test('en kamp, hvor tiden er gået, står ikke under Find kamp, men stadig under Mine kampe', () => {
+  const afterFirstDay = Date.parse('2026-01-21T12:00:00Z');
+  const args = { matches, matchPlayers, now: afterFirstDay, joinedMatchIds: new Set(['joined-open']), currentUserId: 'me' };
+  assert.deepEqual(buildKampeMatchLists(args).openMatches.map((m) => m.id), ['joined-open']);
+  assert.deepEqual(buildKampeMatchLists({ ...args, isMine: true }).openMatches.map((m) => m.id), ['new-open', 'joined-open']);
 });

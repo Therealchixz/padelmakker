@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom'
-import { CalendarDays, ChevronDown, ChevronUp, Inbox, Trash2, Check, Copy, Share2, ArrowRight, MapPin, Pencil } from 'lucide-react'
-import { EmptyStateIcon } from '../../components/EmptyStateIcon'
+import { CalendarDays, ChevronDown, ChevronUp, Trash2, Check, Copy, Share2, ArrowRight, MapPin, Pencil } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
@@ -30,7 +29,18 @@ import { buildAmericanoRoundRobinMatchRows } from '../../lib/americanoRoundRobin
 import { orderParticipantsForSchedule } from '../../lib/americanoParticipantOrder'
 import type { AmericanoTournament, AmericanoParticipant } from './types'
 import { formatMatchDateDa, formatTimeSlotDa, copenhagenTodayYmd } from '../../lib/matchDisplayUtils'
-import { PillTabs } from '../../components/PillTabs'
+import {
+  KampeDayList,
+  KampeEmpty,
+  KampeFilterEmpty,
+  KampeLinks,
+  KampeListHead,
+  KampeListSkeleton,
+  KampeOwn,
+} from '../../components/kampe/KampeListParts'
+import { countLabel } from '../../lib/danishCount'
+import { whenKey } from '../../lib/kampeDayGroups.js'
+import { venueDistanceLabel } from '../../lib/venueCoords.js'
 import { btn, theme } from '../../lib/platformTheme'
 import { notifyAmericanoTournamentFull } from '../../lib/notifyKampeEntityFull'
 import { notifyAmericanoTournamentStarted } from '../../lib/notifyKampeEntityStarted'
@@ -52,7 +62,7 @@ import {
   parseKampeDetailRoute,
   buildKampeAmericanoDetailPath,
   buildKampeListPath,
-  KAMPE_FORMAT_AMERICANO,
+  KAMPE_FORMAT_PADEL,
 } from '../../lib/kampeDetailRoutes'
 import { absoluteUrl } from '../../lib/siteMeta'
 import { buildPublicTournamentPath } from '../../lib/publicShareRoutes'
@@ -98,6 +108,16 @@ type Props = {
   searchQuery?: string
   listRegionFilter?: string
   onFilteredCountChange?: (count: number) => void
+  /** Nulstiller filter og søgning (fra Kampe). */
+  onFilterReset?: () => void
+  /** Filter-knappen og de aktive filtre til overskriften over listen (fra Kampe). */
+  listHead?: {
+    onFilterOpen?: () => void
+    filterCount?: number
+    filterChips?: { id: string; label: string; ariaLabel?: string; onClick: () => void }[]
+  }
+  /** Spillerens sted, til afstanden på kortene. */
+  me?: { latitude?: number | null; longitude?: number | null } | null
 }
 
 type ParticipantListRow = {
@@ -345,6 +365,9 @@ export function AmericanoTab({
   searchQuery = '',
   listRegionFilter = '',
   onFilteredCountChange,
+  listHead = {},
+  onFilterReset = undefined,
+  me = null,
 }: Props) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -353,7 +376,8 @@ export function AmericanoTab({
   const embedDetailIdRef = useRef(embedDetailId)
   embedDetailIdRef.current = embedDetailId
   const closeAmericanoDetail = useCallback(() => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_AMERICANO), { state: { keepScroll: true } })
+    // Tilbage til den liste, man kom fra: Kampe husker selv, om det var "Alle" eller Americano.
+    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } })
   }, [navigate])
   const openAmericanoDetail = useCallback((id: string) => {
     navigate(buildKampeAmericanoDetailPath(id))
@@ -857,9 +881,10 @@ export function AmericanoTab({
 
   const openAmericanos = useMemo(() => {
     const todayCph = copenhagenTodayYmd()
-    return filteredRows.filter(
-      (t) => t.status === 'registration' && String(t.tournament_date || '') >= todayCph,
-    )
+    // Den næste turnering først, som i en kalender (de spillede står nyeste først).
+    return filteredRows
+      .filter((t) => t.status === 'registration' && String(t.tournament_date || '') >= todayCph)
+      .sort((a, b) => whenKey(a.tournament_date, a.time_slot).localeCompare(whenKey(b.tournament_date, b.time_slot)))
   }, [filteredRows])
   const playingAmericanosFiltered = useMemo(
     () => filteredRows.filter((t) => t.status === 'playing'),
@@ -1182,10 +1207,9 @@ export function AmericanoTab({
 
   if (!embedDetailId && loading) {
     return (
-      <div className="pm-state-card pm-state-card--loading" style={{ fontFamily: font }}>
-        <div className="pm-spinner pm-state-spinner" />
-        <div className="pm-state-title">{TOURNAMENT_LOADING}</div>
-        <div className="pm-state-copy">Vi henter Americano/Mexicano og deltagere.</div>
+      <div style={{ fontFamily: font }}>
+        <KampeListHead title="Åbne turneringer" {...listHead} />
+        <KampeListSkeleton label={TOURNAMENT_LOADING} />
       </div>
     )
   }
@@ -1215,11 +1239,47 @@ export function AmericanoTab({
     )
   }
 
-  const americanoSubTabs = [
-    { id: 'open' as const, label: <>Åbne<span className="pm-tab-count">{openAmericanos.length}</span></> },
-    { id: 'playing' as const, label: <>I gang<span className="pm-tab-count">{playingAmericanosFiltered.length}</span></> },
-    { id: 'completed' as const, label: <>Spillede<span className="pm-tab-count">{completedAmericanosFiltered.length}</span></> },
-  ]
+  const openView = (nextTab: AmericanoSubTab) => {
+    const nextStatus = statusForAmericanoView(nextTab)
+    if (rows.some((t) => t.status === nextStatus && !loadedRosterIdsRef.current.has(t.id))) {
+      setRosterLoading(true)
+    }
+    setAmericanoView(nextTab)
+    onAmericanoSubTabChange?.(nextTab)
+  }
+
+  const renderListCard = (t: AmericanoTournament) => {
+    const parts = participantsByTournament[t.id] || []
+    const listParticipants = parts.map((p) => {
+      const snap = participantSnippets[p.user_id]
+      return {
+        user_id: p.user_id,
+        display_name: String(snap?.full_name || snap?.name || p.display_name).trim() || p.display_name,
+        avatar: snap?.avatar || null,
+      }
+    })
+    const courtName = resolveAmericanoCourtName(t.court_id, courts, t.court_name)
+    return (
+      <AmericanoListCard
+        key={t.id}
+        tournament={t}
+        courtName={courtName}
+        distance={t.status === 'completed' ? '' : venueDistanceLabel(courtName, me)}
+        participants={listParticipants}
+        status={t.status}
+        joined={joinedIds.has(t.id)}
+        tournamentFull={parts.length === Number(t.player_slots)}
+        liveRound={listMeta.roundProgress[t.id]?.liveRound ?? listMeta.liveRound[t.id] ?? null}
+        roundProgress={listMeta.roundProgress[t.id] ?? null}
+        myEloChange={listMeta.myEloChange[t.id] ?? null}
+        onClick={() => (embedInKampe ? openAmericanoDetail(t.id) : setDetailTournamentId(t.id))}
+      />
+    )
+  }
+  const filterCount = listHead.filterCount ?? 0
+  const openSeatCount = openAmericanos.filter(
+    (t) => (participantsByTournament[t.id] || []).length < Number(t.player_slots),
+  ).length
 
   const activeDetailId = embedInKampe ? embedDetailId : detailTournamentId
   const detailTournament = activeDetailId
@@ -1305,159 +1365,135 @@ export function AmericanoTab({
         </div>
       ) : !embedDetailId ? (
         <>
-      <PillTabs
-        tabs={americanoSubTabs}
-        value={americanoView}
-        onChange={(nextTab: AmericanoSubTab) => {
-          const nextStatus = statusForAmericanoView(nextTab)
-          if (rows.some((t) => t.status === nextStatus && !loadedRosterIdsRef.current.has(t.id))) {
-            setRosterLoading(true)
-          }
-          setAmericanoView(nextTab)
-          onAmericanoSubTabChange?.(nextTab)
-        }}
-        ariaLabel="Americano/Mexicano-status"
-        className=""
-        style={{ marginBottom: 16 }}
-      />
-
-      {rosterLoading ? (
-        <div className="pm-state-card pm-state-card--loading" style={{ fontFamily: font }}>
-          <div className="pm-spinner pm-state-spinner" />
-          <div className="pm-state-title">{TOURNAMENT_LOADING}</div>
-          <div className="pm-state-copy">Vi henter Americano/Mexicano og deltagere.</div>
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="pm-state-card pm-state-card--empty">
-          <EmptyStateIcon icon={CalendarDays} />
-          <div className="pm-state-title">{TOURNAMENT_EMPTY.none}</div>
-          <div className="pm-state-copy">
-            {embedInKampe ? TOURNAMENT_EMPTY.createPromptEmbedded : TOURNAMENT_EMPTY.createPrompt}
+      {americanoView === 'open' ? (
+        <div className="pm-kl-grid pm-kl-grid--aside">
+          <div className="pm-kl-main">
+            <KampeListHead
+              title={
+                rosterLoading
+                  ? 'Åbne turneringer'
+                  : openSeatCount > 0
+                    ? countLabel(openSeatCount, 'åben turnering', 'åbne turneringer')
+                    : openAmericanos.length > 0
+                      ? 'Alle turneringer er fyldt'
+                      : filterCount > 0 ? 'Ingen turneringer passer' : TOURNAMENT_EMPTY.noneOpen
+              }
+              {...listHead}
+            />
+            {rosterLoading ? (
+              <KampeListSkeleton label={TOURNAMENT_LOADING} />
+            ) : openAmericanos.length > 0 ? (
+              <KampeDayList items={openAmericanos} getDate={(t) => t.tournament_date} renderItem={renderListCard} />
+            ) : filterCount > 0 && onFilterReset ? (
+              <KampeFilterEmpty onReset={onFilterReset} />
+            ) : (
+              <KampeEmpty
+                copy={TOURNAMENT_EMPTY.createPrompt}
+                primary={{ label: TOURNAMENT_EMPTY.createButton, onClick: () => setShowCreate(true) }}
+              />
+            )}
           </div>
-          {embedInKampe ? (
-            <div className="pm-state-actions">
-              <button type="button" onClick={() => setShowCreate(true)} style={btn(true)}>{TOURNAMENT_EMPTY.createButton}</button>
+          <div className="pm-kl-aside">
+            {!rosterLoading && (openAmericanos.length > 0 || filterCount > 0) ? (
+              <KampeOwn copy={openAmericanos.length > 0 ? 'Passer ingen af dem?' : 'Eller lav en turnering selv'} label="Opret din egen" onClick={() => setShowCreate(true)} />
+            ) : null}
+            <KampeLinks
+              links={[
+                playingAmericanosFiltered.length > 0 && {
+                  id: 'playing',
+                  label: 'I gang',
+                  count: playingAmericanosFiltered.length,
+                  onClick: () => openView('playing'),
+                },
+                completedAmericanosFiltered.length > 0 && {
+                  id: 'completed',
+                  label: 'Spillede turneringer',
+                  count: completedAmericanosFiltered.length,
+                  onClick: () => openView('completed'),
+                },
+              ]}
+            />
+            {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
+            <div className="pm-help-box" style={{ marginTop: 16 }}>
+              <button
+                className="pm-hit-44"
+                type="button"
+                onClick={() => setAmericanoHelpOpen((v) => !v)}
+                aria-expanded={americanoHelpOpen}
+                style={{
+                  width: '100%',
+                  border: 'none',
+                  background: 'transparent',
+                  padding: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  textAlign: 'left',
+                }}
+              >
+                <span className="pm-help-box-title">Sådan fungerer Americano & Mexicano</span>
+                <span className="pm-help-box-chevron">
+                  {americanoHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </span>
+              </button>
+              {americanoHelpOpen ? (
+                <div className="pm-help-box-content" style={{ marginTop: 8 }}>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>1.</span>
+                    <span><strong>Americano er et af de mest udbredte formater</strong> og er lavet til social, hurtig afvikling med mange kampe.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>2.</span>
+                    <span>Du har ikke fast makker: der spilles double, og du får <strong>skiftende makkere og modstandere</strong> fra runde til runde.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>3.</span>
+                    <span>Kampe spilles typisk til et fast antal point (fx 16/24/32) eller på tid. Hvert point tæller i resultatet.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>4.</span>
+                    <span>Stillingen er <strong>individuel</strong>: dine kamp-point lægges sammen, og spilleren med flest point vinder Americano/Mexicano.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>5.</span>
+                    <span><strong>Americano:</strong> Hele rundeplanen laves når Americano startes — alle kampe er kendt på forhånd.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>6.</span>
+                    <span><strong>Mexicano:</strong> Runde 1 ved start; derefter parres næste kamp ud fra stilling (1.+4. vs 2.+3. på banen). Nye runder genereres når resultater er gemt.</span>
+                  </div>
+                  <div className="pm-help-box-item">
+                    <span style={{ flexShrink: 0 }}>7.</span>
+                    <span>
+                      Antal baner pr. runde betyder: på hver bane spiller <strong>4 (2v2)</strong>, og resten sidder over pr. runde (i Mexicano kan det være forskellige spillere fra runde til runde).
+                    </span>
+                  </div>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-      ) : visibleRows.length === 0 ? (
-        <div className="pm-state-card pm-state-card--empty">
-          <EmptyStateIcon icon={Inbox} />
-          <div className="pm-state-title">
-            {americanoView === 'open' && TOURNAMENT_EMPTY.noneOpen}
-            {americanoView === 'playing' && TOURNAMENT_EMPTY.nonePlaying}
-            {americanoView === 'completed' && TOURNAMENT_EMPTY.noneCompleted}
           </div>
-          <div className="pm-state-copy">
-            {embedInKampe ? TOURNAMENT_EMPTY.tryOtherTabEmbedded : TOURNAMENT_EMPTY.tryOtherTab}
-          </div>
-          {embedInKampe && americanoView === 'open' ? (
-            <div className="pm-state-actions">
-              <button type="button" onClick={() => setShowCreate(true)} style={btn(true)}>{TOURNAMENT_EMPTY.createButton}</button>
-            </div>
-          ) : null}
         </div>
       ) : (
-        <div className="pm-kampe-v2-list">
-          {visibleRows.map((t) => {
-            const parts = participantsByTournament[t.id] || []
-            const listParticipants = parts.map((p) => {
-              const snap = participantSnippets[p.user_id]
-              return {
-                user_id: p.user_id,
-                display_name:
-                  String(snap?.full_name || snap?.name || p.display_name).trim() || p.display_name,
-                avatar: snap?.avatar || null,
-              }
-            })
-            const cardStatus =
-              t.status === 'registration'
-                ? ('registration' as const)
-                : t.status === 'playing'
-                  ? ('playing' as const)
-                  : ('completed' as const)
-            return (
-              <AmericanoListCard
-                key={t.id}
-                tournament={t}
-                courtName={resolveAmericanoCourtName(t.court_id, courts, t.court_name)}
-                participants={listParticipants}
-                status={cardStatus}
-                joined={joinedIds.has(t.id)}
-                tournamentFull={parts.length === Number(t.player_slots)}
-                liveRound={
-                  listMeta.roundProgress[t.id]?.liveRound ?? listMeta.liveRound[t.id] ?? null
-                }
-                roundProgress={listMeta.roundProgress[t.id] ?? null}
-                myEloChange={listMeta.myEloChange[t.id] ?? null}
-                playedDurationMinutes={listMeta.playedDurationMinutes[t.id] ?? null}
-                onClick={() => (embedInKampe ? openAmericanoDetail(t.id) : setDetailTournamentId(t.id))}
-              />
-            )
-          })}
+        <div className="pm-kl-grid pm-kl-grid--solo">
+          <KampeListHead
+            title={americanoView === 'playing' ? 'I gang' : 'Spillede turneringer'}
+            onBack={() => openView('open')}
+            {...listHead}
+          />
+          {rosterLoading ? (
+            <KampeListSkeleton label={TOURNAMENT_LOADING} />
+          ) : visibleRows.length === 0 ? (
+            <KampeEmpty copy={americanoView === 'playing' ? TOURNAMENT_EMPTY.nonePlaying : TOURNAMENT_EMPTY.noneCompleted} />
+          ) : americanoView === 'playing' ? (
+            <KampeDayList items={visibleRows} getDate={(t) => t.tournament_date} renderItem={renderListCard} />
+          ) : (
+            // Datoen står på kortet, når turneringen er spillet.
+            <div className="pm-kl-days"><div className="pm-kl-cards">{visibleRows.map(renderListCard)}</div></div>
+          )}
         </div>
       )}
-
-      {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
-      <div className="pm-help-box" style={{ marginTop: 16 }}>
-        <button
-          className="pm-hit-44"
-          type="button"
-          onClick={() => setAmericanoHelpOpen((v) => !v)}
-          aria-expanded={americanoHelpOpen}
-          style={{
-            width: '100%',
-            border: 'none',
-            background: 'transparent',
-            padding: 0,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            textAlign: 'left',
-          }}
-        >
-          <span className="pm-help-box-title">Sådan fungerer Americano & Mexicano</span>
-          <span className="pm-help-box-chevron">
-            {americanoHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </span>
-        </button>
-        {americanoHelpOpen ? (
-          <div className="pm-help-box-content" style={{ marginTop: 8 }}>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>1.</span>
-              <span><strong>Americano er et af de mest udbredte formater</strong> og er lavet til social, hurtig afvikling med mange kampe.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>2.</span>
-              <span>Du har ikke fast makker: der spilles double, og du får <strong>skiftende makkere og modstandere</strong> fra runde til runde.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>3.</span>
-              <span>Kampe spilles typisk til et fast antal point (fx 16/24/32) eller på tid. Hvert point tæller i resultatet.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>4.</span>
-              <span>Stillingen er <strong>individuel</strong>: dine kamp-point lægges sammen, og spilleren med flest point vinder Americano/Mexicano.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>5.</span>
-              <span><strong>Americano:</strong> Hele rundeplanen laves når Americano startes — alle kampe er kendt på forhånd.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>6.</span>
-              <span><strong>Mexicano:</strong> Runde 1 ved start; derefter parres næste kamp ud fra stilling (1.+4. vs 2.+3. på banen). Nye runder genereres når resultater er gemt.</span>
-            </div>
-            <div className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>7.</span>
-              <span>
-                Antal baner pr. runde betyder: på hver bane spiller <strong>4 (2v2)</strong>, og resten sidder over pr. runde (i Mexicano kan det være forskellige spillere fra runde til runde).
-              </span>
-            </div>
-          </div>
-        ) : null}
-      </div>
         </>
       ) : null}
 

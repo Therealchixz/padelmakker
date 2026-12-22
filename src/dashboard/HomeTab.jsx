@@ -495,9 +495,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const closeViewLeague = useCallback(() => setViewLeague(null), []);
   const openMatchInKampe = useCallback((matchId) => {
     setViewMatch(null);
-    mergeKampeSessionPrefs(user.id, { format: 'padel' });
     setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
-  }, [setTab, user.id]);
+  }, [setTab]);
 
   // Tre ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10, så 5).
   const FEED_INITIAL_COUNT = 3;
@@ -1250,7 +1249,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <h2 className="pm-home-h">Dine kommende</h2>
           {!upcomingLoading && upcomingItems.length > 0 && (
             // "Se alle" viser dine egne kampe, ikke alle kampe (ejeren 16. dec. 2026).
-            <button type="button" onClick={() => setTab('kampe', { search: 'format=padel&scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
+            <button type="button" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
           )}
         </div>
         {upcomingLoadError ? (
@@ -1409,7 +1408,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <section className="pm-home-section" aria-labelledby="pm-home-open-title" data-tour="home-open-matches">
           <div className="pm-home-section-head">
             <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
-            <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe')}>
+            <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe', { search: 'scope=alle' })}>
               Se alle
             </button>
           </div>
@@ -1420,7 +1419,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <section className="pm-home-section" aria-labelledby="pm-home-open-title" data-tour="home-open-matches">
           <div className="pm-home-section-head">
             <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
-            <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe')}>
+            <button type="button" className="pm-home-link" data-tour="quick-action-kampe" onClick={() => setTab('kampe', { search: 'scope=alle' })}>
               Se alle
             </button>
           </div>
@@ -1661,7 +1660,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   open: {
                     label: `Se og tilmeld: ${row.name}`,
                     run: () => {
-                      mergeKampeSessionPrefs(user.id, { format: 'americano', americanoView: 'open' });
+                      mergeKampeSessionPrefs(user.id, { americanoView: 'open' });
                       setTab('kampe', {
                         search: `format=americano&focus=${encodeURIComponent(String(row.tournamentId))}`,
                       });
@@ -1738,7 +1737,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   open: {
                     label: `${isReg ? 'Se og tilmeld' : 'Se ligaen'}: ${row.leagueName}`,
                     run: () => {
-                      mergeKampeSessionPrefs(user.id, { format: 'liga' });
                       setTab('kampe', { search: 'format=liga' });
                     },
                   },

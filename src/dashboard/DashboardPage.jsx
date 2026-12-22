@@ -8,7 +8,7 @@ import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { font, theme, btn } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
-import { Home, Users, MapPin, UserRound, Settings, LogOut, ChevronDown, Bug, Compass, Sun, Moon, ExternalLink } from 'lucide-react';
+import { Home, Users, CalendarDays, UserRound, Settings, LogOut, ChevronDown, Bug, Compass, Sun, Moon, ExternalLink } from 'lucide-react';
 import { MessagesShortcutContext } from '../lib/messagesShortcut';
 
 import { ShieldCheck } from 'lucide-react';
@@ -72,6 +72,7 @@ const MAIN_TAB_PRELOADS = [
   HomeTabLazy.preload,
 ];
 const OTHER_TAB_PRELOADS = [
+  () => loadKampeTab().then((m) => m.preloadKampeFormats()),
   BeskedTabLazy.preload,
   NotifikationerPageLazy.preload,
   ProfilTabLazy.preload,
@@ -859,7 +860,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
         selector: tabTourSelector('kampe'),
         title: 'Kampe',
         description:
-          'Under Kampe ser du åbne kampe nær dig på et kort. Her finder du også 2v2-kampe, Americano/Mexicano og liga, tilmelder dig og håndterer resultater.',
+          'Under “Find kamp” ser du alle åbne kampe og turneringer dag for dag og melder dig til. Under “Mine kampe” står dem, du er med i, og her indtaster du resultatet.',
       },
     ];
 
@@ -1287,7 +1288,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
   // Redesign v4: Hjem · Kampe · Spil · Makkere · Mere. Beskeder, Baner, Rangliste og Profil ligger under Mere.
   const navTabs = [
     { id: "hjem",     label: "Hjem",    icon: <Home size={18} /> },
-    { id: "kampe",    label: "Kampe",    icon: <MapPin size={18} />, badge: kampeTabBadge, attention: hasKampeAttention },
+    // Kalender, ikke kortnål: siden viser kampene dag for dag, og kortet er væk (ejeren 22. dec. 2026).
+    { id: "kampe",    label: "Kampe",    icon: <CalendarDays size={18} />, badge: kampeTabBadge, attention: hasKampeAttention },
     { id: "makkere",  label: "Makkere", icon: <Users size={18} /> },
     { id: "mere",     label: "Profil",  icon: <UserRound size={18} />, badge: mereBadge > 0 ? mereBadge : null },
   ];

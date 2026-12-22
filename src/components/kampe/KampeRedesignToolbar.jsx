@@ -1,32 +1,25 @@
-import { MapPin, SlidersHorizontal, ChevronLeft, Info } from 'lucide-react';
+import { MapPin, ChevronLeft, Info } from 'lucide-react';
 import '../../styles/kampe-v4.css';
+import '../../styles/kampe-liste.css';
 import { ScreenHeader } from '../ScreenHeader';
 
-function UnreadBadge({ count }) {
-  if (!count) return null;
-  return (
-    <span
-      className="pm-kampe-v2-unread"
-      aria-label={`${count} ulæste notifikationer`}
-    >
-      {count > 9 ? '9+' : count}
-    </span>
-  );
-}
-
+/**
+ * Toppen af Kampe (ejeren 22. dec. 2026: "kampe siden virker lidt forvirrende"): først ét valg,
+ * "Find kamp" eller "Mine kampe", og derunder hvilket slags spil. Filteret står ved listen,
+ * det hører til.
+ */
 export function KampeRedesignToolbar({
   formatTabs,
   format,
   onFormatChange,
-  onFilterOpen,
-  filterCount = 0,
-  filterChips = [],
   onCourts,
-  scopeSwitch = null,
+  isMine,
+  onScopeChange,
+  mineBadge = 0,
   hideFormats = false,
 }) {
   return (
-    <div className="pm-kampe-v2-toolbar pm-kampe-v4">
+    <div className="pm-kampe-v4">
       {/* "+ Opret" er væk: Spil-knappen i bundmenuen opretter kampe. I stedet ligger Baner
           her, så man finder ledige baner, hvor man leder efter kampe (ejeren 16. dec. 2026). */}
       <ScreenHeader
@@ -39,53 +32,35 @@ export function KampeRedesignToolbar({
         ) : null}
       />
 
+      <div className="pm-kampe-seg" role="group" aria-label="Hvilke kampe">
+        <button type="button" aria-pressed={!isMine} onClick={() => onScopeChange('alle')}>Find kamp</button>
+        <button type="button" aria-pressed={isMine} onClick={() => onScopeChange('mine')}>
+          Mine kampe
+          {mineBadge > 0 ? (
+            <span className="pm-kampe-seg-badge">
+              {mineBadge > 9 ? '9+' : mineBadge}
+              <span className="pm-sr-only"> nye beskeder om dine kampe</span>
+            </span>
+          ) : null}
+        </button>
+      </div>
+
       {/* Mine kampe viser alle formater i én liste, så fanerne skjules imens (ejeren 16. dec. 2026). */}
       {hideFormats ? null : (
-      <div className="pm-kampe-v2-format-row" role="tablist" aria-label="Kampe format">
-        {formatTabs.map((tab) => {
-          const active = format === tab.id;
-          return (
+        <div className="pm-kampe-pills" role="tablist" aria-label="Slags spil">
+          {formatTabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               role="tab"
-              aria-selected={active}
-              className={`pm-kampe-v2-format-pill${active ? ' pm-kampe-v2-format-pill--active' : ''}`}
+              aria-selected={format === tab.id}
               onClick={() => onFormatChange(tab.id)}
             >
-              <span>{tab.label}</span>
-              {active && tab.count != null ? (
-                <span className="pm-kampe-v2-format-count">{tab.count}</span>
-              ) : null}
-              {!active && tab.unread ? <UnreadBadge count={tab.unread} /> : null}
+              {tab.label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
       )}
-
-      {/* Én indgang til søgning og filtre (begge ligger i filterarket).
-          Aktive filtre står som chips ved siden af, så man kan se og fjerne dem med ét tryk. */}
-      <div className="pm-kampe-v4-filterbar">
-        {onFilterOpen ? (
-        <button
-          type="button"
-          className="pm-kampe-v2-filter-btn pm-kampe-v4-filter-btn"
-          onClick={onFilterOpen}
-          aria-haspopup="dialog"
-          aria-label={filterCount > 0
-            ? `Filter og søgning, ${filterCount === 1 ? '1 aktivt filter' : `${filterCount} aktive filtre`}`
-            : 'Filter og søgning'}
-        >
-          <SlidersHorizontal size={17} strokeWidth={2} aria-hidden />
-          <span>Filter</span>
-          {filterCount > 0 ? <span className="pm-kampe-v4-filter-count" aria-hidden>{filterCount}</span> : null}
-        </button>
-        ) : null}
-        {/* "Alle kampe | Mine kampe" står i samme række som Filter, så der er én række knapper mindre. */}
-        {scopeSwitch}
-        <KampeActiveFilterChips chips={filterChips} />
-      </div>
     </div>
   );
 }
@@ -114,25 +89,6 @@ export function KampeCreateHeader({ title, onBack, onInfo = undefined }) {
       ) : (
         <span className="pm-kampe-v2-circle-btn pm-kampe-v2-circle-btn--ghost" aria-hidden />
       )}
-    </div>
-  );
-}
-
-export function KampeActiveFilterChips({ chips }) {
-  if (!chips?.length) return null;
-  return (
-    <div className="pm-kampe-v2-active-chips">
-      {chips.map((chip) => (
-        <button
-          key={chip.id}
-          type="button"
-          className={`pm-kampe-v2-active-chip pm-hit-44${chip.tone ? ` pm-kampe-v2-active-chip--${chip.tone}` : ''}`}
-          onClick={chip.onClick}
-          aria-label={chip.ariaLabel || undefined}
-        >
-          {chip.label}
-        </button>
-      ))}
     </div>
   );
 }
