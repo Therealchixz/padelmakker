@@ -216,7 +216,8 @@ test('indstillingen kan findes både på telefon og computer', () => {
   assert.match(panel, /<PillTabs/);
   assert.doesNotMatch(panel, /type="checkbox"/);
   assert.doesNotMatch(panel, /<select/);
-  assert.match(panel, /samles i én mail kl\. 17/);
+  assert.match(read('src/lib/notificationPreferences.js'), /samles i én mail kl\. 17/);
+  assert.match(panel, /hint=\{ch\.hint\}/);
   // Klokken åbner en side på telefonen; indstillingerne skal også være dér.
   assert.match(read('src/components/NotificationBell.jsx'), /<NotificationSettingsDisclosure \/>/);
   assert.match(read('src/pages/NotifikationerPage.jsx'), /<NotificationSettingsDisclosure variant="page" defaultOpen=\{openSettings\} \/>/);

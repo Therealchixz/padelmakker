@@ -14,7 +14,16 @@ export const NOTIFICATION_PUSH_CHANNELS = Object.freeze([
  * push kraever, at appen er installeret som PWA, og det har 2 ud af 98 gjort.
  */
 export const NOTIFICATION_EMAIL_CHANNELS = Object.freeze([
-  { id: 'opdagelse', label: 'Nye kampe og makkere der passer' },
+  {
+    id: 'kampe',
+    label: 'Dine kampe og beskeder',
+    hint: 'Når nogen melder sig til din kamp, skriver til dig, eller en kamp ændres eller aflyses.',
+  },
+  {
+    id: 'opdagelse',
+    label: 'Nye kampe og makkere der passer',
+    hint: 'Nye kampe og makkere samles i én mail kl. 17, højst én om dagen. Kampe i dag eller i morgen får du med det samme.',
+  },
 ]);
 
 /** Overordnet niveau for push til telefonen (master over kanal-til/fra). */
@@ -88,7 +97,10 @@ const DEFAULT_PREFS = Object.freeze({
   // Forudsaetningen for at turde det er paa plads: frameldingen virker med ét
   // klik direkte fra mailen, uden login, og der sendes hoejst én mail per
   // person per uge.
+  // Mail om ens EGNE kampe er til for alle (ejeren 22. dec. 2026): kun 4 af 155
+  // brugere har push, så uden mail ser opretteren aldrig, at nogen er med.
   email: {
+    kampe: true,
     opdagelse: true,
   },
 });

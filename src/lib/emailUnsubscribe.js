@@ -13,18 +13,23 @@ function functionUrl() {
   return `${base}/functions/v1/email-unsubscribe`;
 }
 
+/** Hvilke mails linket gælder: "kampe" (ens egne kampe) eller "opdagelse" (nye kampe og makkere). */
+export function normalizeUnsubscribeKind(raw) {
+  return String(raw || '').trim().toLowerCase() === 'kampe' ? 'kampe' : 'opdagelse';
+}
+
 /**
  * Send afmeldingen. Returnerer 'done', 'invalid' (ukendt link) eller 'error'.
  * @param {string} token
- * @param {{ fetchImpl?: typeof fetch, url?: string }} [opts]
+ * @param {{ fetchImpl?: typeof fetch, url?: string, kind?: string }} [opts]
  */
-export async function postEmailUnsubscribe(token, { fetchImpl = fetch, url = functionUrl() } = {}) {
+export async function postEmailUnsubscribe(token, { fetchImpl = fetch, url = functionUrl(), kind = 'opdagelse' } = {}) {
   if (!isValidUnsubscribeToken(token)) return 'invalid';
   try {
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: String(token).trim() }),
+      body: JSON.stringify({ token: String(token).trim(), kind: normalizeUnsubscribeKind(kind) }),
     });
     let data = null;
     try {

@@ -17,7 +17,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
 
 type DueRow = {
-  kind: "reminder_24h" | "reminder_1h" | "result_nudge" | "proposal_deadline";
+  kind:
+    | "reminder_24h"
+    | "reminder_1h"
+    | "need_players_24h"
+    | "need_players_3h"
+    | "match_expired"
+    | "result_nudge"
+    | "result_nudge_late"
+    | "proposal_deadline";
   entity_type: "match" | "americano" | "match_proposal";
   entity_id: string;
   user_id: string;
@@ -55,6 +63,28 @@ function buildContent(row: DueRow): { title: string; body: string } {
         : `Bekræft kampen inden kl. ${hhmm}, ellers falder den fra hinanden.`,
     };
   }
+  if (row.kind === "need_players_24h" || row.kind === "need_players_3h") {
+    // fmt bærer antallet, der mangler (se get_due_reminders).
+    const missing = Math.max(1, Number(row.fmt) || 1);
+    const spillere = missing === 1 ? "1 spiller" : `${missing} spillere`;
+    const when = row.kind === "need_players_24h" ? `i morgen kl. ${hhmm}` : `i dag kl. ${hhmm}`;
+    return {
+      title: `Din kamp mangler ${spillere}`,
+      body: `Kampen${onCourt} er ${when}. Del linket med en ven, så I bliver fire. Ellers bliver den aflyst.`,
+    };
+  }
+  if (row.kind === "match_expired") {
+    return {
+      title: "Kampen blev ikke til noget",
+      body: `I blev ikke fire til kampen${onCourt} kl. ${hhmm}, så den er aflyst. Opret en ny, og del linket med det samme.`,
+    };
+  }
+  if (row.kind === "result_nudge_late") {
+    return {
+      title: "Hvem vandt? Tast resultatet",
+      body: `Resultatet fra jeres kamp${onCourt} mangler stadig. I morgen kan det ikke tastes mere.`,
+    };
+  }
   if (row.kind === "result_nudge") {
     return {
       title: "Husk at indtaste resultat 🎾",
@@ -75,7 +105,8 @@ function buildContent(row: DueRow): { title: string; body: string } {
 
 function notifTypeFor(row: DueRow): string {
   if (row.kind === "proposal_deadline") return "match_proposal_reminder";
-  if (row.kind === "result_nudge") return "result_nudge";
+  if (row.kind === "result_nudge" || row.kind === "result_nudge_late") return "result_nudge";
+  if (row.kind === "match_expired") return "match_cancelled";
   return row.entity_type === "americano" ? "tournament_reminder" : "match_reminder";
 }
 
@@ -139,13 +170,19 @@ Deno.serve(async (req: Request) => {
 
   // Ghost open matches that never started should not get "kamp om 1 time"
   // or clutter Kampe after the slot has passed.
-  const { error: expireErr } = await admin.rpc("expire_unstarted_matches");
-  if (expireErr) {
-    console.warn("expire_unstarted_matches failed:", expireErr.message);
+  // Fulde kampe sættes i gang af sig selv; kampe der ikke blev fyldt aflyses,
+  // og spillerne får det at vide (før skete det uden et ord).
+  let expiredRows: DueRow[] = [];
+  if (!dryRun) {
+    const { data: expired, error: expireErr } = await admin.rpc("expire_unstarted_matches_notify");
+    if (expireErr) console.warn("expire_unstarted_matches_notify failed:", expireErr.message);
+    else expiredRows = (expired || []) as DueRow[];
   }
-  const { error: abandonedErr } = await admin.rpc("expire_abandoned_in_progress_matches");
-  if (abandonedErr) {
-    console.warn("expire_abandoned_in_progress_matches failed:", abandonedErr.message);
+  if (!dryRun) {
+    const { error: abandonedErr } = await admin.rpc("expire_abandoned_in_progress_matches");
+    if (abandonedErr) {
+      console.warn("expire_abandoned_in_progress_matches failed:", abandonedErr.message);
+    }
   }
 
   const { data: due, error: dueErr } = await admin.rpc("get_due_reminders");
@@ -153,7 +190,7 @@ Deno.serve(async (req: Request) => {
     console.error("get_due_reminders failed:", dueErr.message);
     return jsonResponse({ error: "Internal error" }, 500);
   }
-  const rows = (due || []) as DueRow[];
+  const rows = [...expiredRows, ...((due || []) as DueRow[])];
 
   if (dryRun) {
     return jsonResponse({

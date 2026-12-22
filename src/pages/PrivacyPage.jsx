@@ -68,6 +68,11 @@ export function PrivacyPage() {
         syv dage.
       </p>
       <p style={p}>
+        Vi sender også en mail, når der sker noget i dine egne kampe: nogen melder sig til, skriver i kamp-chatten eller
+        til dig, eller en kamp ændres, aflyses eller mangler et resultat. Mailen kan rumme navnet på den anden spiller og
+        begyndelsen af beskeden. Har du ikke bekræftet din e-mail, står der kun, at der er nyt.
+      </p>
+      <p style={p}>
         Behandlingen sker for at levere det, du har oprettet dig for (art. 6 stk. 1 litra b) og ud fra en berettiget
         interesse i at gøre tjenesten brugbar (litra f). Du kan til enhver tid sige fra: hver mail har et
         afmeldingslink, der virker med ét klik og uden login, og du kan slå det fra under{' '}
@@ -99,7 +104,7 @@ export function PrivacyPage() {
         </li>
         <li style={li}>
           <strong style={{ color: theme.text }}>Resend</strong> — udsendelse af e-mails fra tjenesten (bekræftelse,
-          nulstilling af adgangskode og beskeder om nye makkere og kampe). Resend modtager din e-mailadresse og
+          nulstilling af adgangskode og beskeder om dine egne kampe samt nye makkere og kampe). Resend modtager din e-mailadresse og
           mailens indhold for at kunne levere den.
         </li>
         <li style={li}>

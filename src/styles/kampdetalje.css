@@ -947,3 +947,12 @@
   .pm-kd-primary { transition: none; }
   .pm-kd-primary:active { transform: none; }
 }
+
+/* Hvad sker der nu? Linjen over hovedknappen (mangler spillere / I er fire). */
+.pm-kd-next-step {
+  margin: 8px 2px 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
+  text-wrap: pretty;
+}

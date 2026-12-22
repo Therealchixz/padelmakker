@@ -64,7 +64,7 @@ test('standarden i databasen matcher standarden i appen', () => {
 });
 
 test('backfillen rammer kun dem der aldrig har taget stilling', () => {
-  const m = sidsteMigrationMed(/UPDATE public\.profiles[\s\S]*'\{email\}'/);
+  const m = sidsteMigrationMed(/UPDATE public\.profiles\s+SET[\s\S]*'\{email\}'/);
   assert.ok(m, 'ingen migration slaar det til for de eksisterende brugere');
   assert.match(
     m.sql,

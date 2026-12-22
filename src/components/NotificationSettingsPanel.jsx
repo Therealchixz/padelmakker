@@ -230,7 +230,7 @@ export function NotificationSettingsPanel() {
           <SettingRow
             key={ch.id}
             title={ch.label}
-            hint="Nye kampe og makkere samles i én mail kl. 17 — højst én om dagen. Kampe i dag eller i morgen får du med det samme."
+            hint={ch.hint}
             checked={notifPrefs.email?.[ch.id] === true}
             onChange={(on) => { void persistPrefs(mergeNotificationEmailToggle(notifPrefs, ch.id, on)); }}
           />

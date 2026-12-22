@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { font, theme, btn } from '../lib/platformTheme';
-import { isValidUnsubscribeToken, postEmailUnsubscribe } from '../lib/emailUnsubscribe.js';
+import { isValidUnsubscribeToken, normalizeUnsubscribeKind, postEmailUnsubscribe } from '../lib/emailUnsubscribe.js';
 
 const cardStyle = {
   background: theme.surface,
@@ -28,12 +28,14 @@ const linkStyle = { display: 'block', textAlign: 'center', marginTop: 16, fontSi
 export function EmailUnsubscribePage() {
   const [params] = useSearchParams();
   const token = String(params.get('t') || params.get('token') || '').trim();
+  const kind = normalizeUnsubscribeKind(params.get('k'));
+  const omKampe = kind === 'kampe';
   const validToken = isValidUnsubscribeToken(token);
   const [state, setState] = useState(validToken ? 'confirm' : 'invalid');
 
   const unsubscribe = async () => {
     setState('busy');
-    setState(await postEmailUnsubscribe(token));
+    setState(await postEmailUnsubscribe(token, { kind }));
   };
 
   let body;
@@ -42,7 +44,9 @@ export function EmailUnsubscribePage() {
       <>
         <h1 style={titleStyle}>Du er afmeldt</h1>
         <p style={textStyle}>
-          Du får ikke flere mails fra os om nye makkere. Der kan nå at være én undervejs, som allerede var sendt.
+          {omKampe
+            ? 'Du får ikke flere mails om dine egne kampe og beskeder. Husk selv at kigge i appen, når du er med i en kamp.'
+            : 'Du får ikke flere mails fra os om nye kampe og makkere. Der kan nå at være én undervejs, som allerede var sendt.'}
         </p>
         <p style={textStyle}>Fortrudt? Du kan slå det til igen under Notifikationer i appen.</p>
         <a href="/" style={linkStyle}>Tilbage til PadelMakker</a>
@@ -67,8 +71,9 @@ export function EmailUnsubscribePage() {
       <>
         <h1 style={titleStyle}>Vil du afmelde?</h1>
         <p style={textStyle}>
-          Så holder vi op med at sende dig mail, når nogen søger makker i dit område. Du kan stadig bruge appen som
-          før, og du kan altid slå det til igen inde i PadelMakker.
+          {omKampe
+            ? 'Så får du ikke mail, når nogen melder sig til din kamp, skriver til dig, eller når en kamp bliver aflyst. Du kan altid slå det til igen inde i PadelMakker.'
+            : 'Så holder vi op med at sende dig mail om nye kampe og makkere i dit område. Du kan stadig bruge appen som før, og du kan altid slå det til igen inde i PadelMakker.'}
         </p>
         {state === 'error' ? (
           <p role="alert" style={{ ...textStyle, color: theme.red }}>
