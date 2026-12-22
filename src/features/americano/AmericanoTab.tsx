@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
 import { fetchCourtsCached } from '../../lib/courtsCache'
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../../lib/screenCache.js'
 import { fetchProfilesByIdMap } from '../../lib/profileQueries'
 import { fetchRowsInChunks } from '../../lib/supabaseChunkFetch'
 import { CreateAmericanoTournamentForm, type CreatedTournamentInfo } from './CreateAmericanoTournamentForm'
@@ -352,7 +353,7 @@ export function AmericanoTab({
   const embedDetailIdRef = useRef(embedDetailId)
   embedDetailIdRef.current = embedDetailId
   const closeAmericanoDetail = useCallback(() => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_AMERICANO))
+    navigate(buildKampeListPath(KAMPE_FORMAT_AMERICANO), { state: { keepScroll: true } })
   }, [navigate])
   const openAmericanoDetail = useCallback((id: string) => {
     navigate(buildKampeAmericanoDetailPath(id))
@@ -370,10 +371,13 @@ export function AmericanoTab({
   const profileId = profile?.id ?? authUserId
   const isAdmin = profile?.role === 'admin'
   const displayName = resolveName(profile, authEmail || null)
-  const [courts, setCourts] = useState<{ id: string; name: string }[]>([])
-  const [rows, setRows] = useState<AmericanoTournament[]>([])
-  const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set())
-  const [loading, setLoading] = useState(true)
+  // Listen huskes (screenCache), så den står der med det samme, når man kommer tilbage.
+  const cacheKey = `americano:${profileId || ''}`
+  const [courts, setCourts] = useScreenState<{ id: string; name: string }[]>(`${cacheKey}:courts`, [])
+  const [rows, setRows] = useScreenState<AmericanoTournament[]>(`${cacheKey}:rows`, [])
+  const [joinedIds, setJoinedIds] = useScreenState<Set<string>>(`${cacheKey}:joined`, new Set())
+  const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey))
+  const hasListRef = useRef(isScreenLoaded(cacheKey))
   const [loadError, setLoadError] = useState('')
   const [detailFetchStatus, setDetailFetchStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle')
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0)
@@ -396,10 +400,12 @@ export function AmericanoTab({
   const [americanoView, setAmericanoView] = useState<AmericanoSubTab>(() => initialSubTab ?? 'open')
   const americanoViewRef = useRef<AmericanoSubTab>(americanoView)
   americanoViewRef.current = americanoView
-  const loadedRosterIdsRef = useRef<Set<string>>(new Set())
+  const [loadedRosterIds, setLoadedRosterIds] = useScreenState<Set<string>>(`${cacheKey}:roster-ids`, new Set())
+  const loadedRosterIdsRef = useRef(loadedRosterIds)
+  loadedRosterIdsRef.current = loadedRosterIds
   const [rosterLoading, setRosterLoading] = useState(false)
   const [detailTournamentId, setDetailTournamentId] = useState<string | null>(null)
-  const [listMeta, setListMeta] = useState<AmericanoListMeta>(EMPTY_AMERICANO_LIST_META)
+  const [listMeta, setListMeta] = useScreenState<AmericanoListMeta>(`${cacheKey}:meta`, EMPTY_AMERICANO_LIST_META)
   const [completedDetailCache, setCompletedDetailCache] = useState<
     Record<
       string,
@@ -410,12 +416,12 @@ export function AmericanoTab({
       }
     >
   >({})
-  const [participantsByTournament, setParticipantsByTournament] = useState<
+  const [participantsByTournament, setParticipantsByTournament] = useScreenState<
     Record<string, ParticipantListRow[]>
-  >({})
+  >(`${cacheKey}:participants`, {})
   const [openManageTools, setOpenManageTools] = useState<Set<string>>(() => new Set())
-  const [participantSnippets, setParticipantSnippets] = useState<Record<string, ProfileSnippet>>({})
-  const [creatorAreasByUserId, setCreatorAreasByUserId] = useState<Record<string, string>>({})
+  const [participantSnippets, setParticipantSnippets] = useScreenState<Record<string, ProfileSnippet>>(`${cacheKey}:snippets`, {})
+  const [creatorAreasByUserId, setCreatorAreasByUserId] = useScreenState<Record<string, string>>(`${cacheKey}:areas`, {})
   const [participantStatsPick, setParticipantStatsPick] = useState<{
     userId: string
     name: string
@@ -444,10 +450,10 @@ export function AmericanoTab({
   const [receiptUrlCopied, setReceiptUrlCopied] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
+    // Kun første gang vises "Indlæser…". Bagefter bliver listen stående, mens der hentes nyt.
+    if (!hasListRef.current) setLoading(true)
     setRosterLoading(false)
     setLoadError('')
-    loadedRosterIdsRef.current = new Set()
     try {
       if (!profileId) {
         setCourts([])
@@ -548,20 +554,25 @@ export function AmericanoTab({
         setParticipantsByTournament(roster.grouped)
         setParticipantSnippets(roster.snippets)
         setListMeta(roster.listMeta)
-        loadedRosterIdsRef.current = new Set(roster.tids)
+        setLoadedRosterIds(new Set(roster.tids))
+        hasListRef.current = true
+        markScreenLoaded(cacheKey)
       } catch (partErr) {
         console.warn(
           'americano list roster:',
           partErr instanceof Error ? partErr.message : partErr,
         )
-        setParticipantsByTournament({})
-        setParticipantSnippets({})
-        setListMeta(EMPTY_AMERICANO_LIST_META)
+        if (!hasListRef.current) {
+          setParticipantsByTournament({})
+          setParticipantSnippets({})
+          setListMeta(EMPTY_AMERICANO_LIST_META)
+        }
       }
     } catch (e) {
       console.warn(e)
-      setLoadError(`${TOURNAMENT_LOAD_ERROR_TITLE} lige nu.`)
       showToast(TOURNAMENT_LOAD_ERROR_TOAST)
+      if (hasListRef.current) return // listen, vi allerede har, bliver stående
+      setLoadError(`${TOURNAMENT_LOAD_ERROR_TITLE} lige nu.`)
       setRows([])
       setParticipantsByTournament({})
       setParticipantSnippets({})
@@ -569,7 +580,10 @@ export function AmericanoTab({
     } finally {
       setLoading(false)
     }
-  }, [profileId, showToast])
+  }, [
+    profileId, showToast, cacheKey, setCourts, setRows, setJoinedIds, setParticipantsByTournament,
+    setParticipantSnippets, setListMeta, setCreatorAreasByUserId, setLoadedRosterIds,
+  ])
 
   useEffect(() => {
     load()
@@ -627,7 +641,7 @@ export function AmericanoTab({
           return String(a.id).localeCompare(String(b.id))
         })
         setParticipantsByTournament((prev) => ({ ...prev, [tRow.id]: partRows }))
-        loadedRosterIdsRef.current.add(String(tRow.id))
+        setLoadedRosterIds((prev) => new Set(prev).add(String(tRow.id)))
         if (partRows.length > 0) {
           const extraSnippets = snippetsFromProfiles(
             await fetchProfilesByIdMap(partRows.map((p) => p.user_id), AMERICANO_SNIPPET_SELECT),
@@ -668,7 +682,7 @@ export function AmericanoTab({
     return () => {
       cancelled = true
     }
-  }, [embedInKampe, tabActive, embedDetailId, detailHydrateNonce, profileId])
+  }, [embedInKampe, tabActive, embedDetailId, detailHydrateNonce, profileId, setCreatorAreasByUserId, setJoinedIds, setLoadedRosterIds, setParticipantSnippets, setParticipantsByTournament, setRows])
 
   useEffect(() => {
     if (initialSubTab === 'open' || initialSubTab === 'playing' || initialSubTab === 'completed') {
@@ -684,6 +698,7 @@ export function AmericanoTab({
 
     const t = rows.find((x) => String(x.id) === String(tid))
     if (!t) {
+      if (detailFetchStatus === 'idle') return // hentningen er lige ved at starte
       if (detailFetchStatus !== 'missing') setDetailFetchStatus('missing')
       return
     }
@@ -742,7 +757,7 @@ export function AmericanoTab({
         setParticipantsByTournament((prev) => ({ ...prev, ...roster.grouped }))
         setParticipantSnippets((prev) => ({ ...prev, ...roster.snippets }))
         setListMeta((prev) => mergeAmericanoListMeta(prev, roster.listMeta))
-        roster.tids.forEach((id) => loadedRosterIdsRef.current.add(id))
+        setLoadedRosterIds((prev) => new Set([...prev, ...roster.tids]))
       } catch (e) {
         console.warn('americano view roster:', e instanceof Error ? e.message : e)
       } finally {
@@ -752,7 +767,7 @@ export function AmericanoTab({
     return () => {
       cancelled = true
     }
-  }, [americanoView, rows, loading, profileId, joinedIds])
+  }, [americanoView, rows, loading, profileId, joinedIds, setListMeta, setLoadedRosterIds, setParticipantSnippets, setParticipantsByTournament])
 
   useEffect(() => {
     const openDetailId = embedInKampe ? embedDetailId : detailTournamentId

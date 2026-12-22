@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
+import { useScreenState } from '../lib/screenCache';
 import { Bell, X } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
 import { SwipeToDelete } from './SwipeToDelete';
@@ -31,8 +32,9 @@ export function NotificationBell({ tourForceOpen = false }) {
   const [open, setOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [notifs, setNotifs] = useState([]);
-  const [matchMetaById, setMatchMetaById] = useState({});
+  // Klokken sidder i toplinjen på hver side. Tallet huskes, så det ikke forsvinder og kommer igen ved sideskift.
+  const [notifs, setNotifs] = useScreenState(`bell-notifs:${userId || ''}`, []);
+  const [matchMetaById, setMatchMetaById] = useScreenState(`bell-meta:${userId || ''}`, {});
   const [realtimeVersion, setRealtimeVersion] = useState(0);
   const panelRef = useRef(null);
   const realtimeRetryTimerRef = useRef(null);
@@ -117,8 +119,8 @@ export function NotificationBell({ tourForceOpen = false }) {
         .limit(20);
       if (loadSeqRef.current !== seq) return;
       if (error) {
+        // Behold det, der allerede står der, ved en kort netfejl.
         console.warn("notifications load:", error.message || error);
-        setNotifs([]);
         return;
       }
       const dismissed = loadDismissedIds(userId);
@@ -161,10 +163,8 @@ export function NotificationBell({ tourForceOpen = false }) {
     } catch (e) {
       if (loadSeqRef.current !== seq) return;
       console.warn("notifications load:", e);
-      setNotifs([]);
-      setMatchMetaById({});
     }
-  }, [userId]);
+  }, [userId, setNotifs, setMatchMetaById]);
 
   loadRef.current = load;
 

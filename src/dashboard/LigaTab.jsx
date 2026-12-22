@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { mapUserFacingError } from '../lib/userFacingErrors';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { theme, btn, inputStyle, font } from '../lib/platformTheme';
@@ -114,7 +115,7 @@ export function LigaTab({
     ? String(embedLigaSub.team)
     : null;
   const closeLigaDetail = useCallback(() => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_LIGA));
+    navigate(buildKampeListPath(KAMPE_FORMAT_LIGA), { state: { keepScroll: true } });
   }, [navigate]);
   const openLigaDetail = useCallback((leagueId) => {
     navigate(buildKampeLigaDetailPath(leagueId));
@@ -157,7 +158,12 @@ export function LigaTab({
   const [view, setView] = useState('registration');
   const viewRef = useRef(view);
   viewRef.current = view;
-  const loadedLeagueIdsRef = useRef(new Set());
+  // Ligaerne huskes (screenCache), så siden står der med det samme, når man kommer tilbage.
+  const cacheKey = `liga:${user?.id || ''}`;
+  const hasListRef = useRef(isScreenLoaded(cacheKey));
+  const [loadedLeagueIds, setLoadedLeagueIds] = useScreenState(`${cacheKey}:loaded-ids`, new Set());
+  const loadedLeagueIdsRef = useRef(loadedLeagueIds);
+  loadedLeagueIdsRef.current = loadedLeagueIds;
   const [rosterLoading, setRosterLoading] = useState(false);
   const [scopeLocal, setScopeLocal] = useState(() => {
     const s = readLigaSessionPrefs(user?.id);
@@ -170,18 +176,18 @@ export function LigaTab({
   const setScope = onScopeChange ?? setScopeLocal;
   const setSearch = onSearchQueryChange ?? setSearchLocal;
   const [viewPlayer, setViewPlayer] = useState(null);
-  const [leagues, setLeagues] = useState([]);
-  const [teamsByLeague, setTeamsByLeague] = useState({});
-  const [allTeamsByLeague, setAllTeamsByLeague] = useState({});
-  const [matchesByLeague, setMatchesByLeague] = useState({});
-  const [myTeamByLeague, setMyTeamByLeague] = useState({});
-  const [pendingInvites, setPendingInvites] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [leagues, setLeagues] = useScreenState(`${cacheKey}:leagues`, []);
+  const [teamsByLeague, setTeamsByLeague] = useScreenState(`${cacheKey}:teamsByLeague`, {});
+  const [allTeamsByLeague, setAllTeamsByLeague] = useScreenState(`${cacheKey}:allTeamsByLeague`, {});
+  const [matchesByLeague, setMatchesByLeague] = useScreenState(`${cacheKey}:matchesByLeague`, {});
+  const [myTeamByLeague, setMyTeamByLeague] = useScreenState(`${cacheKey}:myTeamByLeague`, {});
+  const [pendingInvites, setPendingInvites] = useScreenState(`${cacheKey}:pendingInvites`, []);
+  const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError] = useState('');
   const [detailFetchStatus, setDetailFetchStatus] = useState('idle');
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0);
-  const [creatorAreasByUserId, setCreatorAreasByUserId] = useState({});
-  const [creatorProfilesByUserId, setCreatorProfilesByUserId] = useState({});
+  const [creatorAreasByUserId, setCreatorAreasByUserId] = useScreenState(`${cacheKey}:creatorAreasByUserId`, {});
+  const [creatorProfilesByUserId, setCreatorProfilesByUserId] = useScreenState(`${cacheKey}:creatorProfilesByUserId`, {});
   const [busyId, setBusyId] = useState(null);
   const [openManageTools, setOpenManageTools] = useState({});
 
@@ -221,10 +227,10 @@ export function LigaTab({
 
   const load = useCallback(async () => {
     if (!user?.id) return;
-    setLoading(true);
+    // Kun første gang vises "Indlæser…". Bagefter bliver siden stående, mens der hentes nyt.
+    if (!hasListRef.current) setLoading(true);
     setRosterLoading(false);
     setLoadError('');
-    loadedLeagueIdsRef.current = new Set();
     try {
       const [lgRes, teamsRes] = await Promise.all([
         supabase.from('leagues').select('*').order('created_at', { ascending: false }),
@@ -271,6 +277,8 @@ export function LigaTab({
         setTeamsByLeague({});
         setAllTeamsByLeague({});
         setMatchesByLeague({});
+        hasListRef.current = true;
+        markScreenLoaded(cacheKey);
         return;
       }
 
@@ -284,15 +292,20 @@ export function LigaTab({
       setTeamsByLeague(tMap);
       setAllTeamsByLeague(allMap);
       setMatchesByLeague(groupLeagueMatchRows(matchRows));
-      loadedLeagueIdsRef.current = new Set(needed);
+      setLoadedLeagueIds(new Set(needed));
+      hasListRef.current = true;
+      markScreenLoaded(cacheKey);
     } catch (e) {
       console.error(e);
-      setLoadError('Kunne ikke hente liga-data lige nu.');
+      if (!hasListRef.current) setLoadError('Kunne ikke hente liga-data lige nu.');
       showToast('Kunne ikke hente liga-data. Tjek din forbindelse og prøv igen.');
     } finally {
       setLoading(false);
     }
-  }, [user?.id, showToast]);
+  }, [
+    user?.id, showToast, cacheKey, setLeagues, setCreatorProfilesByUserId, setCreatorAreasByUserId,
+    setPendingInvites, setMyTeamByLeague, setTeamsByLeague, setAllTeamsByLeague, setMatchesByLeague, setLoadedLeagueIds,
+  ]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -320,7 +333,7 @@ export function LigaTab({
         setTeamsByLeague((prev) => ({ ...prev, ...tMap }));
         setAllTeamsByLeague((prev) => ({ ...prev, ...allMap }));
         setMatchesByLeague((prev) => ({ ...prev, ...mMap }));
-        missing.forEach((id) => loadedLeagueIdsRef.current.add(id));
+        setLoadedLeagueIds((prev) => new Set([...prev, ...missing]));
       } catch (e) {
         console.warn('liga view roster:', e?.message || e);
       } finally {
@@ -328,7 +341,7 @@ export function LigaTab({
       }
     })();
     return () => { cancelled = true; };
-  }, [view, leagues, loading, user?.id, myTeamByLeague, embedDetailLeagueId]);
+  }, [view, leagues, loading, user?.id, myTeamByLeague, embedDetailLeagueId, setAllTeamsByLeague, setLoadedLeagueIds, setMatchesByLeague, setTeamsByLeague]);
 
   /* Hurtig fetch af én liga til detail-rute (chat/notifikation). */
   useEffect(() => {
@@ -374,7 +387,7 @@ export function LigaTab({
         setAllTeamsByLeague((prev) => ({ ...prev, [league.id]: allTeams }));
         setTeamsByLeague((prev) => ({ ...prev, [league.id]: readyTeams }));
         setMatchesByLeague((prev) => ({ ...prev, [league.id]: matchRes.data || [] }));
-        loadedLeagueIdsRef.current.add(league.id);
+        setLoadedLeagueIds((prev) => new Set(prev).add(league.id));
 
         const myTeam = allTeams.find((t) => (
           (t.status === 'ready' || t.player1_id === user.id)
@@ -406,7 +419,7 @@ export function LigaTab({
 
     void hydrateDetailLeague();
     return () => { cancelled = true; };
-  }, [embedInKampe, tabActive, embedDetailLeagueId, detailHydrateNonce, user?.id]);
+  }, [embedInKampe, tabActive, embedDetailLeagueId, detailHydrateNonce, user?.id, setAllTeamsByLeague, setCreatorAreasByUserId, setCreatorProfilesByUserId, setLeagues, setLoadedLeagueIds, setMatchesByLeague, setMyTeamByLeague, setTeamsByLeague]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -854,6 +867,7 @@ export function LigaTab({
     if (loading && detailFetchStatus !== 'ready' && detailFetchStatus !== 'missing') return;
     const league = leagues.find((l) => String(l.id) === String(lid));
     if (!league) {
+      if (detailFetchStatus === 'idle') return; // hentningen er lige ved at starte
       if (detailFetchStatus !== 'missing') setDetailFetchStatus('missing');
       return;
     }

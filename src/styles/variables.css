@@ -376,7 +376,9 @@ a,
 
 button,
 [role="button"],
-[role="tab"] {
+[role="tab"],
+.pm-mobile-bottom-nav,
+.pm-spil-btn {
   /* Et langt tryk paa en knap markerer ikke dens tekst. Indhold kan stadig kopieres. */
   -webkit-user-select: none;
   user-select: none;
@@ -451,6 +453,39 @@ a {
 @keyframes pm-pulse {
   0%, 100% { opacity: 0.4; }
   50%       { opacity: 0.8; }
+}
+
+/* ── Startbillede og pladsholdere (sideskift) ── */
+.pm-app-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--pm-bg);
+}
+.pm-app-start p { margin: 0; font-size: 14px; color: var(--pm-text-mid); }
+
+.pm-screen-skeleton { display: grid; gap: 12px; padding-top: 4px; }
+.pm-screen-skeleton-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.pm-screen-skeleton-row {
+  height: 88px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  /* Kommer først frem efter et kort øjeblik: er siden hurtig, ses der slet ingen pladsholder. */
+  opacity: 0;
+  animation: pm-skeleton-in 0.2s ease-out 0.12s forwards, pm-skeleton-pulse 1.6s ease-in-out 0.4s infinite;
+}
+.pm-screen-skeleton-row.is-tall { height: 190px; }
+@keyframes pm-skeleton-in { to { opacity: 1; } }
+@keyframes pm-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .pm-screen-skeleton-row { animation: none; opacity: 1; }
 }
 
 /* Fed tekst er altid 700. Browserens standard ("bolder") blev til 900 inde i tekst,

@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState, useRef, useMemo, lazy, Suspense } from 'react';
+import { useEffect, useCallback, useState, useRef, useMemo, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { AppModal } from '../components/AppModal';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -11,9 +11,11 @@ import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { Home, Users, MapPin, UserRound, Settings, LogOut, ChevronDown, Bug, Compass, Sun, Moon, ExternalLink } from 'lucide-react';
 import { MessagesShortcutContext } from '../lib/messagesShortcut';
 
-const loadHomeTab = () => import('./HomeTab');
-const HomeTabLazy = lazy(() => loadHomeTab().then((m) => ({ default: m.HomeTab })));
 import { ShieldCheck } from 'lucide-react';
+import { preloadable } from '../lib/preloadable';
+import { quietly } from '../lib/quietPreload.js';
+import { ScreenSkeleton } from '../components/ScreenSkeleton';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 import { MereTab } from './MereTab';
 import { SpilChooser } from '../components/SpilChooser';
 import { QuickMatchModal } from '../components/QuickMatchModal';
@@ -46,26 +48,60 @@ import {
 } from '../lib/dashboardScroll';
 import { parseDashboardTab, isKampeDetailRoute } from '../lib/kampeDetailRoutes';
 
+const HomeTabLazy = preloadable(() => import('./HomeTab'), (m) => m.HomeTab);
 const loadMakkereTab = () => import('./MakkereTab');
-const loadBanerTab = () => import('./BanerTab');
+const MakkereTabLazy = preloadable(loadMakkereTab, (m) => m.MakkereTab);
+const BanerTabLazy = preloadable(() => import('./BanerTab'), (m) => m.BanerTab);
 const loadKampeTab = () => import('./KampeTab');
-const loadRankingTab = () => import('./RankingTab');
-const loadProfilTab = () => import('./ProfilTab');
-const loadMatchSearchFilterPage = () => import('./MatchSearchFilterPage');
-const loadMakkerSearchFilterPage = () => import('./MakkerSearchFilterPage');
-const loadAdminTab = () => import('./AdminTab');
-const loadBeskedTab = () => import('./BeskedTab');
-const loadNotifikationerPage = () => import('../pages/NotifikationerPage');
-const MakkereTabLazy = lazy(() => loadMakkereTab().then((m) => ({ default: m.MakkereTab })));
-const BanerTabLazy = lazy(() => loadBanerTab().then((m) => ({ default: m.BanerTab })));
-const KampeTabLazy = lazy(() => loadKampeTab().then((m) => ({ default: m.KampeTab })));
-const RankingTabLazy = lazy(() => loadRankingTab().then((m) => ({ default: m.RankingTab })));
-const ProfilTabLazy = lazy(() => loadProfilTab().then((m) => ({ default: m.ProfilTab })));
-const MatchSearchFilterPageLazy = lazy(() => loadMatchSearchFilterPage().then((m) => ({ default: m.MatchSearchFilterPage })));
-const MakkerSearchFilterPageLazy = lazy(() => loadMakkerSearchFilterPage().then((m) => ({ default: m.MakkerSearchFilterPage })));
-const AdminTabLazy = lazy(() => loadAdminTab().then((m) => ({ default: m.AdminTab })));
-const BeskedTabLazy = lazy(() => loadBeskedTab().then((m) => ({ default: m.BeskedTab })));
-const NotifikationerPageLazy = lazy(() => loadNotifikationerPage().then((m) => ({ default: m.NotifikationerPage })));
+const KampeTabLazy = preloadable(loadKampeTab, (m) => m.KampeTab);
+const RankingTabLazy = preloadable(() => import('./RankingTab'), (m) => m.RankingTab);
+const ProfilTabLazy = preloadable(() => import('./ProfilTab'), (m) => m.ProfilTab);
+const MatchSearchFilterPageLazy = preloadable(() => import('./MatchSearchFilterPage'), (m) => m.MatchSearchFilterPage);
+const MakkerSearchFilterPageLazy = preloadable(() => import('./MakkerSearchFilterPage'), (m) => m.MakkerSearchFilterPage);
+const AdminTabLazy = preloadable(() => import('./AdminTab'), (m) => m.AdminTab);
+const BeskedTabLazy = preloadable(() => import('./BeskedTab'), (m) => m.BeskedTab);
+const NotifikationerPageLazy = preloadable(() => import('../pages/NotifikationerPage'), (m) => m.NotifikationerPage);
+
+/* Hentes på forhånd, i denne rækkefølge og én ad gangen, så snart Hjem er vist. De to
+   første er dem i bundmenuen; resten kommer kun på et almindeligt net. */
+const MAIN_TAB_PRELOADS = [
+  KampeTabLazy.preload,
+  () => loadKampeTab().then((m) => m.preloadKampeParts()),
+  MakkereTabLazy.preload,
+  () => loadMakkereTab().then((m) => m.preloadMakkereParts()),
+  HomeTabLazy.preload,
+];
+const OTHER_TAB_PRELOADS = [
+  BeskedTabLazy.preload,
+  NotifikationerPageLazy.preload,
+  ProfilTabLazy.preload,
+  RankingTabLazy.preload,
+  BanerTabLazy.preload,
+];
+
+/* Siden i adressen hentes, allerede mens vi tjekker, om man er logget ind. */
+const START_TAB_PRELOAD = {
+  hjem: HomeTabLazy.preload,
+  kampe: KampeTabLazy.preload,
+  makkere: MakkereTabLazy.preload,
+  beskeder: BeskedTabLazy.preload,
+  notifikationer: NotifikationerPageLazy.preload,
+  profil: ProfilTabLazy.preload,
+  ranking: RankingTabLazy.preload,
+  baner: BanerTabLazy.preload,
+};
+if (typeof window !== 'undefined') {
+  void START_TAB_PRELOAD[parseDashboardTab(window.location.pathname)]?.();
+}
+
+/** Toplinjen, der vises, mens en side hentes første gang (samme titel som siden selv). */
+const SKELETON_BY_TAB = {
+  kampe: { title: 'Kampe' },
+  makkere: { title: 'Find makker' },
+  baner: { title: 'Baner', back: 'mobile', backTo: '/dashboard/kampe' },
+  ranking: { title: 'Rangliste', back: 'mobile' },
+  profil: { title: 'Min statistik', back: true },
+};
 
 const FEEDBACK_DEFAULT_CATEGORY = "bug";
 const FEEDBACK_DEFAULT_PRIORITY = "normal";
@@ -730,7 +766,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const [tourStepIndex, setTourStepIndex] = useState(0);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [adminPinUnlocked, setAdminPinUnlocked] = useState(false);
-  const hasPrefetchedTabsRef = useRef(false);
   const lastProfileRefreshAtRef = useRef(0);
   const lastNonAdminTabRef = useRef(tab !== "admin" ? tab : "hjem");
   const wasInAdminTabRef = useRef(false);
@@ -1216,54 +1251,38 @@ export function DashboardPage({ user, onLogout, showToast }) {
     }
   }, [closeFeedbackModal, feedbackCategory, feedbackPriority, feedbackMessage, feedbackTopic, showToast, location.pathname, location.search, displayName, authUser?.email, user?.email, user?.id]);
 
+  // Hent de andre siders kode stille, når den første side er vist, så et tryk i menuen ikke
+  // skal vente på nettet. Før skete det kun på computer, så på telefonen stod hver fane og
+  // ventede første gang (ejeren 22. dec. 2026). Spar på data og meget langsomt net: ingenting.
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    let cancelled = false;
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const effectiveType = connection?.effectiveType || "";
-    const deviceMemory = Number(navigator.deviceMemory || 0);
-    const isConstrainedNetwork =
-      connection?.saveData === true
-      || effectiveType === "slow-2g"
-      || effectiveType === "2g"
-      || effectiveType === "3g";
-    const isLowMemoryDevice = Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory <= 4;
+    if (connection?.saveData === true || effectiveType === "slow-2g" || effectiveType === "2g") return undefined;
 
-    // Skip eager tab prefetch on mobile and constrained devices to keep first load lighter.
-    if (isMobileView || isConstrainedNetwork || isLowMemoryDevice) return undefined;
-    if (hasPrefetchedTabsRef.current) return undefined;
-    hasPrefetchedTabsRef.current = true;
-
-    const warmTabs = () => {
-      if (cancelled) return;
-
-      const loaders = [];
-      if (tab !== "kampe") loaders.push(loadKampeTab);
-      if (tab !== "beskeder") loaders.push(loadBeskedTab);
-      if (isAdmin && tab !== "admin") loaders.push(loadAdminTab);
-
-      loaders.forEach((loader, index) => {
-        window.setTimeout(() => {
-          if (!cancelled) void loader();
-        }, index * 320);
-      });
+    let cancelled = false;
+    const queue = effectiveType === "3g"
+      ? MAIN_TAB_PRELOADS
+      : [...MAIN_TAB_PRELOADS, ...OTHER_TAB_PRELOADS, ...(isAdmin ? [AdminTabLazy.preload] : [])];
+    const warmTabs = async () => {
+      for (const preload of queue) {
+        if (cancelled) return;
+        await quietly(preload);
+      }
     };
 
     if (typeof window.requestIdleCallback === "function") {
-      const idleId = window.requestIdleCallback(warmTabs, { timeout: 2200 });
+      const idleId = window.requestIdleCallback(() => void warmTabs(), { timeout: 1500 });
       return () => {
         cancelled = true;
-        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+        window.cancelIdleCallback?.(idleId);
       };
     }
-
-    const timeoutId = window.setTimeout(warmTabs, 2200);
+    const timeoutId = window.setTimeout(() => void warmTabs(), 800);
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [isAdmin, isMobileView, tab]);
+  }, [isAdmin]);
 
   // Beskeder åbnes fra toplinjen og hører ikke længere under Profil, så Profil lyser ikke op der.
   // Baner åbnes fra Kampe (ejeren 16. dec. 2026), så Kampe lyser i bundmenuen på Baner.
@@ -1315,13 +1334,14 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
   const userInitial = (displayName || "?").trim().charAt(0).toUpperCase();
 
-  const handleTabPress = useCallback((tabId, opts = {}) => {
+  const handleTabPress = useCallback((tabId) => {
     const isCurrentTab = tab === tabId;
     if (isMobileView && isCurrentTab && shouldScrollDashboardToTopOnTabReselect()) {
       scrollDashboardToTop('smooth');
       return;
     }
-    setTab(tabId, opts);
+    // Som i andre apps: fanen åbner der, hvor man slap den. Et tryk til går til toppen.
+    setTab(tabId, { state: { keepScroll: true } });
   }, [tab, isMobileView, setTab]);
 
   const hideMobileBottomNavForChat = isMobileView && tab === "beskeder" && mobileConversationOpen;
@@ -1591,21 +1611,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForChat ? " pm-dash-main--chat" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
         <MessagesShortcutContext.Provider value={messagesShortcut}>
+        {/* `key` pr. fane: er siden ikke hentet endnu, vises dens pladsholder straks, i stedet
+            for at den gamle side bliver stående, som om trykket ikke virkede. */}
         <Suspense
-          fallback={
-            <div
-              style={{
-                background: theme.surface,
-                border: "1px solid " + theme.border,
-                borderRadius: 'var(--pm-radius-sm)',
-                padding: "18px",
-                color: theme.textLight,
-                fontSize: "13px",
-              }}
-            >
-              Indlæser…
-            </div>
-          }
+          key={tab}
+          fallback={<ScreenSkeleton {...(SKELETON_BY_TAB[tab] || {})} />}
         >
           {tab === "hjem" && <HomeTabLazy user={user} setTab={setTab} showToast={showToast} tourForceNotificationOpen={tourOnNotificationStep} deferOnboardingPrompt={onboardingThisVisit || welcomeOpen || tourOpen} />}
             {tab === "makkere"  && <MakkereTabLazy user={user} showToast={showToast} />}
@@ -1897,52 +1907,12 @@ export function DashboardPage({ user, onLogout, showToast }) {
       <QuickMatchModal user={user} showToast={showToast} />
 
       {!hideMobileBottomNav && (
-      <nav className="pm-mobile-bottom-nav pm-nav-v4" aria-label="Mobil navigation">
-        {[...navTabs.slice(0, 2), null, ...navTabs.slice(2)].map((t) => {
-          if (!t) {
-            return (
-              <button
-                key="spil"
-                type="button"
-                className="pm-spil-btn"
-                data-tour="mobile-tab-spil"
-                onClick={openSpil}
-                aria-label="Spil: opret en kamp, turnering eller liga"
-                aria-haspopup="dialog"
-              >
-                Spil
-              </button>
-            );
-          }
-          const active = isNavTabActive(t.id);
-          const tabAttention = Boolean(t.attention && !active);
-          return (
-            <button
-              key={t.id}
-              type="button"
-              data-tour={`mobile-tab-${t.id}`}
-              data-active={active ? "true" : "false"}
-              onClick={() => handleTabPress(t.id)}
-              className="pm-mobile-bottom-btn"
-              aria-label={t.badge ? `${t.label} (${t.badge})` : t.label}
-              aria-current={active ? "page" : undefined}
-            >
-              <span className="pm-mobile-bottom-icon-wrap">
-                {t.icon}
-                {t.badge && (
-                  <span className="pm-mobile-bottom-badge" aria-hidden>
-                    {t.badge > 9 ? "9+" : t.badge}
-                  </span>
-                )}
-                {!t.badge && tabAttention && (
-                  <span style={{ position: "absolute", top: "-3px", right: "-4px", width: "8px", height: "8px", borderRadius: "50%", background: theme.accentSolid }} />
-                )}
-              </span>
-              <span className="pm-mobile-bottom-label">{t.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        <MobileBottomNav
+          tabs={navTabs}
+          activeId={navTabs.find((t) => isNavTabActive(t.id))?.id ?? null}
+          onTab={handleTabPress}
+          onSpil={openSpil}
+        />
       )}
     </div>
   );

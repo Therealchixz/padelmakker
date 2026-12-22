@@ -9,8 +9,10 @@ const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 // (global scroll-behavior: smooth), mens den nye side blev bygget.
 test('skift mellem sider springer straks til toppen, før skærmen tegnes', async () => {
   const s = await src('src/components/ScrollToTop.jsx');
-  assert.match(s, /useLayoutEffect\(\(\) => \{\n\s+window\.scrollTo\(0, 0\);/);
-  assert.doesNotMatch(s, /behavior: 'smooth'/);
+  assert.match(s, /useLayoutEffect\(\n\s+\(\) => jumpToScroll\(scrollTopFor\(/);
+  const memory = await src('src/lib/scrollMemory.js');
+  assert.match(memory, /export function jumpToScroll\(y\) \{\n\s+window\.scrollTo\(0, y\);/);
+  assert.doesNotMatch(s + memory, /behavior: 'smooth'/);
 });
 
 test('ingen global glidende rulning på hele siden', async () => {

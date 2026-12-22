@@ -13,6 +13,7 @@ import { ScrollToTop } from './components/ScrollToTop'
 import PadelMakker from './padelmakker-platform'
 import { captureVisitSource } from './lib/visitSource.js'
 import { reloadOnceForStaleChunk } from './lib/staleChunkReload.js'
+import { isOnlyPreloadingQuietly } from './lib/quietPreload.js'
 import { startWebAnalytics } from './lib/webAnalytics.js'
 
 initSentry()
@@ -30,6 +31,8 @@ startWebAnalytics()
 // En ny version er lagt ud, mens appen var åben: hent den nye version i stedet
 // for at vise "Noget gik galt" (Vite sender vite:preloadError, når en kodefil mangler).
 window.addEventListener('vite:preloadError', (event) => {
+  // En side, der kun blev hentet på forhånd, må ikke få appen til at genindlæse sig selv.
+  if (isOnlyPreloadingQuietly()) return
   let storage = null
   try {
     storage = window.sessionStorage

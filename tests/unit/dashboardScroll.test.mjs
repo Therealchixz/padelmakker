@@ -12,6 +12,10 @@ const dash = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../../src/dashboard/DashboardPage.jsx'),
   'utf8',
 );
+const bottomNav = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), '../../src/components/MobileBottomNav.jsx'),
+  'utf8',
+);
 
 test('shouldScrollDashboardToTopOnTabReselect kræver scroll over threshold', () => {
   assert.equal(shouldScrollDashboardToTopOnTabReselect(0), false);
@@ -22,5 +26,6 @@ test('shouldScrollDashboardToTopOnTabReselect kræver scroll over threshold', ()
 test('mobil bundnavigation bruger handleTabPress til scroll-to-top', () => {
   assert.match(dash, /handleTabPress/);
   assert.match(dash, /shouldScrollDashboardToTopOnTabReselect/);
-  assert.match(dash, /onClick=\{\(\) => handleTabPress\(t\.id\)\}/);
+  assert.match(dash, /<MobileBottomNav[\s\S]*?onTab=\{handleTabPress\}/);
+  assert.match(bottomNav, /onTab\(t\.id\)/);
 });

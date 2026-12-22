@@ -13,6 +13,9 @@ import { readPendingSignupEmail } from "./lib/signupEmailPending";
 import { font, theme, btn } from "./lib/platformTheme";
 import { ConfirmDialogProvider } from "./lib/ConfirmDialogProvider";
 import { LandingPage } from "./pages/LandingPage";
+import { preloadable } from "./lib/preloadable";
+import { readStorageKeys, shouldPreloadApp } from "./lib/appStart.js";
+import { AppStartScreen } from "./components/AppStartScreen";
 import {
   readAuthReturnFromSearch,
   consumeAuthReturnPath,
@@ -43,7 +46,8 @@ const CourtsIndexPageLazy = lazy(() => import("./pages/CourtsPage").then((m) => 
 const CityCourtsPageLazy = lazy(() => import("./pages/CourtsPage").then((m) => ({ default: m.CityCourtsPage })));
 const PublicMatchPageLazy = lazy(() => import("./pages/PublicMatchPage").then((m) => ({ default: m.PublicMatchPage })));
 const PublicTournamentPageLazy = lazy(() => import("./pages/PublicTournamentPage").then((m) => ({ default: m.PublicTournamentPage })));
-const DashboardPageLazy = lazy(() => import("./dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const DashboardPageLazy = preloadable(() => import("./dashboard/DashboardPage"), (m) => m.DashboardPage);
+if (shouldPreloadApp(window.location.pathname, readStorageKeys())) void DashboardPageLazy.preload();
 const EmailUnsubscribePageLazy = lazy(() => import("./pages/EmailUnsubscribePage").then((m) => ({ default: m.EmailUnsubscribePage })));
 const HelpContactPageLazy = lazy(() => import("./pages/HelpContactPage").then((m) => ({ default: m.HelpContactPage })));
 const InstallAppPageLazy = lazy(() => import("./pages/InstallAppPage").then((m) => ({ default: m.InstallAppPage })));
@@ -92,6 +96,12 @@ export default function PadelMakker() {
   const location = useLocation();
   const showPublicLanding = new URLSearchParams(location.search).get("forside") === "1";
 
+  // Lige logget ind: hent appens sider, mens profilen hentes.
+  const isLoggedIn = Boolean(user);
+  useEffect(() => {
+    if (isLoggedIn) void DashboardPageLazy.preload();
+  }, [isLoggedIn]);
+
   useEffect(() => {
     readAuthReturnFromSearch(location.search);
   }, [location.search]);
@@ -130,14 +140,7 @@ export default function PadelMakker() {
   }, []);
 
   if (loading || (user && profileLoading && !profile && !profileLoadError)) {
-    return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100dvh", background: theme.bg, padding: "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <div className="pm-spinner" />
-          <p style={{ margin: 0, fontSize: 14, color: theme.textMid }}>Indlæser PadelMakker…</p>
-        </div>
-      </div>
-    );
+    return <AppStartScreen />;
   }
 
   if (user && !profile && profileLoadError) {
@@ -183,18 +186,7 @@ export default function PadelMakker() {
       <div className="pm-root" style={{ fontFamily: font, background: theme.bg, minHeight: "100dvh", color: theme.text, position: "relative" }}>
         {toast && <AppToast message={toast.message} type={toast.type} />}
         <Suspense
-          fallback={
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "60vh",
-              }}
-            >
-              <div className="pm-spinner" />
-            </div>
-          }
+          fallback={<AppStartScreen />}
         >
           <Routes>
             <Route

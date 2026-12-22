@@ -97,8 +97,10 @@
   font-weight: 600;
   text-decoration: none;
 }
-.pm-cc-regions a:hover,
-.pm-cc-near a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-cc-regions a:hover,
+  .pm-cc-near a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
 
 .pm-cc-panel {
   display: flex;

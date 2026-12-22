@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const dash = readFileSync(join(dir, '../../src/dashboard/DashboardPage.jsx'), 'utf8');
+const bottomNav = readFileSync(join(dir, '../../src/components/MobileBottomNav.jsx'), 'utf8');
 const home = readFileSync(join(dir, '../../src/dashboard/HomeTab.jsx'), 'utf8');
 const profil = readFileSync(join(dir, '../../src/dashboard/ProfilTab.jsx'), 'utf8');
 
@@ -17,7 +18,7 @@ test('tour shows Spil and the Mere page and scrolls activity/profile to top', ()
   assert.doesNotMatch(dash, /mobile-more-sheet/);
   assert.match(dash, /id: 'spil',\s*selector: tabTourSelector\('spil'\)/);
   assert.match(dash, /id: 'mere',\s*tab: 'mere',\s*selector: tabTourSelector\('mere'\)/);
-  assert.match(dash, /data-tour="mobile-tab-spil"/);
+  assert.match(bottomNav, /data-tour="mobile-tab-spil"/);
   assert.match(dash, /hideMobileBottomNavForKampeDetail[\s\S]*isKampeDetailRoute\(location\.pathname\)/);
   assert.match(dash, /hideMobileBottomNavForChat \? " pm-dash-main--chat"/);
   assert.match(dash, /hideMobileBottomNavForKampeDetail \? " pm-dash-main--kampe-detail"/);

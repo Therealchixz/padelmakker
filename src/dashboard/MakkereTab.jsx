@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import { Fragment, useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
 import { theme, btn, inputStyle } from '../lib/platformTheme';
@@ -11,6 +11,9 @@ import '../styles/makker-map.css';
 import { canonicalAppRegion } from '../lib/appRegions';
 import { makkerSheetTitle, sameLevelFirst } from '../lib/makkerLevelSplit';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { ScreenSkeleton } from '../components/ScreenSkeleton';
+import { preloadable } from '../lib/preloadable';
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { PlayerProfileModal } from './PlayerProfileModal';
@@ -56,7 +59,12 @@ function readDismissedSugg(userId) {
   try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch { return new Set(); }
 }
 
-const MakkerMapLazy = lazy(() => import('../components/MakkerMap'));
+const MakkerMapLazy = preloadable(() => import('../components/MakkerMap'), (m) => m.default);
+
+/** Kortet hentes stille på forhånd, så det ikke popper frem, efter siden er vist. */
+export function preloadMakkereParts() {
+  return MakkerMapLazy.preload();
+}
 
 // ----- Hoved-komponent -----
 
@@ -76,8 +84,10 @@ export function MakkereTab({ user, showToast }) {
   const [filterSeeking, setFilterSeeking] = useState(() => shouldShowSeekingFromUrl);
   const [filterFav, setFilterFav]     = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [players, setPlayers]         = useState([]);
-  const [loading, setLoading]         = useState(true);
+  // Spillerne huskes (screenCache), så siden står der med det samme, når man kommer tilbage.
+  const cacheKey = `makkere:${user.id}`;
+  const [players, setPlayers]         = useScreenState(`${cacheKey}:players`, []);
+  const [loading, setLoading]         = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError]     = useState(null);
   const [page, setPage]               = useState(0);
   const [viewPlayer, setViewPlayer]   = useState(null);
@@ -91,7 +101,7 @@ export function MakkereTab({ user, showToast }) {
   const [telemetryVersion, setTelemetryVersion] = useState(0);
   /** Aggregeret kamp-historik mod hver anden spiller — fodres til matchmakingen
       for at booste skjul-makker-kemi og fair-modstander-match. */
-  const [pastMatchesByUserId, setPastMatchesByUserId] = useState({});
+  const [pastMatchesByUserId, setPastMatchesByUserId] = useScreenState(`${cacheKey}:past`, {});
   const seekingResultsRef = useRef(null);
   const hasScrolledToSeekingRef = useRef(false);
 
@@ -171,21 +181,24 @@ export function MakkereTab({ user, showToast }) {
   };
 
   const loadPlayers = useCallback(async () => {
-    setLoading(true);
+    const hasList = isScreenLoaded(cacheKey);
+    if (!hasList) setLoading(true);
     setLoadError(null);
     try {
       const data = await fetchMakkerePlayerProfiles();
       const list = (data || []).filter((p) => p.id !== user.id);
       setPlayers(list);
+      markScreenLoaded(cacheKey);
     } catch (e) {
       console.error(e);
+      if (hasList) return; // listen, vi allerede har, bliver stående
       const msg = 'Kunne ikke hente spillere. Tjek din forbindelse og prøv igen.';
       setLoadError(msg);
       showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
-  }, [user.id, showToast]);
+  }, [user.id, showToast, cacheKey, setPlayers]);
 
   useEffect(() => {
     loadPlayers();
@@ -262,7 +275,7 @@ export function MakkereTab({ user, showToast }) {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, setPastMatchesByUserId]);
 
   // ELO og antal kampe står på profilerne, som databasen holder ajour efter hver kamp.
   const eloByUserId = useMemo(() => {
@@ -437,13 +450,7 @@ export function MakkereTab({ user, showToast }) {
     if (changed) setTelemetryVersion((prev) => prev + 1);
   }, [user.id]);
 
-  if (loading) return (
-    <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: '14px' }}>
-      <div className="pm-spinner pm-state-spinner" />
-      <div className="pm-state-title">Indlæser spillere…</div>
-      <div className="pm-state-copy">Vi henter spillere du kan finde som makker.</div>
-    </div>
-  );
+  if (loading) return <ScreenSkeleton title="Find makker" />;
 
   return (
     <div>

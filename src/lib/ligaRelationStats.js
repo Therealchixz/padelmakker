@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
+import { readScreenValue, useScreenState } from './screenCache.js';
 import { aggregateLigaRelationStats } from './ligaRelationStatsCore.js';
 
 export { aggregateLigaRelationStats } from './ligaRelationStatsCore.js';
@@ -15,7 +16,8 @@ const EMPTY_STATS = {
  * Makker/modstander-statistik fra rapporterede ligakampe (hold vs hold).
  */
 export function useLigaPartnerOpponentStats(userId, enabled = true) {
-  const [stats, setStats] = useState(null);
+  const cacheKey = `rel-liga:${userId || ''}`;
+  const [stats, setStats] = useScreenState(cacheKey, null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -26,7 +28,9 @@ export function useLigaPartnerOpponentStats(userId, enabled = true) {
     }
 
     let cancelled = false;
-    setLoading(true);
+    // Vis tallene fra sidst, mens der hentes nyt.
+    const known = readScreenValue(cacheKey, null);
+    if (!known) setLoading(true);
 
     (async () => {
       try {
@@ -122,7 +126,7 @@ export function useLigaPartnerOpponentStats(userId, enabled = true) {
         if (!cancelled) setStats(aggregated);
       } catch (e) {
         console.warn('liga relation stats:', e?.message || e);
-        if (!cancelled) setStats(EMPTY_STATS);
+        if (!cancelled && !known) setStats(EMPTY_STATS);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -131,7 +135,7 @@ export function useLigaPartnerOpponentStats(userId, enabled = true) {
     return () => {
       cancelled = true;
     };
-  }, [userId, enabled]);
+  }, [userId, enabled, cacheKey, setStats]);
 
   return { ligaRelationStats: stats, ligaRelationLoading: loading };
 }

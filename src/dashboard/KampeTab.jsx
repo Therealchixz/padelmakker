@@ -18,10 +18,23 @@ const AmericanoTab = lazy(() =>
 const LigaTabLazyEmbed = lazy(() =>
   import('./LigaTab').then((m) => ({ default: m.LigaTab }))
 );
-const KortNearbyMapLazy = lazy(() => import('../components/HomeNearbyMap'));
-const KortOverviewLazy = lazy(() => import('../components/kampe/KortOverview'));
-const MineKampeLazy = lazy(() => import('../components/kampe/MineKampe'));
+const KortNearbyMapLazy = preloadable(() => import('../components/HomeNearbyMap'), (m) => m.default);
+const KortOverviewLazy = preloadable(() => import('../components/kampe/KortOverview'), (m) => m.default);
+const MineKampeLazy = preloadable(() => import('../components/kampe/MineKampe'), (m) => m.default);
+
+/** Kortet og "Mine kampe" hentes stille på forhånd, så de ikke popper frem bagefter. */
+export function preloadKampeParts() {
+  return Promise.allSettled([
+    KortOverviewLazy.preload(),
+    KortNearbyMapLazy.preload(),
+    MineKampeLazy.preload(),
+    import('leaflet'),
+    import('leaflet/dist/leaflet.css'),
+  ]);
+}
 import { theme, btn } from '../lib/platformTheme';
+import { preloadable } from '../lib/preloadable';
+import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, fetchEloByUserIdFromHistory } from '../lib/eloHistoryUtils';
 import { eloOf, fmtClock, timeToMinutes, matchCompletedSortMs, formatMatchDateDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
@@ -137,12 +150,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [detailFetchStatus, setDetailFetchStatus] = useState('idle');
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0);
   const close2v2Detail = useCallback(() => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL));
+    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } });
   }, [navigate]);
   // Kun selve Tilbage/luk-knappen: kom man fra fx en chat-invitation, land dér igen.
   const close2v2DetailToOrigin = useCallback(() => {
-    if (detailBackTo) navigate(detailBackTo);
-    else navigate(buildKampeListPath(KAMPE_FORMAT_PADEL));
+    // keepScroll: listen står, hvor man slap den.
+    if (detailBackTo) navigate(detailBackTo, { state: { keepScroll: true } });
+    else navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } });
   }, [navigate, detailBackTo]);
   const open2v2Detail = useCallback((matchId) => {
     navigate(buildKampe2v2DetailPath(matchId));
@@ -174,26 +188,28 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const padelCreateDateFieldRef = useRef(null);
   const padelCreateTimeFieldRef = useRef(null);
   const padelCreateDurationFieldRef = useRef(null);
-  const [courts, setCourts]           = useState([]);
-  const [matches, setMatches]         = useState([]);
-  const [matchPlayers, setMatchPlayers] = useState({});
-  const [matchResults, setMatchResults] = useState({});
+  // Kamplisten huskes (screenCache), så Kampe står der med det samme, når man kommer tilbage.
+  const cacheKey = `kampe:${user.id}`;
+  const [courts, setCourts]           = useScreenState(`${cacheKey}:courts`, []);
+  const [matches, setMatches]         = useScreenState(`${cacheKey}:matches`, []);
+  const [matchPlayers, setMatchPlayers] = useScreenState(`${cacheKey}:players`, {});
+  const [matchResults, setMatchResults] = useScreenState(`${cacheKey}:results`, {});
   /** match_id → user_id → ELO-ændring (alle spillere, til afsluttede kampe) */
-  const [eloChangesByMatchId, setEloChangesByMatchId] = useState({});
-  const [loadingMatches, setLoadingMatches] = useState(true);
+  const [eloChangesByMatchId, setEloChangesByMatchId] = useScreenState(`${cacheKey}:elo-changes`, {});
+  const [loadingMatches, setLoadingMatches] = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError] = useState("");
   const [creating, setCreating]       = useState(false);
   const [busyId, setBusyId]           = useState(null);
   /** ELO fra elo_history pr. user_id — samme som profil; virker på tværs af profiler når RLS skjuler andres profiles.elo_rating */
   const [eloFromHistoryByUserId, setEloFromHistoryByUserId] = useState({});
-  const [eloByUserId, setEloByUserId] = useState({});
+  const [eloByUserId, setEloByUserId] = useScreenState(`${cacheKey}:elo`, {});
   const [teamSelectMatch, setTeamSelectMatch] = useState(null);
   const [guestMatchId, setGuestMatchId] = useState(null);
   const [resultMatch, setResultMatch] = useState(null);
   const [confirmModalMatchId, setConfirmModalMatchId] = useState(null);
   const [viewPlayer, setViewPlayer]   = useState(null);
   const [expandedAdminActions, setExpandedAdminActions] = useState({});
-  const [profilesById, setProfilesById] = useState({});
+  const [profilesById, setProfilesById] = useScreenState(`${cacheKey}:profiles`, {});
   const [completedLimit, setCompletedLimit] = useState(5);
   const [viewTab, setViewTab]         = useState(() => {
     const s = readKampeSessionPrefs(user.id);
@@ -243,7 +259,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [showCreate]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [joinRequests, setJoinRequests] = useState({}); // { [matchId]: [{ id, user_id, user_name, user_emoji, status }] }
+  const [joinRequests, setJoinRequests] = useScreenState(`${cacheKey}:join-requests`, {}); // { [matchId]: [{ id, user_id, user_name, user_emoji, status }] }
   const [joinRequestsLoadingMatchId, setJoinRequestsLoadingMatchId] = useState(null);
   const refreshJoinRequestsForMatchRef = useRef(null);
   const [matchChatOpenById, setMatchChatOpenById] = useState({});
@@ -256,9 +272,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   /** Totalt antal beskeder per kamp — vises i "Kamp-chat (N)"
       uden at brugeren først skal åbne chatten. */
   const [matchChatTotalById, setMatchChatTotalById] = useState({});
-  const [matchUnreadById, setMatchUnreadById] = useState({});
+  const [matchUnreadById, setMatchUnreadById] = useScreenState(`${cacheKey}:unread`, {});
   const matchUnreadByIdRef = useRef({});
-  const hasMatchListRef = useRef(false);
+  const hasMatchListRef = useRef(isScreenLoaded(cacheKey));
   useEffect(() => {
     matchUnreadByIdRef.current = matchUnreadById;
   }, [matchUnreadById]);
@@ -319,7 +335,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     try {
       const uid = user.id;
       const openPoolCutoff = DateTime.now().minus({ days: 30 }).toISODate();
-      const [cd, openPoolRes, createdRes, myMpRes] = await Promise.all([
+      // 1. runde: listen over kampe. Banerne har deres egen hukommelse.
+      const [cd, openPoolRes, createdRes, myMpRes, myJoinRes] = await Promise.all([
         fetchCourtsCached(),
         supabase
           .from("matches")
@@ -330,13 +347,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           .limit(400),
         supabase.from("matches").select("*").eq("creator_id", uid),
         supabase.from("match_players").select("match_id").eq("user_id", uid).limit(2000),
+        supabase.from("match_join_requests").select("*").eq("user_id", uid),
       ]);
       if (openPoolRes.error) throw openPoolRes.error;
       if (createdRes.error) throw createdRes.error;
       if (myMpRes.error) throw myMpRes.error;
+      if (myJoinRes.error) throw myJoinRes.error;
       if (isStale()) return;
-
-      setCourts(cd || []);
 
       const byId = new Map();
       for (const m of [...(openPoolRes.data || []), ...(createdRes.data || [])]) {
@@ -361,21 +378,22 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
       const allMatches = [...byId.values()];
       const allMatchIds = allMatches.map((m) => m.id);
-      setMatches(allMatches);
+      const statusOf = (m) => String(m?.status || "").toLowerCase();
+      const resultMatchIds = allMatches
+        .filter((m) => statusOf(m) === "completed" || statusOf(m) === "in_progress")
+        .map((m) => m.id);
+      const completedMatchIds = allMatches.filter((m) => statusOf(m) === "completed").map((m) => m.id);
+      const createdMatchIds = (createdRes.data || []).map((m) => m.id);
 
-      const vOpts = getMatchVenueOptions(cd || []);
-      if (vOpts.length > 0) {
-        setNewMatch((m) => {
-          if (m.court_id === MATCH_VENUE_TBD && !m.court_booked) return m;
-          if (isMatchVenueCustom(m.court_id)) return m;
-          if (m.court_id && vOpts.some((o) => o.id === m.court_id)) return m;
-          const defaultId = m.court_booked ? vOpts[0].id : MATCH_VENUE_TBD;
-          return { ...m, court_id: defaultId };
-        });
-      }
+      // 2. runde: alt om kampene på én gang. Før blev det hentet efter hinanden, så man
+      // ventede på seks svar i træk (ejeren 22. dec. 2026: "står og venter").
+      const [mpd, mrd, eloHistRows, creatorJoinRows] = await Promise.all([
+        fetchRowsInChunks(supabase, "match_players", "match_id", allMatchIds, MATCH_PLAYERS_SAFE_SELECT),
+        fetchRowsInChunks(supabase, "match_results", "match_id", resultMatchIds),
+        fetchRowsInChunks(supabase, "elo_history", "match_id", completedMatchIds, "match_id, user_id, change"),
+        fetchRowsInChunks(supabase, "match_join_requests", "match_id", createdMatchIds),
+      ]);
 
-      const mpd =
-        allMatchIds.length > 0 ? await fetchRowsInChunks(supabase, "match_players", "match_id", allMatchIds, MATCH_PLAYERS_SAFE_SELECT) : [];
       const mm = {};
       (mpd || []).forEach((mp) => {
         if (!mm[mp.match_id]) mm[mp.match_id] = [];
@@ -398,21 +416,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       for (const [id, pr] of Object.entries(pById)) {
         eloMap[id] = eloOf(pr);
       }
-      setEloByUserId((prev) => ({ ...prev, ...eloMap }));
-      setProfilesById((prev) => ({ ...prev, ...pById }));
-      if (isStale()) return;
-      setMatchPlayers(mm);
 
-      const resultMatchIds = allMatches
-        .filter((m) => {
-          const st = String(m?.status || "").toLowerCase();
-          return st === "completed" || st === "in_progress";
-        })
-        .map((m) => m.id);
-      const mrd =
-        resultMatchIds.length > 0
-          ? await fetchRowsInChunks(supabase, "match_results", "match_id", resultMatchIds)
-          : [];
       const mrMap = {};
       (mrd || []).forEach((mr) => {
         const mid = mr.match_id;
@@ -425,21 +429,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const tb = mr.created_at != null ? new Date(mr.created_at).getTime() : 0;
         if (tb >= ta) mrMap[mid] = mr;
       });
-      setMatchResults(mrMap);
 
-      const completedMatchIds = allMatches
-        .filter((m) => String(m?.status || "").toLowerCase() === "completed")
-        .map((m) => m.id);
-      const eloHistRows =
-        completedMatchIds.length > 0
-          ? await fetchRowsInChunks(
-              supabase,
-              'elo_history',
-              'match_id',
-              completedMatchIds,
-              'match_id, user_id, change',
-            )
-          : [];
       const eloChangesMap = {};
       for (const row of eloHistRows) {
         if (!row?.match_id || !row?.user_id) continue;
@@ -449,17 +439,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         if (!eloChangesMap[mid]) eloChangesMap[mid] = {};
         eloChangesMap[mid][String(row.user_id)] = change;
       }
-      setEloChangesByMatchId(eloChangesMap);
 
       // Join requests: creator pending + egne anmodninger (ikke slice af pool-ids)
-      const createdMatchIds = (createdRes.data || []).map((m) => m.id);
-      const [creatorJoinRows, myJoinRes] = await Promise.all([
-        createdMatchIds.length > 0
-          ? fetchRowsInChunks(supabase, "match_join_requests", "match_id", createdMatchIds)
-          : Promise.resolve([]),
-        supabase.from("match_join_requests").select("*").eq("user_id", uid),
-      ]);
-      if (myJoinRes.error) throw myJoinRes.error;
       const jrMap = {};
       for (const jr of [...creatorJoinRows, ...(myJoinRes.data || [])]) {
         const mid = String(jr.match_id);
@@ -469,19 +450,43 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }
       }
       if (isStale()) return;
+
+      // Alt sættes samlet, så listen tegnes én gang og ikke hopper, mens tallene kommer ind.
+      setCourts(cd || []);
+      setMatches(allMatches);
+      setMatchPlayers(mm);
+      setMatchResults(mrMap);
+      setEloChangesByMatchId(eloChangesMap);
       setJoinRequests(jrMap);
+      setEloByUserId((prev) => ({ ...prev, ...eloMap }));
+      setProfilesById((prev) => ({ ...prev, ...pById }));
+      const vOpts = getMatchVenueOptions(cd || []);
+      if (vOpts.length > 0) {
+        setNewMatch((m) => {
+          if (m.court_id === MATCH_VENUE_TBD && !m.court_booked) return m;
+          if (isMatchVenueCustom(m.court_id)) return m;
+          if (m.court_id && vOpts.some((o) => o.id === m.court_id)) return m;
+          const defaultId = m.court_booked ? vOpts[0].id : MATCH_VENUE_TBD;
+          return { ...m, court_id: defaultId };
+        });
+      }
+      hasMatchListRef.current = true;
+      markScreenLoaded(cacheKey);
     } catch (e) {
       if (isStale()) return;
       console.error(e);
-      setLoadError("Kunne ikke hente kampe lige nu.");
+      // Står listen der allerede, bliver den stående, og en kort besked siger, at der ikke kunne hentes nyt.
+      if (!hasMatchListRef.current) setLoadError("Kunne ikke hente kampe lige nu.");
       showToast('Kunne ikke hente data. Tjek din forbindelse og prøv igen.');
     } finally {
       if (reqId === loadDataReqIdRef.current) {
         setLoadingMatches(false);
-        hasMatchListRef.current = true;
       }
     }
-  }, [user.id, showToast]);
+  }, [
+    user.id, showToast, cacheKey, setCourts, setMatches, setMatchPlayers, setMatchResults,
+    setEloChangesByMatchId, setJoinRequests, setEloByUserId, setProfilesById,
+  ]);
 
   useEffect(() => { void loadData(); }, [loadData]);
   // En kamp fra "Hvornår vil du spille?" oprettes uden for denne side; hent listen igen.
@@ -516,7 +521,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }
 
         setMatches((prev) => {
-          if (prev.some((m) => String(m.id) === String(match.id))) return prev;
+          // Den huskede liste kan være lidt gammel; den, vi lige har hentet, er den rigtige.
+          if (prev.some((m) => String(m.id) === String(match.id))) {
+            return prev.map((m) => (String(m.id) === String(match.id) ? match : m));
+          }
           return [...prev, match];
         });
 
@@ -568,7 +576,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     void hydrateDetailMatch();
     return () => { cancelled = true; };
-  }, [tabActive, detailMatchId, detailHydrateNonce]);
+  }, [tabActive, detailMatchId, detailHydrateNonce, setEloByUserId, setJoinRequests, setMatchPlayers, setMatches, setProfilesById]);
 
   const refreshJoinRequestsForMatch = useCallback(async (matchId) => {
     const key = String(matchId || "");
@@ -586,7 +594,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     } finally {
       setJoinRequestsLoadingMatchId((prev) => (prev === key ? null : prev));
     }
-  }, [user?.id]);
+  }, [user?.id, setJoinRequests]);
 
   refreshJoinRequestsForMatchRef.current = refreshJoinRequestsForMatch;
 
@@ -735,7 +743,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     } catch (e) {
       console.warn("match unread notifications:", e?.message || e);
     }
-  }, [matches, user?.id]);
+  }, [matches, user?.id, setMatchUnreadById]);
 
   useEffect(() => {
     void loadUnreadMatchChatNotifs();
@@ -866,7 +874,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     } else if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("pm-notifications-sync"));
     }
-  }, [loadMatchUnreadCounts, user?.id]);
+  }, [loadMatchUnreadCounts, user?.id, setMatchUnreadById]);
 
   const markJoinRequestNotifsRead = useCallback(async (matchId) => {
     const key = String(matchId || "");
@@ -1208,7 +1216,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         )),
       };
     });
-  }, []);
+  }, [setMatchPlayers]);
 
   const patchMatchPlayerCourtSideLocally = useCallback((matchId, targetUserId, newSide, swappedUserId = null) => {
     const key = String(matchId);
@@ -1228,7 +1236,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }),
       };
     });
-  }, []);
+  }, [setMatchPlayers]);
 
   const applyMatchPlayerTeam = useCallback(async (matchId, targetUserId, newTeam) => {
     const { data, error } = await supabase.rpc("set_match_player_team", {
@@ -2303,7 +2311,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     const m = matches.find((x) => String(x.id) === String(detailMatchId));
     if (!m || getStatus(m) === 'cancelled') {
-      if (detailFetchStatus === 'error') return;
+      // 'idle': hentningen er lige ved at starte. Uden dette blinker "findes ikke", når kampen
+      // er nyere end den huskede liste.
+      if (detailFetchStatus === 'error' || detailFetchStatus === 'idle') return;
       if (detailFetchStatus === 'missing' || (!loadingMatches && detailFetchStatus !== 'loading')) {
         if (detailFetchStatus !== 'missing') setDetailFetchStatus('missing');
       }
@@ -3689,7 +3699,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
       {kampeFormat === "liga" ? null : (
       <>
-      {kampeFormat === "padel" && loadingMatches && matches.length === 0 && !detailMatchId && !showCreate && (
+      {kampeFormat === "padel" && loadingMatches && matches.length === 0 && !detailMatchId && !showCreate && (isMine || showPadelList) && (
         <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: "14px" }}>
           <div className="pm-spinner pm-state-spinner" />
           <div className="pm-state-title">Indlæser kampe…</div>
