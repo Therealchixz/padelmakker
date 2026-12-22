@@ -96,11 +96,6 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: true,
         },
-        '/api/playtomic-slots': {
-          target: 'https://www.padelmakker.dk',
-          changeOrigin: true,
-          secure: true,
-        },
         '/api/dawa': {
           target: 'https://api.dataforsyningen.dk',
           changeOrigin: true,

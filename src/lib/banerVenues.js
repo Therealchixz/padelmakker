@@ -13,16 +13,15 @@ export { BANER_REGION_ORDER };
  * Halbooking: id → padelmakker-server/halbookingVenuesAllowlist.js
  * Bookli: id → padelmakker-server/bookliAllowlist.js
  * Matchi: id → padelmakker-server/matchiAllowlist.js
- * Playtomic: id → padelmakker-server/playtomicAllowlist.js
+ * Playtomic: kun link. Playtomic afviser opslag fra servere, saa tiderne kan ikke hentes.
  * Link: Padellife-katalog (scripts/build-baner-link-catalog.mjs) — booking uden inline-tider
  */
 
 /** @typedef {{ kind: 'halbooking', id: string, title: string, address: string, indoor: boolean, region: string, note?: string, latitude?: number, longitude?: number, facilities?: string[] }} HalbookingVenue */
 /** @typedef {{ kind: 'bookli', id: string, title: string, address: string, indoor: boolean, region: string, bookingUrl: string, infoUrl: string, latitude?: number, longitude?: number, facilities?: string[] }} BookliVenue */
 /** @typedef {{ kind: 'matchi', id: string, title: string, address: string, indoor: boolean, region: string, bookingUrl: string, facilityId: string, sport: string, note?: string, latitude?: number, longitude?: number, facilities?: string[] }} MatchiVenue */
-/** @typedef {{ kind: 'playtomic', id: string, title: string, address: string, indoor: boolean, region: string, bookingUrl: string, clubSlug: string, note?: string, latitude?: number, longitude?: number, facilities?: string[] }} PlaytomicVenue */
 /** @typedef {{ kind: 'link', id: string, title: string, address: string, indoor: boolean, region: string, bookingUrl: string, note?: string, latitude?: number, longitude?: number, facilities?: string[] }} LinkVenue */
-/** @typedef {HalbookingVenue | BookliVenue | MatchiVenue | PlaytomicVenue | LinkVenue} BanerVenue */
+/** @typedef {HalbookingVenue | BookliVenue | MatchiVenue | LinkVenue} BanerVenue */
 
 /** @param {BanerVenue} venue */
 function attachVenueCoords(venue) {
@@ -98,8 +97,7 @@ const BANER_VENUES_INTEGRATED = [
     address: 'Sæby — bookes via sportshallen.halbooking.dk (Frederikshavn)',
     indoor: true,
     region: 'Nordjylland',
-    note:
-      'Padel bookes på Sportshallens Halbooking (samme kalender som på sfc.dk). Baner 4–8 er padel — boldmaskinen er ikke en bane.',
+    note: 'Bookes hos Sportshallen i Frederikshavn. Bane 4–8 er padel.',
   },
   {
     kind: 'halbooking',
@@ -127,7 +125,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2445',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelnord',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -139,8 +136,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2840',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padel99',
-    note:
-      'Oversigt hentes fra MATCHi (samme data som på facilitetssiden). Baner vises med sponsor-/bane-navne som på MATCHi. Grøn = ledigt interval — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -152,8 +147,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2430',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/SkagenPadelcenter',
-    note:
-      '4 indendørs padelbaner på MATCHi (plus én udendørs «Other»-bane). Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'link',
@@ -164,8 +157,7 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Nordjylland',
     bookingUrl:
       'https://www.aarstennisklub.dk/Activity/BookingView/Activity2518183623424373632',
-    note:
-      'På klubbens booking-side vises ledige tider nederst på siden — scroll ned efter du har åbnet linket. PadelMakker viser dem ikke inline.',
+    note: 'Ledige tider står nederst på klubbens bookingside.',
   },
   {
     kind: 'link',
@@ -176,8 +168,7 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Nordjylland',
     bookingUrl:
       'https://gugtennisogpadel.memberlink.dk/Activity/BookingView/Activity2520021377950888076',
-    note:
-      'Ledige tider vises på booking-siden nederst — scroll ned på siden. Tryk Åbn booking (PadelMakker henter ikke kalenderen ind).',
+    note: 'Ledige tider står nederst på klubbens bookingside.',
   },
 
   // —— Østjylland ——
@@ -191,7 +182,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2229',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padel8500',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -221,7 +211,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2072',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/Padelland',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -233,7 +222,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1062',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/ViPadelAarhus',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -292,15 +280,13 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Østjylland',
   },
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_sambiosen',
     title: 'SamBiosen (Playtomic)',
     address: 'Pillemarksvej 1, 8305 Tranebjerg (Samsø)',
     indoor: false,
     region: 'Østjylland',
-    clubSlug: 'sambiosen',
     bookingUrl: 'https://playtomic.com/clubs/sambiosen',
-    note: 'Panorama-bane på Samsø via Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -320,7 +306,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1063',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelground',
-    note: '5 indendørs baner — bookes via MATCHi (padelground.dk). Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -340,7 +325,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1946',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/gormshallen',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -352,7 +336,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '766',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelarenahedensted',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
 
   // —— Vestjylland (DST: Herning, Holstebro, Lemvig, Viborg m.fl.) ——
@@ -374,8 +357,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1534',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/PadelgroundViborg',
-    note:
-      '2 udendørs baner — bookes via MATCHi (som «Book en bane» på padelground.dk). Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -403,7 +384,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1290',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/PadelTimeNorreNebel',
-    note: 'Udendørs bane via MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
 
   // —— Bornholm ——
@@ -458,26 +438,22 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Fyn',
   },
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_padelboxen',
     title: 'Padelboxen (Playtomic)',
     address: 'Tolderlundsvej 92, 5000 Odense',
     indoor: true,
     region: 'Fyn',
-    clubSlug: 'padelboxen',
     bookingUrl: 'https://playtomic.com/clubs/padelboxen',
-    note: 'Ledige tider fra Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_padel_dk',
     title: 'Padel.dk (Playtomic)',
     address: 'Wichmandsgade 15, 5000 Odense',
     indoor: true,
     region: 'Fyn',
-    clubSlug: 'padel-dk',
     bookingUrl: 'https://playtomic.com/clubs/padel-dk',
-    note: 'Ledige tider fra Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -489,7 +465,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3112',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vissenbjergpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -501,7 +476,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '870',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/NrLyndelsePadeltennis',
-    note: 'Udendørs baner via MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -513,20 +487,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '989',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/OPC',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
 
   // —— Sydjylland (syd for Kongeå; ikke Fyn) ——
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_padel6100',
     title: 'Padel 6100 (Playtomic)',
     address: "Christian X's Vej 9A, 6100 Haderslev",
     indoor: true,
     region: 'Sydjylland',
-    clubSlug: 'padel6100',
     bookingUrl: 'https://playtomic.com/clubs/padel6100',
-    note: 'Ledige tider fra Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
     kind: 'link',
@@ -536,7 +507,6 @@ const BANER_VENUES_INTEGRATED = [
     indoor: false,
     region: 'Sydjylland',
     bookingUrl: 'https://www.matchi.se/facilities/breinhotlgardpadel',
-    note: 'Booking via MATCHi — PadelMakker henter ikke ledige tider inline for dette center.',
   },
   {
     kind: 'matchi',
@@ -548,7 +518,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2650',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/k7-padel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -567,7 +536,7 @@ const BANER_VENUES_INTEGRATED = [
     address: 'Helsingør — se xpadel.dk',
     indoor: true,
     region: 'Sjælland',
-    note: 'Primært indendørs baner; udendørs bane kan forekomme i kalenderen.',
+    note: 'Mest indendørs baner. Der kan være en udendørs bane i listen.',
   },
   {
     kind: 'halbooking',
@@ -615,7 +584,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2364',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/Padel4alle',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -627,7 +595,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2810',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelnorth',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
 
   // —— Hovedstaden ——
@@ -656,15 +623,13 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Hovedstaden',
   },
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_padel_herlev',
     title: 'Padel Herlev (Playtomic)',
     address: 'Skinderskovvej 31, 2730 Herlev',
     indoor: false,
     region: 'Hovedstaden',
-    clubSlug: 'padel-herlev',
     bookingUrl: 'https://playtomic.com/clubs/padel-herlev',
-    note: '2 udendørs baner via Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -676,7 +641,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '917',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelyard',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -688,7 +652,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1925',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vipadelslagelse',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -731,15 +694,13 @@ const BANER_VENUES_INTEGRATED = [
     region: 'Sjælland',
   },
   {
-    kind: 'playtomic',
+    kind: 'link',
     id: 'playtomic_the_padel_club_espergaerde',
     title: 'The Padel Club',
     address: 'Bybjergvej 22, 3060 Espergærde',
     indoor: true,
     region: 'Sjælland',
-    clubSlug: 'the-padel-club-espergaerde',
     bookingUrl: 'https://playtomic.com/clubs/the-padel-club-espergaerde',
-    note: 'Ledige tider fra Playtomic. Grøn = ledigt — klik åbner Playtomic med valgt dato.',
   },
   {
     kind: 'halbooking',
@@ -781,115 +742,105 @@ const BANER_VENUES_INTEGRATED = [
     indoor: true,
     region: 'Sjælland',
     bookingUrl: 'https://www.matchi.se/facilities/RacketClubTaastrup',
-    note: 'Booking via MATCHi — PadelMakker henter ikke ledige tider inline for dette center.',
   },
   {
     kind: 'matchi',
     id: 'matchi_arenaassens',
     title: 'Arena Assens (MATCHi)',
     address: 'Rådhus Allé 25, 5610, Assens',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2823',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/arenaassens',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bki',
     title: 'Barrit Kultur- og Idrætscenter / Barrit GIF (MATCHi)',
     address: 'Kirkebro 4A, 7150, Barrit',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '1369',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/BKI',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bogensepadelarena',
     title: 'Bogense Padel Arena (MATCHi)',
     address: 'Gyvelvænget 12, 5400, Bogense',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2524',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/bogensepadelarena',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_borrispadeltennis',
     title: 'Borris Padel (MATCHi)',
     address: 'Stadionallé 10, 6900, Skjern',
-    indoor: true,
+    indoor: false,
     region: 'Vestjylland',
     facilityId: '1519',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/borrispadeltennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_brenderuppadeltennis',
     title: 'Brenderup Padel Tennis (MATCHi)',
     address: 'Kirkevej 13, 5464, Brenderup',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2042',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/brenderuppadeltennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_brolokkepadel',
     title: 'BROLØKKES PADELBANE (MATCHi)',
     address: 'Hedevejen 33, 5932, Humble',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '2565',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/brolokkepadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bollemosenpadel',
     title: 'Bøllemosen Padel (MATCHi)',
     address: 'Bøllemosen 4-6, 5771, Stenstrup',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2800',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/bollemosenpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_daugardsports',
     title: 'Daugård Idræt (MATCHi)',
     address: 'Gl Vejlevej 47, 8721, Daugård',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '2238',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/daugardsports',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_engumuipadel',
     title: 'Engum UI - Padel (MATCHi)',
     address: 'Engum Møllevej 7, 7120, Vejle Øst',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '2694',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/engumuipadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -901,19 +852,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1922',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/favrskovpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_fjelleruptennisanl_gpadeltennis',
     title: 'Fjellerup Tennisanlæg Padel & Tennis (MATCHi)',
     address: 'Møllebækvej 2B, 8585 , Glesborg',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '1920',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/fjelleruptennisanlægpadeltennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -925,7 +874,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2170',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/FlowPadelGalten',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -937,55 +885,50 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1475',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/faaborgpadelklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_forumkolding',
     title: 'Forum Kolding Bramdrupdam (MATCHi)',
     address: 'Bramdrupskovvej 110, 6000 Kolding, 6000 , Kolding',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '1439',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/forumkolding',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_farevejleboldklub',
     title: 'Fårevejle Boldklub - Padel (MATCHi)',
     address: 'Fårevejle Kanalvej 11, 4540, Fårevejle',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '2421',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/farevejleboldklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_givepadel',
     title: 'Give Padel (MATCHi)',
     address: 'Søndermarken 1, 7323, Give',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '1491',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/givepadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_giryepadeltennis',
     title: 'Gl. Rye Padel & Tennis (MATCHi)',
     address: 'Storesand 17, Gl. Rye, 8680, Ry',
-    indoor: true,
+    indoor: false,
     region: 'Vestjylland',
     facilityId: '1857',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/giryepadeltennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -997,43 +940,39 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2041',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/Glamsbjergpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_grejsstadion',
     title: 'Grejs-Dalen IK Padel (MATCHi)',
     address: 'Vestermarksvej 5 B, 7100, Vejle',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '2075',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/grejsstadion',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_halsn_spadelcenter',
     title: 'Halsnæs Padel Center (MATCHi)',
     address: 'Sportsvej 3 , 3300 , Frederiksværk',
-    indoor: true,
+    indoor: false,
     region: 'Hovedstaden',
     facilityId: '2596',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/halsnæspadelcenter',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_haslevpadelklub',
     title: 'Haslev Padel Klub (MATCHi)',
     address: 'Grønlandsgade 3C, 4690 , Haslev',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '1591',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/Haslevpadelklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1045,19 +984,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2307',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/hedenstedcentretpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_hogpadel',
     title: 'HOG Padel (MATCHi)',
     address: 'Ådalsvej 94, 8382, Hinnerup',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '1297',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/hogpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1069,19 +1006,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2574',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/ingstruppadelbane',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_jebjerglybytennisklub',
     title: 'Jebjerg-Lyby Tennisklub (MATCHi)',
     address: 'Østergade 22 A, Jebjerg, 7870 , Roslev',
-    indoor: true,
+    indoor: false,
     region: 'Vestjylland',
     facilityId: '1813',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/jebjerglybytennisklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1093,7 +1028,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2412',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/jellingpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1105,31 +1039,28 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2774',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/juelsminde',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_lunden',
     title: 'Lunden (MATCHi)',
     address: 'Assenbækvej 33, 9700, Brønderslev',
-    indoor: true,
+    indoor: false,
     region: 'Nordjylland',
     facilityId: '1981',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/lunden',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_torringifpadel',
     title: 'Middelfart Sparekasse - Tørring Padel (MATCHi)',
     address: 'Kirkevej 10, 7160, Tørring',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '2250',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/torringifpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1141,19 +1072,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1642',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/rcm',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_s_nders_hallernespadelcenter',
     title: 'Nordfyns Padel Center (MATCHi)',
     address: 'Ullerupvænget 4, 5471, Søndersø',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '639',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/SøndersøHallernesPadelcenter',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1165,19 +1094,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2226',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/odensecitypadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_skebygf',
     title: 'Otterup Padel v. Skeby GF (MATCHi)',
     address: 'Stadionvej 50 , Otterup, 5450',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2290',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/skebygf',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1189,7 +1116,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2184',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padel7500',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1201,7 +1127,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1598',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padeleast',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1213,7 +1138,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2585',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelhornbæk',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1225,7 +1149,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3124',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelprofessorclub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1237,19 +1160,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2310',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelronnede',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_padelsocialvarlose',
     title: 'Padel Social (MATCHi)',
     address: 'Kirke Værløsevej 58, 3500 , Værløse',
-    indoor: true,
+    indoor: false,
     region: 'Hovedstaden',
     facilityId: '2783',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelsocialvarlose',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1261,7 +1182,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1977',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelspace',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1273,7 +1193,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2347',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padeltonhorning',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1285,7 +1204,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2834',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelyardjernbanebyen',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1297,7 +1215,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3153',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padel4540',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1309,7 +1226,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2324',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padel4life',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1321,7 +1237,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '481',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelhall.dk',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1333,7 +1248,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2166',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelhuset.dk',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1345,19 +1259,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2388',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/PadelhusetHelsinge',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_padelsportdk',
     title: 'Padelsport.dk (MATCHi)',
     address: 'Odense',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '344',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelsportdk',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1369,7 +1281,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1747',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelstar',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1381,7 +1292,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3010',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelworldherning',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1393,7 +1303,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3009',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelworldikast',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1405,7 +1314,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2106',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/Pakhus77',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1417,43 +1325,39 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1962',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/pjpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bannerslundhallen',
     title: 'SEIF Padel (MATCHi)',
     address: 'Grundtvigsvej 73, 9900, Frederikshavn',
-    indoor: true,
+    indoor: false,
     region: 'Nordjylland',
     facilityId: '2615',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/bannerslundhallen',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_skjerntennisogpadel',
     title: 'Skjern Tennis og Padel Klub (MATCHi)',
     address: 'Skovløkken 4, 6900, Skjern',
-    indoor: true,
+    indoor: false,
     region: 'Vestjylland',
     facilityId: '524',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/SkjernTennisogPadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_sk_rb_kpadelogtennis',
     title: 'Skærbækcentret Padel og Tennis (MATCHi)',
     address: 'Storegade 46, 6780 , Skærbæk',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '1940',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/skærbækpadelogtennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1465,55 +1369,50 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2323',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/ThyPadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_sportkulturcenterbrovst',
     title: 'Sport & Kulturcenter Brovst (MATCHi)',
     address: 'Damengvej 2, DK9460, Brovst',
-    indoor: true,
+    indoor: false,
     region: 'Nordjylland',
     facilityId: '1828',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/sportkulturcenterbrovst',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_tgipadel',
     title: 'TGI Padel (MATCHi)',
     address: 'Bøgeskovvej 37 C, 7000, Fredericia',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '2241',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/tgipadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_thyregodpadel',
     title: 'Thyregod Padel (MATCHi)',
     address: 'Thyregodvej 29, 7323 , Give',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '2410',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/thyregodpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_vedbaekpadelklub',
     title: 'Vedbæk Padel (MATCHi)',
     address: 'Vedbæk Stadion, Gøngehusvej 27, 2950, Vedbæk',
-    indoor: true,
+    indoor: false,
     region: 'Hovedstaden',
     facilityId: '3180',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vedbaekpadelklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1525,7 +1424,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2256',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vejlepadelcenter',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1537,19 +1435,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2228',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vipadelrodovre',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_vorbassetennispadel',
     title: 'Vorbasse Tennis og Padelklub (MATCHi)',
     address: 'Drivvejen 1, 6623, Vorbasse',
-    indoor: true,
+    indoor: false,
     region: 'Sydjylland',
     facilityId: '383',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/VorbasseTennisPadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1561,7 +1457,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '3038',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/wepadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1573,7 +1468,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1865',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/westpadelklitmoller',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1585,55 +1479,50 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1866',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/westpadelvorupor',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_orslevidrotsforning',
     title: 'Ørslev Idrætsforening (MATCHi)',
     address: 'Terslevvej 71 b, 4100',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '2354',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/orslevidrotsforning',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_padelaarup',
     title: 'Aarup Padel (MATCHi)',
     address: 'Ormehøjvej 4, 5560, aarup',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '2612',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelaarup',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_apn',
     title: 'All-Padel - Nakskov (MATCHi)',
     address: 'Søvej 8, 4900, Nakskov',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '1912',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/apn',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_aps',
     title: 'All-Padel - Skælskør (MATCHi)',
     address: 'Sorøvej 86, 4230, Skælskør',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '1911',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/aps',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1645,67 +1534,61 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '903',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/BaboonCityPadleTennis',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bankagerpadel',
     title: 'Bankager Padel (MATCHi)',
     address: 'Ternevej 79B, 8700, Horsens',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '2437',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/bankagerpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_bryruptennisklub',
     title: 'Bryrup Tennis- & Padelklub (MATCHi)',
     address: 'Sportsvej 20, 8654, Bryrup',
-    indoor: true,
+    indoor: false,
     region: 'Vestjylland',
     facilityId: '1150',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/BryrupTennisklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_baringgf',
     title: 'Båring GF (MATCHi)',
     address: 'Kærbyvej 2a, 5466, Asperup',
-    indoor: true,
+    indoor: false,
     region: 'Fyn',
     facilityId: '1810',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/baringgf',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_dianalundpadelklub',
     title: 'Dianalund Padel Klub (MATCHi)',
     address: 'Sømosevej 46, 4293, Dianalund',
-    indoor: true,
+    indoor: false,
     region: 'Sjælland',
     facilityId: '2501',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/dianalundpadelklub',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_gedvedifpadel',
     title: 'Gedved IF Padel (MATCHi)',
     address: 'Kirkevej 16, 8751, Gedved',
-    indoor: true,
+    indoor: false,
     region: 'Østjylland',
     facilityId: '2131',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/gedvedifpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1717,7 +1600,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1380',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/padelhouse',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1729,19 +1611,17 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '2465',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/skylightpadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
     id: 'matchi_sicenter',
     title: 'Skørping Idrætscenter (MATCHi)',
     address: 'Himmerlandsvej 59, 9520, Skørping',
-    indoor: true,
+    indoor: false,
     region: 'Nordjylland',
     facilityId: '2313',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/sicenter',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
   {
     kind: 'matchi',
@@ -1753,7 +1633,6 @@ const BANER_VENUES_INTEGRATED = [
     facilityId: '1728',
     sport: '5',
     bookingUrl: 'https://www.matchi.se/facilities/vardepadel',
-    note: 'Oversigt fra MATCHi. Grøn = ledigt — klik åbner MATCHi med valgt dato.',
   },
 ];
 
@@ -1847,10 +1726,6 @@ const MATCHI_SLOTS_BASE =
   (viteEnv.VITE_MATCHI_SLOTS_URL && String(viteEnv.VITE_MATCHI_SLOTS_URL).trim()) ||
   '/api/matchi-slots';
 
-const PLAYTOMIC_SLOTS_BASE =
-  (viteEnv.VITE_PLAYTOMIC_SLOTS_URL && String(viteEnv.VITE_PLAYTOMIC_SLOTS_URL).trim()) ||
-  '/api/playtomic-slots';
-
 /**
  * @param {string} venueId
  * @param {string} dateYmd
@@ -1860,39 +1735,6 @@ export function matchiSlotsUrl(venueId, dateYmd) {
   q.set('venue', venueId);
   q.set('date', dateYmd);
   return `${MATCHI_SLOTS_BASE}?${q.toString()}`;
-}
-
-/**
- * @param {string} venueId
- * @param {string} dateYmd
- */
-export function playtomicSlotsUrl(venueId, dateYmd) {
-  const q = new URLSearchParams();
-  q.set('venue', venueId);
-  q.set('date', dateYmd);
-  return `${PLAYTOMIC_SLOTS_BASE}?${q.toString()}`;
-}
-
-/**
- * @param {{ bookingUrl?: string, clubSlug?: string }} v
- * @param {string} [dateYmd]
- */
-export function playtomicClubDeepUrl(v, dateYmd) {
-  const slug = String(v.clubSlug || '').trim();
-  const base = slug
-    ? `https://playtomic.com/clubs/${slug}`
-    : String(v.bookingUrl || '').trim() || '#';
-  if (dateYmd && /^\d{4}-\d{2}-\d{2}$/.test(dateYmd) && base !== '#') {
-    try {
-      const u = new URL(base);
-      u.searchParams.set('date', dateYmd);
-      return u.toString();
-    } catch {
-      const sep = base.includes('?') ? '&' : '?';
-      return `${base}${sep}date=${encodeURIComponent(dateYmd)}`;
-    }
-  }
-  return base;
 }
 
 /**
@@ -1931,6 +1773,7 @@ export function memberlinkBookingUrlWithDate(bookingUrl, dateYmd) {
       u.searchParams.set('startDate', d);
       u.searchParams.set('endDate', d);
     }
+    if (u.hostname === 'playtomic.com') u.searchParams.set('date', d);
     return u.toString();
   } catch {
     return base;

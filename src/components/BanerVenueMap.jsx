@@ -62,7 +62,7 @@ export function BanerVenueMap({ latitude, longitude, title }) {
     <div
       ref={containerRef}
       className="pm-baner-venue-map"
-      role="img"
+      role="group"
       aria-label={title ? `Kort over ${title}` : 'Kort over centret'}
     />
   );

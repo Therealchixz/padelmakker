@@ -24,9 +24,9 @@ export const TOURNAMENT_EMPTY = {
   nonePlaying: 'Ingen Americano/Mexicano i gang',
   noneCompleted: 'Ingen afsluttede Americano/Mexicano endnu',
   createPrompt: 'Opret en Americano eller Mexicano — og del linket i Messenger, når du mangler spillere.',
-  createPromptEmbedded: 'Tryk på + øverst til højre for at oprette. Del linket bagefter, når du mangler spillere.',
+  createPromptEmbedded: 'Tryk på Spil i menuen for at oprette. Del linket bagefter, når du mangler spillere.',
   tryOtherTab: 'Prøv en anden statusfane, eller opret en ny Americano/Mexicano.',
-  tryOtherTabEmbedded: 'Prøv en anden statusfane, eller opret en ny via + øverst til højre.',
+  tryOtherTabEmbedded: 'Prøv en anden statusfane, eller opret en ny med Spil i menuen.',
 };
 
 export const TOURNAMENT_LOADING = 'Indlæser Americano/Mexicano…';

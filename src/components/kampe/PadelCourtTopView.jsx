@@ -137,18 +137,6 @@ export function PadelCourtTopView({ className, courts = 1, players = null }) {
   const { s, spots } = courtLayout(count);
   return (
     <svg className={className} viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1B4380" />
-          <stop offset="1" stopColor="#0D2850" />
-        </linearGradient>
-        <radialGradient id={`${uid}-glow`} cx="50%" cy="55%" r="55%">
-          <stop offset="0" stopColor="#3B78C0" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#3B78C0" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="400" height="176" fill={`url(#${uid}-bg)`} />
-      <rect width="400" height="176" fill={`url(#${uid}-glow)`} />
       {spots.map(([x, y], c) => (
         <Court
           key={c}

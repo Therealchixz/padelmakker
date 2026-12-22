@@ -1437,26 +1437,26 @@ export function ProfilTab({ user, showToast, setTab }) {
         </div>
 
         {/* Name — read-only */}
-        <label style={labelStyle}>Fornavn</label>
-        <input value={form.first_name} readOnly style={{ ...inputStyle, marginBottom: "10px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
-        <label style={labelStyle}>Efternavn</label>
-        <input value={form.last_name} readOnly style={{ ...inputStyle, marginBottom: "6px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
+        <label htmlFor="profil-first-name" style={labelStyle}>Fornavn</label>
+        <input id="profil-first-name" value={form.first_name} readOnly style={{ ...inputStyle, marginBottom: "10px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
+        <label htmlFor="profil-last-name" style={labelStyle}>Efternavn</label>
+        <input id="profil-last-name" value={form.last_name} readOnly style={{ ...inputStyle, marginBottom: "6px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
         <p style={{ color: theme.textLight, fontSize: "12px", lineHeight: 1.45, marginBottom: "14px" }}>
           Navn kan ikke ændres efter oprettelse. Kontakt support hvis der er en fejl.
         </p>
 
         {/* Birth date */}
-        <label style={labelStyle}>Fødselsdato</label>
-        <div style={{ display: "grid", gridTemplateColumns: "72px 1fr 90px", gap: "8px", marginBottom: "14px" }}>
-          <select value={form.birth_day || ""} onChange={e => set("birth_day", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
+        <div id="profil-birth-label" style={labelStyle}>Fødselsdato</div>
+        <div role="group" aria-labelledby="profil-birth-label" style={{ display: "grid", gridTemplateColumns: "72px 1fr 90px", gap: "8px", marginBottom: "14px" }}>
+          <select aria-label="Fødselsdag" value={form.birth_day || ""} onChange={e => set("birth_day", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
             <option value="">Dag</option>
             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}.</option>)}
           </select>
-          <select value={form.birth_month || ""} onChange={e => set("birth_month", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
+          <select aria-label="Fødselsmåned" value={form.birth_month || ""} onChange={e => set("birth_month", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
             <option value="">Måned</option>
             {["Januar","Februar","Marts","April","Maj","Juni","Juli","August","September","Oktober","November","December"].map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
           </select>
-          <input value={form.birth_year || ""} onChange={e => set("birth_year", e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="År" type="text" inputMode="numeric" style={{ ...inputStyle, paddingLeft: "10px" }} />
+          <input aria-label="Fødselsår" value={form.birth_year || ""} onChange={e => set("birth_year", e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="År" type="text" inputMode="numeric" style={{ ...inputStyle, paddingLeft: "10px" }} />
         </div>
 
         {/* Area + City */}

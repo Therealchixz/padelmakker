@@ -18,6 +18,7 @@
 import { supabase } from './supabase';
 import { createNotificationsForUsers } from './notifications';
 import { fetchEloByUserIdFromHistory } from './eloHistoryUtils';
+import { canonicalAppRegion } from './appRegions';
 import { resolveElo } from './matchmakingUtils';
 import { PROFILE_KAMPE_SELECT } from './profileQueries';
 import { normalizeProfileRow } from './profileUtils';
@@ -109,7 +110,7 @@ export async function activateSeekingPlayer(match, creatorProfile, playerIds, op
       const elo = displayElo(p, eloByUserId);
       const eloDiff = Math.abs(elo - matchElo);
       const eloScore = Math.max(0, 1 - eloDiff / ELO_WINDOW);
-      const areaScore = matchArea && p.area === matchArea ? 1 : 0.3;
+      const areaScore = matchArea && canonicalAppRegion(p.area) === canonicalAppRegion(matchArea) ? 1 : 0.3;
       const filterPrefs = normalizeMatchSearchPrefs(p.match_search_prefs, p);
       const watchBoost = (filterPrefs.notify || p.match_watch_enabled) ? 0.12 : 0;
       const seekScore = (filterPrefs.feedVisible || p.seeking_match) ? 0.05 : 0;

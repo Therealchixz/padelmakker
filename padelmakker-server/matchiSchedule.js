@@ -90,6 +90,15 @@ export function parseMatchiScheduleHtml(html, dateYmd) {
     return { error: 'Tomt svar fra MATCHi', courts: [], dateLabel: null };
   }
   if (!html.includes('schedule-table') && !html.includes('table-bordered daily')) {
+    // Ingen kalender er ikke altid en fejl: medlemsklubber viser den ikke, og
+    // udendoers baner har ingen tider om vinteren (11 centre, 22. dec. 2026).
+    const text = html.replace(/<[^>]+>/g, ' ');
+    if (/only members may book|endast medlemmar|kun medlemmer/i.test(text)) {
+      return { error: null, notice: 'members_only', courts: [], dateLabel: dateYmd, date: dateYmd };
+    }
+    if (/no available time slots|inga lediga tider|ingen ledige tider/i.test(text)) {
+      return { error: null, notice: 'no_slots', courts: [], dateLabel: dateYmd, date: dateYmd };
+    }
     return { error: 'Uventet svar fra MATCHi (ingen kalender)', courts: [], dateLabel: null };
   }
 
@@ -188,6 +197,8 @@ export function parseMatchiScheduleHtml(html, dateYmd) {
     return {
       name: row.name,
       slots,
+      // MATCHi saelger faste intervaller: kun intervallets start kan bookes.
+      starts: [...new Set(row.intervals.filter((iv) => !iv.booked).map((iv) => formatMinutes(iv.startMin)))].sort(),
       available: slots.filter((s) => s.status === 'free').map((s) => s.time),
     };
   });

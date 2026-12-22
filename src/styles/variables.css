@@ -1,3 +1,33 @@
+/* Reserveskrifter i samme bredde som vores egne: teksten fylder det samme, foer og
+   efter skrifttypen er hentet, saa siden ikke hopper (FAQ flyttede sig 0,226). */
+@font-face {
+  font-family: 'Bricolage Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Neue Bold');
+  font-weight: 600 900;
+  size-adjust: 101%;
+  ascent-override: 92%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Schibsted Fallback';
+  src: local('Arial'), local('ArialMT'), local('Roboto'), local('Helvetica Neue');
+  font-weight: 400 500;
+  size-adjust: 102.5%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Schibsted Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Neue Bold');
+  font-weight: 600 900;
+  size-adjust: 102.5%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
 /* ── PadelMakker design tokens — light mode ──
    Farvekort "H" (ejerens valg 15. nov. 2026): lys blaagraa bund, hvide kort og
    moerk navy baerer alt. Blaa betyder "tryk her" (knapper, links). Lime er
@@ -137,10 +167,10 @@
   --pm-focus-ring: 0 0 0 3px rgba(20, 99, 243, 0.35);
   --pm-focus-ring-dark: 0 0 0 3px rgba(122, 166, 255, 0.4);
   /* Tekst og knapper: Schibsted Grotesk (H-designet, ejerens valg 15. nov. 2026, afloeser Figtree). */
-  --pm-font:        'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  --pm-font-display:'Bricolage Grotesque', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --pm-font:        'Schibsted Grotesk', 'Schibsted Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --pm-font-display:'Bricolage Grotesque', 'Bricolage Fallback', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   /* Overskrifter og store tal: Bricolage Grotesque, fed, almindelige store/smaa bogstaver (afloeser Anton med versaler). */
-  --pm-font-brand:  'Bricolage Grotesque', 'Schibsted Grotesk', Arial, sans-serif;
+  --pm-font-brand:  'Bricolage Grotesque', 'Bricolage Fallback', 'Schibsted Grotesk', Arial, sans-serif;
   /* Varm accent (den orange fra bane-kortet). --pm-orange kan bruges til tekst på lys baggrund (4.9:1);
      --pm-orange-bright er til mørk baggrund og store tal. */
   --pm-orange:        #0F52D6;

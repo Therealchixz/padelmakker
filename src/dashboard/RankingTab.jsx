@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { theme, btn } from '../lib/platformTheme';
+import { canonicalAppRegion } from '../lib/appRegions';
 import { REGIONS } from '../lib/platformConstants';
 import { ChevronDown, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -161,7 +162,7 @@ export function RankingTab({ user }) {
       return;
     }
     // Med en landsdel valgt tæller kun spillere derfra, og kun hvis det er din landsdel.
-    if (filterArea !== 'all' && user.area !== filterArea) {
+    if (filterArea !== 'all' && canonicalAppRegion(user.area) !== filterArea) {
       setMyGlobalRank(0);
       return;
     }
@@ -552,7 +553,7 @@ export function RankingTab({ user }) {
   const totalRanked = period === 'all' ? null : periodRankList.length;
 
   const displaySorted = useMemo(
-    () => filterArea === 'all' ? sorted : sorted.filter((p) => p.area === filterArea),
+    () => filterArea === 'all' ? sorted : sorted.filter((p) => canonicalAppRegion(p.area) === filterArea),
     [sorted, filterArea],
   );
 

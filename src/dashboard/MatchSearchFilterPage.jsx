@@ -177,10 +177,9 @@ export function MatchSearchFilterPage({ user, showToast }) {
             <span style={{ fontWeight: 600 }}>{o.title}</span>
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 400,
-                color: o.active ? 'var(--pm-on-accent)' : theme.textLight,
-                opacity: o.active ? 0.85 : 1,
+                color: o.active ? 'var(--pm-on-accent)' : theme.textMid,
               }}
             >
               {o.hint}

@@ -165,6 +165,11 @@ export async function fetchBookliTimelineForDate(dateYmd, cfg) {
       t = slotEnd;
     }
 
+    // En halv time alene kan ikke bookes: starttiden kraever, at ogsaa den naeste halve time er fri.
+    const starts = slots
+      .filter((s, i) => s.status === 'free' && slots[i + 1]?.status === 'free')
+      .map((s) => s.time);
+
     const kind = padelpadelCourtKindLabel(r.name, r.shortName);
     const nameStr = String(r.name || r.shortName || 'Bane').trim();
     const headerName = kind ? `${nameStr} — ${kind.label}` : nameStr;
@@ -175,6 +180,7 @@ export async function fetchBookliTimelineForDate(dateYmd, cfg) {
       shortName: r.shortName,
       headerName,
       slots,
+      starts,
       available: slots.filter((s) => s.status === 'free').map((s) => s.time),
     };
   });

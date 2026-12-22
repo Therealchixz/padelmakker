@@ -235,9 +235,6 @@ const BOOKING_URL_OVERRIDES = {
   'Padel Club Køge': 'https://bookli.app/go/location/cl6kkzj108249110ds68hhwggm8',
 };
 
-const PADELIQ_NOTE =
-  'Booking via Padeliq. Ledige tider vises på booking-siden — PadelMakker henter dem ikke inline endnu.';
-
 /** Match Padel-afdelinger med Halbooking i appen */
 const MATCH_PADEL_IN_APP = [
   '/aalborg',
@@ -336,10 +333,6 @@ for (const line of md.split(/\r?\n/)) {
   const id = `link_${slugify(city, title)}`;
   if (byId.has(id)) continue;
 
-  const note = /padeliq\.io/i.test(bookingUrl)
-    ? PADELIQ_NOTE
-    : 'Fra Padellife-oversigten. Ledige tider vises på centrets side — PadelMakker henter dem ikke inline.';
-
   byId.set(id, {
     kind: 'link',
     id,
@@ -348,7 +341,6 @@ for (const line of md.split(/\r?\n/)) {
     indoor: guessLinkVenueIndoor(title, bookingUrl),
     region,
     bookingUrl,
-    note,
   });
 }
 

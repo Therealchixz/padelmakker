@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import { Fragment, useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
 import { theme, btn, inputStyle } from '../lib/platformTheme';
@@ -9,6 +9,8 @@ import { fetchEloStatsBatchByUserIds } from '../lib/eloHistoryUtils';
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
+import { canonicalAppRegion } from '../lib/appRegions';
+import { makkerSheetTitle, sameLevelFirst } from '../lib/makkerLevelSplit';
 import { ScreenHeader } from '../components/ScreenHeader';
 
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -310,9 +312,9 @@ export function MakkereTab({ user, showToast }) {
   }), [user, players, eloByUserId, gamesByUserId, inviteStatsByUserId, exposureCountByUserId, pastMatchesByUserId, favorites]);
   const suggestions = suggestionResult.suggestions;
 
-  const activeSuggestions = useMemo(
-    () => suggestions.filter((s) => !dismissedSugg.has(String(s?.profile?.id))),
-    [suggestions, dismissedSugg]
+  const { ordered: activeSuggestions, sameCount: sameLevelCount } = useMemo(
+    () => sameLevelFirst(suggestions.filter((s) => !dismissedSugg.has(String(s?.profile?.id))), user?.level),
+    [suggestions, dismissedSugg, user?.level]
   );
   const visibleSuggestions = useMemo(
     () => activeSuggestions,
@@ -394,7 +396,7 @@ export function MakkereTab({ user, showToast }) {
       const n = (p.full_name || p.name || '').toLowerCase();
       const c = (p.city || '').toLowerCase();
       if (q && !n.includes(q) && !c.includes(q)) return false;
-      if (filterArea !== 'all' && p.area !== filterArea) return false;
+      if (filterArea !== 'all' && canonicalAppRegion(p.area) !== filterArea) return false;
       if (filterElo === 'close' && Math.abs(displayElo(p) - myElo) > 150) return false;
       if (filterStyle !== 'all' && p.play_style !== filterStyle) return false;
       if (filterIntent !== 'all' && p.intent_now !== filterIntent) return false;
@@ -492,7 +494,6 @@ export function MakkereTab({ user, showToast }) {
           ...players.map((p) => [String(p.id), p]),
           ...activeSuggestions.map((x) => [String(x.profile.id), x.profile]),
         ]);
-        const count = activeSuggestions.length;
         return (
           <>
             {hasMap ? (
@@ -512,7 +513,7 @@ export function MakkereTab({ user, showToast }) {
             <section className={hasMap ? 'pm-makker-sheet' : 'pm-makker-sheet pm-makker-sheet--flat'} aria-labelledby="pm-makker-sheet-title">
               <div className="pm-makker-sheet-head">
                 <h2 id="pm-makker-sheet-title">
-                  {count === 1 ? '1 makker på dit niveau' : `${count} makkere på dit niveau`}
+                  {makkerSheetTitle(sameLevelCount)}
                 </h2>
                 <button type="button" className="pm-makker-sheet-link" onClick={() => openMakkerList()}>
                   Se alle
@@ -547,10 +548,14 @@ export function MakkereTab({ user, showToast }) {
 
               {rest.length > 0 ? (
                 <div className="pm-makker-rows">
-                  {rest.map((x) => {
+                  {rest.map((x, i) => {
                     const p = x.profile;
+                    // Første makker på et andet niveau får en lille overskrift over sig.
+                    const startsOther = sameLevelCount > 0 && i + 1 === sameLevelCount;
                     return (
-                      <button key={p.id} type="button" className="pm-makker-row" onClick={() => setViewPlayer(p)}>
+                      <Fragment key={p.id}>
+                      {startsOther ? <p className="pm-makker-rows-sub">Andet niveau, men tæt på dig</p> : null}
+                      <button type="button" className="pm-makker-row" onClick={() => setViewPlayer(p)}>
                         <AvatarCircle avatar={p.avatar} name={p.full_name || p.name} size={40} emojiSize="14px" style={{ background: theme.surface, border: '1px solid ' + theme.border, flexShrink: 0 }} />
                         <span className="pm-makker-row-copy">
                           <span className="pm-makker-row-name">{p.full_name || p.name}</span>
@@ -559,6 +564,7 @@ export function MakkereTab({ user, showToast }) {
                         {lvl(p) ? <span className="pm-makker-row-lvl">{lvl(p)}</span> : null}
                         <span className="pm-makker-row-km">{kmOf(p) || ''}</span>
                       </button>
+                      </Fragment>
                     );
                   })}
                 </div>
