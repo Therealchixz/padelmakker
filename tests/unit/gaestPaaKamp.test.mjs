@@ -55,3 +55,9 @@ test('et bekræftet resultat kan ikke slettes af den, der tastede det', () => {
   const policy = regions.slice(regions.indexOf('CREATE POLICY "Deltagere kan afvise'));
   assert.match(policy, /confirmed IS NOT TRUE/);
 });
+
+test('match_players har kun én vej til profiles, ellers fejler admin-sidens kampliste', () => {
+  const fk = migration('_gaest_added_by_fk.sql');
+  assert.match(fk, /DROP CONSTRAINT IF EXISTS match_players_added_by_fkey/);
+  assert.match(fk, /FOREIGN KEY \(added_by\) REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
+});
