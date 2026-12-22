@@ -83,7 +83,7 @@ export function FaqPage() {
           <p>
             Ja. Du får notifikationer i appen og på telefonen, hvis du tillader det eller har lagt PadelMakker på
             din hjemmeskærm. Det gælder fx kampinvitationer, beskeder og resultater, der skal bekræftes. Vi sender også en e-mail, når nogen
-            melder sig til din kamp eller skriver til dig, og en om nye makkere og kampe, der passer dig. Du styrer det hele under notifikationsklokken.
+            skriver til dig, eller en af dine kampe ændres eller aflyses, og en om nye makkere og kampe, der passer dig. Du styrer det hele under notifikationsklokken.
           </p>
         </Q>
       </Group>

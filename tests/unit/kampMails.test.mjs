@@ -18,6 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 const migrationsDir = join(root, 'supabase/migrations');
 const migration = read(`supabase/migrations/${readdirSync(migrationsDir).find((f) => f.endsWith('_kamp_mails_og_fulde_kampe.sql'))}`);
+const senesteMailValg = read(`supabase/migrations/${readdirSync(migrationsDir).filter((f) => f.endsWith('.sql') && read(`supabase/migrations/${f}`).includes('FUNCTION public.get_due_match_emails()')).sort().at(-1)}`);
 const opts = { siteUrl: 'https://www.padelmakker.dk', unsubLink: 'https://x.dk/u?t=1&k=kampe', cvr: '46403193', todayLabel: 'Tirsdag 22. december' };
 const item = (over = {}) => ({
   id: 'n1', type: 'match_join', title: 'Ny spiller i din kamp! 🎾', body: 'Mads er med på hold 2.', match_id: 'm1',
@@ -106,6 +107,22 @@ test('databasen: fulde kampe aflyses ikke, og de andre får besked', () => {
   const fn = read('supabase/functions/send-reminders/index.ts');
   assert.match(fn, /expire_unstarted_matches_notify/);
   assert.match(fn, /Kampen blev ikke til noget/);
+});
+
+test('ingen mail, når nogen melder sig til; kun notifikation (ejeren 22. dec. 2026)', () => {
+  const typer = /n\.type IN \(\s*('match_join',[\s\S]*?)\)/.exec(senesteMailValg)[1];
+  assert.doesNotMatch(typer, /'match_full'|'americano_full'/);
+  for (const t of ['match_chat', 'match_cancelled', 'match_updated', 'match_reminder', 'result_nudge']) assert.ok(typer.includes(`'${t}'`), t);
+  // match_join bruges også til "Spiller afmeldt" og svaret på en anmodning; kun de to må give mail.
+  assert.match(senesteMailValg, /n\.type = 'match_join'\s+AND coalesce\(n\.title, ''\) NOT LIKE 'Spiller afmeldt%'\s+AND coalesce\(n\.title, ''\) NOT LIKE 'Anmodning %'/);
+  assert.match(senesteMailValg, /LIKE 'Ny tilmeldingsanmodning%'/);
+  const tab = read('src/dashboard/KampeTab.jsx');
+  for (const titel of ['Spiller afmeldt', 'Anmodning godkendt', 'Anmodning afvist', 'Ny tilmeldingsanmodning', 'Ny på ventelisten']) assert.ok(tab.includes(titel), titel);
+  // Selve notifikationen findes stadig.
+  assert.match(tab, /notify_match_creator_on_join/);
+  for (const f of ['src/lib/notificationPreferences.js', 'src/components/EmailConfirmReminder.jsx', 'src/pages/EmailUnsubscribePage.jsx', 'src/pages/FaqPage.jsx']) {
+    assert.doesNotMatch(read(f), /(mail|skriver)[^.]{0,60}når nogen\s+melder sig til/i, f);
+  }
 });
 
 test('mails om kampe er til som standard og kan slås fra for sig', () => {

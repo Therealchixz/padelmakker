@@ -72,8 +72,8 @@ export function PrivacyPage() {
         syv dage.
       </p>
       <p style={p}>
-        Vi sender også en mail, når der sker noget i dine egne kampe: nogen melder sig til, skriver i kamp-chatten eller
-        til dig, eller en kamp ændres, aflyses eller mangler et resultat. Mailen kan rumme navnet på den anden spiller og
+        Vi sender også en mail, når der sker noget i dine egne kampe: nogen inviterer dig, melder fra, skriver i kamp-chatten
+        eller til dig, eller en kamp ændres, aflyses eller mangler et resultat. Du får ikke mail, når nogen melder sig til. Mailen kan rumme navnet på den anden spiller og
         begyndelsen af beskeden. Har du ikke bekræftet din e-mail, står der kun, at der er nyt.
       </p>
       <p style={p}>
