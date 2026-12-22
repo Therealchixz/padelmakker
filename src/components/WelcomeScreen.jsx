@@ -10,7 +10,7 @@ export function WelcomeScreen({ name, levelText, onFindPartner, onJoinMatch, onS
 
   const cards = [
     { icon: <Users size={18} />, title: 'Find din første makker', desc: 'Match med spillere på dit niveau i nærheden.', onClick: onFindPartner },
-    { icon: <Swords size={18} />, title: 'Meld dig på en åben kamp', desc: 'Hop med i en 2v2-kamp, americano eller liga.', onClick: onJoinMatch },
+    { icon: <Swords size={18} />, title: 'Find eller opret en kamp', desc: 'Se de åbne kampe, eller sig, hvornår du vil spille.', onClick: onJoinMatch },
     { icon: <Compass size={18} />, title: 'Tag den guidede rundtur', desc: 'Et hurtigt overblik over appen på 30 sekunder.', onClick: onStartTour },
   ];
 
@@ -70,7 +70,7 @@ export function WelcomeScreen({ name, levelText, onFindPartner, onJoinMatch, onS
             type="button"
             onClick={onGoToApp}
             style={{
-              width: '100%', padding: '13px', borderRadius: 'var(--pm-radius-sm)', border: 'none',
+              width: '100%', padding: '13px', borderRadius: 'var(--pm-radius-pill)', border: 'none',
               background: theme.navy, color: 'var(--pm-on-accent)', fontSize: 15, fontWeight: 700,
               cursor: 'pointer', fontFamily: font,
             }}

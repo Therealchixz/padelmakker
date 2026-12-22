@@ -21,6 +21,7 @@ const LigaTabLazyEmbed = lazy(() =>
 const KortNearbyMapLazy = preloadable(() => import('../components/HomeNearbyMap'), (m) => m.default);
 const KortOverviewLazy = preloadable(() => import('../components/kampe/KortOverview'), (m) => m.default);
 const MineKampeLazy = preloadable(() => import('../components/kampe/MineKampe'), (m) => m.default);
+const MatchInviteNearbyLazy = preloadable(() => import('../components/kampe/MatchInviteNearby'), (m) => m.default);
 
 /** Kortet og "Mine kampe" hentes stille på forhånd, så de ikke popper frem bagefter. */
 export function preloadKampeParts() {
@@ -49,6 +50,7 @@ import { notifyMatchWatchersForMatch } from '../lib/matchWatchUtils';
 import { fetchMatchMessages, fetchMatchMessageCounts, sendMatchMessage, subscribeToMatchMessages } from '../lib/matchChatUtils';
 import { openCalendarInvite } from '../lib/calendarExport';
 import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
+import { PushNudge } from '../components/PushNudge';
 import { CreateMatchForm } from '../components/kampe/CreateMatchForm';
 import { CreatedMatchReceipt } from '../components/kampe/CreatedMatchReceipt';
 import { EditMatchModal } from '../components/kampe/EditMatchModal';
@@ -2536,6 +2538,31 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     matchUnreadById,
   ]);
 
+  // Din egen kamp: invitér spillere, til I er fire, og få besked på telefonen, når der sker noget.
+  const renderDetailInvitePanel = (m, bundle) => {
+    const { joined, isFull } = bundle.cardState;
+    if (!joined || (bundle.status !== 'open' && bundle.status !== 'full')) return null;
+    const missing = bundle.status === 'open' && !isFull;
+    return (
+      <>
+        {missing ? (
+          <Suspense fallback={null}>
+            <MatchInviteNearbyLazy
+              key={m.id}
+              user={user}
+              senderName={myDisplayName}
+              match={m}
+              takenIds={playersWithAccount(bundle.mp).map((p) => p.user_id)}
+              showToast={showToast}
+              onOpenPlayer={(p) => setViewPlayer(p)}
+            />
+          </Suspense>
+        ) : null}
+        <PushNudge userId={user.id} title={missing ? 'Få besked, når nogen melder sig' : 'Få besked, hvis kampen ændres'} />
+      </>
+    );
+  };
+
   const buildMatchPrimaryAction = useCallback((m, bundle) => {
     const { cardState, mr, status } = bundle;
     const {
@@ -3667,6 +3694,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onSetCourtSide={setPlayerCourtSide}
           onKickPlayer={kickPlayer}
           onProfileClick={(prof) => setViewPlayer(prof)}
+          onJoin={
+            !detailBundle.cardState.isClosed && !detailBundle.cardState.joined && detailBundle.cardState.left > 0
+              ? () => setTeamSelectMatch(detailMatch.id)
+              : null
+          }
+          invitePanel={renderDetailInvitePanel(detailMatch, detailBundle)}
           managePanel={renderDetailManagePanel(detailMatch, detailBundle)}
         />
       ) : null}

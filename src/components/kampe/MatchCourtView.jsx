@@ -37,6 +37,7 @@ export function MatchCourtView({
   onSetCourtSide,
   onAddGuest = null,
   onRemoveGuest = null,
+  onJoin = null,
   creatorId = null,
 }) {
   const t1 = teamStats?.t1 || [];
@@ -215,10 +216,13 @@ export function MatchCourtView({
       myTeam === teamNum &&
       Boolean(onClaimCourtSide) &&
       busyId !== matchId + '-side';
-    const clickable = canSwitchTeam || canClaimSide;
+    // Er man ikke med endnu, er en ledig plads også en vej ind (før skete der ingenting).
+    const canJoinHere = !readOnly && !joined && Boolean(onJoin);
+    const clickable = canSwitchTeam || canClaimSide || canJoinHere;
     const onClick = () => {
       if (canClaimSide) onClaimCourtSide(matchId, teamNum, side);
       else if (canSwitchTeam && onSwitchTeam) onSwitchTeam(matchId, teamNum, side);
+      else if (canJoinHere) onJoin();
     };
 
     return (
@@ -233,7 +237,9 @@ export function MatchCourtView({
             ? `Skift til ${courtSideLabel(side).toLowerCase()} side`
             : canSwitchTeam
               ? `Skift til Hold ${teamNum}`
-              : `Ledig plads på Hold ${teamNum}`
+              : canJoinHere
+                ? `Tilmeld dig: ledig plads på Hold ${teamNum}, ${courtSideLabel(side).toLowerCase()} side`
+                : `Ledig plads på Hold ${teamNum}`
         }
       >
         <div className="pm-kd-ghost">
@@ -242,7 +248,7 @@ export function MatchCourtView({
         <div>
           <b>Ledig plads</b>
           <span className="pm-kd-slot-side">{courtSideLabel(side)}</span>
-          <span className="pm-kd-empty-sub">{clickable ? 'Skift hertil' : 'Bliv den næste'}</span>
+          {canJoinHere ? <span className="pm-kd-empty-sub">Tag pladsen</span> : clickable ? <span className="pm-kd-empty-sub">Skift hertil</span> : null}
         </div>
       </button>
     );

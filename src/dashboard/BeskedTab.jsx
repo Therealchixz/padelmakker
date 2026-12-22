@@ -32,6 +32,8 @@ import { fetchDmHiddenUserIds, fetchUsersIBlocked } from '../lib/userModeration'
 import { BeskedChatActions } from '../components/BeskedChatActions';
 import { ChatInbox, ChatComposeButton } from '../components/chat/ChatInbox';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { PushNudge } from '../components/PushNudge';
+import { chatStarters } from '../lib/chatStarters';
 import { ChatThreadHeader } from '../components/chat/ChatThreadHeader';
 import { ChatMessageList } from '../components/chat/ChatMessageList';
 import { ChatInputBar } from '../components/chat/ChatInputBar';
@@ -962,7 +964,18 @@ export function BeskedTab({ user, showToast, setTab }) {
           emptyText={
             isTeamThread
               ? `Skriv den første besked til ${threadTitle}.`
-              : `Start samtalen med ${getName(selectedId)}`
+              : (
+                <>
+                  {`Start samtalen med ${getName(selectedId)}`}
+                  {chatIsBlocked ? null : (
+                    <span className="pm-chat-starters">
+                      {chatStarters(otherProfile || profiles[selectedId]).map((text) => (
+                        <button key={text} type="button" onClick={() => handleInputChange(text)}>{text}</button>
+                      ))}
+                    </span>
+                  )}
+                </>
+              )
           }
           groupMode
           showSenderNames={isTeamThread}
@@ -1241,24 +1254,16 @@ export function BeskedTab({ user, showToast, setTab }) {
           <div className="pm-state-card pm-state-card--empty" style={{ border: 'none', boxShadow: 'none' }}>
             <MessageCircle size={48} color={theme.border} style={{ display: 'block', margin: '0 auto 14px' }} aria-hidden />
             <div className="pm-state-title">Ingen samtaler endnu</div>
-            <div className="pm-state-copy">
-              Tryk på blyanten øverst for at skrive til en spiller — eller skriv til et hold under{' '}
-              {setTab ? (
-                <button
-                  type="button"
-                  onClick={() => setTab('kampe')}
-                  style={{ background: 'none', border: 'none', padding: 0, color: theme.accent, fontWeight: 700, cursor: 'pointer', font: 'inherit' }}
-                >
-                  Liga
-                </button>
-              ) : (
-                'Liga'
-              )}
-              .
-            </div>
+            <div className="pm-state-copy">Find en spiller på dit niveau, og spørg, om I skal spille.</div>
+            {setTab ? (
+              <div className="pm-state-actions">
+                <button type="button" onClick={() => setTab('makkere')} style={btn(true)}>Find makker</button>
+              </div>
+            ) : null}
           </div>
         )}
       />
+      {inboxItems.length > 0 ? <PushNudge userId={user?.id} title="Få besked, når du får svar" /> : null}
       {convoLoadError ? (
         <div className="pm-state-actions" style={{ marginTop: 12 }}>
           <button type="button" onClick={() => { setLoadingConvos(true); void loadConversations({ force: true }); }} style={{ ...btn(true), fontSize: '13px' }}>

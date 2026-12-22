@@ -32,8 +32,10 @@ test('en begynder får ikke "på dit niveau" om en spiller på 5,0', () => {
 test('tekster henviser ikke til en plusknap, der ikke findes', () => {
   for (const f of ['src/lib/tournamentCopy.js', 'src/lib/kampeCreateHint.js']) {
     assert.doesNotMatch(read(f), /\+ øverst til højre/);
-    assert.match(read(f), /Spil i menuen/);
   }
+  assert.match(read('src/lib/kampeCreateHint.js'), /Spil i menuen/);
+  // En tom Americano-liste har sin egen knap i stedet for en henvisning til menuen.
+  assert.match(read('src/features/americano/AmericanoTab.tsx'), /onClick=\{\(\) => setShowCreate\(true\)\}[^\n]*TOURNAMENT_EMPTY\.createButton/);
 });
 
 test('guiden beder kun om push på iPhone, når det kan lade sig gøre', () => {

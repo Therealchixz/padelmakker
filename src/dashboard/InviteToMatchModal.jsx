@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Check } from 'lucide-react';
 import { createNotification } from '../lib/notifications';
+import { sendMatchInvite } from '../lib/matchInvite';
 import { theme } from '../lib/platformTheme';
 import { AppModal } from '../components/AppModal';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -107,18 +108,7 @@ export function InviteToMatchModal({ open = true, invitee, currentUser, showToas
     if (!item) { setSending(false); return; }
     try {
       if (item._type === 'match') {
-        const { DateTime } = await import('luxon');
-        const dt = DateTime.fromISO(item.date);
-        const dateStr = dt.setLocale('da').toFormat('EEE d. MMM');
-        const timeStr = fmtClock(item.time);
-        const desc = item.description ? ` - "${item.description}"` : '';
-        const inviteError = await createNotification(
-          invitee.id, 'match_invite',
-          `${senderName} inviterer dig til padel!`,
-          `Du er inviteret til en kamp ${dateStr} kl. ${timeStr}${desc}. Gå til Kampe for at tilmelde dig.`,
-          item.id
-        );
-        if (inviteError) throw inviteError;
+        await sendMatchInvite({ inviteeId: invitee.id, senderName, match: item });
         onInviteSent?.({ candidateId: invitee.id, matchId: item.id });
       } else {
         const { DateTime } = await import('luxon');

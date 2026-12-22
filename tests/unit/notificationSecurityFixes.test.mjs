@@ -73,8 +73,9 @@ test('InviteToMatchModal still uses match_invite for 2v2 matches', () => {
   // Scoped til selve match-notifikationskaldet: match_invite skal sendes med kampens id.
   assert.match(
     src,
-    /createNotification\(\s*invitee\.id,\s*'match_invite'[\s\S]*?item\.id\s*\)/,
+    /sendMatchInvite\(\{ inviteeId: invitee\.id, senderName, match: item \}\)/,
   );
+  assert.match(readSrc('src/lib/matchInvite.js'), /createNotification\(inviteeId, 'match_invite', title, body, match\.id\)/);
 });
 
 test('resultErrorReports passes entity context for americano and league', () => {

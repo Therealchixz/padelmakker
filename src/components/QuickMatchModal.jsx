@@ -31,8 +31,11 @@ import {
 const DAY_COUNT = 14;
 const DEFAULT_START = '18:00';
 const DEFAULT_END = '21:00';
-/** Efter kl. 17 er det for sent at samle fire til kl. 18, så foreslår vi i morgen. */
-const TODAY_UNTIL_HOUR = 17;
+/**
+ * Vinduet foreslår i overmorgen. Før foreslog det i dag: 16 af 26 kampe var oprettet til samme
+ * dag, og 23 af de 26 blev aldrig spillet (målt 22. dec. 2026).
+ */
+const DEFAULT_DAY_INDEX = 2;
 
 /** I dag og de næste 13 dage. */
 function nextDays() {
@@ -40,7 +43,7 @@ function nextDays() {
 }
 
 function defaultDay(days) {
-  return new Date().getHours() >= TODAY_UNTIL_HOUR ? days[1] : days[0];
+  return days[DEFAULT_DAY_INDEX];
 }
 
 /** Er starttidspunktet allerede gået? */
@@ -273,7 +276,7 @@ export function QuickMatchModal({ user, showToast }) {
             </button>
 
             <div style={labelStyle}>Dag</div>
-            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 16, WebkitOverflowScrolling: 'touch' }}>
+            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, WebkitOverflowScrolling: 'touch' }}>
               {dayChoices.map((d) => {
                 const selected = d === day;
                 return (
@@ -300,6 +303,10 @@ export function QuickMatchModal({ user, showToast }) {
                 );
               })}
             </div>
+
+            <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 16px', lineHeight: 1.4 }}>
+              Vælg gerne et par dage frem, så når flere at melde sig.
+            </p>
 
             <div style={labelStyle}>Tidsrum</div>
             <div className="pm-quick-match-windows">

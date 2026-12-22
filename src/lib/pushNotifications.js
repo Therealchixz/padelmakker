@@ -32,7 +32,7 @@ export function getPushPermission() {
 export async function subscribeToPush(userId) {
   if (!isPushSupported()) return 'unsupported';
 
-  // 15 sek. timeout — forhindrer at requestPermission hænger i Brave/Firefox
+  // 15 sek. timeout — forhindrer at ready og requestPermission hænger (Brave/Firefox)
   let timeoutId;
   const timeoutPromise = new Promise((_, reject) => {
     timeoutId = setTimeout(() => reject(new Error('timeout')), 15000);
@@ -43,7 +43,8 @@ export async function subscribeToPush(userId) {
     if (typeof navigator.serviceWorker.register === 'function') {
       await navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    const registration = await navigator.serviceWorker.ready;
+    // `ready` svarer aldrig, hvis registreringen fejlede. Uden fristen stod knappen på "Vent…".
+    const registration = await Promise.race([navigator.serviceWorker.ready, timeoutPromise]);
 
     const permission = await Promise.race([
       Notification.requestPermission(),
