@@ -32,6 +32,7 @@ export function KampeMatchDetailSheet({
   myTeam = null,
   description,
   primaryAction,
+  nextStepNote = '',
   joinRequestsPanel = null,
   managePanel = null,
   unreadCount = 0,
@@ -164,6 +165,8 @@ export function KampeMatchDetailSheet({
       ) : null}
 
       {joinRequestsPanel}
+
+      {nextStepNote ? <p className="pm-kd-next-step">{nextStepNote}</p> : null}
 
       {primaryAction ? (
         <button

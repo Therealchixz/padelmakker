@@ -52,6 +52,7 @@ import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from 
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
+import { effectiveMatchStatus, matchNextStepNote } from '../lib/matchLifecycle';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { buildKampeMatchLists } from '../lib/matchListFilters';
 import {
@@ -2084,7 +2085,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     finally { setBusyId(null); }
   };
 
-  const getStatus = useCallback((m) => (m.status ?? "open").toString().toLowerCase(), []);
+  const getStatus = useCallback((m) => effectiveMatchStatus(m), []);
   const isMine = kampeScope === "mine";
 
   const joinedMatchIds = useMemo(() => {
@@ -2487,12 +2488,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         };
       }
     }
-    if (isCreator && (status === "open" || status === "full")) {
+    // Mangler der spillere, er det vigtigste at få delt linket. En fuld kamp går
+    // selv i gang ved starttidspunktet (matchLifecycle.js), så der er ingen startknap.
+    if ((isCreator || joined) && status === "open" && !isFull) {
       return {
-        label: isFull ? "Start kamp" : "Venter på spillere",
-        onClick: () => void startMatch(m.id),
-        disabled: busy || !isFull,
-        variant: isFull ? "primary" : "secondary",
+        label: "Del kampen",
+        onClick: () => void shareMatch(m),
+        disabled: busy,
       };
     }
     if (status === "in_progress" && isPlayerInMatch && !mr) {
@@ -2513,13 +2515,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
     return null;
   // Listen er komplet, men denne useCallback memoiserer reelt ikke: requestJoin,
-  // cancelJoinRequest og startMatch er almindelige funktioner, der genskabes hver
+  // cancelJoinRequest og shareMatch er almindelige funktioner, der genskabes hver
   // rendering. ESLint foreslaar at pakke dem i useCallback - det ville ikke hjaelpe,
   // for de afhaenger alle af `matches`, som skifter ved hver indlaesning. Til
   // gengaeld ville en overset afhaengighed give praecis den slags forAeldede
   // vaerdier som rettelsen ovenfor (adminCanAct) fjernede. Hoerer til opdelingen
   // af denne fil, ikke til en lap her.
-  }, [busyId, cancelJoinRequest, adminCanAct, loadData, requestJoin, startMatch, user.id]);
+  }, [busyId, cancelJoinRequest, adminCanAct, loadData, requestJoin, shareMatch, user.id]);
 
   const renderJoinRequestsPanel = (m, bundle) => {
     const { isCreator, pendingRequests, isClosed, left } = bundle.cardState;
@@ -2820,7 +2822,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           ) : null}
           joined={joined}
           status={status}
-          showShare={showShareLink}
+          // Mangler der spillere, er "Del kampen" allerede hovedknappen.
+          showShare={showShareLink && !(joined && status === "open" && !bundle.cardState.isFull)}
           onShare={() => void shareMatch(m)}
           onAddToCalendar={() => addMatchToCalendar(m)}
           showLeave={joined && (status === "open" || status === "full")}
@@ -3494,6 +3497,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           myTeam={detailBundle.cardState.myTeam}
           description={detailMatch.description}
           primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)}
+          nextStepNote={matchNextStepNote({
+            status: detailBundle.status,
+            joined: detailBundle.cardState.joined,
+            left: detailBundle.cardState.left,
+            isFull: detailBundle.cardState.isFull,
+            time: detailMatch.time,
+          })}
           joinRequestsPanel={renderJoinRequestsPanel(detailMatch, detailBundle)}
           unreadCount={detailBundle.cardState.attentionCount}
           joined={detailBundle.cardState.joined}

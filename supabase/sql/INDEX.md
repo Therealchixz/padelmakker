@@ -15,10 +15,10 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 170 |
-| ...med en identisk fil i `supabase/sql/` | 130 |
-| ...hvor ingen arkivfil matcher (alle er forældede) | 24 |
-| ...som slet ikke findes i arkivet | 16 |
+| Funktioner i migrations (= i drift) | 175 |
+| ...med en identisk fil i `supabase/sql/` | 129 |
+| ...hvor ingen arkivfil matcher (alle er forældede) | 25 |
+| ...som slet ikke findes i arkivet | 21 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
 
 ## Funktioner i drift
@@ -71,6 +71,7 @@ kan efterprøves direkte mod den kørende database.
 | `approve_match_join_request` | `00000000000000_baseline_schema.sql` | `approve_match_join_request_rpc.sql`<br>`join_request_team_race_fix.sql` | 1 |
 | `archive_profile_before_delete` | `20261002205748_gdpr_deleted_player_minimal.sql` | `gdpr_deleted_player_minimal.sql` | — |
 | `auto_confirm_expired_match_results` | `00000000000000_baseline_schema.sql` | — | 1 |
+| `auto_start_full_matches` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `block_user` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `can_confirm_match_result` | `00000000000000_baseline_schema.sql` | `security_hardening_match_writes_and_admin_pin.sql` | 2 |
 | `cancel_play_intent` | `00000000000000_baseline_schema.sql` | `play_intent_pool.sql` | — |
@@ -91,7 +92,7 @@ kan efterprøves direkte mod den kørende database.
 | `dm_users_blocked` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `elo_to_playtomic_level` | `20260924085756_match_notify_follows_level.sql` | `match_notify_follows_level.sql` | — |
 | `email_unsub_token_for` | `20260922223032_email_unsubscribe_rpcs.sql` | — | — |
-| `email_unsubscribe_by_token` | `20260922223032_email_unsubscribe_rpcs.sql` | — | — |
+| `email_unsubscribe_by_token` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `enforce_max_players` | `00000000000000_baseline_schema.sql` | — | — |
 | `enroll_growth_campaign` | `00000000000000_baseline_schema.sql` | `security_hardening_match_writes_and_admin_pin.sql` | 1 |
 | `ensure_email_unsub_token` | `20260922223016_email_unsubscribe_tokens.sql` | — | — |
@@ -99,12 +100,14 @@ kan efterprøves direkte mod den kørende database.
 | `expected_americano_match_count_legacy` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expire_abandoned_in_progress_matches` | `00000000000000_baseline_schema.sql` | `match_proposal_reminders.sql` | — |
 | `expire_stale_play_intents` | `00000000000000_baseline_schema.sql` | — | 1 |
-| `expire_unstarted_matches` | `00000000000000_baseline_schema.sql` | `match_proposal_reminders.sql` | — |
+| `expire_unstarted_matches` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | 1 |
+| `expire_unstarted_matches_notify` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `fetch_match_message_counts` | `00000000000000_baseline_schema.sql` | `fetch_match_message_counts_participants_only.sql`<br>`fetch_match_message_counts_rpc.sql` | — |
 | `format_padel_level` | `00000000000000_baseline_schema.sql` | `canonical_app_region_notify_fix.sql` | — |
 | `get_discovery_digest_candidates` | `20260923213710_discovery_daily_digest.sql` | `discovery_daily_digest.sql` | — |
+| `get_due_match_emails` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `get_due_reactivation_nudges` | `20260924173215_reactivation_only_when_new.sql` | `reactivation_only_when_new.sql` | 1 |
-| `get_due_reminders` | `00000000000000_baseline_schema.sql` | — | 1 |
+| `get_due_reminders` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | 1 |
 | `get_growth_campaign_public` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
@@ -141,12 +144,14 @@ kan efterprøves direkte mod den kørende database.
 | `makker_filter_partner_court_side_ok` | `00000000000000_baseline_schema.sql` | `makker_partner_court_side.sql` | — |
 | `makker_filter_play_style_ok` | `00000000000000_baseline_schema.sql` | `makker_filter_v2.sql` | — |
 | `makker_filter_resolve_partner_court_side` | `00000000000000_baseline_schema.sql` | `makker_partner_court_side.sql` | — |
+| `match_end_at` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `match_filter_level_window_from_prefs` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `match_filter_prefs_level` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `match_fits_watcher_level` | `20260924085756_match_notify_follows_level.sql` | `match_notify_follows_level.sql` | — |
 | `match_level_bounds` | `20260924085756_match_notify_follows_level.sql` | `match_notify_follows_level.sql` | — |
 | `match_players_fill_court_side` | `00000000000000_baseline_schema.sql` | `match_player_court_side.sql`<br>`match_player_court_side_join_fix.sql` | — |
 | `match_players_free_court_side` | `00000000000000_baseline_schema.sql` | `match_player_court_side.sql`<br>`match_player_court_side_join_fix.sql` | — |
+| `match_start_at` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
 | `match_watcher_region` | `20260924112052_match_notify_uses_filter_region.sql` | `match_notify_uses_filter_region.sql` | — |
 | `messages_enforce_dm_block` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `messages_guard_client_update` | `20260924215817_security_audit_sep2026.sql` | `security_audit_sep2026.sql` | — |

@@ -24,7 +24,10 @@ export function EmailConfirmReminder({ user }) {
   const [draft, setDraft] = useState('');
   const [draftError, setDraftError] = useState('');
 
-  if (!pending || dismissed) return null;
+  // Oprettet kun med telefon: uden en e-mail kan vi ikke sige til, når nogen vil spille.
+  const missing = Boolean(user?.id) && !pending && !user.email;
+
+  if ((!pending && !missing) || dismissed) return null;
 
   const resend = async () => {
     setSending(true);
@@ -54,7 +57,7 @@ export function EmailConfirmReminder({ user }) {
       setDraftError('Brug en gyldig e-mail med @ og domæne (fx navn@mail.dk).');
       return;
     }
-    if (next.toLowerCase() === pending.toLowerCase()) {
+    if (pending && next.toLowerCase() === pending.toLowerCase()) {
       setEditing(false);
       return;
     }
@@ -64,7 +67,9 @@ export function EmailConfirmReminder({ user }) {
       const { error } = await supabase.auth.updateUser({ email: next });
       if (error) throw error;
       setEditing(false);
-      setStatus(`E-mail rettet. Nyt link sendt til ${next}. Husk at kigge i spam.`);
+      setStatus(missing
+        ? `Tak. Vi har sendt et link til ${next}. Klik på det, så er du klar.`
+        : `E-mail rettet. Nyt link sendt til ${next}. Husk at kigge i spam.`);
     } catch (err) {
       const raw = String(err?.message || '').toLowerCase();
       setDraftError(
@@ -99,19 +104,40 @@ export function EmailConfirmReminder({ user }) {
       <MailCheck size={20} color={theme.textMid} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
       <div style={{ minWidth: 0, flex: 1 }}>
         <h2 id="pm-email-reminder-title" style={{ fontSize: '15px', fontWeight: 700, color: theme.text, margin: 0 }}>
-          Bekræft din e-mail
+          {missing ? 'Tilføj din e-mail' : 'Bekræft din e-mail'}
         </h2>
         <p style={{ fontSize: '14px', color: theme.textMid, margin: '4px 0 0', lineHeight: 1.5 }}>
-          Vi har sendt et link til <strong style={{ color: theme.text }}>{pending}</strong>. Klik på det, så kan du også logge ind
-          med e-mail og nulstille din adgangskode, hvis du glemmer den.
+          {missing ? (
+            'Så skriver vi til dig, når nogen melder sig til din kamp eller sender dig en besked. Ellers ser du det først, når du åbner appen.'
+          ) : (
+            <>
+              Vi har sendt et link til <strong style={{ color: theme.text }}>{pending}</strong>. Klik på det, så kan vi skrive
+              til dig, når nogen melder sig til din kamp.
+            </>
+          )}
         </p>
         {status && (
           <p role="status" style={{ fontSize: '13px', color: theme.green, fontWeight: 600, margin: '8px 0 0' }}>{status}</p>
         )}
-        {editing ? (
+        {missing && !editing ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+            {status ? null : (
+              <button type="button" onClick={startEdit} style={{ ...btn(false), fontSize: '13px', padding: '8px 14px' }}>
+                Tilføj e-mail
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismiss}
+              style={{ border: 'none', background: 'transparent', color: theme.textMid, fontSize: '13px', fontWeight: 600, cursor: 'pointer', minHeight: '44px', padding: '0 8px' }}
+            >
+              {status ? 'Luk' : 'Senere'}
+            </button>
+          </div>
+        ) : editing ? (
           <form onSubmit={(e) => { void saveEmail(e); }} style={{ marginTop: '10px' }}>
             <label htmlFor="pm-email-reminder-input" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
-              Din rigtige e-mail
+              {missing ? 'Din e-mail' : 'Din rigtige e-mail'}
             </label>
             <input
               id="pm-email-reminder-input"

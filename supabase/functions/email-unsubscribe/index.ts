@@ -39,15 +39,22 @@ function readToken(req: Request): string {
   return UUID_RE.test(raw) ? raw : "";
 }
 
+/** Hvilke mails skal slås fra? "kampe" = kun mails om ens egne kampe. */
+function readKind(req: Request, fallback = ""): string {
+  const raw = String(new URL(req.url).searchParams.get("k") || fallback || "").trim().toLowerCase();
+  return raw === "kampe" ? "kampe" : "opdagelse";
+}
+
 /*
  * Siden selv ligger paa padelmakker.dk/afmeld. Supabase viser ikke HTML fra
  * *.supabase.co som en side (den sendes som ren tekst), saa en bruger saa raa
  * kode i stedet for en knap (ejeren 7. okt. 2026). GET sender derfor bare
  * videre til vores egen side, som kalder POST herunder.
  */
-function afmeldPage(token: string) {
+function afmeldPage(token: string, kind = "opdagelse") {
   const base = `${siteUrl()}/afmeld`;
-  return token ? `${base}?t=${encodeURIComponent(token)}` : base;
+  if (!token) return base;
+  return `${base}?t=${encodeURIComponent(token)}${kind === "kampe" ? "&k=kampe" : ""}`;
 }
 
 const CORS_HEADERS: Record<string, string> = {
@@ -71,21 +78,21 @@ function reply(wantsJson: boolean, status: number, ok: boolean, error = "") {
 }
 
 /** Token fra POST-body: one-click sender form-data, vores egen knap gør også. */
-async function readPostedToken(req: Request): Promise<string> {
+async function readPostedToken(req: Request): Promise<{ token: string; kind: string }> {
   const fromQuery = readToken(req);
-  if (fromQuery) return fromQuery;
+  if (fromQuery) return { token: fromQuery, kind: readKind(req) };
   try {
     const ct = String(req.headers.get("content-type") || "");
     if (ct.includes("application/json")) {
       const body = await req.json();
       const raw = String(body?.token || body?.t || "").trim();
-      return UUID_RE.test(raw) ? raw : "";
+      return { token: UUID_RE.test(raw) ? raw : "", kind: readKind(req, String(body?.kind || "")) };
     }
     const form = await req.formData();
     const raw = String(form.get("token") || form.get("t") || "").trim();
-    return UUID_RE.test(raw) ? raw : "";
+    return { token: UUID_RE.test(raw) ? raw : "", kind: readKind(req, String(form.get("kind") || "")) };
   } catch {
-    return "";
+    return { token: "", kind: "opdagelse" };
   }
 }
 
@@ -99,7 +106,7 @@ Deno.serve(async (req: Request) => {
     // Bevidst ingen afmelding her - se noten oeverst om mailscannere.
     return new Response(null, {
       status: 303,
-      headers: { Location: afmeldPage(token), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+      headers: { Location: afmeldPage(token, readKind(req)), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
     });
   }
 
@@ -108,7 +115,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const wantsJson = String(req.headers.get("content-type") || "").includes("application/json");
-  const token = await readPostedToken(req);
+  const { token, kind } = await readPostedToken(req);
   if (!token) return reply(wantsJson, 404, false, "unknown_token");
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -119,7 +126,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const { data, error } = await admin.rpc("email_unsubscribe_by_token", { p_token: token });
+  const { data, error } = await admin.rpc("email_unsubscribe_by_token", {
+    p_token: token,
+    p_kind: kind,
+  });
 
   if (error) {
     // Fejlen maa ikke ende som en tavs 200. Sker det her, holder mailene ikke

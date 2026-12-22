@@ -4,6 +4,7 @@
  */
 
 export const MAIL_SOURCES = [
+  { kilde: 'kamp', label: 'Mail om egne kampe og beskeder' },
   { kilde: 'digest', label: 'Daglig mail kl. 17' },
   { kilde: 'opdagelse', label: 'Mail om kamp i dag/i morgen' },
   { kilde: 'paamindelse', label: 'Ugentlig påmindelse' },
@@ -34,7 +35,9 @@ export function mailSentSummary(stats) {
   const sent = stats?.sent || {};
   const daily = Number(sent.discovery) || 0;
   const winback = Number(sent.winback) || 0;
+  const kamp = Number(sent.kamp) || 0;
   const parts = [`${daily} ${daily === 1 ? 'almindelig mail' : 'almindelige mails'}`];
+  if (kamp > 0) parts.push(`${kamp} ${kamp === 1 ? 'mail' : 'mails'} om kampe`);
   if (winback > 0) parts.push(`${winback} ${winback === 1 ? 'engangsmail' : 'engangsmails'}`);
   return `Sendt: ${parts.join(' og ')}`;
 }

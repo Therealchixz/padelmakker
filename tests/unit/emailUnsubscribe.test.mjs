@@ -48,7 +48,7 @@ test('GET sender videre til siden paa padelmakker.dk i stedet for at afmelde', (
   );
   assert.ok(getBlok.length > 0, 'GET-grenen skal findes');
   assert.match(getBlok, /status: 303/, 'GET skal sende videre');
-  assert.match(getBlok, /Location: afmeldPage\(token\)/, 'GET skal sende videre til /afmeld');
+  assert.match(getBlok, /Location: afmeldPage\(token, readKind\(req\)\)/, 'GET skal sende videre til /afmeld');
   assert.match(unsubFn, /\$\{siteUrl\(\)\}\/afmeld/, 'siden skal ligge paa vores eget domaene');
   assert.doesNotMatch(
     getBlok,
@@ -170,17 +170,18 @@ test('token ligger ikke paa profiles, hvor alle kan laese det', () => {
 test('afmeldnings-funktionerne kan kun kaldes af serveren', () => {
   const m = sidsteMigrationMed(/FUNCTION public\.email_unsubscribe_by_token/);
   assert.ok(m, 'ingen migration definerer afmeldingen');
-  for (const fn of ['email_unsubscribe_by_token', 'email_unsub_token_for']) {
+  // Afmeldingen tager ogsaa imod, hvilke mails det gaelder (kampe eller opdagelse).
+  for (const [fn, args] of [['email_unsubscribe_by_token', 'uuid, text'], ['email_unsub_token_for', 'uuid']]) {
     for (const rolle of ['anon', 'authenticated']) {
       assert.match(
         m.sql,
-        new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\(uuid\\) FROM ${rolle};`),
+        new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\(${args}\\) FROM ${rolle};`),
         `${m.f}: ${fn} skal vaere lukket for ${rolle}`,
       );
     }
     assert.match(
       m.sql,
-      new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\(uuid\\) TO service_role;`),
+      new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\(${args}\\) TO service_role;`),
       `${m.f}: ${fn} skal kunne kaldes af serveren`,
     );
   }
