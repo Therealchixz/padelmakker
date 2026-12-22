@@ -72,7 +72,7 @@ export function EmailUnsubscribePage() {
         <h1 style={titleStyle}>Vil du afmelde?</h1>
         <p style={textStyle}>
           {omKampe
-            ? 'Så får du ikke mail, når nogen melder sig til din kamp, skriver til dig, eller når en kamp bliver aflyst. Du kan altid slå det til igen inde i PadelMakker.'
+            ? 'Så får du ikke mail, når nogen skriver til dig, eller når en af dine kampe bliver ændret eller aflyst. Du kan altid slå det til igen inde i PadelMakker.'
             : 'Så holder vi op med at sende dig mail om nye kampe og makkere i dit område. Du kan stadig bruge appen som før, og du kan altid slå det til igen inde i PadelMakker.'}
         </p>
         {state === 'error' ? (

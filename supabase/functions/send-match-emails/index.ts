@@ -1,6 +1,7 @@
 // Supabase Edge Function: send-match-emails
-// Mail om ens EGNE kampe: tilmelding, kamp-chat, fuld kamp, invitation,
-// ændring, aflysning, påmindelse og resultat, samt ulæste private beskeder.
+// Mail om ens EGNE kampe: kamp-chat, invitation, afmelding, ændring, aflysning,
+// påmindelse og resultat, samt ulæste private beskeder. Ikke når nogen melder sig
+// til: det er kun en notifikation (ejeren 22. dec. 2026).
 //
 // Hvorfor: beskederne kom kun i appen og som push, og 4 af 155 brugere har push
 // (målt 22. dec. 2026). En kamp med tre af fire spillere blev aflyst, fordi

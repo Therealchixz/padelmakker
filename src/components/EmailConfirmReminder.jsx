@@ -108,11 +108,11 @@ export function EmailConfirmReminder({ user }) {
         </h2>
         <p style={{ fontSize: '14px', color: theme.textMid, margin: '4px 0 0', lineHeight: 1.5 }}>
           {missing ? (
-            'Så skriver vi til dig, når nogen melder sig til din kamp eller sender dig en besked. Ellers ser du det først, når du åbner appen.'
+            'Så skriver vi til dig, når nogen sender dig en besked, eller din kamp ændres eller aflyses. Ellers ser du det først, når du åbner appen.'
           ) : (
             <>
               Vi har sendt et link til <strong style={{ color: theme.text }}>{pending}</strong>. Klik på det, så kan vi skrive
-              til dig, når nogen melder sig til din kamp.
+              til dig, hvis din kamp ændres eller aflyses.
             </>
           )}
         </p>
