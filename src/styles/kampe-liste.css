@@ -241,13 +241,14 @@
 
 .pm-kc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 44px; }
 .pm-kc-people { display: flex; flex-shrink: 0; }
-.pm-kc-people > * { box-sizing: border-box; margin-left: -8px; border: 2px solid var(--pm-surface); }
+/* Kun så meget overlap, at forbogstaverne ("MH") stadig kan læses. */
+.pm-kc-people > * { box-sizing: border-box; margin-left: -5px; border: 2px solid var(--pm-surface); }
 .pm-kc-people > :first-child { margin-left: 0; }
 .pm-kc-people > .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
 .pm-kc-people .pm-avatar-initials { color: #fff; }
 [data-theme="dark"] .pm-kc-people > .pm-avatar-circle { background: var(--pm-accent-solid); }
 .pm-kc-more,
-.pm-kc-seat { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pm-surface); }
+.pm-kc-seat { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--pm-surface); }
 .pm-kc-more { background: var(--pm-surface-muted); color: var(--pm-text); font-size: 12px; font-weight: 700; }
 .pm-kc-people > .pm-kc-seat { border: 2px dashed #7A879D; }
 .pm-kc-seats { flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--pm-accent); white-space: nowrap; }

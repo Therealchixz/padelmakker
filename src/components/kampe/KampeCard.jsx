@@ -91,7 +91,7 @@ export function KampeCard({
           {faces.length + empties > 0 ? (
             <span className="pm-kc-people" aria-hidden>
               {faces.map((p, i) => (
-                <AvatarCircle key={p.id || `${p.name}-${i}`} avatar={p.avatar} name={p.name} size={34} emojiSize="15px" />
+                <AvatarCircle key={p.id || `${p.name}-${i}`} avatar={p.avatar} name={p.name} size={32} emojiSize="15px" />
               ))}
               {more > 0 ? <span className="pm-kc-more">+{more}</span> : null}
               {Array.from({ length: empties }, (_, i) => <span key={`tom-${i}`} className="pm-kc-seat" />)}
