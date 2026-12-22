@@ -16,8 +16,8 @@ kan efterprøves direkte mod den kørende database.
 | | Antal |
 |---|---|
 | Funktioner i migrations (= i drift) | 187 |
-| ...med en identisk fil i `supabase/sql/` | 140 |
-| ...hvor ingen arkivfil matcher (alle er forældede) | 23 |
+| ...med en identisk fil i `supabase/sql/` | 141 |
+| ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
 
@@ -38,7 +38,7 @@ kan efterprøves direkte mod den kørende database.
 | `_skip_duplicate_match_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `add_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `admin_adjust_americano_elo` | `00000000000000_baseline_schema.sql` | `admin_adjust_americano_elo.sql` | — |
-| `admin_adjust_elo` | `20260924215817_security_audit_sep2026.sql` | `security_audit_sep2026.sql` | 7 |
+| `admin_adjust_elo` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 8 |
 | `admin_audit_log_recent` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `admin_clear_pin_session` | `00000000000000_baseline_schema.sql` | `admin_pin_guard.sql` | — |
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
@@ -188,7 +188,7 @@ kan efterprøves direkte mod den kørende database.
 | `public_upcoming_americano_events` | `00000000000000_baseline_schema.sql` | `_alle_fixes.sql` | 1 |
 | `recalc_americano_elo_from_history` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_correct_americano_and_recalc_elo.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `recalc_americano_profile_stats` | `00000000000000_baseline_schema.sql` | `fix_americano_visibility_and_stats.sql` | 2 |
-| `recalc_profile_stats_from_elo_history` | `00000000000000_baseline_schema.sql` | — | 5 |
+| `recalc_profile_stats_from_elo_history` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 5 |
 | `record_consent_from_metadata` | `20260923112121_consent_log_records_signup_acceptance.sql` | — | — |
 | `release_email_send_slot` | `20260922224600_release_email_send_slot.sql` | — | — |
 | `remove_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | — |
@@ -270,7 +270,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `public_upcoming_americano_events` | `00000000000000_baseline_schema.sql` |
 | `recalc_americano_elo_from_history` | `00000000000000_baseline_schema.sql` |
 | `recalc_americano_profile_stats` | `00000000000000_baseline_schema.sql` |
-| `recalc_profile_stats_from_elo_history` | `00000000000000_baseline_schema.sql` |
+| `recalc_profile_stats_from_elo_history` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` |
 | `submit_result_error_report` | `00000000000000_baseline_schema.sql` |
 | `trg_americano_match_recalc_stats` | `00000000000000_baseline_schema.sql` |
 | `trg_elo_history_auto_flag_match` | `00000000000000_baseline_schema.sql` |
