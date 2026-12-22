@@ -28,6 +28,10 @@ test('MATCHi: medlemsklub og vinterlukket er ikke en fejl', () => {
   const closed = parseMatchiScheduleHtml(page('No available time slots in the selected period.'), '2026-12-23');
   assert.equal(closed.error, null);
   assert.equal(closed.notice, 'no_slots');
+  // Serveren spørger på dansk, og så er teksten en anden (fejlen stod stadig live efter første rettelse).
+  const lukket = parseMatchiScheduleHtml(page('Ingen tilgængelige tidspunkter i den valgte periode.'), '2026-12-23');
+  assert.equal(lukket.error, null);
+  assert.equal(lukket.notice, 'no_slots');
   assert.ok(parseMatchiScheduleHtml(page('Noget helt andet'), '2026-12-23').error);
   for (const key of ['members_only', 'no_slots']) assert.ok(VENUE_NOTICE_TEXT[key]);
 });
@@ -73,4 +77,11 @@ test('Playtomic-centre har kun link, og linket får datoen med', () => {
     assert.equal(venueBookingUrl(v, '2026-12-23'), `${v.bookingUrl}?date=2026-12-23`);
   }
   assert.equal(memberlinkBookingUrlWithDate('https://eksempel.dk/book', '2026-12-23'), 'https://eksempel.dk/book');
+});
+
+test('første besøg genindlæser ikke siden, når service workeren tager over', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const sw = await readFile(new URL('../../public/sw-register.js', import.meta.url), 'utf8');
+  assert.match(sw, /const hadController = Boolean\(navigator\.serviceWorker\.controller\);/);
+  assert.match(sw, /if \(!hadController \|\| refreshing\) return;/);
 });

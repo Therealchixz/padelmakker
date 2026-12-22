@@ -91,12 +91,13 @@ export function parseMatchiScheduleHtml(html, dateYmd) {
   }
   if (!html.includes('schedule-table') && !html.includes('table-bordered daily')) {
     // Ingen kalender er ikke altid en fejl: medlemsklubber viser den ikke, og
-    // udendoers baner har ingen tider om vinteren (11 centre, 22. dec. 2026).
+    // udendoers baner har ingen tider om vinteren (11 centre, 22. dec. 2026). Vi spoerger
+    // paa dansk, og der staar "Ingen tilgængelige tidspunkter i den valgte periode".
     const text = html.replace(/<[^>]+>/g, ' ');
     if (/only members may book|endast medlemmar|kun medlemmer/i.test(text)) {
       return { error: null, notice: 'members_only', courts: [], dateLabel: dateYmd, date: dateYmd };
     }
-    if (/no available time slots|inga lediga tider|ingen ledige tider/i.test(text)) {
+    if (/no available time slots|inga lediga tider|ingen (ledige|tilg\S+) (tider|tidspunkter)/i.test(text)) {
       return { error: null, notice: 'no_slots', courts: [], dateLabel: dateYmd, date: dateYmd };
     }
     return { error: 'Uventet svar fra MATCHi (ingen kalender)', courts: [], dateLabel: null };
