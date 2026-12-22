@@ -33,6 +33,8 @@ const MAX_PARALLEL = 4;
 const MAX_DAYS_AHEAD = 14;
 const VENUE_TIMEOUT_MS = 7_000;
 const MEMO_MS = 4 * 60_000;
+/** Svarer centret ikke (fx 429), bruger vi det sidste svar, hvis det er nyt nok. */
+const MEMO_FALLBACK_MS = 15 * 60_000;
 
 /** Samme center kan ligge nær flere byer: genbrug svaret, så længe funktionen er varm. */
 const memo = new Map();
@@ -66,11 +68,20 @@ async function venueSchedule(venue, dateYmd) {
   const key = `${venue.id}|${dateYmd}`;
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < MEMO_MS) return hit.data;
-  const data = await withTimeout(fetchSchedule(venue, dateYmd), VENUE_TIMEOUT_MS);
-  if (!data?.error) {
-    if (memo.size > 300) memo.clear();
-    memo.set(key, { at: Date.now(), data });
+  const fallback = hit && Date.now() - hit.at < MEMO_FALLBACK_MS ? hit.data : null;
+  let data = null;
+  try {
+    data = await withTimeout(fetchSchedule(venue, dateYmd), VENUE_TIMEOUT_MS);
+  } catch (e) {
+    if (fallback) return fallback;
+    throw e;
   }
+  if (!data || data.error) {
+    console.warn('ledige-baner', venue.id, data?.error || 'tomt svar');
+    return fallback || data;
+  }
+  if (memo.size > 300) memo.clear();
+  memo.set(key, { at: Date.now(), data });
   return data;
 }
 
@@ -145,9 +156,12 @@ export async function handleLedigeBaner(req, res) {
     }
   });
 
-  // Fejlede alle, må svaret ikke blive hængende i cachen.
-  const allFailed = venues.length > 0 && venues.every((v) => v.state === 'error');
-  res.setHeader('Cache-Control', allFailed ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600');
+  // Fejlede alle, må svaret ikke blive hængende i cachen. Fejlede nogle, prøver vi snart igen.
+  const failed = venues.filter((v) => v.state === 'error').length;
+  const cache = failed === 0
+    ? 'public, s-maxage=300, stale-while-revalidate=600'
+    : failed === venues.length ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300';
+  res.setHeader('Cache-Control', cache);
   res.status(200).json({
     city: { slug: city.slug, name: city.name },
     date: dateYmd,
