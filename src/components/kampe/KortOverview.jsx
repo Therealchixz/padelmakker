@@ -207,7 +207,7 @@ export default function KortOverview({ me, matches, onOpen, onShowList }) {
             </span>
             <span className="pm-kort-card-left">{leftLabel(selected.left)}</span>
             <button type="button" className="pm-kort-card-cta" onClick={() => onOpen(selected.id)}>
-              {selected.joined ? 'Åbn kampen' : selected.left > 0 ? 'Tag en plads' : 'Se kampen'}
+              {selected.joined ? 'Åbn kampen' : selected.left > 0 ? 'Tilmeld mig' : 'Se kampen'}
             </button>
           </div>
         </div>

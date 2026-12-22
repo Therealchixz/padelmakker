@@ -4,7 +4,7 @@ export const FILTER_RETURN_PROFIL = '/dashboard/profil';
 export const FILTER_RETURN_HJEM = '/dashboard/hjem';
 export const FILTER_RETURN_MAKKERE = '/dashboard/makkere';
 export const FILTER_RETURN_KAMPE = '/dashboard/kampe';
-/** "Indstillinger for beskeder" (åbner indstillingerne igen, når man kommer tilbage). */
+/** "Indstillinger for notifikationer" (åbner indstillingerne igen, når man kommer tilbage). */
 export const FILTER_RETURN_BESKEDER = '/dashboard/notifikationer?indstillinger=1';
 
 const ALLOWED = new Set([
@@ -25,6 +25,6 @@ export function filterReturnBackLabel(path) {
   if (path === FILTER_RETURN_HJEM) return 'Hjem';
   if (path === FILTER_RETURN_MAKKERE) return 'Find makker';
   if (path === FILTER_RETURN_KAMPE) return 'Kampe';
-  if (path === FILTER_RETURN_BESKEDER) return 'Indstillinger for beskeder';
+  if (path === FILTER_RETURN_BESKEDER) return 'Indstillinger for notifikationer';
   return 'Profil';
 }

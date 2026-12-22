@@ -58,8 +58,8 @@ test('forslaget rundes ned til halve, fordi folk gætter for højt', () => {
 
 test('niveau-kortene følger DPF-skalaen', () => {
   const o = read('src/pages/OnboardingPage.jsx');
-  assert.match(o, /3\. division eller DPF50/);
-  assert.match(o, /1\. division eller DPF200/);
+  assert.match(o, /3\.\sdivision eller DPF50/);
+  assert.match(o, /1\.\sdivision eller DPF200/);
   assert.doesNotMatch(o, /Taktisk spil, bandeja og kontrolleret tempo/);
 });
 

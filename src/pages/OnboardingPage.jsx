@@ -51,16 +51,16 @@ import { ArrowRight, ChevronLeft, Check, ShieldCheck, Eye, EyeOff } from 'lucide
 
 /**
  * Niveau-kort — klik sætter levelNumeric. Følger Dansk Padel Forbunds skala
- * ("Find/kend dit padelniveau"), som ejeren sendte 24. sep. 2026: 3.0 er
- * 3. division/DPF50, og 4.0 er allerede 1. division/DPF200. Før stod 4.0 som
- * "Erfaren – bandeja", og det fik almindelige klubspillere til at vælge for højt.
+ * ("Find/kend dit padelniveau"), som ejeren sendte 24. sep. 2026: 3,0 er
+ * 3. division/DPF50, og 4,0 er allerede 1. division/DPF200. Teksten beskriver
+ * først, hvad man kan på banen: de fleste har aldrig spillet turnering.
  */
 const LEVEL_CARDS = [
-  { num: '1.0', value: 1, title: 'Begynder', desc: 'Ny til padel og ingen erfaring fra anden ketchersport.' },
-  { num: '2.0', value: 2, title: 'Let øvet', desc: 'Du får dueller i gang og kan returnere boldene.' },
-  { num: '3.0', value: 3, title: 'Øvet', desc: 'Du spiller 3. division eller DPF50-turneringer.' },
-  { num: '4.0', value: 4, title: 'Meget øvet', desc: 'Du spiller 1. division eller DPF200-turneringer.' },
-  { num: '5.0+', value: 5, title: 'Elite', desc: 'Elitedivision, DPF1000, landshold eller professionel.' },
+  { num: '1,0', value: 1, title: 'Begynder', desc: 'Ny til padel. Du øver dig i at ramme bolden og kende reglerne.' },
+  { num: '2,0', value: 2, title: 'Let øvet', desc: 'Du får dueller i gang og kan sende bolden tilbage. Glasset driller stadig.' },
+  { num: '3,0', value: 3, title: 'Øvet', desc: 'Du bruger glasset, lobber og går til nettet. I turnering: 3. division eller DPF50.' },
+  { num: '4,0', value: 4, title: 'Meget øvet', desc: 'Du styrer tempo og retning og afgør pointene ved nettet. I turnering: 1. division eller DPF200.' },
+  { num: '5,0+', value: 5, title: 'Elite', desc: 'Du spiller med de bedste i landet: elitedivision, DPF1000 eller landshold.' },
 ];
 
 export function OnboardingPage() {
@@ -93,7 +93,7 @@ export function OnboardingPage() {
   const [triedContinueStep, setTriedContinueStep] = useState(-1);
   /** Adgangskoden er allerede tjekket mod kendte læk ved "Fortsæt" — så spørger vi ikke igen ved oprettelsen. */
   const breachCheckedPasswordRef = useRef(null);
-  const [form, setForm]           = useState({ first_name: "", last_name: "", email: "", phone: "", password: "", levelNumeric: 3, style: "", court_side: "", intent_now: "", area: "", city: "", latitude: null, longitude: null, cityLabel: "", availability: [], available_days: [], bio: "", avatar: "🎾", birth_year: "", birth_month: "", birth_day: "" });
+  const [form, setForm]           = useState({ first_name: "", last_name: "", email: "", phone: "", password: "", levelNumeric: null, style: "", court_side: "", intent_now: "", area: "", city: "", latitude: null, longitude: null, cityLabel: "", availability: [], available_days: [], bio: "", avatar: "🎾", birth_year: "", birth_month: "", birth_day: "" });
   const [avatarFile, setAvatarFile]         = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
   /** Undgå gentaget auto-spring fra trin 1 → 0 → 1 når brugeren går tilbage. */
@@ -317,7 +317,7 @@ export function OnboardingPage() {
   const stepTitles = ["Opret profil", "Dit niveau", "Dit område", "Din profil"];
   const totalSteps = stepTitles.length;
   const numericLevel = Number(form.levelNumeric);
-  const selectedLevelCard = !Number.isFinite(numericLevel)
+  const selectedLevelCard = form.levelNumeric == null || !Number.isFinite(numericLevel)
     ? null
     : numericLevel < 2 ? 1 : numericLevel < 3 ? 2 : numericLevel < 4 ? 3 : numericLevel < 5 ? 4 : 5;
 
@@ -725,7 +725,7 @@ export function OnboardingPage() {
     <div key={1}>
       <div style={{ padding: "4px 0 16px" }}>
         <div style={screenHeading}>Hvor godt spiller du?</div>
-        <div style={screenSub}>Dit niveau bruges til at matche dig med spillere på samme niveau. Vi følger Dansk Padel Forbunds skala – 3.0 og derover er divisions- og turneringsspillere.</div>
+        <div style={screenSub}>Vælg det, der ligner dig mest, så finder vi spillere på samme niveau. Er du i tvivl mellem to, så tag det laveste. Du kan altid ændre det.</div>
       </div>
       {LEVEL_CARDS.map((c) => {
         const sel = selectedLevelCard === c.value;
@@ -839,7 +839,9 @@ export function OnboardingPage() {
       >
         {showFineTune
           ? "Skjul"
-          : `Kender du dit niveau? Skriv det selv (valgt: ${formatPlaytomicLevel(form.levelNumeric)})`}
+          : form.levelNumeric != null
+            ? `Kender du dit niveau? Skriv det selv (valgt: ${formatPlaytomicLevel(form.levelNumeric)})`
+            : 'Kender du dit niveau? Skriv det selv'}
       </button>
       {showFineTune && (
         <div style={{ marginTop: "10px" }}>
@@ -930,7 +932,7 @@ export function OnboardingPage() {
             }));
           }}
           inputStyle={obInput}
-          hint="Vi bruger din by til ca. afstand på Makkere og til tips om åbne kampe i nærheden — uden GPS."
+          hint="Så finder vi spillere, kampe og baner i nærheden. Vi bruger ikke GPS."
         />
       </div>
       <div style={fieldWrap}>
@@ -980,9 +982,8 @@ export function OnboardingPage() {
             ? <img src={avatarPreviewUrl} alt="Valgt profilbillede" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             : <span style={{ fontSize: "30px", lineHeight: 1 }}>{form.avatar}</span>}
         </div>
-        <div style={{ fontSize: "12px", fontWeight: 600, color: theme.accent, marginTop: "8px" }}>Vælg profilbillede</div>
-        <div style={{ fontSize: "11px", color: theme.textLight, marginTop: "2px" }}>Emoji eller upload et billede</div>
-        <div style={{ fontSize: "12px", fontWeight: 600, color: theme.green, marginTop: "10px" }}>Din profil er klar til at finde makkere 🎾</div>
+        <div style={{ fontSize: "14px", fontWeight: 600, color: theme.text, marginTop: "10px" }}>Vælg et profilbillede</div>
+        <div style={{ fontSize: "13px", color: theme.textMid, marginTop: "2px" }}>Et billede eller et ikon. Du kan altid skifte det.</div>
       </div>
       <div style={{ marginBottom: "10px" }}>
         <AvatarPicker
@@ -1002,19 +1003,15 @@ export function OnboardingPage() {
           }}
         />
       </div>
-      <p style={{ ...fieldHint, marginTop: 0, marginBottom: "14px" }}>
-        Billedet gemmes lokalt indtil du er logget ind (også hvis du åbner bekræftelses-link i en ny fane). Upload sker
-        automatisk ved første login.
-      </p>
       <div style={fieldWrap}>
         <label htmlFor="onb-bio" style={obLabel}>
-          Kort bio <span style={{ color: theme.textLight, fontWeight: 400 }}>(valgfri)</span>
+          Lidt om dig <span style={{ color: theme.textLight, fontWeight: 400 }}>(valgfri)</span>
         </label>
         <textarea
           id="onb-bio"
           value={form.bio}
           onChange={e => set("bio", e.target.value)}
-          placeholder="Fortæl kort om dig som spiller"
+          placeholder="Fx: Spiller mest om aftenen og er med på det hele"
           style={{ ...obInput, height: "74px", resize: "vertical" }}
         />
       </div>

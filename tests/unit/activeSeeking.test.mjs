@@ -47,7 +47,7 @@ test('ActiveSeekingPanel har home dropdown og compact med optimistisk state', ()
   assert.doesNotMatch(panel, /Juster makker-kriterier/);
 });
 
-test('onboarding-prompt tilbyder kun makker (kampe klares af Jeg vil spille)', () => {
+test('onboarding-prompt tilbyder kun makker (kampe klares af Opret kamp)', () => {
   assert.match(onboarding, /buildSeekingProfilePatch\(user, 'makker', true\)/);
   assert.match(onboarding, /pm-active-seeking-onboarding-v1/);
   assert.doesNotMatch(onboarding, /'kamp'/);
@@ -58,7 +58,7 @@ test('onboarding-prompt bruger modal-body med ordentlig padding', () => {
   assert.doesNotMatch(onboarding, /padding: '4px 2px 8px'/);
 });
 
-test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for beskeder', () => {
+test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for notifikationer', () => {
   const home = readFileSync(join(root, 'src/dashboard/HomeTab.jsx'), 'utf8');
   const makkere = readFileSync(join(root, 'src/dashboard/MakkereTab.jsx'), 'utf8');
   const kampe = readFileSync(join(root, 'src/dashboard/KampeTab.jsx'), 'utf8');
@@ -67,7 +67,7 @@ test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for be
   assert.match(home, /ActiveSeekingOnboardingPrompt/);
   assert.match(makkere, /ActiveSeekingPanel/);
   assert.match(makkere, /channel="makker"/);
-  // "Besked om nye kampe" er flyttet fra Kampe til Indstillinger for beskeder (ejeren 16. dec. 2026).
+  // "Besked om nye kampe" er flyttet fra Kampe til Indstillinger for notifikationer (ejeren 16. dec. 2026).
   assert.doesNotMatch(kampe, /ActiveSeekingPanel/);
   assert.doesNotMatch(kampe, /channel="kamp"/);
   const settings = readFileSync(join(root, 'src/components/NotificationSettingsPanel.jsx'), 'utf8');

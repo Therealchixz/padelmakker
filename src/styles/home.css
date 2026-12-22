@@ -710,7 +710,7 @@
   .pm-home-stats:active { transform: none; }
 }
 
-/* Ingen åbne kampe på dit niveau: en kort linje, og "Jeg vil spille" lige under. */
+/* Ingen åbne kampe på dit niveau: en kort linje, og "Opret kamp" lige under. */
 .pm-home-open-empty {
   margin: 0 0 12px;
   font-size: 14px;
@@ -791,3 +791,36 @@
   color: var(--pm-accent);
 }
 @media (min-width: 769px) { .pm-home-where { margin-left: 0; } }
+
+/* "Invitér en ven" på Hjem, når der ingen kamp er på vej */
+.pm-home-friend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-home-friend:active { transform: scale(0.98); }
+.pm-home-friend > svg { flex-shrink: 0; color: var(--pm-text-light); }
+.pm-home-friend-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--pm-accent-bg);
+  color: var(--pm-accent);
+}
+.pm-home-friend-text { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.pm-home-friend-text b { font-size: 15px; font-weight: 700; }
+.pm-home-friend-text small { font-size: 13px; color: var(--pm-text-mid); }

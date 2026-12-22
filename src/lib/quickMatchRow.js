@@ -1,5 +1,5 @@
 /**
- * Rækken, som "Jeg vil spille" indsætter i matches. Ligger for sig selv uden
+ * Rækken, som "Hvornår vil du spille?" indsætter i matches. Ligger for sig selv uden
  * Supabase-klienten, så den kan testes direkte fra node.
  */
 

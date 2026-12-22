@@ -1,24 +1,17 @@
-import { CalendarClock, ChevronRight, Swords, Shuffle, Trophy } from 'lucide-react';
+import { ChevronRight, Swords, Shuffle, Trophy } from 'lucide-react';
 import { AppModal } from './AppModal';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 const OPTIONS = [
   {
-    // Den hurtige vej: vælg dag og tid, så finder appen spillere (ejeren 16. dec. 2026).
-    // Åbner "Hvornår vil du spille?" direkte på Hjem.
-    id: 'spil',
-    title: 'Jeg vil spille',
-    text: 'Sig hvornår du kan. Så får spillere på dit niveau besked.',
-    icon: CalendarClock,
-    tab: 'hjem',
-    search: 'spil=1',
-  },
-  {
+    // Én vej til en 2v2-kamp (ejeren 22. dec. 2026). Før stod "Jeg vil spille" og "2v2-kamp"
+    // over hinanden og endte begge i en åben kamp. Åbner "Hvornår vil du spille?"
+    // (QuickMatchModal), og derfra kan man udfylde det hele selv.
     id: '2v2',
     title: '2v2-kamp',
-    text: 'Fire spillere på én bane. Inviter makkere eller lad andre melde sig til.',
+    text: 'Sig hvornår du kan, så får spillere på dit niveau besked.',
     icon: Swords,
-    search: 'create=1',
+    quick: true,
   },
   {
     id: 'americano',
@@ -39,11 +32,12 @@ const OPTIONS = [
 ];
 
 /**
- * Valget bag Spil-knappen: "Jeg vil spille" eller hvilken slags kamp der oprettes.
- * `onPick(search, tab)`: tab er "kampe", undtagen for "Jeg vil spille" (Hjem).
+ * Valget bag Spil-knappen: hvilken slags kamp du vil spille.
+ * `onPick(search)` går til Kampe med formularen åben; `onQuick()` åbner "Hvornår vil du
+ * spille?", som er vejen til en 2v2-kamp.
  * Paa telefonen glider det op nedefra som et ark; paa computer er det en lille dialog.
  */
-export function SpilChooser({ open, onClose, onPick, asSheet = false, canCreateLiga = false }) {
+export function SpilChooser({ open, onClose, onPick, onQuick, asSheet = false, canCreateLiga = false }) {
   useCloseOnBack(open, onClose, 'spil');
   return (
     <AppModal
@@ -67,11 +61,11 @@ export function SpilChooser({ open, onClose, onPick, asSheet = false, canCreateL
         {asSheet ? <div className="pm-spil-sheet-grip" aria-hidden /> : null}
         <h2 className="pm-spil-sheet-title">Hvad vil du spille?</h2>
         <ul className="pm-spil-sheet-list">
-          {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin, tab = 'kampe' }) => {
+          {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin, quick }) => {
             const limited = !canCreateLiga && Boolean(searchNoAdmin);
             return (
             <li key={id}>
-              <button type="button" className="pm-spil-option" data-spil-option={id} onClick={() => onPick(limited ? searchNoAdmin : search, tab)}>
+              <button type="button" className="pm-spil-option" data-spil-option={id} onClick={() => (quick ? onQuick() : onPick(limited ? searchNoAdmin : search))}>
                 <span className="pm-spil-option-icon" aria-hidden><Icon size={22} /></span>
                 <span className="pm-spil-option-text">
                   <span className="pm-spil-option-title">{title}</span>

@@ -225,5 +225,5 @@ test('indstillingen kan findes både på telefon og computer', () => {
   // beskeder" på Profil åbner dem direkte (ejeren 16. dec. 2026).
   assert.match(panel, /export function NotificationSettingsDisclosure\(\{ variant = 'menu', defaultOpen = false \} = \{\}\)/);
   assert.match(panel, /const \[open, setOpen\] = useState\(defaultOpen\);/);
-  assert.match(read('src/dashboard/MereTab.jsx'), /label="Indstillinger for beskeder" onClick=\{\(\) => setTab\('notifikationer', \{ state: \{ openSettings: true \} \}\)\}/);
+  assert.match(read('src/dashboard/MereTab.jsx'), /label="Indstillinger for notifikationer" onClick=\{\(\) => setTab\('notifikationer', \{ state: \{ openSettings: true \} \}\)\}/);
 });

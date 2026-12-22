@@ -49,7 +49,7 @@ function VenueRow({ venue, onShowAll }) {
  * Ledige tider hos centrene omkring en by. Trykker man på en tid, åbner centrets
  * egen booking.
  */
-export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = null, limit = null }) {
+export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = null, limit = null, timesShown = undefined }) {
   const [openIds, setOpenIds] = useState(() => new Set());
 
   if (loading) {
@@ -75,7 +75,7 @@ export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = nu
     );
   }
 
-  const groups = groupFreeCourts(data);
+  const groups = groupFreeCourts(data, { limit: timesShown });
   const all = groupFreeCourts(data, { all: true });
   const free = groups.free.map((v) => (openIds.has(v.id) ? all.free.find((x) => x.id === v.id) || v : v));
   const rows = limit ? free.slice(0, limit) : free;

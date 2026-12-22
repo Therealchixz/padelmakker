@@ -9,7 +9,8 @@ import { supabase } from '../lib/supabase';
 import { readKampeSessionPrefs, mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
 import { matchPlayerTeam, splitPlayersByTeam, teamMoveErrorMessage } from '../lib/matchTeams';
-import { nearestHalfHour } from '../lib/timeSlotOptions';
+import { nearestHalfHour, TIME_OPTIONS } from '../lib/timeSlotOptions';
+import { openQuickMatch, QUICK_MATCH_CREATED_EVENT } from '../lib/quickMatchOpen.js';
 import { PADEL_RULE_SUMMARY } from '../lib/padelRuleSummary';
 const AmericanoTab = lazy(() =>
   import('../features/americano/AmericanoTab').then(m => ({ default: m.AmericanoTab }))
@@ -483,6 +484,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [user.id, showToast]);
 
   useEffect(() => { void loadData(); }, [loadData]);
+  // En kamp fra "Hvornår vil du spille?" oprettes uden for denne side; hent listen igen.
+  useEffect(() => {
+    const onCreated = () => { void loadData(); };
+    window.addEventListener(QUICK_MATCH_CREATED_EVENT, onCreated);
+    return () => window.removeEventListener(QUICK_MATCH_CREATED_EVENT, onCreated);
+  }, [loadData]);
 
   /* Hurtig fetch af én kamp til detail-rute (chat "Se kamp", share-link). */
   useEffect(() => {
@@ -1681,7 +1688,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const creatorProfile = profilesById[String(match.creator_id)] || user;
       const playerIds = playersWithAccount(matchPlayers[match.id]).map((p) => p.user_id);
 
-      const { notified, error, matchElo, matchArea } = await activateSeekingPlayer(
+      const { notified, error } = await activateSeekingPlayer(
         match,
         creatorProfile,
         playerIds,
@@ -1694,19 +1701,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       }
 
       if (notified > 0) {
-        const eloMin = Math.max(0, (matchElo ?? 1000) - 250);
-        const eloMax = (matchElo ?? 1000) + 250;
-        const regionBit = matchArea ? ` · ${matchArea}` : '';
-        showToast(
-          `⚡ ${countLabel(notified, 'spiller', 'spillere')} har fået besked (ELO ${eloMin}–${eloMax}${regionBit})`,
-        );
+        showToast(`${countLabel(notified, 'spiller', 'spillere')} på jeres niveau har fået besked.`);
       } else {
-        const eloMin = Math.max(0, (matchElo ?? 1000) - 250);
-        const eloMax = (matchElo ?? 1000) + 250;
-        const regionBit = matchArea ? ` i ${matchArea}` : '';
-        showToast(
-          `Kampen søger spiller (ELO ${eloMin}–${eloMax}${regionBit}) — ingen matchende spillere lige nu.`,
-        );
+        showToast('Der er ingen på jeres niveau i området lige nu. Kampen står stadig åben under Kampe.');
       }
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
@@ -2209,10 +2206,20 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       setKampeFormat(KAMPE_FORMAT_LIGA);
       if (isAdmin) setShowLigaCreate(true);
     } else {
+      // Fra "Hvornår vil du spille?" følger dagen og tiden med, så man ikke vælger dem igen.
+      const dato = params.get("dato") || "";
+      const tid = params.get("tid") || "";
+      const okDate = /^\d{4}-\d{2}-\d{2}$/.test(dato);
+      const okTime = TIME_OPTIONS.includes(tid);
+      if (okDate || okTime) {
+        setNewMatch((m) => ({ ...m, ...(okDate ? { date: dato } : {}), ...(okTime ? { time: tid } : {}) }));
+      }
       setKampeFormat(KAMPE_FORMAT_PADEL);
       setShowCreate(true);
     }
     params.delete("create");
+    params.delete("dato");
+    params.delete("tid");
     const q = params.toString();
     navigate({ pathname: "/dashboard/kampe", search: q ? `?${q}` : "" }, { replace: true });
   }, [tabActive, location.search, navigate, isAdmin]);
@@ -2316,10 +2323,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       for (const p of playersWithAccount(players)) {
         playerEloByUserId[String(p.user_id)] = resolvePlayerElo(p);
       }
-      // En gæst har ingen ELO og tæller ikke med i holdets gennemsnit.
+      // En gæst har ingen ELO og tæller ikke med i holdets gennemsnit. Har en af spillerne ikke
+      // spillet endnu, vises intet snit: 1000 er bare startpunktet (ejeren 22. dec. 2026).
+      const gamesOf = (uid) => Number(profilesById[uid]?.games_played ?? (uid === myUidStr ? user.games_played : 0)) || 0;
       const avgElo = (team) => {
         const rated = playersWithAccount(team);
-        return rated.length > 0
+        const changes = eloChangesByMatchId[String(matchId)] || {};
+        const allPlayed = rated.every((p) => gamesOf(String(p.user_id)) > 0 || changes[String(p.user_id)] != null);
+        return rated.length > 0 && allPlayed
           ? Math.round(rated.reduce((sum, p) => sum + (playerEloByUserId[String(p.user_id)] ?? 1000), 0) / rated.length)
           : null;
       };
@@ -3303,7 +3314,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       });
     }
     // "Søger kamp ×" er fjernet: krydset lignede, at man fjernede et filter, men det åbnede
-    // filtret. "Besked om nye kampe" står i Indstillinger for beskeder (ejeren 16. dec. 2026).
+    // filtret. "Besked om nye kampe" står i indstillingerne for notifikationer (ejeren 16. dec. 2026).
     return chips;
   }, [kampeFormat, kampeListFilter, myLevel, onListFilterChange, trimmedSearch]);
   // Kortet kan kun vises, når der er åbne kampe at sætte på det, eller vi kender spillerens by.
@@ -3406,16 +3417,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
                 onViewChange={(v) => onViewTabChange(v === 'spillede' ? 'completed' : 'open')}
                 onOpen={openMineItem}
-                onCreate={() => {
-                  setKampeFormat(KAMPE_FORMAT_PADEL);
-                  setShowCreate(true);
-                }}
+                onCreate={openQuickMatch}
               />
             </Suspense>
           ) : null}
 
           {kampeFormat === 'padel' && !isMine && !showPadelList && (
-            // Computer: kortet til venstre og kampene, "Jeg vil spille" og beskeder til højre.
+            // Computer: kortet til venstre og kampene og "Opret kamp" til højre.
             <div className="pm-kampe-split">
               {/* Kort-siden (H-designet): er der åbne kampe, vises de som nåle med klokkeslæt og et ark
                   under kortet. Er der ingen, vises kortet over baner i nærheden i stedet.
@@ -3451,22 +3459,22 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                         onViewTabChange('open');
                         setPadelListMode(true);
                       }}
-                      onCreateMatch={() => setShowCreate(true)}
+                      onCreateMatch={openQuickMatch}
                       onFindCourt={(v) => navigate(`/dashboard/baner?venue=${encodeURIComponent(v.id)}`)}
                       onSeeAllCourts={() => navigate('/dashboard/baner')}
                     />
                   </div>
                 </Suspense>
               ) : null}
-              {/* Samme "Jeg vil spille" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
+              {/* Samme "Opret kamp" som på Hjem: dag + tidsrum → en åben kamp, og spillere på samme niveau får besked. */}
               <PlayIntentPanel
                 user={user}
                 showToast={showToast}
                 onMatchCreated={() => void loadData()}
                 style={{ margin: '0 0 12px' }}
               />
-              {/* "Besked om nye kampe" er flyttet til Indstillinger for beskeder (ejeren 16. dec.
-                  2026): "Jeg vil spille" er handlingen her, og beskeder er en indstilling. */}
+              {/* "Besked om nye kampe" bor i indstillingerne for notifikationer (ejeren 16. dec.
+                  2026): "Opret kamp" er handlingen her, og beskeder er en indstilling. */}
             </div>
           )}
         </>

@@ -6,7 +6,7 @@ const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
 test('niveau-felterne viser komma og ikke punktum', async () => {
   const field = await src('src/components/LevelNumberInput.jsx');
-  assert.match(field, /const shown = draft \?\? formatPlaytomicLevel\(value\);/);
+  assert.match(field, /const shown = draft \?\? \(value == null \? '' : formatPlaytomicLevel\(value\)\);/);
   assert.match(field, /const n = Number\(raw\.replace\(',', '\.'\)\);/);
   for (const f of ['src/components/LevelRangeSlider.jsx', 'src/components/PlaytomicLevelPicker.jsx']) {
     const s = await src(f);

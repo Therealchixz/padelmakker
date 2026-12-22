@@ -44,7 +44,7 @@ export function CookiesPage() {
         Vi tæller besøg med Vercel Web Analytics. Det bruger ingen cookies og gemmer ikke noget på din enhed.
       </p>
 
-      <h2 style={h2}>Beskeder på telefonen (push)</h2>
+      <h2 style={h2}>Notifikationer på telefonen</h2>
       <p style={p}>
         Hvis du aktiverer push-notifikationer, gemmer browseren et teknisk push-abonnement, som vores servere bruger til
         at sende beskeder. Du kan fjerne tilladelsen i browser- eller enhedsindstillinger.

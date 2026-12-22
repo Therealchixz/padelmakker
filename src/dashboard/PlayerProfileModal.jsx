@@ -285,7 +285,8 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
             { label: 'Vundet', value: americanoRounds > 0 ? `${americanoWinPct}%` : '—', color: theme.accent },
           ]
         : [
-            { label: TWO_V_TWO_ELO_LABEL, value: elo, color: theme.text },
+            // En ny spiller har ingen ELO endnu: 1000 er bare startpunktet.
+            { label: TWO_V_TWO_ELO_LABEL, value: games === 0 ? '–' : elo, color: theme.text },
             { label: 'Kampe', value: games, color: theme.text },
             { label: 'Vundet', value: games != null && games > 0 ? `${winPct}%` : '—', color: theme.accent },
             { label: 'Seneste form', value: null, form: recentForm },

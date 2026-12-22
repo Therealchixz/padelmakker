@@ -177,7 +177,7 @@ export function AmericanoListCard({
             ) : isFull ? (
               <ListCardCta secondary label="Fyldt op" />
             ) : (
-              <ListCardCta label="Tilmeld" />
+              <ListCardCta label="Tilmeld mig" />
             )}
           </>
         ) : (

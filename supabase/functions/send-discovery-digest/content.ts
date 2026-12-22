@@ -533,7 +533,7 @@ export type WinbackEmail = {
 /** Det nye i appen, som den inaktive ikke har set. */
 export const WINBACK_NEWS: { title: string; body: string }[] = [
   {
-    title: "Jeg vil spille",
+    title: "Opret en kamp på få sekunder",
     body: "Vælg dag og tidsrum. Vi opretter kampen og giver besked til spillere på dit niveau i nærheden – du skal bare have tre til at sige ja.",
   },
   {
@@ -554,7 +554,7 @@ function capitalizeName(name: string) {
 /**
  * Engangsmailen til dem, der ikke har været inde i 30 dage. Samme udseende
  * som den daglige mail. Har personen kampe eller spillere i nærheden, vises
- * de som kort; ellers kun det nye i appen og knappen "Jeg vil spille".
+ * de som kort; ellers kun det nye i appen og knappen "Opret kamp".
  */
 export function buildWinbackEmail(
   input: { matchIds: string[]; playerIds: string[] },
@@ -565,7 +565,8 @@ export function buildWinbackEmail(
   const kilde = opts.kilde ?? "winback";
   const prefsLink = withKilde(`${site}/dashboard/notifikationer`, kilde);
   const kampeLink = withKilde(`${site}/dashboard/kampe`, kilde);
-  const playLink = withKilde(`${site}/dashboard`, kilde);
+  // ?spil=1 åbner "Hvornår vil du spille?" med det samme.
+  const playLink = withKilde(`${site}/dashboard/hjem?spil=1`, kilde);
   const logo = `${site}/icon-192-v2.png`;
   const name = capitalizeName(String(details.recipientName || ""));
   const greeting = name ? `Hej ${name}` : "Hej";
@@ -630,7 +631,7 @@ export function buildWinbackEmail(
     + `</table>`;
   bodyHtml += `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td align="center">
-      <a href="${escapeHtml(playLink)}" style="display:block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;border-radius:12px;padding:14px 16px">Jeg vil spille →</a>
+      <a href="${escapeHtml(playLink)}" style="display:block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;border-radius:12px;padding:14px 16px">Opret kamp →</a>
     </td></tr></table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px"><tr><td align="center">
       <a href="${escapeHtml(kampeLink)}" style="display:block;background:${NAVY_BG};color:${NAVY};text-decoration:none;font-size:14px;font-weight:700;border-radius:12px;padding:13px 16px">Se alle kampe i appen</a>
@@ -671,7 +672,7 @@ export function buildWinbackEmail(
     ...WINBACK_NEWS.map((n) => `- ${n.title}: ${n.body}`),
   ].join("\n"));
   const text = `${greeting}\n\n${summaryText}\n\n${textSections.join("\n\n")}\n\n`
-    + `Jeg vil spille: ${playLink}\nSe alle kampe i appen: ${kampeLink}\n\n`
+    + `Opret kamp: ${playLink}\nSe alle kampe i appen: ${kampeLink}\n\n`
     + `Du får denne mail én gang, fordi du har en profil på PadelMakker og har slået besked om nye kampe og makkere til.\n`
     + `Skift hvad du får besked om: ${prefsLink}\n`
     + `Afmeld mails med ét klik: ${opts.unsubLink}\n\n`

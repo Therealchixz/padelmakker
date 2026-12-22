@@ -16,6 +16,8 @@ const HomeTabLazy = lazy(() => loadHomeTab().then((m) => ({ default: m.HomeTab }
 import { ShieldCheck } from 'lucide-react';
 import { MereTab } from './MereTab';
 import { SpilChooser } from '../components/SpilChooser';
+import { QuickMatchModal } from '../components/QuickMatchModal';
+import { openQuickMatch } from '../lib/quickMatchOpen.js';
 import { isOnOverlayHistoryEntry } from '../lib/useCloseOnBack';
 import '../styles/mere.css';
 import { useUnreadMessageCount } from '../lib/chatUtils';
@@ -775,9 +777,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
         title: 'Notifikationer & push-indstillinger',
         description: isMobileView
           ? iosNeedsHomeScreen
-            ? 'Klokken er åben. Her samles alt om dine kampe og beskeder. Beskeder på telefonen kan slås til her, når appen ligger på hjemmeskærmen.'
+            ? 'Klokken er åben. Her samles alt om dine kampe og beskeder. Notifikationer på telefonen kan slås til her, når appen ligger på hjemmeskærmen.'
             : 'Klokken er åben. Tryk Aktiver i panelet (browseren kan bede om tilladelse). Du kan altid finde notifikationer i klokken bagefter.'
-          : 'Klokken øverst til højre samler alle dine notifikationer. Der kan du også slå push-beskeder til og fra når som helst.',
+          : 'Klokken øverst til højre samler alle dine notifikationer. Der kan du også slå notifikationer på telefonen til og fra.',
       },
       {
         id: 'home',
@@ -792,7 +794,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
         tab: 'hjem',
         selector: '[data-tour="home-open-matches"]',
         title: 'Kampe du kan være med i',
-        description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Jeg vil spille", så får spillere på dit niveau besked.',
+        description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Opret kamp", så får spillere på dit niveau besked.',
       },
       {
         id: 'latest-activity',
@@ -1285,9 +1287,14 @@ export function DashboardPage({ user, onLogout, showToast }) {
   );
   // Spil lader brugeren vaelge: 2v2-kamp, Americano/Mexicano eller Liga.
   const openSpil = () => setSpilChooserOpen(true);
-  const pickSpil = (search, tabId = "kampe") => {
+  const pickSpil = (search) => {
     setSpilChooserOpen(false);
-    setTab(tabId, { search });
+    setTab("kampe", { search });
+  };
+  // 2v2 åbner "Hvornår vil du spille?" oven på den side, man står på.
+  const pickQuickMatch = () => {
+    setSpilChooserOpen(false);
+    openQuickMatch();
   };
 
   const openAdminPanel = async () => {
@@ -1882,9 +1889,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
         open={spilChooserOpen}
         onClose={() => setSpilChooserOpen(false)}
         onPick={pickSpil}
+        onQuick={pickQuickMatch}
         asSheet={isMobileView}
         canCreateLiga={isAdmin}
       />
+      <QuickMatchModal user={user} showToast={showToast} />
 
       {!hideMobileBottomNav && (
       <nav className="pm-mobile-bottom-nav pm-nav-v4" aria-label="Mobil navigation">

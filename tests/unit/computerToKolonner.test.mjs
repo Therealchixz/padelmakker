@@ -29,7 +29,7 @@ test('Hjem: de samme dele i begge udgaver, kun i en anden rækkefølge', async (
     assert.equal(n, 2, `${p} står ${n} gange (skal stå én gang i hver udgave)`);
     assert.match(s, new RegExp(`const ${p} = `), `${p} er ikke defineret`);
   }
-  // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe (eller "Jeg vil spille"),
+  // Telefonudgaven (ejeren 16. dec. 2026): næste kamp, åbne kampe (eller "Opret kamp"),
   // dine tal, ranglisten og lidt aktivitet. Kort, genveje og ELO-forklaring er fjernet.
   const phone = block.slice(block.indexOf(') : ('));
   const expected = ['homeUpcoming', 'homeOpenMatchesSection', 'homeStats', 'homeRanking', 'homeFeed']

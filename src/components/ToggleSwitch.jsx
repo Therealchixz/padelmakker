@@ -2,7 +2,7 @@ import { theme } from '../lib/platformTheme';
 
 /**
  * Appens til/fra-kontakt (44x24, med 44x44 trykflade via pm-hit-44).
- * Bruges af aktiv søgning og indstillingerne for beskeder.
+ * Bruges af aktiv søgning og indstillingerne for notifikationer.
  */
 export function ToggleSwitch({ checked, onChange, disabled, ariaLabel }) {
   return (

@@ -1,7 +1,7 @@
 /**
- * "Jeg vil spille" → en åben kamp.
+ * "Hvornår vil du spille?" → en åben kamp.
  *
- * Før lagde "Jeg vil spille" brugeren i en usynlig pulje, og der kom kun en
+ * Før lagde knappen "Jeg vil spille" brugeren i en usynlig pulje, og der kom kun en
  * kamp ud af det, hvis tre andre meldte sig i samme tidsrum og område. Med ca.
  * 100 brugere (9 aktive om ugen) skete det aldrig: fem tilmeldinger fra én
  * konto og ingen kampe (målt 24. sep. 2026).

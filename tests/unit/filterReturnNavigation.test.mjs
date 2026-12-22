@@ -29,10 +29,10 @@ test('filterReturnBackLabel', () => {
   assert.equal(filterReturnBackLabel(FILTER_RETURN_HJEM), 'Hjem');
 });
 
-test('Kampfilter kan vende tilbage til Indstillinger for beskeder', () => {
+test('Kampfilter kan vende tilbage til Indstillinger for notifikationer', () => {
   assert.equal(FILTER_RETURN_BESKEDER, '/dashboard/notifikationer?indstillinger=1');
   assert.equal(filterReturnFromState({ filterReturnTo: FILTER_RETURN_BESKEDER }), FILTER_RETURN_BESKEDER);
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_BESKEDER), 'Indstillinger for beskeder');
+  assert.equal(filterReturnBackLabel(FILTER_RETURN_BESKEDER), 'Indstillinger for notifikationer');
   const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/pages/NotifikationerPage.jsx'), 'utf8');
   assert.match(page, /new URLSearchParams\(location\.search\)\.get\('indstillinger'\) === '1'/);
 });

@@ -34,8 +34,11 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
   assert.match(onboarding, /Hvad søger du mest\?/);
   assert.doesNotMatch(onboarding, /Matchmaking-præferencer/);
   assert.match(profilTab, /Vi bruger din by til at vise ca\. afstand/);
-  assert.match(profilTab, /Tips om åbne kampe nær dig/);
-  assert.match(profilTab, /reactivationOpenMatches|REACTIVATION_OPEN_MATCHES_OPTIONS/);
+  // Tips om åbne kampe ligger sammen med de andre notifikationer (ejeren 22. dec. 2026).
+  assert.doesNotMatch(profilTab, /REACTIVATION_OPEN_MATCHES_OPTIONS/);
+  const notif = readFileSync(join(dir, '../../src/components/NotificationSettingsPanel.jsx'), 'utf8');
+  assert.match(notif, /REACTIVATION_OPEN_MATCHES_OPTIONS/);
+  assert.match(notif, /Tips, til du har spillet din første kamp/);
   assert.match(profilTab, /handleQuickCitySave/);
   assert.match(profilTab, /isValidProfileRegion\(region\)/);
   assert.match(dash, /CityRequiredModal/);

@@ -57,7 +57,7 @@ export function ActiveSeekingOnboardingPrompt({ user, showToast, deferred = fals
     }
     setBusy(true);
     try {
-      // Kun makker: kampe klares af "Jeg vil spille" og besked om nye kampe,
+      // Kun makker: kampe klares af "Opret kamp" og besked om nye kampe,
       // som er slået til som standard.
       const wasMakkerOn = isProfileMakkerFeedVisible(user);
       await updateProfile(buildSeekingProfilePatch(user, 'makker', true));

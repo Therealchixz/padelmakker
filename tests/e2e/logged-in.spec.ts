@@ -38,10 +38,10 @@ test.describe('Logged-in dashboard flows', () => {
     await page.goto('/dashboard')
     // Første test efter login: appen kan bruge mere end standardens 5 sek. på at starte i CI.
     await expect(page.getByRole('button', { name: 'Hjem' }).first()).toBeVisible({ timeout: 20_000 })
-    // Ejeren 16. dec. 2026: Hjem viser åbne kampe på dit niveau (eller "Jeg vil spille"), dine
+    // Ejeren 16. dec. 2026: Hjem viser åbne kampe på dit niveau (eller "Opret kamp"), dine
     // tal og ranglisten. Genvejene "Find makker"/"Find ledig bane" og kortet er fjernet.
     await expect(page.getByRole('heading', { name: 'Åbne kampe på dit niveau' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('button', { name: /ELO \d+\..*Se ranglisten/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /(ELO \d+|Niveau \d,\d)\..*Se ranglisten/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Find ledig bane/ })).toHaveCount(0)
   })
 
@@ -103,24 +103,27 @@ test.describe('Logged-in dashboard flows', () => {
     await nav.getByRole('button', { name: /^Profil/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible({ timeout: 20_000 })
     // Profil har ingen genveje længere (ejeren 16. dec. 2026): Rangliste står på ELO-kortet,
-    // og Baner ligger på Kampe. "Indstillinger for beskeder" åbner indstillingerne direkte.
+    // og Baner ligger på Kampe. "Indstillinger for notifikationer" åbner indstillingerne direkte.
     await expect(page.getByRole('navigation', { name: 'Genveje' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Rediger profil' })).toHaveCount(0)
-    await page.getByRole('button', { name: /Indstillinger for beskeder/ }).click()
+    await page.getByRole('button', { name: /Indstillinger for notifikationer/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Notifikationer' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('button', { name: 'Indstillinger for beskeder' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('button', { name: 'Indstillinger for notifikationer' })).toHaveAttribute('aria-expanded', 'true')
     // Baner åbnes fra Kampe.
     await page.goto('/dashboard/kampe')
     await page.getByRole('button', { name: 'Baner', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Baner' })).toBeVisible({ timeout: 20_000 })
-    // Spil: "Jeg vil spille" først, saa de slags kampe, man kan oprette.
+    // Spil: én vej til 2v2 (ejeren 22. dec. 2026), Americano og Liga.
     await nav.getByRole('button', { name: /Spil/ }).click()
     const chooser = page.getByRole('dialog', { name: 'Hvad vil du spille?' })
-    await expect(chooser.getByRole('button', { name: /Jeg vil spille/ })).toBeVisible({ timeout: 20_000 })
-    await expect(chooser.getByRole('button', { name: /2v2-kamp/ })).toBeVisible()
+    await expect(chooser.getByRole('button', { name: /2v2-kamp/ })).toBeVisible({ timeout: 20_000 })
     await expect(chooser.getByRole('button', { name: /Americano/ })).toBeVisible()
     await expect(chooser.getByRole('button', { name: /Liga/ })).toBeVisible()
     await chooser.getByRole('button', { name: /2v2-kamp/ }).click()
+    // Vinduet åbner oven på siden, og derfra kan man udfylde det hele selv (gemmer intet).
+    const when = page.getByRole('dialog', { name: 'Hvornår vil du spille?' })
+    await expect(when).toBeVisible({ timeout: 20_000 })
+    await when.getByRole('button', { name: /Har du allerede en bane/ }).click()
     await expect(page.getByRole('heading', { name: 'Opret kamp' })).toBeVisible({ timeout: 20_000 })
   })
 
@@ -140,12 +143,9 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(ligaCreate.or(ligaTab).first()).toBeVisible({ timeout: 20_000 })
   })
 
-  test('Spil → "Jeg vil spille" åbner valget af tid direkte (gemmer intet)', async ({ page }) => {
+  test('?spil=1 åbner valget af tid direkte (gemmer intet)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    const nav = page.getByRole('navigation', { name: 'Mobil navigation' })
-    await page.goto('/dashboard/kampe')
-    await nav.getByRole('button', { name: /Spil/ }).click()
-    await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Jeg vil spille/ }).click()
+    await page.goto('/dashboard/hjem?spil=1')
     await expect(page.getByRole('dialog', { name: 'Hvornår vil du spille?' })).toBeVisible({ timeout: 20_000 })
     // Adressen ryddes, saa tilbage-knappen ikke aabner valget igen.
     await expect(page).toHaveURL(/\/dashboard\/hjem$/)

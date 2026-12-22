@@ -16,6 +16,9 @@ import {
   NOTIFICATION_PUSH_CHANNELS,
   NOTIFICATION_EMAIL_CHANNELS,
   NOTIFICATION_PUSH_LEVELS,
+  REACTIVATION_OPEN_MATCHES_OPTIONS,
+  getReactivationOpenMatches,
+  mergeReactivationOpenMatches,
 } from '../lib/notificationPreferences';
 import {
   buildMatchNotifyPatch,
@@ -52,7 +55,7 @@ function SettingRow({ title, hint, checked, onChange, disabled }) {
 }
 
 /**
- * Indstillinger for beskeder: niveau på telefonen, stille om natten, kanaler
+ * Indstillinger for notifikationer: niveau på telefonen, stille om natten, kanaler
  * og mail. Bruges både i klokke-menuen (computer) og på siden
  * /dashboard/notifikationer (telefon), så de kan ændres begge steder.
  */
@@ -222,6 +225,27 @@ export function NotificationSettingsPanel() {
           <span style={{ flex: 1 }}>Vælg hvilke kampe</span>
           <ChevronRight size={16} aria-hidden />
         </button>
+        {/* Tips sendes kun, til man har spillet sin første kamp. Valget stod før under "Min
+            statistik", hvor ingen ledte efter det (ejeren 22. dec. 2026). */}
+        {profile && !(Number(profile.games_played) > 0) ? (
+          <div style={{ borderTop: '1px solid ' + theme.border, paddingTop: 12, marginTop: 4 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>Tips, til du har spillet din første kamp</div>
+            <PillTabs
+              tabs={REACTIVATION_OPEN_MATCHES_OPTIONS.map((o) => ({ id: o.id, label: o.label }))}
+              value={getReactivationOpenMatches(notifPrefs)}
+              onChange={(id) => {
+                if (id !== getReactivationOpenMatches(notifPrefs)) void persistPrefs(mergeReactivationOpenMatches(notifPrefs, id));
+              }}
+              ariaLabel="Hvor tit vil du have tips om åbne kampe?"
+              size="sm"
+              className="pm-pill-tabs--fill"
+              style={{ marginTop: 8 }}
+            />
+            <p style={helpStyle}>
+              {REACTIVATION_OPEN_MATCHES_OPTIONS.find((o) => o.id === getReactivationOpenMatches(notifPrefs))?.description}
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <div style={sectionStyle}>
@@ -241,12 +265,12 @@ export function NotificationSettingsPanel() {
 }
 
 /**
- * "Indstillinger for beskeder" som sammenfoldet række. Bruges på
+ * "Indstillinger for notifikationer" som sammenfoldet række. Bruges på
  * notifikationssiden (telefon) og i klokke-menuen (computer), så
  * indstillingerne ikke skubber selve beskederne ud af syne.
  */
 export function NotificationSettingsDisclosure({ variant = 'menu', defaultOpen = false } = {}) {
-  // Fra "Indstillinger for beskeder" på Profil står indstillingerne åbne med det samme.
+  // Fra "Indstillinger for notifikationer" på Profil står indstillingerne åbne med det samme.
   const [open, setOpen] = useState(defaultOpen);
   // Paa notifikationssiden er det et kort som resten af H; i klokke-menuen en raekke.
   const wrap = variant === 'page'
@@ -261,7 +285,7 @@ export function NotificationSettingsDisclosure({ variant = 'menu', defaultOpen =
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, padding: '10px 16px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 15, fontWeight: 600, color: theme.text, textAlign: 'left' }}
       >
         <Settings size={16} color={theme.textMid} aria-hidden />
-        <span style={{ flex: 1 }}>Indstillinger for beskeder</span>
+        <span style={{ flex: 1 }}>Indstillinger for notifikationer</span>
         <ChevronDown size={16} color={theme.textMid} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
       </button>
       {open && <NotificationSettingsPanel />}
