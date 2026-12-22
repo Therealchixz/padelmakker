@@ -442,6 +442,13 @@ async function callerCanAccessMatch(
 }
 
 const ADMIN_PUSH_LEGIT_WINDOW_MS = 15 * 60 * 1000;
+const OUTSIDER_PUSH_WINDOW_MS = 15 * 60 * 1000;
+const OUTSIDER_PUSH_TYPES = new Set([
+  "seeking_player",
+  "match_invite",
+  "match_watch_match",
+  "match_join",
+]);
 
 /** Admin-target push kun efter legitim indberetning (ikke vilkårlig spam). */
 async function verifyAdminTargetPushLegitimacy({
@@ -535,10 +542,6 @@ async function authorizeCrossUserPush({
     const callerOk = await callerCanAccessMatch(adminClient, callerId, normalizedMatchId);
     if (!callerOk) return false;
 
-    if (type === "seeking_player" || type === "match_invite" || type === "match_watch_match") {
-      return true;
-    }
-
     const [{ data: targetInMatch }, { data: targetIsCreator }] = await Promise.all([
       adminClient
         .from("match_players")
@@ -553,7 +556,23 @@ async function authorizeCrossUserPush({
         .eq("creator_id", targetUserId)
         .maybeSingle(),
     ]);
-    return !!(targetInMatch || targetIsCreator);
+    if (targetInMatch || targetIsCreator) return true;
+
+    // Modtageren er ikke med i kampen (invitation, "mangler 1 spiller", kamp-match
+    // eller en afvist anmodning). Så skal der ligge en frisk besked i appen. Den er
+    // bremset i databasen; uden tjekket kunne man pushe til hvem som helst.
+    if (!OUTSIDER_PUSH_TYPES.has(type)) return false;
+    const sinceIso = new Date(Date.now() - OUTSIDER_PUSH_WINDOW_MS).toISOString();
+    const { data: recent } = await adminClient
+      .from("notifications")
+      .select("id")
+      .eq("user_id", targetUserId)
+      .eq("type", type)
+      .eq("match_id", normalizedMatchId)
+      .gte("created_at", sinceIso)
+      .limit(1)
+      .maybeSingle();
+    return !!recent;
   }
 
   if (
@@ -704,6 +723,27 @@ function copenhagenHour(now: Date = new Date()) {
   }).format(now));
 }
 
+// Tæller som "vigtige" under "Kun det vigtige" sammen med alle kritiske typer.
+// Samme liste som ALWAYS_IMPORTANT_TYPES i src/lib/notificationPolicy.js.
+const ALWAYS_IMPORTANT_TYPES = new Set([
+  "match_reminder",
+  "tournament_reminder",
+  "result_nudge",
+  "result_confirmed",
+]);
+
+/** Brugerens hovedvalg: "all" | "important" | "off". */
+function pushLevelAllows(
+  prefs: Record<string, unknown> | null,
+  type: string,
+  level: PushPolicy["level"],
+) {
+  const wanted = typeof prefs?.pushLevel === "string" ? prefs.pushLevel : "all";
+  if (wanted === "off") return false;
+  if (wanted === "important") return level === "critical" || ALWAYS_IMPORTANT_TYPES.has(type);
+  return true;
+}
+
 function ttlForLevel(level: PushPolicy["level"]) {
   if (level === "critical") return 3600;
   if (level === "quiet") return 300;
@@ -850,7 +890,7 @@ async function aggregateChatIfNeeded({
     if (unread <= 1) return { title, body };
     return {
       title: `${unread} nye beskeder i kamp-chat`,
-      body: "Tryk for at aabne kamp-chatten.",
+      body: "Tryk for at åbne kamp-chatten.",
     };
   } catch (err) {
     console.warn("chat aggregation failed:", err);
@@ -978,6 +1018,12 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     const pushPrefs = (targetProfile?.notification_prefs ?? null) as Record<string, unknown> | null;
+    if (!pushLevelAllows(pushPrefs, normalizedType, policy.level)) {
+      return new Response(JSON.stringify({ sent: 0, skipped: "push_level" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const prefChannel = policy.channel === "admin" ? "system" : policy.channel;
     const pushBucket =
       pushPrefs &&
@@ -1086,6 +1132,8 @@ Deno.serve(async (req: Request) => {
       navigate = `${siteOrigin}/dashboard/makkere`;
     } else if (normalizedEntityType === "americano" && normalizedEntityId) {
       navigate = `${siteOrigin}/dashboard/kampe/americano/${encodeURIComponent(normalizedEntityId)}`;
+    } else if (normalizedEntityType === "league" && normalizedEntityId) {
+      navigate = `${siteOrigin}/dashboard/kampe/liga/${encodeURIComponent(normalizedEntityId)}`;
     } else if (normalizedMatchId) {
       navigate = `${siteOrigin}/dashboard/kampe/2v2/${encodeURIComponent(normalizedMatchId)}`;
     }

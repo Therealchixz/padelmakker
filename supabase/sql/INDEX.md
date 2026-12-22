@@ -15,9 +15,9 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 182 |
-| ...med en identisk fil i `supabase/sql/` | 132 |
-| ...hvor ingen arkivfil matcher (alle er forældede) | 26 |
+| Funktioner i migrations (= i drift) | 187 |
+| ...med en identisk fil i `supabase/sql/` | 140 |
+| ...hvor ingen arkivfil matcher (alle er forældede) | 23 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
 
@@ -27,9 +27,11 @@ kan efterprøves direkte mod den kørende database.
 |---|---|---|---|
 | `_admin_audit_log` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `_americano_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
+| `_create_notification_core` | `20261222195838_besked_ved_afvist_anmodning.sql` | `besked_ved_afvist_anmodning.sql` | 1 |
 | `_growth_user_qualified` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
 | `_insert_system_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_league_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
+| `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
 | `_result_error_entity_completed_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | 2 |
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
@@ -43,7 +45,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_correct_league_match` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_security_phase3_deploy.sql` | 1 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_delete_match` | `00000000000000_baseline_schema.sql` | `admin_delete_match.sql` | — |
-| `admin_delete_user` | `20261222163734_omraader_og_slet_telefonbrugere.sql` | — | 5 |
+| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 5 |
 | `admin_draw_growth_campaign` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` | `admin_dm_report_context.sql` | — |
 | `admin_get_growth_campaign_draw_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
@@ -69,7 +71,7 @@ kan efterprøves direkte mod den kørende database.
 | `apply_elo_for_match_core` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
 | `apply_elo_for_match_system` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `apply_glicko2_shadow_for_match` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
-| `approve_match_join_request` | `00000000000000_baseline_schema.sql` | `approve_match_join_request_rpc.sql`<br>`join_request_team_race_fix.sql` | 1 |
+| `approve_match_join_request` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 3 |
 | `archive_profile_before_delete` | `20261002205748_gdpr_deleted_player_minimal.sql` | `gdpr_deleted_player_minimal.sql` | — |
 | `auto_confirm_expired_match_results` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `auto_start_full_matches` | `20261222162219_kamp_mails_og_fulde_kampe.sql` | — | — |
@@ -81,8 +83,8 @@ kan efterprøves direkte mod den kørende database.
 | `claim_email_send_slot` | `20260923103039_discovery_email_cap_one_per_day.sql` | — | — |
 | `complete_americano_tournament` | `00000000000000_baseline_schema.sql` | `_americano_auth_fix.sql`<br>`_p3b.sql`<br>`admin_security_phase3_deploy.sql`<br>`americano_elo_rating.sql`<br>`americano_liga_completed_at.sql` | — |
 | `confirm_match_result_and_apply_elo` | `00000000000000_baseline_schema.sql` | `confirm_match_result_and_apply_elo.sql` | — |
-| `create_notification_for_user` | `00000000000000_baseline_schema.sql` | `notification_rate_limits_restore.sql` | 5 |
-| `create_notifications_for_users` | `00000000000000_baseline_schema.sql` | `notification_rate_limits_restore.sql` | 3 |
+| `create_notification_for_user` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | 6 |
+| `create_notifications_for_users` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | 4 |
 | `create_play_intent` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `create_rating_admin_flag` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `delete_my_account` | `20261217062525_delete_my_account.sql` | `delete_my_account.sql` | — |
@@ -115,8 +117,11 @@ kan efterprøves direkte mod den kørende database.
 | `glicko2_shadow_update_one` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
 | `guard_americano_complete_transition` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `guard_americano_participant_insert` | `00000000000000_baseline_schema.sql` | `harden_kampe_lifecycle_guards.sql` | — |
+| `guard_league_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
+| `guard_league_teams_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_match_result_confirmation` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `guard_matches_client_update` | `00000000000000_baseline_schema.sql` | `security_hardening_match_writes_and_admin_pin.sql` | — |
+| `guard_match_result_insert` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
+| `guard_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
 | `handle_new_user` | `00000000000000_baseline_schema.sql` | — | — |
 | `has_admin_role` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`add_admin_role.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `has_valid_match_result_confirmation` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_security_phase3_deploy.sql`<br>`admin_security_phase3_rpc.sql`<br>`security_hardening_phase2.sql` | 2 |
@@ -128,9 +133,9 @@ kan efterprøves direkte mod den kørende database.
 | `join_match` | `00000000000000_baseline_schema.sql` | — | — |
 | `join_open_match` | `00000000000000_baseline_schema.sql` | `join_open_match_court_side_param.sql`<br>`join_open_match_rpc.sql` | 1 |
 | `kampe_unread_badge_count` | `00000000000000_baseline_schema.sql` | `kampe_unread_badge_count.sql` | — |
-| `kick_player_from_match` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
+| `kick_player_from_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
 | `league_team_messages_set_league_id` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
-| `leave_match` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
+| `leave_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
 | `list_dm_conversation_summaries` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | 2 |
 | `list_pending_match_proposals` | `00000000000000_baseline_schema.sql` | `play_intent_pool.sql` | — |
 | `log_app_return` | `20260924171250_app_return_tracking.sql` | `app_return_tracking.sql` | — |
@@ -169,14 +174,14 @@ kan efterprøves direkte mod den kørende database.
 | `notify_league_invite_declined` | `00000000000000_baseline_schema.sql` | — | — |
 | `notify_makker_watchers` | `20261007183210_notify_within_50km.sql` | `notify_within_50km.sql` | 5 |
 | `notify_match_creator_on_join` | `20260923162656_match_join_notification_grouped.sql` | `match_join_notification_grouped.sql` | 3 |
-| `notify_match_watchers` | `20261007183210_notify_within_50km.sql` | `notify_within_50km.sql` | 8 |
+| `notify_match_watchers` | `20261222195527_besked_om_kamp_med_gaest.sql` | `besked_om_kamp_med_gaest.sql` | 9 |
 | `notify_within_reach` | `20261007183210_notify_within_50km.sql` | `notify_within_50km.sql` | — |
 | `padel_elo_to_level` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `padel_level_to_elo` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `parse_clock_time` | `00000000000000_baseline_schema.sql` | `play_intent_open_match_notify.sql`<br>`play_intent_pool.sql` | — |
 | `play_intent_overlaps_match_time` | `00000000000000_baseline_schema.sql` | `play_intent_pool.sql` | 1 |
 | `profiles_canonical_area` | `20261222163734_omraader_og_slet_telefonbrugere.sql` | — | — |
-| `protect_elo_fields` | `20260924215817_security_audit_sep2026.sql` | `security_audit_sep2026.sql` | 6 |
+| `protect_elo_fields` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 7 |
 | `public_americano_preview` | `20260925100420_americano_edit_details.sql` | `americano_edit_details.sql` | 1 |
 | `public_match_preview` | `00000000000000_baseline_schema.sql` | `public_share_pages.sql` | — |
 | `public_platform_stats` | `00000000000000_baseline_schema.sql` | `public_platform_stats_rpc.sql` | — |
@@ -234,7 +239,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` |
 | `admin_correct_league_match` | `00000000000000_baseline_schema.sql` |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` |
-| `admin_delete_user` | `20261222163734_omraader_og_slet_telefonbrugere.sql` |
+| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` |
 | `admin_list_admin_ids` | `00000000000000_baseline_schema.sql` |
 | `admin_open_result_error_reports_count` | `00000000000000_baseline_schema.sql` |

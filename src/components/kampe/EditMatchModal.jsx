@@ -16,6 +16,7 @@ import {
   isMatchVenueCustom,
 } from '../../lib/matchVenueOptions';
 import { buildMatchEditPatch, initialMatchEditForm } from '../../lib/matchEdit.js';
+import { copenhagenTodayYmd } from '../../lib/matchDisplayUtils';
 
 export function EditMatchModal({ match, venueOptions, saving = false, onSave, onClose }) {
   const [form, setForm] = useState(() => initialMatchEditForm(match, venueOptions));
@@ -77,7 +78,7 @@ export function EditMatchModal({ match, venueOptions, saving = false, onSave, on
               label="Dato"
               labelStyle={labelStyle}
               value={form.date}
-              min={new Date().toISOString().split('T')[0]}
+              min={copenhagenTodayYmd()}
               onChange={(e) => set({ date: e.target.value })}
               inputStyle={{ ...inputStyle, fontSize: '13px', marginBottom: 0 }}
             />

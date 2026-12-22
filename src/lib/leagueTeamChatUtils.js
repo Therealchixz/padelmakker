@@ -11,11 +11,12 @@ export async function fetchLeagueTeamMessages(teamId, limit = 80) {
     .from('league_team_messages')
     .select(TEAM_MESSAGE_SELECT)
     .eq('team_id', teamId)
-    .order('created_at', { ascending: true })
+    // Nyeste foerst, saa graensen skaerer de aeldste fra. Vises i raekkefoelge.
+    .order('created_at', { ascending: false })
     .limit(safeLimit);
 
   if (error) throw error;
-  return data || [];
+  return (data || []).reverse();
 }
 
 export async function sendLeagueTeamMessage({

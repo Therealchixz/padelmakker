@@ -197,7 +197,7 @@ Deno.serve(async (req: Request) => {
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       }),
-    });
+    }).catch((err) => new Response(String(err), { status: 503 }));
 
     if (!res.ok) {
       const errText = await res.text();

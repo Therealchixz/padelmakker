@@ -74,30 +74,33 @@ export function generateRoundRobinRounds(teamIds) {
 }
 
 /**
+ * Pladserne i et knockout-skema, så de stærkeste først kan mødes til sidst.
+ * 8 hold → [1, 8, 4, 5, 2, 7, 3, 6]: nr. 1 og 2 kan tidligst mødes i finalen.
+ * @param {number} bracketSize potens af 2
+ */
+export function knockoutSeedOrder(bracketSize) {
+  let order = [1];
+  while (order.length < bracketSize) {
+    const sum = order.length * 2 + 1;
+    order = order.flatMap((seed) => [seed, sum - seed]);
+  }
+  return order;
+}
+
+/**
  * Knockout runde 1: seedet rækkefølge (stærkest først), byes til top seeds.
+ * Kampene står i skema-rækkefølge: vinderne af kamp 1 og 2 mødes i næste runde osv.
  * @param {string[]} seededTeamIds
  */
 export function generateKnockoutRound1(seededTeamIds) {
   const seeds = [...(seededTeamIds || [])].filter(Boolean);
   if (seeds.length < 2) return [];
 
-  const bracketSize = nextPowerOfTwo(seeds.length);
-  const byeCount = bracketSize - seeds.length;
+  const order = knockoutSeedOrder(nextPowerOfTwo(seeds.length));
   const pairs = [];
-
-  for (let i = 0; i < byeCount; i += 1) {
-    pairs.push({ team1_id: seeds[i], team2_id: null });
+  for (let i = 0; i < order.length; i += 2) {
+    pairs.push({ team1_id: seeds[order[i] - 1], team2_id: seeds[order[i + 1] - 1] || null });
   }
-
-  const remaining = seeds.slice(byeCount);
-  let left = 0;
-  let right = remaining.length - 1;
-  while (left < right) {
-    pairs.push({ team1_id: remaining[left], team2_id: remaining[right] });
-    left += 1;
-    right -= 1;
-  }
-
   return pairs;
 }
 
@@ -131,6 +134,14 @@ function pairingToMatchRow(leagueId, roundNumber, pairing) {
     status: hasOpponent ? 'pending' : 'reported',
     winner_id: hasOpponent ? null : pairing.team1_id,
   };
+}
+
+/**
+ * Rækker, der indsættes samlet, får samme tidspunkt i databasen, og så går
+ * skemaets rækkefølge tabt. Derfor ét millisekund mellem hver.
+ */
+function withBracketOrder(rows, now = Date.now()) {
+  return rows.map((row, i) => ({ ...row, created_at: new Date(now + i).toISOString() }));
 }
 
 function teamsSortedByElo(teams) {
@@ -182,7 +193,10 @@ export function buildInitialLeagueMatches({ league, teamsByDivision }) {
     for (const p of pairings) rows.push(pairingToMatchRow(leagueId, 1, p));
   }
 
-  return { rows, totalRounds: Math.max(1, totalRounds) };
+  return {
+    rows: system === 'knockout' ? withBracketOrder(rows) : rows,
+    totalRounds: Math.max(1, totalRounds),
+  };
 }
 
 /**
@@ -254,7 +268,7 @@ export function buildNextLeagueRound({ league, teamsByDivision, allMatches }) {
     if (!anyReal && rows.every((r) => !r.team2_id)) {
       return { done: true, reason: 'champion' };
     }
-    return { rows };
+    return { rows: withBracketOrder(rows) };
   }
 
   // swiss

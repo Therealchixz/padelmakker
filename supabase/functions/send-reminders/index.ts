@@ -125,6 +125,24 @@ function targetFor(row: DueRow): {
   return { matchId: row.match_id, entityType: null, entityId: null };
 }
 
+function siteOrigin() {
+  return (Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
+}
+
+/** Siden, telefonen åbner, når man trykker på beskeden. Samme adresser som send-push. */
+function navigateFor(row: DueRow): string {
+  const origin = siteOrigin();
+  if (row.entity_type === "match_proposal") {
+    return `${origin}/dashboard/hjem?forslag=${encodeURIComponent(row.entity_id)}`;
+  }
+  if (row.entity_type === "americano") {
+    return `${origin}/dashboard/kampe/americano/${encodeURIComponent(row.entity_id)}`;
+  }
+  return row.match_id
+    ? `${origin}/dashboard/kampe/2v2/${encodeURIComponent(row.match_id)}`
+    : `${origin}/dashboard/kampe`;
+}
+
 /**
  * Et forslag udløber, hvis ingen svarer, så påmindelsen skal have samme vægt
  * som selve invitationen — ikke ligge stille i 'kampe'-kanalen.
@@ -291,7 +309,26 @@ Deno.serve(async (req: Request) => {
       if (typeof count === "number") unreadCount = count;
     } catch { /* ignore */ }
 
+    const tag = `pm:reminder:${row.entity_id}:${row.kind}`;
+    const notification: Record<string, unknown> = {
+      title,
+      lang: "da-DK",
+      dir: "ltr",
+      body,
+      navigate: navigateFor(row),
+      silent: false,
+      renotify: urgent,
+      tag,
+      icon: `${siteOrigin()}/icon-192-v2.png`,
+    };
+    if (typeof unreadCount === "number" && unreadCount > 0) {
+      notification.app_badge = unreadCount;
+    }
+    // web_push: 8030 = Declarative Web Push. iPhone kan vise beskeden selv, hvis
+    // appens baggrundsprogram er lukket ned (samme som send-push og dispatch-push).
     const payload = JSON.stringify({
+      web_push: 8030,
+      notification,
       title,
       body,
       matchId,
@@ -302,7 +339,7 @@ Deno.serve(async (req: Request) => {
       level: urgent ? "critical" : "normal",
       silent: false,
       renotify: urgent,
-      tag: `pm:reminder:${row.entity_id}:${row.kind}`,
+      tag,
       unreadCount,
     });
 

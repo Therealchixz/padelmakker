@@ -4,6 +4,19 @@
 
 import { mapAuthErrorMessage } from './authErrorMessages.js';
 
+/** Korte fejlkoder fra databasens funktioner (fx approve_match_join_request). */
+const RPC_CODE_MESSAGES = {
+  match_not_found: 'Kampen findes ikke længere.',
+  match_not_open: 'Kampen er i gang, spillet eller aflyst, så der kan ikke komme flere med.',
+  match_full: 'Kampen er allerede fuld.',
+  team_full: 'Holdet er fuldt.',
+  not_creator: 'Kun kampens opretter kan gøre det.',
+  invalid_request: 'Anmodningen findes ikke længere. Opdater siden.',
+  request_not_pending: 'Anmodningen er allerede besvaret. Opdater siden.',
+  insert_failed: 'Spilleren kunne ikke tilføjes. Prøv igen.',
+  not_authenticated: 'Din session er udløbet. Log ind igen.',
+};
+
 const TECHNICAL_RE =
   /^(PGRST|JWT|JSON|TypeError|NetworkError|AbortError)|postgres|violates|permission denied|row-level|rls|rpc|supabase|stack|at Object\.|unexpected token/i;
 
@@ -16,6 +29,7 @@ export function mapUserFacingError(error, fallback = 'Noget gik galt. Prøv igen
     (error && typeof error === 'object' && 'message' in error && error.message) || error || '',
   ).trim();
   if (!raw) return fallback;
+  if (Object.prototype.hasOwnProperty.call(RPC_CODE_MESSAGES, raw)) return RPC_CODE_MESSAGES[raw];
 
   const authMapped = mapAuthErrorMessage(raw, 'login');
   // mapAuthErrorMessage returns raw when unknown — only trust when it changed the text

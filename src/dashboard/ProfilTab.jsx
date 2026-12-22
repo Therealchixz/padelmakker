@@ -44,6 +44,7 @@ import {
 import { fetchUsersIBlocked, unblockUser } from '../lib/userModeration';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { kampeCount } from '../lib/danishCount';
+import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
 const PROFILE_OVERVIEW_TABS = [
   { id: '2v2', label: '2v2' },
@@ -233,7 +234,7 @@ export function ProfilTab({ user, showToast, setTab }) {
   const { currentStreak: twoV2CurrentStreak, bestStreak: twoV2BestStreak } = useMemo(() => winStreaksFromEloHistory(ratedRows), [ratedRows]);
 
   const todayEloChange = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = copenhagenTodayYmd();
     return ratedRows
       .filter((r) => (r.date || '').slice(0, 10) === todayStr)
       .reduce((sum, r) => sum + (Number(r.change) || 0), 0);

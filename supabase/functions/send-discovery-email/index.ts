@@ -135,8 +135,6 @@ Deno.serve(async (req: Request) => {
 
     const payload = await req.json().catch(() => ({}));
     const type = String(payload?.type || "").trim();
-    const title = String(payload?.title || "").trim().slice(0, 120);
-    const body = String(payload?.body || "").trim().slice(0, 400);
     const matchId = payload?.matchId ? String(payload.matchId).trim() : null;
     const entityType = payload?.entityType ? String(payload.entityType).trim() : null;
     const entityId = payload?.entityId ? String(payload.entityId).trim() : null;
@@ -145,7 +143,7 @@ Deno.serve(async (req: Request) => {
       rawIds.map((id: unknown) => String(id || "").trim()).filter(Boolean),
     )].slice(0, MAX_RECIPIENTS);
 
-    if (!ALLOWED_TYPES.has(type) || !title || !body || targetUserIds.length === 0) {
+    if (!ALLOWED_TYPES.has(type) || targetUserIds.length === 0) {
       return jsonResponse(req, { error: "Ugyldigt payload" }, 400);
     }
 
@@ -166,10 +164,11 @@ Deno.serve(async (req: Request) => {
 
     let query = admin
       .from("notifications")
-      .select("user_id")
+      .select("user_id, title, body")
       .eq("type", type)
       .in("user_id", targetUserIds)
-      .gte("created_at", sinceIso);
+      .gte("created_at", sinceIso)
+      .order("created_at", { ascending: true });
 
     if (type === "match_watch_match" && matchId) {
       query = query.eq("match_id", matchId);
@@ -185,9 +184,17 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(req, { error: "Kunne ikke verificere notifikation" }, 500);
     }
 
-    const eligibleIds = new Set(
-      (recentNotifs || []).map((n: { user_id: string }) => n.user_id).filter(Boolean),
-    );
+    // Teksten hentes fra den gemte notifikation, ikke fra kaldet. Ellers kunne
+    // enhver bruger sende sin egen tekst ud i en mail fra PadelMakker.
+    const storedText = new Map<string, { title: string; body: string }>();
+    for (const n of (recentNotifs || []) as { user_id: string; title: string; body: string }[]) {
+      if (!n.user_id) continue;
+      storedText.set(n.user_id, {
+        title: String(n.title || "").trim().slice(0, 120),
+        body: String(n.body || "").trim().slice(0, 400),
+      });
+    }
+    const eligibleIds = new Set(storedText.keys());
     if (eligibleIds.size === 0) {
       return jsonResponse(req, { ok: true, sent: 0, skipped: "no_recent_notifications" });
     }
@@ -233,6 +240,8 @@ Deno.serve(async (req: Request) => {
     let sent = 0;
     let skippedByCap = 0;
     for (const userId of optedInIds) {
+      const { title, body } = storedText.get(userId) || { title: "", body: "" };
+      if (!title) continue;
       const { data: authUser, error: authErr } = await admin.auth.admin.getUserById(userId);
       const toEmail = String(authUser?.user?.email || "").trim();
       if (authErr || !toEmail) continue;
@@ -326,7 +335,7 @@ Deno.serve(async (req: Request) => {
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           },
         }),
-      });
+      }).catch((err) => new Response(String(err), { status: 503 }));
 
       if (!resendResponse.ok) {
         const errText = await resendResponse.text();

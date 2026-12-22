@@ -15,6 +15,7 @@ import {
   isMatchVenueCustom,
 } from '../../lib/matchVenueOptions'
 import { buildTournamentEditPatch, initialTournamentEditForm } from '../../lib/americanoEdit.js'
+import { copenhagenTodayYmd } from '../../lib/matchDisplayUtils';
 
 export function EditAmericanoModal({ tournament, venueOptions, saving = false, onSave, onClose }) {
   const [form, setForm] = useState(() => initialTournamentEditForm(tournament, venueOptions))
@@ -75,7 +76,7 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
               label="Dato"
               labelStyle={labelStyle}
               value={form.date}
-              min={new Date().toISOString().split('T')[0]}
+              min={copenhagenTodayYmd()}
               onChange={(e) => set({ date: e.target.value })}
               inputStyle={{ ...inputStyle, fontSize: '13px', marginBottom: 0 }}
             />

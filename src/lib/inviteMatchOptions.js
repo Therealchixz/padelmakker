@@ -1,12 +1,13 @@
 import { supabase } from './supabase';
 import { mapInviteMatchOptions } from './inviteMatchOptionsMap';
+import { copenhagenTodayYmd } from './matchDisplayUtils';
 
 const TTL_MS = 45_000;
 /** @type {Map<string, { items: object[] | null, at: number, promise: Promise<object[]> | null }>} */
 const cache = new Map();
 
 function todayYmd() {
-  return new Date().toISOString().slice(0, 10);
+  return copenhagenTodayYmd();
 }
 
 export function getCachedInviteMatchOptions(userId) {

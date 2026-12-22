@@ -453,7 +453,6 @@ export function LigaTab({
         status: 'pending',
       });
       if (error) throw error;
-      void maybeNotifyLeagueFull(leagueId);
       const leagueName = leagues.find(l => l.id === leagueId)?.name || 'ligaen';
       const inviteTitle = 'Holdinvitation 🎾';
       const inviteBody = `${user.full_name || user.name || 'En spiller'} inviterer dig til holdet "${teamName.trim()}" i ${leagueName}`;
@@ -486,6 +485,8 @@ export function LigaTab({
     try {
       const { error } = await supabase.from('league_teams').update({ status: 'ready' }).eq('id', team.id);
       if (error) throw error;
+      // Først nu tæller holdet som klar, så det er her, ligaen kan blive fuld.
+      void maybeNotifyLeagueFull(team.league_id);
       const acceptTitle = 'Invitation accepteret! 🎾';
       const acceptBody = `${user.full_name || user.name || 'Din makker'} har accepteret invitationen til holdet "${team.name}".`;
       void supabase.rpc('notify_league_invite_accepted', {

@@ -104,7 +104,9 @@ export async function fetchConversations(userId) {
   );
 }
 
-/** Hent alle beskeder i samtalen mellem to brugere, kronologisk. */
+const DM_THREAD_LIMIT = 500;
+
+/** Hent de seneste beskeder i samtalen mellem to brugere, kronologisk. */
 export async function fetchMessages(userId, otherId) {
   const { data, error } = await supabase
     .from('messages')
@@ -112,10 +114,12 @@ export async function fetchMessages(userId, otherId) {
     .or(
       `and(sender_id.eq.${userId},receiver_id.eq.${otherId}),and(sender_id.eq.${otherId},receiver_id.eq.${userId})`
     )
-    .order('created_at', { ascending: true });
+    // Nyeste foerst, saa graensen skaerer de aeldste fra. Vises i raekkefoelge.
+    .order('created_at', { ascending: false })
+    .limit(DM_THREAD_LIMIT);
 
   if (error) throw error;
-  return data || [];
+  return (data || []).reverse();
 }
 
 /** Send en besked (tekst eller rich card). */
