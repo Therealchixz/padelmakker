@@ -61,7 +61,6 @@ test('danske ord i stedet for engelske og blandede', () => {
   assert.doesNotMatch(read('src/dashboard/LigaDetailSheet.jsx'), />W-L</);
   assert.doesNotMatch(read('src/dashboard/LigaSelectedDetail.jsx'), /Indberét resultat/);
   assert.doesNotMatch(read('src/components/LevelRangeSlider.jsx'), /\$\{l\}\.0/);
-  assert.doesNotMatch(read('src/components/landing/LandingStoryScreens.jsx'), /lvl: '\d\.\d'/);
   assert.doesNotMatch(read('src/dashboard/MatchSearchFilterPage.jsx'), /Flexibel \//);
 });
 

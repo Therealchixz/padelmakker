@@ -25,7 +25,7 @@ test('footeren har ingen løse "·"-skilletegn mellem linkene', () => {
 });
 
 test('forsidens eksempel viser ikke en dato, der bliver forældet', () => {
-  assert.doesNotMatch(read('src/lib/landingMockupSteps.js'), /\d{2}\.\d{2}\.20\d{2}/);
+  assert.doesNotMatch(read('src/pages/LandingPage.jsx'), /\d{2}\.\d{2}\.20\d{2}|20\d{2}/);
 });
 
 test('hver side har sin egen titel; ukendte adresser ligner ikke forsiden', () => {

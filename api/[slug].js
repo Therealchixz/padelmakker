@@ -8,6 +8,7 @@ import { handleHalbookingSkansenLegacy } from '../padelmakker-server/routes/halb
 import { handleHalbookingOpenPadel } from '../padelmakker-server/routes/halbookingOpenPadel.js';
 import { handleBookliSlots } from '../padelmakker-server/routes/bookliSlots.js';
 import { handleMatchiSlots } from '../padelmakker-server/routes/matchiSlots.js';
+import { handleLedigeBaner, handleNaermesteBy } from '../padelmakker-server/routes/ledigeBaner.js';
 import { handleCalendarIcs } from '../padelmakker-server/routes/calendarIcs.js';
 import { handleMatchPreview, handleTournamentPreview } from '../padelmakker-server/routes/matchPreview.js';
 
@@ -32,6 +33,10 @@ export default async function handler(req, res) {
       return handleBookliSlots(req, res);
     case 'matchi-slots':
       return handleMatchiSlots(req, res);
+    case 'ledige-baner':
+      return handleLedigeBaner(req, res);
+    case 'naermeste-by':
+      return handleNaermesteBy(req, res);
     default:
       res.statusCode = 404;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');

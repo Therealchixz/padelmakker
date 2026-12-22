@@ -67,7 +67,10 @@
     width: 100%;
     border-top: 1px solid var(--pm-border);
   }
-  .pm-pub-signup { display: none; }
+  .pm-pub-header-row { gap: 0 8px; }
+  .pm-pub-logo img { height: 32px; }
+  .pm-pub-actions { gap: 6px; }
+  .pm-pub-btn { padding: 0 14px; }
 }
 
 /* Indhold */
@@ -125,43 +128,25 @@
 /* Bund */
 .pm-pub-footer {
   border-top: 1px solid var(--pm-border);
-  padding: 36px 0 max(96px, calc(env(safe-area-inset-bottom) + 72px));
-  font-size: 14px;
-  color: var(--pm-text-light);
+  padding: 28px 0 max(40px, calc(env(safe-area-inset-bottom) + 28px));
+  font-size: 15px;
+  color: var(--pm-text-mid);
 }
-.pm-pub-footer-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  max-width: 560px;
-}
-.pm-pub-footer h2 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--pm-text);
-}
-.pm-pub-footer ul { list-style: none; margin: 0; padding: 0; }
-.pm-pub-footer li a,
-.pm-pub-footer-base nav a {
+.pm-pub-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+.pm-pub-footer a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  min-width: 44px;
-  color: var(--pm-text-mid);
+  color: var(--pm-text);
   text-decoration: none;
 }
-.pm-pub-footer li a:hover,
-.pm-pub-footer-base nav a:hover { color: var(--pm-text); text-decoration: underline; text-underline-offset: 4px; }
-.pm-pub-footer-base {
-  margin-top: 28px;
-  padding-top: 16px;
-  border-top: 1px solid var(--pm-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 20px;
+.pm-pub-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pm-pub-footer-base { margin-top: 16px; font-size: 13px; }
+.pm-pub-footer-base > span a { display: inline; min-height: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pm-pub-footer-base nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }
+.pm-pub-footer-base nav a { color: var(--pm-text-mid); }
+@media (min-width: 760px) {
+  .pm-pub-footer-links { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .pm-pub-footer-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
+  .pm-pub-footer-base nav { margin-top: 0; }
 }
-.pm-pub-footer-base nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.pm-pub-mono { font-family: var(--pm-font-data); font-size: 12px; }

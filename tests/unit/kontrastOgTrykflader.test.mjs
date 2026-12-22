@@ -162,11 +162,8 @@ test('ikon-knapperne i oprettelsen kan rammes', () => {
   assert.ok(circleBtn.height >= 44, `hoejde ${circleBtn.height}`);
 });
 
-test('menuknappen paa forsiden kan rammes', () => {
-  const r = readFileSync(join(root, 'src/responsive.css'), 'utf8');
-  const i = r.indexOf('.pm-landing-hamburger {\n    display: flex;');
-  assert.ok(i > 0, 'fandt ikke menuknappens regel');
-  const blok = r.slice(i, i + 500);
-  assert.match(blok, /min-width:\s*44px/, 'mangler min-width');
-  assert.match(blok, /min-height:\s*44px/, 'mangler min-height');
+test('knapperne i forsidens top kan rammes', () => {
+  const r = readFileSync(join(root, 'src/styles/landing.css'), 'utf8');
+  assert.match(r, /\.pm-fp-pill \{[^}]*min-height:\s*44px/);
+  assert.match(r, /\.pm-fp-logo \{[^}]*min-height:\s*44px/);
 });

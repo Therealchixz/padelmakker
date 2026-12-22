@@ -86,6 +86,16 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: true,
         },
+        '/api/ledige-baner': {
+          target: 'https://www.padelmakker.dk',
+          changeOrigin: true,
+          secure: true,
+        },
+        '/api/naermeste-by': {
+          target: 'https://www.padelmakker.dk',
+          changeOrigin: true,
+          secure: true,
+        },
         '/api/bookli-slots': {
           target: 'https://www.padelmakker.dk',
           changeOrigin: true,

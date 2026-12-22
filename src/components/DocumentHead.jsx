@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { absoluteUrl } from '../lib/siteMeta'
+import { COURTS_INDEX_META, cityMeta } from '../lib/courtsPageText'
 
 const DEFAULT_DESC =
   'Find padelspillere på dit niveau, opret kampe, se ledige baner og følg både 2v2-ELO og separat Turnerings-ELO (Americano/Mexicano). PadelMakker er en dansk padel-platform med gratis profil.'
@@ -37,9 +38,10 @@ const ROUTE_META = {
     title: 'Kommende events og turneringer | PadelMakker',
     description: 'Se kommende Americano- og Mexicano-turneringer på PadelMakker. Log ind for at tilmelde dig.',
   },
+  '/baner': COURTS_INDEX_META,
   '/om': {
     title: 'Om PadelMakker',
-    description: 'Hvad PadelMakker er: makkere, kampe, 2v2-ELO, separat Turnerings-ELO og baner-overblik i Danmark.',
+    description: 'PadelMakker hjælper dig med at finde nogen at spille padel med og en ledig bane. Dansk og gratis.',
   },
   '/faq': {
     title: 'Ofte stillede spørgsmål | PadelMakker',
@@ -60,15 +62,15 @@ const ROUTE_META = {
   },
   '/cookies': {
     title: 'Cookies og lokal lagring | PadelMakker',
-    description: 'Information om cookies, localStorage og PWA på PadelMakker.',
+    description: 'Hvad PadelMakker gemmer på din enhed, og hvorfor.',
   },
   '/hjaelp': {
     title: 'Hjælp og kontakt | PadelMakker',
     description: 'Kontakt PadelMakker, svartid og links til FAQ, app-installation og events.',
   },
   '/app': {
-    title: 'Installér PadelMakker på telefonen | PadelMakker',
-    description: 'Sådan tilføjer du PadelMakker til hjemmeskærmen på iPhone og Android (PWA).',
+    title: 'Læg PadelMakker på telefonen | PadelMakker',
+    description: 'Sådan lægger du PadelMakker på hjemmeskærmen på iPhone og Android.',
   },
   '/kampagne/forste-200': {
     title: 'Kampagne for de første 200 | PadelMakker',
@@ -103,6 +105,7 @@ const NOT_FOUND_META = {
 export function metaForPath(pathname) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (ROUTE_META[path]) return ROUTE_META[path]
+  if (path.startsWith('/baner/')) return cityMeta(path.slice('/baner/'.length)) || NOT_FOUND_META
   const hit = PREFIX_META.find(([prefix]) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
   return hit ? hit[1] : NOT_FOUND_META
 }

@@ -1,36 +1,38 @@
 import { Link } from 'react-router-dom';
 import { LEGAL_INFO } from '../lib/legalInfo';
+import '../styles/public-site.css';
 
-/** Faelles bund for de offentlige undersider (samme opbygning som forsidens: Kontakt og Udforsk). */
+const LINKS = [
+  ['/baner', 'Baner'],
+  ['/hjaelp', 'Hjælp og kontakt'],
+  ['/om', 'Om PadelMakker'],
+  ['/app', 'Læg på telefonen'],
+  ['/faq', 'Spørgsmål og svar'],
+  ['/events', 'Turneringer'],
+  ['/elo', 'Sådan virker ELO'],
+];
+
+const LEGAL_LINKS = [
+  ['/privatlivspolitik', 'Privatlivspolitik'],
+  ['/handelsbetingelser', 'Handelsbetingelser'],
+  ['/cookies', 'Cookies'],
+];
+
+/** Fælles bund for forsiden og alle offentlige undersider. */
 export function PublicSiteFooter() {
   return (
     <footer className="pm-pub-footer">
       <div className="pm-pub-inner">
-        <div className="pm-pub-footer-cols">
-          <div>
-            <h2>Kontakt</h2>
-            <ul>
-              <li><a href={`mailto:${LEGAL_INFO.email}`}>{LEGAL_INFO.email}</a></li>
-              <li><Link to="/hjaelp">Hjælp og kontakt</Link></li>
-              <li><Link to="/app">Installér app</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h2>Udforsk</h2>
-            <ul>
-              <li><Link to="/om">Om PadelMakker</Link></li>
-              <li><Link to="/faq">FAQ</Link></li>
-              <li><Link to="/events">Events</Link></li>
-              <li><Link to="/elo">Sådan virker ELO</Link></li>
-            </ul>
-          </div>
-        </div>
+        <nav className="pm-pub-footer-links" aria-label="Flere sider">
+          {LINKS.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
+        </nav>
         <div className="pm-pub-footer-base">
-          <span className="pm-pub-mono">© 2026 PadelMakker · CVR {LEGAL_INFO.cvr}</span>
+          <span>
+            © 2026 PadelMakker, CVR {LEGAL_INFO.cvr}. Skriv til{' '}
+            <a href={`mailto:${LEGAL_INFO.email}`}>{LEGAL_INFO.email}</a>
+          </span>
           <nav aria-label="Juridisk">
-            <Link to="/privatlivspolitik">Privatlivspolitik</Link>
-            <Link to="/handelsbetingelser">Handelsbetingelser</Link>
-            <Link to="/cookies">Cookies</Link>
+            {LEGAL_LINKS.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
           </nav>
         </div>
       </div>

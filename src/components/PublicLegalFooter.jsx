@@ -60,7 +60,7 @@ export function PublicLegalFooter({ tone = 'light' } = {}) {
         ELO
       </Link>
       <Link to="/events" style={linkStyle}>
-        Events
+        Turneringer
       </Link>
       <Link to="/hjaelp" style={linkStyle}>
         Hjælp

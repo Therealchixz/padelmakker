@@ -27,25 +27,24 @@ export function HelpContactPage() {
           <Link to="/faq" style={{ color: theme.accent, fontWeight: 600 }}>
             Ofte stillede spørgsmål (FAQ)
           </Link>{' '}
-          — pris, login (Google/SMS), 2v2-ELO, Liga, resultatbekræftelse, baner, regioner, konto.
+          om pris, login, kampe, ELO, baner og din konto.
         </li>
         <li style={{ marginBottom: '10px' }}>
           <Link to="/elo" style={{ color: theme.accent, fontWeight: 600 }}>
             Sådan virker ELO
           </Link>{' '}
-          — detaljeret forklaring af 2v2-ratingen og hvordan turneringer holdes adskilt.
+          med et eksempel og hele udregningen.
         </li>
         <li style={{ marginBottom: '10px' }}>
           <Link to="/app" style={{ color: theme.accent, fontWeight: 600 }}>
-            Installér appen på telefonen
+            Læg PadelMakker på telefonen
           </Link>{' '}
-          — PWA på iPhone og Android.
+          på iPhone og Android.
         </li>
         <li style={{ marginBottom: '10px' }}>
           <Link to="/events" style={{ color: theme.accent, fontWeight: 600 }}>
-            Kommende events
-          </Link>{' '}
-          — åbne turneringer.
+            Kommende turneringer
+          </Link>
         </li>
         <li style={{ marginBottom: '10px' }}>
           <Link to="/om" style={{ color: theme.accent, fontWeight: 600 }}>
@@ -55,9 +54,12 @@ export function HelpContactPage() {
       </ul>
 
       <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Baner og booking</h2>
+      <p style={{ color: theme.textMid }}>
+        Se <Link to="/baner" style={{ color: theme.accent, fontWeight: 600 }}>ledige baner i din by</Link>.
+      </p>
       <p style={{ marginBottom: 0, color: theme.textMid }}>
-        Priser, afbestilling og betaling aftales med det enkelte center og dets booking-system. PadelMakker viser overblik
-        og hjælper dig videre til deres side.
+        Priser, afbestilling og betaling aftaler du med centret. PadelMakker viser de ledige tider og sender dig videre til
+        centrets egen side.
       </p>
     </LegalPageLayout>
   );

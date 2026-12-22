@@ -100,7 +100,7 @@ export function PrivacyPage() {
           <strong style={{ color: theme.text }}>Supabase</strong> — database, autentificering, API og fil-lagring.
         </li>
         <li style={li}>
-          <strong style={{ color: theme.text }}>Vercel</strong> — hosting af webappen og levering af sider til din browser.
+          <strong style={{ color: theme.text }}>Vercel</strong> — hosting af webappen, levering af sider til din browser og besøgstal (se nedenfor).
         </li>
         <li style={li}>
           <strong style={{ color: theme.text }}>Twilio</strong> — udsendelse af SMS-koder til telefonbekræftelse (via
@@ -120,6 +120,17 @@ export function PrivacyPage() {
           oprettelse, når det er aktiveret.
         </li>
       </ul>
+
+      <h2 style={h2}>Besøgstal og din by</h2>
+      <p style={p}>
+        Vi tæller, hvor mange der besøger de forskellige sider, med Vercel Web Analytics. Det sker uden cookies, og vi kan
+        ikke se, hvem du er. Vi sender kun sidens navn; numre på kampe og spillere bliver skåret væk først. Tallene
+        bruges kun til at gøre siden bedre (berettiget interesse, art. 6 stk. 1 litra f).
+      </p>
+      <p style={p}>
+        Første gang du åbner forsiden eller banesiderne, gætter vi på din by ud fra din netforbindelse (IP-adressen), så
+        du ser baner i nærheden. Gættet gemmes ikke hos os. Vælger du selv en by, husker din egen browser den.
+      </p>
 
       <h2 style={h2}>Opslag din browser foretager</h2>
       <p style={p}>
