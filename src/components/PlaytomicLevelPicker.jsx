@@ -11,6 +11,7 @@ import {
   PLAYTOMIC_LEVEL_MAX,
   DEFAULT_PLAYTOMIC_LEVEL,
 } from '../lib/padelLevelUtils';
+import '../styles/vindue.css';
 
 /**
  * Ét niveau-felt: træk slideren og læs beskrivelsen undervejs.
@@ -28,19 +29,10 @@ export function PlaytomicLevelPicker({ value, onChange }) {
   const setLevel = (n) => onChange(clampPlaytomicLevel(n));
 
   return (
-    <div
-      style={{
-        background: theme.surfaceAlt,
-        border: `1px solid ${theme.accent}`,
-        borderRadius: 'var(--pm-radius-sm)',
-        padding: '14px',
-      }}
-    >
-      <p style={{ fontSize: 12, color: theme.textLight, margin: '0 0 14px', lineHeight: 1.45 }}>
-        Træk i linjen, til beskrivelsen passer på dig lige nu. Vær ærlig, så bliver kampene lige.
-      </p>
+    <div className="pm-niveau">
+      <p>Træk i linjen, til beskrivelsen passer på dig lige nu. Vær ærlig, så bliver kampene lige.</p>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+      <div className="pm-niveau-linje">
         <input
           type="range"
           min={PLAYTOMIC_LEVEL_MIN}
@@ -49,7 +41,6 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           value={level}
           onChange={(e) => setLevel(Number(e.target.value))}
           onInput={(e) => setLevel(Number(e.target.value))}
-          style={{ flex: 1, accentColor: theme.accent }}
           aria-valuetext={chosen ? `Niveau ${formatPlaytomicLevel(level)}${bandTitle ? `, ${bandTitle}` : ''}` : 'Ikke valgt endnu'}
           aria-label="Træk for at vælge dit padel-niveau"
         />
@@ -59,13 +50,16 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           max={PLAYTOMIC_LEVEL_MAX}
           onChange={setLevel}
           style={{
-            width: 64,
+            width: 72,
+            minHeight: 48,
+            boxSizing: 'border-box',
             padding: '8px 6px',
-            fontSize: 15,
+            fontSize: 17,
             fontWeight: 700,
             textAlign: 'center',
             borderRadius: 'var(--pm-radius-sm)',
-            border: `1px solid ${theme.border}`,
+            border: `1.5px solid ${theme.border}`,
+            background: theme.surface,
             fontFamily: 'inherit',
             color: theme.text,
           }}
@@ -73,28 +67,12 @@ export function PlaytomicLevelPicker({ value, onChange }) {
         />
       </div>
 
-      <div
-        style={{
-          background: theme.surface,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 'var(--pm-radius-sm)',
-          padding: '12px 14px',
-        }}
-        aria-live="polite"
-      >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-          <span style={{ fontSize: 22, fontWeight: 800, color: theme.text, lineHeight: 1 }}>
-            {chosen ? formatPlaytomicLevel(level) : '–'}
-          </span>
-          {bandTitle && (
-            <span style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>{bandTitle}</span>
-          )}
+      <div className="pm-niveau-svar" aria-live="polite">
+        <div>
+          <b>{chosen ? formatPlaytomicLevel(level) : '–'}</b>
+          {bandTitle ? <strong>{bandTitle}</strong> : null}
         </div>
-        {desc ? (
-          <p style={{ fontSize: 13, color: theme.textMid, margin: 0, lineHeight: 1.55 }}>{desc}</p>
-        ) : (
-          <p style={{ fontSize: 13, color: theme.textLight, margin: 0 }}>Træk i linjen, eller skriv dit niveau i feltet.</p>
-        )}
+        <p>{desc || 'Træk i linjen, eller skriv dit niveau i feltet.'}</p>
       </div>
     </div>
   );

@@ -112,7 +112,7 @@ const FEEDBACK_DEFAULT_PRIORITY = "normal";
 
 const FEEDBACK_CATEGORY_OPTIONS = [
   { value: "bug", label: "Fejl" },
-  { value: "performance", label: "Ydeevne" },
+  { value: "performance", label: "Langsom app" },
   { value: "ui", label: "Udseende / brug" },
   { value: "match-chat", label: "Kamp-chat" },
   { value: "notifications", label: "Notifikationer" },
@@ -120,10 +120,10 @@ const FEEDBACK_CATEGORY_OPTIONS = [
 ];
 
 const FEEDBACK_PRIORITY_OPTIONS = [
-  { value: "low", label: "Lav" },
+  { value: "low", label: "Kan vente" },
   { value: "normal", label: "Normal" },
-  { value: "high", label: "Høj" },
-  { value: "critical", label: "Kritisk" },
+  { value: "high", label: "Vigtigt" },
+  { value: "critical", label: "Haster" },
 ];
 
 function useRealtimeCount(userId, createController) {
@@ -683,22 +683,6 @@ const tabBtnStyle = (active) => ({
   position: "relative",
 });
 
-const accountMenuRowBtnStyle = ({ isDanger = false, isLast = false } = {}) => ({
-  ...btn(false, { size: 'sm', fontWeight: isDanger ? 700 : 600 }),
-  width: "100%",
-  justifyContent: "flex-start",
-  border: "none",
-  borderBottom: isLast ? "none" : "1px solid " + theme.border,
-  borderRadius: 0,
-  background: "transparent",
-  boxShadow: "none",
-  color: isDanger ? theme.dangerStrong : theme.text,
-  fontSize: "13px",
-  padding: "11px 12px",
-  textAlign: "left",
-  fontFamily: font,
-});
-
 // Konstant - uden for komponenten, saa listen ikke genskabes ved hver
 // rendering og kan staa i rute-effektens afhaengigheder.
 const MAIN_SCREENS = ["/dashboard/hjem", "/dashboard/kampe", "/dashboard/makkere", "/dashboard/mere"];
@@ -989,8 +973,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
     const rect = accountBtnRef.current?.getBoundingClientRect();
     const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
     const left = rect
-      ? Math.min(Math.max(8, rect.right - 230), vw - 238)
-      : Math.max(8, vw - 238);
+      ? Math.min(Math.max(8, rect.right - 250), vw - 258)
+      : Math.max(8, vw - 258);
     const top = rect ? rect.bottom + 6 : 56;
     setAccountPos({ top, left });
     const handler = (e) => {
@@ -1200,6 +1184,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
     setFeedbackMessage("");
     return true;
   }, [ask, feedbackMessage, feedbackSending, feedbackTopic]);
+
+  const feedbackMissing = Math.max(0, 10 - feedbackMessage.trim().length);
 
   const submitFeedbackReport = useCallback(async () => {
     const message = feedbackMessage.trim();
@@ -1435,31 +1421,17 @@ export function DashboardPage({ user, onLogout, showToast }) {
           <div
             ref={accountDropRef}
             data-tour="account-menu-dropdown"
-            style={{
-              position: "fixed",
-              top: accountPos.top,
-              left: accountPos.left,
-              width: "230px",
-              background: theme.surface,
-              border: "1px solid " + theme.border,
-              borderRadius: 'var(--pm-radius-sm)',
-              boxShadow: theme.menuShadow,
-              zIndex: 9999,
-              overflow: "visible",
-            }}
+            className="pm-chat-menu pm-konto-menu"
+            style={{ top: accountPos.top, left: accountPos.left }}
           >
-            <div style={{ padding: "10px 12px", borderBottom: "1px solid " + theme.border }}>
-              <div style={{ fontSize: "11px", color: theme.textMid, marginBottom: "4px" }}>Logget ind som</div>
-              <div style={{ fontSize: "13px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayName}</div>
-            </div>
+            <p>Logget ind som <b>{displayName}</b></p>
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => { void openAdminPanel(); }}
-                style={accountMenuRowBtnStyle()}
               >
                 <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                  <ShieldCheck size={15} />
+                  <ShieldCheck size={18} />
                   {adminAttentionCount > 0 && (
                     <span
                       aria-label={`${adminAttentionCount} admin-opgaver kræver opmærksomhed`}
@@ -1510,9 +1482,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 setAccountOpen(false);
                 navigate("/?forside=1");
               }}
-              style={accountMenuRowBtnStyle()}
             >
-              <ExternalLink size={15} />
+              <ExternalLink size={18} />
               Se forsiden
             </button>
             <button
@@ -1522,9 +1493,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 setTab("mere");
                 setAccountOpen(false);
               }}
-              style={accountMenuRowBtnStyle()}
             >
-              <Settings size={15} />
+              <Settings size={18} />
               Min profil
             </button>
             <button
@@ -1533,17 +1503,15 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 setAccountOpen(false);
                 startTour();
               }}
-              style={accountMenuRowBtnStyle()}
             >
-              <Compass size={15} />
+              <Compass size={18} />
               Start guide
             </button>
             <button
               type="button"
               onClick={openFeedbackModal}
-              style={accountMenuRowBtnStyle()}
             >
-              <Bug size={15} />
+              <Bug size={18} />
               Rapportér fejl
             </button>
             <button
@@ -1552,9 +1520,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 setAccountOpen(false);
                 onLogout();
               }}
-              style={accountMenuRowBtnStyle({ isDanger: true, isLast: true })}
+              className="pm-chat-menu-roed"
             >
-              <LogOut size={15} />
+              <LogOut size={18} />
               Log ud
             </button>
           </div>
@@ -1729,177 +1697,62 @@ export function DashboardPage({ user, onLogout, showToast }) {
         <AppModal
           open
           onClose={feedbackSending ? undefined : closeFeedbackModal}
-          ariaLabel="Rapportér fejl"
-          maxWidth="560px"
+          title="Rapportér fejl"
+          maxWidthPreset="sm"
           zIndex={10020}
           closeOnEscape={!feedbackSending}
           closeOnBackdrop={!feedbackSending}
         >
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-            <div style={{ padding: "14px 16px", borderBottom: "1px solid " + theme.border }}>
-              <div style={{ fontSize: "17px", fontWeight: 800, color: theme.text }}>Rapportér fejl</div>
-              <div style={{ marginTop: "4px", fontSize: "12px", color: theme.textMid }}>
-                Beskriv bug eller problem — vi sender den direkte til kontakt@padelmakker.dk.
+          <form
+            className="pm-vindue"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!feedbackSending && feedbackMissing === 0) void submitFeedbackReport();
+            }}
+          >
+            <p className="pm-vindue-lead">Skriv, hvad der gik galt. Beskeden går direkte til kontakt@padelmakker.dk.</p>
+            <label className="pm-vindue-label" htmlFor="feedback-message">Hvad skete der?</label>
+            <textarea
+              id="feedback-message"
+              className="pm-vindue-field"
+              value={feedbackMessage}
+              onChange={(event) => setFeedbackMessage(event.target.value.slice(0, 3000))}
+              placeholder="Fx: Når jeg trykker Send resultat efter en 2v2-kamp, sker der ingenting"
+              disabled={feedbackSending}
+              rows={5}
+              aria-describedby="feedback-message-hint"
+            />
+            <p id="feedback-message-hint" className="pm-vindue-note">
+              {feedbackMissing > 0 ? `Skriv mindst ${feedbackMissing} tegn mere.` : `${feedbackMessage.trim().length} af 3000 tegn`}
+            </p>
+            <label className="pm-vindue-label" htmlFor="feedback-topic">Overskrift (valgfri)</label>
+            <input
+              id="feedback-topic"
+              className="pm-vindue-field"
+              type="text"
+              value={feedbackTopic}
+              onChange={(event) => setFeedbackTopic(event.target.value.slice(0, 120))}
+              disabled={feedbackSending}
+            />
+            <div className="pm-vindue-to">
+              <div>
+                <label className="pm-vindue-label" htmlFor="feedback-category">Emne</label>
+                <select id="feedback-category" className="pm-vindue-field" value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value)} disabled={feedbackSending}>
+                  {FEEDBACK_CATEGORY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="pm-vindue-label" htmlFor="feedback-priority">Hvor vigtigt?</label>
+                <select id="feedback-priority" className="pm-vindue-field" value={feedbackPriority} onChange={(event) => setFeedbackPriority(event.target.value)} disabled={feedbackSending}>
+                  {FEEDBACK_PRIORITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
               </div>
             </div>
-            <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px", overflowY: "auto", flex: 1, minHeight: 0 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: isMobileView ? "1fr" : "1fr 1fr",
-                  gap: "10px",
-                }}
-              >
-                <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, color: theme.textMid }}>Kategori</span>
-                  <select
-                    value={feedbackCategory}
-                    onChange={(event) => setFeedbackCategory(event.target.value)}
-                    disabled={feedbackSending}
-                    style={{
-                      width: "100%",
-                      border: "1px solid " + theme.border,
-                      borderRadius: 'var(--pm-radius-sm)',
-                      padding: "10px 12px",
-                      fontSize: isMobileView ? "16px" : "13px",
-                      fontFamily: font,
-                      color: theme.text,
-                      background: theme.surface,
-                      outline: "none",
-                    }}
-                  >
-                    {FEEDBACK_CATEGORY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, color: theme.textMid }}>Prioritet</span>
-                  <select
-                    value={feedbackPriority}
-                    onChange={(event) => setFeedbackPriority(event.target.value)}
-                    disabled={feedbackSending}
-                    style={{
-                      width: "100%",
-                      border: "1px solid " + theme.border,
-                      borderRadius: 'var(--pm-radius-sm)',
-                      padding: "10px 12px",
-                      fontSize: isMobileView ? "16px" : "13px",
-                      fontFamily: font,
-                      color: theme.text,
-                      background: theme.surface,
-                      outline: "none",
-                    }}
-                  >
-                    {FEEDBACK_PRIORITY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <input
-                type="text"
-                value={feedbackTopic}
-                onChange={(event) => setFeedbackTopic(event.target.value.slice(0, 120))}
-                placeholder="Kort titel (valgfri)"
-                disabled={feedbackSending}
-                style={{
-                  width: "100%",
-                  border: "1px solid " + theme.border,
-                  borderRadius: 'var(--pm-radius-sm)',
-                  padding: "10px 12px",
-                  fontSize: isMobileView ? "16px" : "13px",
-                  fontFamily: font,
-                  color: theme.text,
-                  background: theme.surface,
-                  outline: "none",
-                }}
-              />
-              <label htmlFor="feedback-message" style={{ fontSize: "12px", fontWeight: 600, color: theme.textMid, display: "block", marginBottom: "6px" }}>
-                Beskrivelse <span style={{ fontWeight: 500, color: theme.textLight }}>(mindst 10 tegn)</span>
-              </label>
-              <textarea
-                id="feedback-message"
-                value={feedbackMessage}
-                onChange={(event) => setFeedbackMessage(event.target.value.slice(0, 3000))}
-                placeholder="Fx: På Kampe-tabben får jeg fejl når jeg trykker Gem resultat efter en 2v2-kamp…"
-                disabled={feedbackSending}
-                rows={6}
-                aria-describedby="feedback-message-hint"
-                style={{
-                  width: "100%",
-                  resize: "vertical",
-                  border: "1px solid " + (feedbackMessage.trim().length < 10 ? theme.warm : theme.border),
-                  borderRadius: 'var(--pm-radius-sm)',
-                  padding: "10px 12px",
-                  fontSize: isMobileView ? "16px" : "13px",
-                  lineHeight: 1.5,
-                  fontFamily: font,
-                  color: theme.text,
-                  background: theme.surface,
-                  outline: "none",
-                  minHeight: "140px",
-                }}
-              />
-              <div
-                id="feedback-message-hint"
-                style={{
-                  fontSize: "11px",
-                  color: feedbackMessage.trim().length < 10 ? theme.warm : theme.textLight,
-                  fontWeight: feedbackMessage.trim().length < 10 ? 600 : 400,
-                  marginTop: "6px",
-                  lineHeight: 1.45,
-                }}
-              >
-                {feedbackMessage.trim().length < 10
-                  ? `Skriv mindst ${10 - feedbackMessage.trim().length} tegn mere, så vi kan forstå fejlen.`
-                  : "Tak — du kan sende indberetningen nu."}
-                <span style={{ float: "right", fontWeight: 400, color: theme.textLight }}>
-                  {feedbackMessage.trim().length}/3000
-                </span>
-              </div>
+            <div className="pm-vindue-actions">
+              <button type="submit" className="pm-knap" disabled={feedbackSending || feedbackMissing > 0}>{feedbackSending ? 'Sender…' : 'Send'}</button>
+              <button type="button" className="pm-knap pm-knap--kant" onClick={() => { void closeFeedbackModal(); }} disabled={feedbackSending}>Fortryd</button>
             </div>
-            <div style={{ padding: "12px 16px", borderTop: "1px solid " + theme.border, display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <button
-                type="button"
-                onClick={closeFeedbackModal}
-                disabled={feedbackSending}
-                style={{
-                  ...btn(false),
-                  minHeight: "34px",
-                  fontSize: "12px",
-                  padding: "7px 12px",
-                  opacity: feedbackSending ? 0.6 : 1,
-                }}
-              >
-                Annuller
-              </button>
-              <button
-                type="button"
-                onClick={() => { void submitFeedbackReport(); }}
-                disabled={feedbackSending || feedbackMessage.trim().length < 10}
-                title={
-                  feedbackMessage.trim().length < 10
-                    ? "Skriv mindst 10 tegn i beskrivelsen"
-                    : undefined
-                }
-                style={{
-                  ...btn(true),
-                  minHeight: "34px",
-                  fontSize: "12px",
-                  padding: "7px 12px",
-                  opacity: (feedbackSending || feedbackMessage.trim().length < 10) ? 0.6 : 1,
-                  cursor: (feedbackSending || feedbackMessage.trim().length < 10) ? "not-allowed" : "pointer",
-                }}
-              >
-                {feedbackSending
-                  ? "Sender..."
-                  : feedbackMessage.trim().length < 10
-                    ? `Mangler ${10 - feedbackMessage.trim().length} tegn`
-                    : "Send indberetning"}
-              </button>
-            </div>
-          </div>
+          </form>
         </AppModal>
       )}
 

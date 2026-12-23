@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { MailCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { mapAuthErrorMessage } from '../lib/authErrorMessages';
 import { emailAwaitingConfirmation } from '../lib/phoneVerification';
 import { isValidSignupEmail } from '../lib/validationHelpers';
+import '../styles/vindue.css';
 
 const DISMISS_KEY = 'pm_email_confirm_reminder_dismissed_v1';
 
@@ -88,105 +87,54 @@ export function EmailConfirmReminder({ user }) {
   };
 
   return (
-    <section
-      aria-labelledby="pm-email-reminder-title"
-      style={{
-        display: 'flex',
-        gap: '12px',
-        alignItems: 'flex-start',
-        background: theme.surface,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 'var(--pm-radius-sm)',
-        padding: '14px 16px',
-        margin: '0 0 16px',
-      }}
-    >
-      <MailCheck size={20} color={theme.textMid} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <h2 id="pm-email-reminder-title" style={{ fontSize: '15px', fontWeight: 700, color: theme.text, margin: 0 }}>
-          {missing ? 'Tilføj din e-mail' : 'Bekræft din e-mail'}
-        </h2>
-        <p style={{ fontSize: '14px', color: theme.textMid, margin: '4px 0 0', lineHeight: 1.5 }}>
+    <section className="pm-spoerg" aria-labelledby="pm-email-reminder-title" style={{ margin: '0 0 16px' }}>
+      <h2 id="pm-email-reminder-title">{missing ? 'Tilføj din e-mail' : 'Bekræft din e-mail'}</h2>
+      <p>
+        {missing ? (
+          'Så siger vi til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret. Ellers ser du det først, når du åbner appen.'
+        ) : (
+          <>
+            Vi har sendt et link til <strong>{pending}</strong>. Klik på det, så siger vi
+            til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret.
+          </>
+        )}
+      </p>
+      {status ? <p role="status" className="pm-spoerg-status">{status}</p> : null}
+
+      {editing ? (
+        <form onSubmit={(e) => { void saveEmail(e); }}>
+          <label className="pm-vindue-label" htmlFor="pm-email-reminder-input">{missing ? 'Din e-mail' : 'Din rigtige e-mail'}</label>
+          <input
+            id="pm-email-reminder-input"
+            className="pm-vindue-field"
+            type="email"
+            autoComplete="email"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-invalid={draftError ? true : undefined}
+            aria-describedby={draftError ? 'pm-email-reminder-error' : undefined}
+          />
+          {draftError ? <p id="pm-email-reminder-error" role="alert" className="pm-vindue-error">{draftError}</p> : null}
+          <div className="pm-spoerg-actions">
+            <button type="submit" className="pm-knap pm-knap--lille" disabled={sending}>{sending ? 'Gemmer…' : 'Gem og send link'}</button>
+            <button type="button" className="pm-knap pm-knap--tekst pm-knap--lille" onClick={() => setEditing(false)}>Fortryd</button>
+          </div>
+        </form>
+      ) : (
+        <div className="pm-spoerg-actions">
           {missing ? (
-            'Så siger vi til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret. Ellers ser du det først, når du åbner appen.'
+            status ? null : <button type="button" className="pm-knap pm-knap--lille" onClick={startEdit}>Tilføj e-mail</button>
           ) : (
             <>
-              Vi har sendt et link til <strong style={{ color: theme.text }}>{pending}</strong>. Klik på det, så siger vi
-              til, når nogen på dit niveau vil spille, når en spiller inviterer dig, og hvis din kamp bliver aflyst eller ændret.
+              <button type="button" className="pm-knap pm-knap--lille" onClick={() => { void resend(); }} disabled={sending}>
+                {sending ? 'Sender…' : 'Send linket igen'}
+              </button>
+              <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={startEdit}>Forkert e-mail? Ret den</button>
             </>
           )}
-        </p>
-        {status && (
-          <p role="status" style={{ fontSize: '13px', color: theme.green, fontWeight: 600, margin: '8px 0 0' }}>{status}</p>
-        )}
-        {missing && !editing ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
-            {status ? null : (
-              <button type="button" onClick={startEdit} style={{ ...btn(false), fontSize: '13px', padding: '8px 14px' }}>
-                Tilføj e-mail
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={dismiss}
-              style={{ border: 'none', background: 'transparent', color: theme.textMid, fontSize: '13px', fontWeight: 600, cursor: 'pointer', minHeight: '44px', padding: '0 8px' }}
-            >
-              {status ? 'Luk' : 'Senere'}
-            </button>
-          </div>
-        ) : editing ? (
-          <form onSubmit={(e) => { void saveEmail(e); }} style={{ marginTop: '10px' }}>
-            <label htmlFor="pm-email-reminder-input" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
-              {missing ? 'Din e-mail' : 'Din rigtige e-mail'}
-            </label>
-            <input
-              id="pm-email-reminder-input"
-              type="email"
-              autoComplete="email"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              aria-invalid={draftError ? true : undefined}
-              aria-describedby={draftError ? 'pm-email-reminder-error' : undefined}
-              style={{ ...inputStyle, maxWidth: '360px' }}
-            />
-            {draftError && (
-              <p id="pm-email-reminder-error" role="alert" style={{ fontSize: '13px', color: theme.red, fontWeight: 600, margin: '6px 0 0' }}>{draftError}</p>
-            )}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
-              <button type="submit" disabled={sending} style={{ ...btn(true), fontSize: '13px', padding: '8px 14px' }}>
-                {sending ? 'Gemmer…' : 'Gem og send link'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                style={{ border: 'none', background: 'transparent', color: theme.textMid, fontSize: '13px', fontWeight: 600, cursor: 'pointer', minHeight: '44px', padding: '0 8px' }}
-              >
-                Annuller
-              </button>
-            </div>
-          </form>
-        ) : (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
-          <button type="button" onClick={() => { void resend(); }} disabled={sending} style={{ ...btn(false), fontSize: '13px', padding: '8px 14px' }}>
-            {sending ? 'Sender…' : 'Send linket igen'}
-          </button>
-          <button
-            type="button"
-            onClick={startEdit}
-            style={{ border: 'none', background: 'transparent', color: theme.accent, fontSize: '13px', fontWeight: 600, cursor: 'pointer', minHeight: '44px', padding: '0 8px' }}
-          >
-            Forkert e-mail? Ret den
-          </button>
-          <button
-            type="button"
-            onClick={dismiss}
-            style={{ border: 'none', background: 'transparent', color: theme.textMid, fontSize: '13px', fontWeight: 600, cursor: 'pointer', minHeight: '44px', padding: '0 8px' }}
-          >
-            Senere
-          </button>
+          <button type="button" className="pm-knap pm-knap--tekst pm-knap--lille" onClick={dismiss}>{missing && status ? 'Luk' : 'Senere'}</button>
         </div>
-        )}
-      </div>
+      )}
     </section>
   );
 }

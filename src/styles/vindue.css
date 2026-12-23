@@ -1,0 +1,248 @@
+/* ── Fælles udseende for vinduer og små kort, der spørger om noget (dec. 2026) ──
+   Overskrift i Bricolage, mindst 14px tekst, helt runde knapper og 22px kort, som resten
+   af appen. Bruges sammen med AppModal (`title` giver overskrift og luk-knap på én linje). */
+.pm-app-modal-content:focus { outline: none; }
+
+.pm-vindue-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 14px 0 20px;
+}
+.pm-vindue-title {
+  margin: 0;
+  font-family: var(--pm-font-brand);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--pm-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pm-vindue-head .pm-vindue-title { padding: 7px 0 6px; min-width: 0; }
+
+.pm-vindue {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 20px 20px;
+  font-family: var(--pm-font);
+  color: var(--pm-text);
+}
+.pm-vindue-head + .pm-vindue { padding-top: 2px; }
+
+.pm-vindue-lead { margin: 0 0 18px; max-width: 60ch; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; overflow-wrap: anywhere; }
+.pm-vindue-title + .pm-vindue-lead { margin-top: 8px; }
+.pm-vindue-lead strong { color: var(--pm-text); }
+.pm-vindue-list { display: grid; gap: 6px; margin: 0 0 18px; padding-left: 20px; list-style: disc; font-size: 15px; line-height: 1.45; color: var(--pm-text); }
+.pm-vindue-note { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-vindue-box { padding: 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.pm-vindue-error { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-red-bg); color: var(--pm-red); font-size: 14px; font-weight: 600; line-height: 1.45; }
+
+/* Rundt mærke over overskriften */
+.pm-vindue-mark { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; border-radius: 50%; background: var(--pm-accent-bg); color: var(--pm-accent); }
+.pm-vindue-mark--roed { background: var(--pm-red-bg); color: var(--pm-red); }
+
+/* Felter */
+.pm-vindue-label { display: block; margin: 16px 0 6px; padding: 0; font-size: 14px; font-weight: 700; color: var(--pm-text); }
+.pm-vindue-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 16px;
+}
+textarea.pm-vindue-field { min-height: 96px; line-height: 1.45; resize: vertical; }
+.pm-vindue-field::placeholder { color: var(--pm-text-light); opacity: 1; }
+.pm-vindue-field:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: 1px; }
+
+/* Valg: ét felt pr. svar. Det valgte er mørkt, som filtrene på Kampe. */
+.pm-vindue-choices { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset.pm-vindue-choices { margin-top: 16px; }
+fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
+.pm-vindue-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 150ms ease-out;
+}
+.pm-vindue-choice:active:not(:disabled) { transform: scale(0.985); }
+.pm-vindue-choice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pm-vindue-choice b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.pm-vindue-choice small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-vindue-choice > .pm-vindue-when { flex: 0 0 auto; min-width: 64px; }
+.pm-vindue-when b { font-family: var(--pm-font-brand); font-size: 24px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.pm-vindue-choice > svg { flex-shrink: 0; color: var(--pm-text-light); }
+/* Valgt er blåt, som i opret-trinene. */
+.pm-vindue-choice[aria-pressed="true"] { border-color: var(--pm-accent-solid); background: var(--pm-accent-bg); box-shadow: inset 0 0 0 1px var(--pm-accent-solid); }
+.pm-vindue-choice[aria-pressed="true"] > svg { color: var(--pm-accent); }
+.pm-vindue-choice:disabled { opacity: 1; cursor: not-allowed; background: var(--pm-surface-alt); color: var(--pm-text-light); }
+
+.pm-vindue-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pm-vindue-pills button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pm-vindue-pills button[aria-pressed="true"] { border-color: var(--pm-accent-solid); background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+
+.pm-vindue-person { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.pm-vindue-person p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-vindue-ghost { height: 72px; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); }
+
+.pm-vindue-to { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.pm-vindue-to > div { min-width: 0; }
+
+/* Knapper: blå er vinduets hovedknap, kant er "nej/fortryd", tekst er det stille valg.
+   Lime bruges kun, når vinduet er skærmens hovedhandling (kvitteringer og velkomst). */
+.pm-vindue-actions { display: grid; gap: 8px; margin-top: 20px; }
+.pm-vindue-actions--row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pm-knap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.pm-knap:active:not(:disabled) { transform: scale(0.98); }
+.pm-knap svg { flex-shrink: 0; }
+.pm-knap--lime { background: var(--pm-lime); color: var(--pm-on-lime); }
+.pm-knap--roed { background: var(--pm-red-solid); }
+.pm-knap--kant { background: transparent; color: var(--pm-text); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
+.pm-knap--kant-roed { background: transparent; color: var(--pm-red); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
+.pm-knap--tekst { background: none; color: var(--pm-accent); }
+.pm-knap--lille { min-height: 44px; padding: 6px 16px; font-size: 15px; }
+.pm-knap:disabled { opacity: 1; cursor: not-allowed; }
+/* Kan ikke trykkes endnu: grå flade med læsbar tekst i stedet for en udvasket knap. */
+.pm-knap:disabled:not(.pm-knap--kant):not(.pm-knap--kant-roed):not(.pm-knap--tekst) { background: var(--pm-surface-muted); color: var(--pm-text-light); }
+.pm-knap--kant:disabled, .pm-knap--kant-roed:disabled, .pm-knap--tekst:disabled { color: var(--pm-text-light); }
+
+/* Prik-menuen i chatten og på en spillers profil */
+.pm-chat-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 41; min-width: 220px; padding: 6px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-menu-shadow); }
+.pm-chat-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.pm-chat-menu button:active { background: var(--pm-surface-muted); }
+.pm-chat-menu svg { flex-shrink: 0; color: var(--pm-text-mid); }
+.pm-chat-menu .pm-chat-menu-roed, .pm-chat-menu .pm-chat-menu-roed svg { color: var(--pm-red); }
+
+.pm-konto-menu { position: fixed; right: auto; z-index: 9999; width: 250px; box-sizing: border-box; font-family: var(--pm-font); }
+.pm-konto-menu p { margin: 0 0 4px; padding: 10px 14px 12px; border-bottom: 1px solid var(--pm-border); font-size: 13px; color: var(--pm-text-mid); }
+.pm-konto-menu p b { display: block; overflow: hidden; font-size: 15px; font-weight: 700; color: var(--pm-text); text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-chat-menu button:hover { background: var(--pm-surface-muted); }
+}
+
+/* "Indberet fejl" under et færdigt resultat */
+.pm-fejl { margin: 12px 0 4px; }
+.pm-fejl > .pm-knap { width: 100%; }
+.pm-fejl > p { margin: 6px 0 0; font-size: 13px; text-align: center; color: var(--pm-text-mid); }
+.pm-fejl-status { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 12px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); color: var(--pm-text); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.pm-fejl-status svg { flex-shrink: 0; }
+
+/* Et kort på siden, der spørger om noget (påmindelser, kampagne, niveau) */
+.pm-spoerg { padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); font-family: var(--pm-font); color: var(--pm-text); }
+.pm-spoerg h2, .pm-spoerg h3 { margin: 0; font-family: var(--pm-font-brand); font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--pm-text); text-wrap: balance; }
+.pm-spoerg p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; overflow-wrap: anywhere; }
+.pm-spoerg p strong { color: var(--pm-text); }
+.pm-spoerg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pm-spoerg-actions--ens > .pm-knap { flex: 1 1 0; padding-inline: 10px; white-space: nowrap; }
+.pm-spoerg a { color: var(--pm-accent); font-weight: 600; }
+.pm-spoerg .pm-spoerg-status { margin-top: 10px; font-weight: 600; color: var(--pm-green); }
+.pm-spoerg--vindue { border-radius: 0; background: none; box-shadow: none; }
+
+.pm-kampagne { display: flex; align-items: flex-start; gap: 14px; margin: 0 18px 12px; }
+.pm-kampagne > div { min-width: 0; }
+.pm-kampagne .pm-vindue-mark { flex-shrink: 0; width: 44px; height: 44px; margin: 0; }
+.pm-kampagne .pm-kampagne-mark--vandt { background: var(--pm-lime); color: var(--pm-on-lime); }
+
+/* "I er 4: bekræft jeres kamp" */
+.pm-forslag-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.pm-forslag-list li + li { border-top: 1px solid var(--pm-border); }
+.pm-forslag-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 6px 0; border: 0; background: none; color: var(--pm-text); font: inherit; text-align: left; cursor: pointer; }
+.pm-forslag-list button:disabled { cursor: default; }
+.pm-forslag-list button > span { flex: 1; min-width: 0; }
+.pm-forslag-list b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pm-forslag-list small { display: block; font-size: 14px; color: var(--pm-text-mid); }
+.pm-forslag-list em { flex-shrink: 0; padding: 4px 12px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); color: var(--pm-text-mid); font-size: 13px; font-style: normal; font-weight: 700; }
+.pm-forslag-list .pm-forslag-ja { background: var(--pm-green-bg); color: var(--pm-green); }
+.pm-spoerg .pm-forslag-frist { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.pm-spoerg .pm-forslag-frist--snart { color: var(--pm-red); }
+
+/* Den guidede rundtur */
+.pm-guide { box-sizing: border-box; padding: 16px 16px 12px; font-family: var(--pm-font); color: var(--pm-text); }
+.pm-guide-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pm-guide h2 { margin: 0; font-family: var(--pm-font-brand); font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.pm-guide-top span { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--pm-text-mid); }
+.pm-guide p { margin: 6px 0 12px; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-guide-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+@media (max-width: 359px) { .pm-guide-actions .pm-knap--lille { padding-inline: 13px; } }
+.pm-guide-actions .pm-knap--tekst { margin-right: auto; padding-inline: 4px; }
+
+/* Niveau: fire spørgsmål, eller træk selv i linjen */
+.pm-quiz { margin: 4px 0 12px; }
+.pm-quiz-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; color: var(--pm-text-mid); }
+.pm-quiz-top .pm-knap { margin: -8px -12px -8px 0; }
+.pm-quiz-streger { display: flex; gap: 6px; margin: 10px 0 16px; }
+.pm-quiz-streger i { flex: 1; height: 5px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); }
+.pm-quiz-streger .er-faerdig, .pm-quiz-streger .er-her { background: var(--pm-accent-solid); }
+.pm-quiz h3 { margin-bottom: 12px; }
+.pm-quiz > .pm-knap--tekst { margin: 8px 0 -8px -12px; }
+.pm-quiz-svar { padding: 18px; border-radius: var(--pm-radius-sm); background: var(--pm-ink); color: #fff; }
+[data-theme="dark"] .pm-quiz-svar { background: var(--pm-ink-raised); }
+.pm-quiz-svar span { font-size: 15px; font-weight: 600; }
+.pm-quiz-svar b { display: block; margin: 4px 0 8px; font-family: var(--pm-font-brand); font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.pm-quiz-svar p { margin: 0; color: #C9D6EE; }
+
+.pm-niveau { padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-niveau p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-niveau-linje { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+.pm-niveau-linje input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--pm-accent-solid); }
+.pm-niveau-svar { padding: 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); }
+.pm-niveau-svar > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; }
+.pm-niveau-svar b { font-family: var(--pm-font-brand); font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--pm-text); }
+.pm-niveau-svar strong { font-size: 16px; font-weight: 700; color: var(--pm-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-knap, .pm-vindue-choice { transition: none; }
+}

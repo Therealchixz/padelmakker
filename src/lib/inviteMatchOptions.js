@@ -26,7 +26,7 @@ async function fetchInviteMatchOptions(userId) {
       .limit(10),
     supabase
       .from('americano_tournaments')
-      .select('id, name, tournament_date, time_slot, description, status')
+      .select('id, name, format, tournament_date, time_slot, description, status')
       .eq('creator_id', userId)
       .in('status', ['registration', 'in_progress'])
       .order('tournament_date', { ascending: true })

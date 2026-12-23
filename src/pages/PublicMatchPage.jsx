@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { MapPin, CalendarDays, Users, Swords } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
-import { font, theme, btn, heading } from '../lib/platformTheme';
-import { PublicLegalFooter } from '../components/PublicLegalFooter';
+import { DeltKort, DeltSide, DeltVenter } from '../components/DeltSide';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { formatMatchLevelRangeLabel } from '../lib/padelLevelUtils';
 import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes';
@@ -12,12 +10,6 @@ import { buildPublicMatchPath } from '../lib/publicShareRoutes';
 import { authReturnSignupUrl } from '../lib/authReturnPath';
 import { applyPublicShareMeta } from '../lib/publicShareMeta';
 import { matchPreviewMeta, shareCourtLabel, shareSpotsLeft, shareWhenLabel } from '../lib/matchShareText.js';
-
-function matchStatusLabel(status) {
-  if (status === 'in_progress') return { text: 'I gang', tone: theme.warm };
-  if (status === 'full') return { text: 'Fuld', tone: theme.textMid };
-  return { text: 'Åben for tilmelding', tone: theme.green };
-}
 
 export function PublicMatchPage() {
   const { matchId } = useParams();
@@ -82,108 +74,64 @@ export function PublicMatchPage() {
     navigate(`/login?next=${encodeURIComponent(buildPublicMatchPath(matchId))}`);
   };
 
+  const loggedIn = Boolean(user && profile);
+
+  if (loading) return <DeltSide><DeltVenter label="Henter kampen" /></DeltSide>;
+
+  if (!row) {
+    return (
+      <DeltSide>
+        <h1>Kampen er ikke åben længere</h1>
+        <p className="pm-delt-note">
+          {error === 'past'
+            ? 'Den er spillet eller lukket. Der kommer hele tiden nye kampe.'
+            : error === 'konfiguration' || error === 'missing'
+              ? 'Linket virker ikke, eller også er kampen lukket.'
+              : 'Vi kunne ikke hente kampen. Tjek din forbindelse, og prøv igen.'}
+        </p>
+        <div className="pm-delt-knapper">
+          {error === 'past' || error === 'missing' || error === 'konfiguration' ? null : (
+            <button type="button" className="pm-knap" onClick={() => window.location.reload()}>Prøv igen</button>
+          )}
+          <button type="button" className="pm-knap pm-knap--lime" onClick={() => navigate(loggedIn ? '/dashboard/kampe' : '/opret')}>
+            {loggedIn ? 'Se åbne kampe' : 'Opret profil, og find en kamp'}
+          </button>
+        </div>
+      </DeltSide>
+    );
+  }
+
+  const prefs = parseMatchLevelRange(row.level_range);
+  const court = shareCourtLabel(row);
+  const left = shareSpotsLeft(row);
+  const [day = '', time = ''] = shareWhenLabel(row).split(' kl. ');
+
   return (
-    <div className="pm-root" style={{ fontFamily: font, background: theme.bg, minHeight: '100dvh', color: theme.text, paddingBottom: 'max(96px, env(safe-area-inset-bottom))' }}>
-      <div style={{ maxWidth: '720px', margin: '0 auto', padding: 'max(20px, calc(env(safe-area-inset-top, 0px) + 12px)) clamp(16px, 4vw, 28px) 0' }}>
-        <button type="button" onClick={() => navigate('/')} style={{ ...btn(false), marginBottom: '20px', padding: '8px 14px', fontSize: '13px' }}>
-          ← Til forsiden
+    <DeltSide>
+      <p className="pm-delt-hvem">{row.creator_first_name || 'En spiller'} har oprettet en padelkamp (2v2)</p>
+      <h1>{row.status === 'in_progress' ? 'Kampen er i gang' : left > 0 ? `Mangler ${left} ${left === 1 ? 'spiller' : 'spillere'}` : 'Kampen er fuld'}</h1>
+      <DeltKort
+        time={time}
+        day={day}
+        place={court || 'Bane ikke valgt endnu'}
+        tags={[
+          formatMatchLevelRangeLabel(prefs?.min, prefs?.max) || 'Alle niveauer',
+          ...(row.match_type === 'closed' ? ['Skal godkendes'] : []),
+        ]}
+        description={row.description}
+        taken={Number(row.current_players) || 0}
+        total={Number(row.max_players) || 4}
+        seats={`${row.current_players} af ${row.max_players} er med`}
+      >
+        <button type="button" className="pm-knap pm-knap--lime" onClick={ctaPrimary}>
+          {loggedIn ? 'Gå til kampen' : left > 0 ? 'Opret gratis profil, og meld dig til' : 'Opret gratis profil'}
         </button>
-
-        {loading && (
-          <div style={{ textAlign: 'center', padding: '48px 16px', color: theme.textMid }}>
-            <div className="pm-spinner" style={{ margin: '0 auto 16px' }} />
-            Henter kamp…
-          </div>
-        )}
-
-        {!loading && error === 'konfiguration' && (
-          <p style={{ fontSize: '14px', color: theme.textMid }}>Kampen kan ikke vises i dette miljø.</p>
-        )}
-
-        {!loading && error && error !== 'konfiguration' && (
-          <div style={{ background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: `1px solid ${theme.border}`, padding: '24px', boxShadow: theme.shadow }}>
-            <h1 style={{ ...heading('22px'), margin: '0 0 10px' }}>Kampen er ikke tilgængelig</h1>
-            <p style={{ fontSize: '14px', color: theme.textMid, lineHeight: 1.6, margin: 0 }}>
-              {error === 'past'
-                ? 'Kampen er afsluttet eller ligger i fortiden.'
-                : 'Linket er ugyldigt, eller kampen er lukket.'}
-            </p>
-            <button type="button" onClick={() => navigate('/opret')} style={{ ...btn(true), marginTop: '18px' }}>
-              Opret profil og find kampe
-            </button>
-          </div>
-        )}
-
-        {!loading && row && (() => {
-          const prefs = parseMatchLevelRange(row.level_range);
-          const levelLabel = formatMatchLevelRangeLabel(prefs?.min, prefs?.max) || 'Alle niveauer';
-          const st = matchStatusLabel(row.status);
-          const whenLabel = shareWhenLabel(row);
-          const court = shareCourtLabel(row);
-          const left = shareSpotsLeft(row);
-          return (
-            <>
-              <div style={{ background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: `1px solid ${theme.border}`, boxShadow: theme.shadow, padding: 'clamp(22px, 5vw, 32px)', marginBottom: '16px' }}>
-                <p style={{ fontSize: '12px', fontWeight: 700, color: theme.accent, margin: '0 0 8px' }}>
-                  Padel-kamp · 2v2
-                </p>
-                <h1 style={{ ...heading('clamp(22px, 5vw, 28px)'), margin: '0 0 12px', letterSpacing: '-0.02em' }}>
-                  {left > 0 ? `Mangler ${left} ${left === 1 ? 'spiller' : 'spillere'}` : 'Kampen er fuld'}
-                </h1>
-                <p style={{ fontSize: '15px', color: theme.textMid, lineHeight: 1.6, margin: '0 0 18px' }}>
-                  {row.creator_first_name || 'En spiller'} leder efter spillere til en padel-kamp på PadelMakker.
-                </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
-                  {whenLabel && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                      <CalendarDays size={18} color={theme.accent} aria-hidden />
-                      <span>{whenLabel.charAt(0).toUpperCase() + whenLabel.slice(1)}</span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                    <MapPin size={18} color={theme.accent} aria-hidden />
-                    <span>{court || 'Bane ikke valgt endnu'}</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                    <Users size={18} color={theme.accent} aria-hidden />
-                    <span>{row.current_players}/{row.max_players} pladser · {levelLabel}</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: st.tone }}>
-                    <Swords size={18} color={st.tone} aria-hidden />
-                    <span>{st.text}{row.match_type === 'closed' ? ' · godkendelse kræves' : ''}</span>
-                  </div>
-                </div>
-
-                {row.description ? (
-                  <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.55, margin: '0 0 18px' }}>{row.description}</p>
-                ) : null}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                  <button type="button" onClick={ctaPrimary} style={{ ...btn(true), padding: '12px 20px', fontSize: '14px' }}>
-                    {user && profile ? 'Gå til kampen' : 'Opret gratis profil og meld dig til'}
-                  </button>
-                  {!(user && profile) && (
-                    <button type="button" onClick={ctaSecondary} style={{ ...btn(false), padding: '12px 20px', fontSize: '14px' }}>
-                      Log ind
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.55 }}>
-                PadelMakker er gratis at bruge. Vi viser ikke deltagernes navne på denne side af hensyn til privatlivets fred.
-                {' '}
-                <Link to="/kampagne/forste-200" style={{ color: theme.accent, fontWeight: 600, textDecoration: 'none' }}>
-                  Se Første 200-kampagnen
-                </Link>
-              </p>
-            </>
-          );
-        })()}
-
-        <PublicLegalFooter />
-      </div>
-    </div>
+        {loggedIn ? null : <button type="button" className="pm-knap pm-knap--kant" onClick={ctaSecondary}>Jeg har en profil: log ind</button>}
+      </DeltKort>
+      <p className="pm-delt-note">
+        PadelMakker er gratis. Af hensyn til privatlivet viser vi ikke her, hvem der er med.{' '}
+        <Link to="/kampagne/forste-200">Se Første 200-kampagnen</Link>
+      </p>
+    </DeltSide>
   );
 }

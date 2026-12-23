@@ -1,10 +1,8 @@
-/**
- * Ens advarsels-/søger-blok (kamp/makker) — bruger pm-state-card--warning tokens.
- */
+/** Den lyse boks på en spillers profil: "Søger makker", siden hvornår og hvad der søges. */
 
 export function SeekingCallout({ title, meta, children, className = '' }) {
   return (
-    <div className={`pm-seeking-callout pm-state-card pm-state-card--warning ${className}`.trim()}>
+    <div className={`pm-seeking-callout ${className}`.trim()}>
       {title ? <div className="pm-seeking-callout__title">{title}</div> : null}
       {meta ? <div className="pm-seeking-callout__meta">{meta}</div> : null}
       {children ? <div className="pm-seeking-callout__body">{children}</div> : null}

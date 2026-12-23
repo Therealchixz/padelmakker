@@ -439,7 +439,7 @@ test('ja/nej-kassen viser de fire spillere, ikke kun tidspunktet', () => {
   assert.match(panel, /AvatarCircle/);
   assert.match(panel, /PlayerProfileModal/);
   assert.match(panel, /Åbn profil for/);
-  assert.match(panel, /Du er med — venter på de andre/);
+  assert.match(panel, /Du er med\. Venter på de andre/);
   assert.match(panel, /iHaveAcceptedProposal/);
 });
 

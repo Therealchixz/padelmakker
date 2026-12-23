@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { theme, resolveModalMaxWidth } from '../lib/platformTheme';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
+import '../styles/vindue.css';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -16,11 +17,15 @@ const FOCUSABLE_SELECTOR = [
 /**
  * Fælles vindue. Telefonens tilbage lukker det (ligesom Escape og et tryk udenfor). Vinduer, man
  * skal svare på, har `closeOnBack={false}`; et vindue, der hører til adressen, har det også.
+ *
+ * `title` giver overskriften og luk-knappen på samme linje; indholdet lægges i `.pm-vindue`
+ * (styles/vindue.css), så alle vinduer ser ens ud.
  */
 export function AppModal({
   open,
   onClose,
-  ariaLabel,
+  title = '',
+  ariaLabel = title,
   children,
   maxWidth,
   maxWidthPreset = 'md',
@@ -56,12 +61,11 @@ export function AppModal({
     const previousOverflow = document.body.style.overflow;
     if (lockBodyScroll) document.body.style.overflow = "hidden";
 
-    const focusFirst = () => {
-      const focusableNodes = Array.from(contentEl.querySelectorAll(FOCUSABLE_SELECTOR));
-      const firstNode = focusableNodes[0] || contentEl;
-      if (typeof firstNode.focus === "function") firstNode.focus();
-    };
-    const rafId = window.requestAnimationFrame(focusFirst);
+    // Selve vinduet får fokus, så der ikke står en ring om den første knap, og telefonens tastatur
+    // ikke dækker teksten. Et felt med autoFocus beholder markøren. Tab går til den første knap.
+    const rafId = window.requestAnimationFrame(() => {
+      if (!contentEl.contains(document.activeElement)) contentEl.focus({ preventScroll: true });
+    });
 
     const onKeyDown = (event) => {
       if (event.key === "Escape" && closeOnEscape) {
@@ -89,7 +93,7 @@ export function AppModal({
         return;
       }
 
-      if (event.shiftKey && activeNode === firstNode) {
+      if (event.shiftKey && (activeNode === firstNode || activeNode === contentEl)) {
         event.preventDefault();
         if (typeof lastNode.focus === "function") lastNode.focus();
         return;
@@ -167,16 +171,19 @@ export function AppModal({
           ...contentStyle,
         }}
       >
-        {showClose && typeof onClose === 'function' ? (
-          <div className="pm-app-modal-close-bar">
-            <button
-              type="button"
-              className="pm-app-modal-close"
-              onClick={onClose}
-              aria-label="Luk"
-            >
-              <X size={18} aria-hidden />
-            </button>
+        {title || (showClose && typeof onClose === 'function') ? (
+          <div className={title ? 'pm-vindue-head' : 'pm-app-modal-close-bar'}>
+            {title ? <h2 className="pm-vindue-title">{title}</h2> : null}
+            {showClose && typeof onClose === 'function' ? (
+              <button
+                type="button"
+                className="pm-app-modal-close"
+                onClick={onClose}
+                aria-label="Luk"
+              >
+                <X size={20} aria-hidden />
+              </button>
+            ) : null}
           </div>
         ) : null}
         {children}

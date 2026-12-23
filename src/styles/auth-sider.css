@@ -1,0 +1,41 @@
+/* De små sider omkring log ind: SMS-kode, bekræft e-mail, ny adgangskode, færdiggør profil, afmeld. */
+.pm-auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pm-auth-link:disabled { opacity: 1; color: var(--pm-text-mid); font-weight: 500; cursor: default; }
+/* Alene under en knap: midt på siden. */
+form > .pm-auth-link,
+form + .pm-auth-link { display: flex; margin: 8px auto 0; }
+.pm-auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0 -4px; }
+.pm-auth-list { margin: 0 0 24px; padding: 14px 16px 14px 34px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); font-size: 15px; line-height: 1.5; list-style: disc; }
+.pm-auth-list li + li { margin-top: 8px; }
+.pm-auth-note { margin: 16px 0 0; font-size: 15px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-auth-note a { color: var(--pm-accent); font-weight: 600; }
+.pm-auth-note + form { margin-top: 24px; }
+.pm-auth-ok, .pm-auth-fejl { margin: 0 0 14px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.pm-auth-ok { color: var(--pm-green); }
+.pm-auth-fejl { color: var(--pm-red); }
+.pm-auth-afmeld { margin: 0; font-size: 16px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-auth-afmeld + .pm-auth-afmeld, .pm-auth-afmeld + .pm-auth-fejl { margin-top: 12px; }
+.pm-auth-afmeld a { color: var(--pm-accent); font-weight: 600; }
+
+/* Den lille bund med hjælp og jura. Linkene er 44px høje, så de er nemme at ramme. */
+.pm-public-legal-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--pm-border); font-size: 14px; color: var(--pm-text-mid); }
+.pm-public-legal-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.pm-public-legal-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 500; text-decoration: none; }
+.pm-public-legal-footer p { margin: 8px 0 0; font-size: 13px; text-align: center; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-public-legal-footer a:hover, .pm-auth-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+}

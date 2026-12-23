@@ -1,21 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { MapPin, CalendarDays, Users, Trophy } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
-import { font, theme, btn, heading } from '../lib/platformTheme';
-import { PublicLegalFooter } from '../components/PublicLegalFooter';
-import { formatMatchDateDa, formatTimeSlotDa } from '../lib/matchDisplayUtils';
+import { DeltKort, DeltSide, DeltVenter } from '../components/DeltSide';
+import { shareWhenLabel } from '../lib/matchShareText.js';
+import { formatMatchDateDa } from '../lib/matchDisplayUtils';
 import { buildKampeAmericanoDetailPath } from '../lib/kampeDetailRoutes';
 import { buildPublicTournamentPath } from '../lib/publicShareRoutes';
 import { authReturnSignupUrl } from '../lib/authReturnPath';
 import { applyPublicShareMeta } from '../lib/publicShareMeta';
 import { getTournamentFormatLabel } from '../features/americano/americanoDisplayUtils';
-
-function statusLabel(status) {
-  if (status === 'playing') return { text: 'I gang', tone: theme.warm };
-  return { text: 'Tilmelding åben', tone: theme.green };
-}
 
 export function PublicTournamentPage() {
   const { tournamentId } = useParams();
@@ -80,95 +74,61 @@ export function PublicTournamentPage() {
     navigate(`/login?next=${encodeURIComponent(buildPublicTournamentPath(tournamentId))}`);
   };
 
+  const loggedIn = Boolean(user && profile);
+
+  if (loading) return <DeltSide><DeltVenter label="Henter turneringen" /></DeltSide>;
+
+  if (!row) {
+    return (
+      <DeltSide>
+        <h1>Turneringen er ikke åben længere</h1>
+        <p className="pm-delt-note">
+          {error === 'past'
+            ? 'Den er spillet eller lukket.'
+            : error === 'konfiguration' || error === 'missing'
+              ? 'Linket virker ikke, eller også er tilmeldingen lukket.'
+              : 'Vi kunne ikke hente turneringen. Tjek din forbindelse, og prøv igen.'}
+        </p>
+        <div className="pm-delt-knapper">
+          {error === 'past' || error === 'missing' || error === 'konfiguration' ? null : (
+            <button type="button" className="pm-knap" onClick={() => window.location.reload()}>Prøv igen</button>
+          )}
+          <button type="button" className="pm-knap pm-knap--lime" onClick={() => navigate('/events')}>Se andre turneringer</button>
+        </div>
+      </DeltSide>
+    );
+  }
+
+  const total = Number(row.player_slots) || 0;
+  const taken = Number(row.participant_count) || 0;
+  const left = Math.max(0, total - taken);
+  const open = row.status !== 'playing' && left > 0;
+  const [day = '', time = ''] = shareWhenLabel({ date: row.tournament_date, time: row.time_slot }).split(' kl. ');
+
   return (
-    <div className="pm-root" style={{ fontFamily: font, background: theme.bg, minHeight: '100dvh', color: theme.text, paddingBottom: 'max(96px, env(safe-area-inset-bottom))' }}>
-      <div style={{ maxWidth: '720px', margin: '0 auto', padding: 'max(20px, calc(env(safe-area-inset-top, 0px) + 12px)) clamp(16px, 4vw, 28px) 0' }}>
-        <button type="button" onClick={() => navigate('/events')} style={{ ...btn(false), marginBottom: '20px', padding: '8px 14px', fontSize: '13px' }}>
-          ← Alle events
+    <DeltSide>
+      <p className="pm-delt-hvem">
+        {getTournamentFormatLabel(row.format)}: {row.status === 'playing' ? 'turneringen er i gang' : left > 0 ? 'tilmeldingen er åben' : 'alle pladser er taget'}
+      </p>
+      <h1>{row.name}</h1>
+      <DeltKort
+        time={time}
+        day={day}
+        place={row.court_name || 'Bane ikke valgt endnu'}
+        tags={row.points_per_match ? [`${row.points_per_match} point pr. kamp`] : []}
+        description={row.description}
+        taken={taken}
+        total={total}
+        seats={`${taken} af ${total} er tilmeldt`}
+      >
+        <button type="button" className="pm-knap pm-knap--lime" onClick={ctaPrimary}>
+          {loggedIn ? 'Gå til turneringen' : open ? 'Opret gratis profil, og tilmeld dig' : 'Opret gratis profil'}
         </button>
-
-        {loading && (
-          <div style={{ textAlign: 'center', padding: '48px 16px', color: theme.textMid }}>
-            <div className="pm-spinner" style={{ margin: '0 auto 16px' }} />
-            Henter turnering…
-          </div>
-        )}
-
-        {!loading && error && error !== 'konfiguration' && (
-          <div style={{ background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: `1px solid ${theme.border}`, padding: '24px', boxShadow: theme.shadow }}>
-            <h1 style={{ ...heading('22px'), margin: '0 0 10px' }}>Turneringen er ikke tilgængelig</h1>
-            <p style={{ fontSize: '14px', color: theme.textMid, lineHeight: 1.6, margin: 0 }}>
-              {error === 'past' ? 'Turneringen er afsluttet eller ligger i fortiden.' : 'Linket er ugyldigt, eller tilmeldingen er lukket.'}
-            </p>
-          </div>
-        )}
-
-        {!loading && row && (() => {
-          const st = statusLabel(row.status);
-          const formatLabel = getTournamentFormatLabel(row.format);
-          return (
-            <>
-              <div style={{ background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: `1px solid ${theme.border}`, boxShadow: theme.shadow, padding: 'clamp(22px, 5vw, 32px)', marginBottom: '16px' }}>
-                <p style={{ fontSize: '12px', fontWeight: 700, color: theme.accent, margin: '0 0 8px' }}>
-                  {formatLabel}
-                </p>
-                <h1 style={{ ...heading('clamp(22px, 5vw, 28px)'), margin: '0 0 12px', letterSpacing: '-0.02em' }}>
-                  {row.name}
-                </h1>
-                <p style={{ fontSize: '15px', color: theme.textMid, lineHeight: 1.6, margin: '0 0 18px' }}>
-                  Tilmeld dig turneringen på PadelMakker — vi viser ikke deltagernes navne her.
-                </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
-                  {row.tournament_date && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                      <CalendarDays size={18} color={theme.accent} aria-hidden />
-                      <span>
-                        {formatMatchDateDa(row.tournament_date)}
-                        {row.time_slot ? ` kl. ${formatTimeSlotDa(row.time_slot)}` : ''}
-                      </span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                    <MapPin size={18} color={theme.accent} aria-hidden />
-                    <span>{row.court_name}</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: theme.text }}>
-                    <Users size={18} color={theme.accent} aria-hidden />
-                    <span>{row.participant_count}/{row.player_slots} tilmeldt · {row.points_per_match} point pr. kamp</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: st.tone }}>
-                    <Trophy size={18} color={st.tone} aria-hidden />
-                    <span>{st.text}</span>
-                  </div>
-                </div>
-
-                {row.description ? (
-                  <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.55, margin: '0 0 18px' }}>{row.description}</p>
-                ) : null}
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                  <button type="button" onClick={ctaPrimary} style={{ ...btn(true), padding: '12px 20px', fontSize: '14px' }}>
-                    {user && profile ? 'Gå til turneringen' : 'Opret profil og tilmeld dig'}
-                  </button>
-                  {!(user && profile) && (
-                    <button type="button" onClick={ctaSecondary} style={{ ...btn(false), padding: '12px 20px', fontSize: '14px' }}>
-                      Log ind
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.55 }}>
-                Flere events på{' '}
-                <Link to="/events" style={{ color: theme.accent, fontWeight: 600, textDecoration: 'none' }}>events-siden</Link>.
-              </p>
-            </>
-          );
-        })()}
-
-        <PublicLegalFooter />
-      </div>
-    </div>
+        {loggedIn ? null : <button type="button" className="pm-knap pm-knap--kant" onClick={ctaSecondary}>Jeg har en profil: log ind</button>}
+      </DeltKort>
+      <p className="pm-delt-note">
+        Af hensyn til privatlivet viser vi ikke her, hvem der er med. <Link to="/events">Se alle turneringer</Link>
+      </p>
+    </DeltSide>
   );
 }

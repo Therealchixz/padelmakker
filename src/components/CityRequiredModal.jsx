@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AppModal } from './AppModal';
 import { CityPlaceSearchField } from './CityPlaceSearchField';
-import { theme, btn, inputStyle, font } from '../lib/platformTheme';
+import { inputStyle } from '../lib/platformTheme';
 import {
   isValidCityPlace,
   hasIncompleteCityProfile,
@@ -24,7 +24,7 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
       latitude: resolved.latitude,
       longitude: resolved.longitude,
     });
-    showToast?.('By gemt — afstande vises nu på Makkere', 'success');
+    showToast?.('By gemt. Afstande vises nu på Makkere', 'success');
     return true;
   };
 
@@ -35,7 +35,7 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
     try {
       const resolved = await resolveCityPlaceFromName(name);
       if (!resolved) {
-        showToast?.('Kunne ikke finde byen automatisk — vælg fra listen.', 'error');
+        showToast?.('Kunne ikke finde byen automatisk. Vælg den på listen.', 'error');
         return;
       }
       setPlace(resolved);
@@ -62,6 +62,8 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
     }
   };
 
+  const placeReady = isValidCityPlace(place);
+
   return (
     <AppModal
       open={open}
@@ -69,58 +71,46 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
       closeOnBackdrop={false}
       closeOnEscape={false}
       closeOnBack={false}
-      ariaLabel={incomplete ? 'Bekræft din by' : 'Tilføj din by'}
+      title={incomplete ? 'Bekræft din by' : 'Tilføj din by'}
       maxWidthPreset="sm"
       zIndex={1400}
-      footer={(
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
-          {incomplete ? (
-            <button
-              type="button"
-              onClick={() => { void handleConfirmStored(); }}
-              disabled={saving}
-              style={{ ...btn(false), fontSize: 13, opacity: saving ? 0.6 : 1 }}
-            >
-              {saving ? 'Gemmer…' : `Bekræft ${user.city}`}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => { void handleSave(); }}
-            disabled={saving || !isValidCityPlace(place)}
-            style={{ ...btn(true), fontSize: 13, opacity: saving || !isValidCityPlace(place) ? 0.55 : 1 }}
-          >
-            {saving ? 'Gemmer…' : 'Gem by'}
-          </button>
-        </div>
-      )}
     >
-      <div style={{ fontFamily: font, padding: '4px 2px 8px' }}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: theme.text, marginBottom: 8, letterSpacing: '-0.02em' }}>
-          {incomplete ? 'Bekræft din by' : 'Tilføj din by'}
-        </div>
-        <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 14 }}>
+      <div className="pm-vindue">
+        <p className="pm-vindue-lead">
           {incomplete ? (
             <>
-              Du har angivet &quot;{user.city}&quot;, men vi mangler præcis placering for at vise ca. afstand til andre makkere.
-              Bekræft byen eller vælg den fra listen.
+              Du har skrevet <strong>{user.city}</strong>, men vi mangler at vide præcis, hvor det er, for at kunne
+              vise afstanden til andre makkere. Bekræft byen, eller vælg en anden på listen.
             </>
           ) : (
             <>
-              Vælg din by, så andre kan se ca. afstand til dig på Makkere, og vi kan tippe dig om kampe i nærheden.
+              Så kan andre se ca. afstand til dig på Makkere, og vi kan tippe dig om kampe i nærheden.
               Vi følger dig ikke med GPS.
             </>
           )}
         </p>
+        <label className="pm-vindue-label" htmlFor="city-required-modal" style={{ marginTop: 0 }}>By eller postnummer</label>
         <CityPlaceSearchField
           id="city-required-modal"
           required
+          inline
           value={place}
           onChange={setPlace}
           seedQuery={user?.city || ''}
-          inputStyle={{ ...inputStyle, marginBottom: 0 }}
-          placeholder="Søg efter by eller postnummer…"
+          inputStyle={{ ...inputStyle, fontSize: 16, minHeight: 50, marginBottom: 0 }}
+          placeholder="Fx Aalborg eller 9000"
         />
+        <div className="pm-vindue-actions">
+          {incomplete && !placeReady ? (
+            <button type="button" className="pm-knap" disabled={saving} onClick={() => { void handleConfirmStored(); }}>
+              {saving ? 'Gemmer…' : `Bekræft ${user.city}`}
+            </button>
+          ) : (
+            <button type="button" className="pm-knap" disabled={saving || !placeReady} onClick={() => { void handleSave(); }}>
+              {saving ? 'Gemmer…' : 'Gem by'}
+            </button>
+          )}
+        </div>
       </div>
     </AppModal>
   );

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { theme, btn, inputStyle } from '../lib/platformTheme';
+import { ReasonDialog } from './ReasonDialog';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
-import { useCloseOnBack } from '../lib/useCloseOnBack';
 import {
   RESULT_ERROR_REASONS,
   fetchEntityCompletedAtMs,
@@ -31,10 +30,7 @@ export function ReportResultErrorButton({
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  const [reason, setReason] = useState('elo');
-  const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
-  useCloseOnBack(modalOpen, () => { if (!busy) setModalOpen(false); });
   const [resolvedCompletedMs, setResolvedCompletedMs] = useState(completedAtMs ?? null);
 
   useEffect(() => {
@@ -75,25 +71,13 @@ export function ReportResultErrorButton({
 
   if (report) {
     return (
-      <div
-        className="pm-feedback-panel pm-feedback-panel--warning"
-        style={{
-          marginTop: 10,
-          marginBottom: 4,
-          padding: '8px 12px',
-          fontSize: 12,
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        <AlertCircle size={14} aria-hidden />
+      <p className="pm-fejl-status">
+        <AlertCircle size={18} aria-hidden />
         <span>
           Fejl indberettet ({STATUS_LABELS[report.status] || report.status})
           {report.reason ? ` · ${resultErrorReasonLabel(report.reason)}` : ''}
         </span>
-      </div>
+      </p>
     );
   }
 
@@ -101,7 +85,7 @@ export function ReportResultErrorButton({
     return null;
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = async ({ reason, details }) => {
     setBusy(true);
     try {
       await submitResultErrorReport({
@@ -111,12 +95,11 @@ export function ReportResultErrorButton({
         details,
       });
       setModalOpen(false);
-      setDetails('');
       const row = await fetchMyResultErrorReport(sourceType, entityId);
       setReport(row);
       onSubmitted?.();
       await ask({
-        message: 'Tak — admin har modtaget din indberetning og vil gennemgå den.',
+        message: 'Tak. Admin har fået din indberetning og ser på den.',
         notice: true,
       });
     } catch (e) {
@@ -127,117 +110,31 @@ export function ReportResultErrorButton({
   };
 
   return (
-    <>
-      <div style={{ marginTop: 10, marginBottom: 4 }}>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          style={{
-            ...btn(false),
-            width: '100%',
-            justifyContent: 'center',
-            fontSize: 12,
-            padding: '8px 12px',
-            color: theme.warm,
-            borderColor: `color-mix(in srgb, ${theme.warm} 40%, transparent)`,
-            background: theme.warmBg,
-          }}
-        >
-          <AlertCircle size={14} aria-hidden />
-          Indberet fejl
-        </button>
-        {deadlineLabel ? (
-          <div style={{ fontSize: 11, color: theme.textLight, textAlign: 'center', marginTop: 6 }}>
-            Frist: {deadlineLabel}
-          </div>
-        ) : null}
-      </div>
+    <div className="pm-fejl">
+      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={() => setModalOpen(true)}>
+        <AlertCircle size={18} aria-hidden />
+        Indberet fejl
+      </button>
+      {deadlineLabel ? <p>Frist: {deadlineLabel}</p> : null}
 
       {modalOpen ? (
-        <div
-          role="presentation"
-          onClick={() => !busy && setModalOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1100,
-            background: 'rgba(15,23,42,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: theme.surface,
-              border: `1px solid ${theme.border}`,
-              borderRadius: 'var(--pm-radius-sm)',
-              padding: 20,
-              width: '100%',
-              maxWidth: 360,
-              boxShadow: theme.shadowLg,
-            }}
-          >
-            <div style={{ fontSize: 16, fontWeight: 800, color: theme.text, marginBottom: 4 }}>
-              Indberet fejl
-            </div>
-            <p style={{ fontSize: 12, color: theme.textMid, marginBottom: 6, lineHeight: 1.45 }}>
-              {entityLabel || 'Afsluttet aktivitet'}
-            </p>
-            <p style={{ fontSize: 12, color: theme.textMid, marginBottom: 14, lineHeight: 1.45 }}>
-              Kun opretteren kan indberette. Admin modtager beskeden og kan rette ELO, point eller resultat.
-              {deadlineLabel ? ` ${deadlineLabel}.` : ''}
-            </p>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: theme.textLight, marginBottom: 6 }}>
-              Fejltype
-            </label>
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              style={{ ...inputStyle, marginBottom: 12, fontSize: 14 }}
-            >
-              {RESULT_ERROR_REASONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: theme.textLight, marginBottom: 6 }}>
-              Beskrivelse (valgfrit)
-            </label>
-            <textarea
-              value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              rows={3}
-              maxLength={2000}
-              placeholder="Hvad er galt? F.eks. forkert score i runde 2…"
-              style={{ ...inputStyle, resize: 'vertical', marginBottom: 14, fontSize: 14 }}
-            />
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                disabled={busy}
-                style={{ ...btn(false), flex: 1, justifyContent: 'center' }}
-              >
-                Annuller
-              </button>
-              <button
-                type="button"
-                onClick={() => { void handleSubmit(); }}
-                disabled={busy}
-                style={{ ...btn(true), flex: 1, justifyContent: 'center' }}
-              >
-                Send til admin
-              </button>
-            </div>
-          </div>
-        </div>
+        <ReasonDialog
+          title="Indberet fejl"
+          lead={(
+            <>
+              <strong>{entityLabel || 'Afsluttet aktivitet'}</strong>. Admin får beskeden og kan rette ELO, point
+              eller resultat. Kun opretteren kan indberette.
+            </>
+          )}
+          reasons={RESULT_ERROR_REASONS}
+          reasonLabel="Hvad er forkert?"
+          placeholder="Fx forkert score i runde 2"
+          submitLabel="Send til admin"
+          busy={busy}
+          onSubmit={(value) => { void handleSubmit(value); }}
+          onClose={() => setModalOpen(false)}
+        />
       ) : null}
-    </>
+    </div>
   );
 }

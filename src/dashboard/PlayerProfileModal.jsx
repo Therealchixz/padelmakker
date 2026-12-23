@@ -483,8 +483,8 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
               </div>
             ) : (
               <>
-                <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.warm, marginTop: '4px' }}>
-                  {streakStats.currentStreak > 0 ? `🔥 ${streakStats.currentStreak}` : '0'}
+                <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.text, marginTop: '4px' }}>
+                  {streakStats.currentStreak}
                 </div>
                 <div style={{ fontSize: '11px', color: theme.textMid, marginTop: '4px' }}>Bedste: {streakStats.bestStreak} i træk</div>
               </>

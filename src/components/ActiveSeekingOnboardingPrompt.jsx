@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useAuth } from '../lib/AuthContext';
-import { btn } from '../lib/platformTheme';
 import { regionDisplayLabel } from '../lib/appRegions';
 import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
 import { isProfileMakkerFeedVisible } from '../lib/seekingFeedTtl';
@@ -84,40 +83,25 @@ export function ActiveSeekingOnboardingPrompt({ user, showToast, deferred = fals
   };
 
   return (
-    <AppModal open={open} onClose={handleNo} ariaLabel="Synlig som makker" maxWidthPreset="md">
-      <div className="pm-modal-body pm-modal-body--compact pm-active-seeking-onboarding">
-        <div className="pm-active-seeking-onboarding__icon" aria-hidden>
-          <Bell size={22} strokeWidth={2} />
+    <AppModal open={open} onClose={handleNo} ariaLabel="Synlig som makker" maxWidthPreset="sm">
+      <div className="pm-vindue">
+        <div className="pm-vindue-mark" aria-hidden>
+          <Bell size={24} strokeWidth={2.25} />
         </div>
-        <h2 className="pm-active-seeking-onboarding__title">
-          Søger du en fast makker?
-        </h2>
-        <p className="pm-active-seeking-onboarding__lead pm-active-seeking-onboarding__lead--tight">
-          Bliv synlig som makker i{' '}
-          <span className="pm-active-seeking-onboarding__region">{regionLabel}</span>:
+        <h2 className="pm-vindue-title">Søger du en fast makker?</h2>
+        <p className="pm-vindue-lead" style={{ marginBottom: 10 }}>
+          Bliv synlig som makker i <strong>{regionLabel}</strong>:
         </p>
-        <ul className="pm-active-seeking-onboarding__list">
+        <ul className="pm-vindue-list">
           <li>Andre spillere kan se dig under Find makker.</li>
           <li>Du får besked, når en spiller på dit niveau også søger.</li>
         </ul>
-        <p className="pm-active-seeking-onboarding__note">
-          Du kan slå det fra igen under Makkere.
-        </p>
-        <div className="pm-active-seeking-onboarding__actions">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleYes()}
-            style={{ ...btn(true), width: '100%', justifyContent: 'center', opacity: busy ? 0.7 : 1 }}
-          >
+        <p className="pm-vindue-note" style={{ marginTop: 0 }}>Du kan slå det fra igen under Makkere.</p>
+        <div className="pm-vindue-actions">
+          <button type="button" className="pm-knap" disabled={busy} onClick={() => void handleYes()}>
             {busy ? 'Aktiverer…' : 'Ja, vis mig som makker'}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleNo}
-            style={{ ...btn(false), width: '100%', justifyContent: 'center' }}
-          >
+          <button type="button" className="pm-knap pm-knap--kant" disabled={busy} onClick={handleNo}>
             Nej tak
           </button>
         </div>

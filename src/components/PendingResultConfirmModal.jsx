@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { theme, btn } from '../lib/platformTheme';
 import { AppModal } from './AppModal';
+import { ResultatSvar } from './kampe/ResultatSvar';
 import { supabase } from '../lib/supabase';
 import { createNotification, createNotificationsForUsers } from '../lib/notifications';
 import { resolveDisplayName } from '../lib/platformUtils';
-import { formatMatchDateDa, matchTimeLabel } from '../lib/matchDisplayUtils';
-import { formatMatchResultScore } from '../lib/matchResultScore';
+import { hasGuest } from '../lib/matchGuests';
+import { splitPlayersByTeam, teamFirstNames } from '../lib/matchTeams';
 import {
   canConfirmPadelMatchResult,
   confirmPadelMatchResult,
@@ -83,7 +83,7 @@ export function PendingResultConfirmModal({ user }) {
           ? supabase.from('matches').select('id, date, time, time_end, court_name').in('id', matchIdsForResults)
           : Promise.resolve({ data: [] }),
         matchIdsForResults.length
-          ? supabase.from('match_players').select('match_id, user_id, team').in('match_id', matchIdsForResults)
+          ? supabase.from('match_players').select('match_id, user_id, user_name, team, court_side, is_guest').in('match_id', matchIdsForResults)
           : Promise.resolve({ data: [] }),
       ]);
 
@@ -204,7 +204,6 @@ export function PendingResultConfirmModal({ user }) {
 
   const { result, match, submitterName } = current;
   const totalCount = visible.length;
-  const scoreDisplay = formatMatchResultScore(result);
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -279,119 +278,33 @@ export function PendingResultConfirmModal({ user }) {
     navigate(buildKampe2v2DetailPath(result.match_id));
   };
 
-  const dateLabel = match?.date ? formatMatchDateDa(match.date) : '';
-  const timeLabel = match ? matchTimeLabel(match) : '';
+  const { t1, t2 } = splitPlayersByTeam(current.players);
 
   return (
     <AppModal
       open
       onClose={() => {}}
-      ariaLabel="Bekræft kampresultat"
+      title="Bekræft resultat"
       maxWidthPreset="sm"
       zIndex={2900}
       closeOnBackdrop={false}
       closeOnEscape={false}
       closeOnBack={false}
     >
-      <div className="pm-modal-body pm-modal-body--compact">
-        <p
-          id="pm-pending-result-title"
-          style={{ fontSize: '16px', fontWeight: 700, color: theme.text, marginBottom: '6px' }}
-        >
-          Bekræft kampresultat
-        </p>
-        <p style={{ fontSize: '13px', color: theme.textMid, marginBottom: '14px', lineHeight: 1.45 }}>
-          {submitterName} har indsendt et resultat til en af dine kampe. Bekræft eller afvis før kampen
-          kan afsluttes og ELO opdateres.
-        </p>
-
-        <div
-          style={{
-            background: theme.surfaceAlt,
-            border: '1px solid ' + theme.border,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '12px',
-            marginBottom: '12px',
-            fontSize: '13px',
-            color: theme.text,
-          }}
-        >
-          {dateLabel && (
-            <div style={{ fontWeight: 700, marginBottom: '4px' }}>
-              {dateLabel} kl. {timeLabel}
-            </div>
-          )}
-          {match?.court_name && (
-            <div style={{ color: theme.textMid, fontSize: '12px', marginBottom: '8px' }}>
-              {match.court_name}
-            </div>
-          )}
-          <div style={{ fontSize: '15px', fontWeight: 700, color: theme.text, }}>
-            {scoreDisplay}
-          </div>
-        </div>
-
-        {error && (
-          <p
-            style={{
-              fontSize: '12px',
-              color: theme.red,
-              marginBottom: '10px',
-              padding: '8px 10px',
-              background: theme.redBg,
-              borderRadius: 'var(--pm-radius-sm)',
-              border: '1px solid ' + `color-mix(in srgb, ${theme.red} 25%, transparent)`,
-            }}
-          >
-            {error}
-          </p>
-        )}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={busy}
-            style={{ ...btn(true), width: '100%', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
-          >
-            {busy ? 'Arbejder…' : 'Bekræft resultat'}
-          </button>
-          <button
-            type="button"
-            onClick={handleReject}
-            disabled={busy}
-            style={{
-              ...btn(false),
-              width: '100%',
-              justifyContent: 'center',
-              color: theme.red,
-              borderColor: `color-mix(in srgb, ${theme.red} 33%, transparent)`,
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            Afvis resultat
-          </button>
-          <button
-            type="button"
-            onClick={handleViewMatch}
-            disabled={busy}
-            style={{
-              ...btn(false),
-              width: '100%',
-              justifyContent: 'center',
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            Vis kampen i detaljer
-          </button>
-        </div>
-
-        {totalCount > 1 && (
-          <p style={{ fontSize: '11px', color: theme.textLight, marginTop: '12px', textAlign: 'center' }}>
-            Du har {totalCount} ubekræftede resultater. Næste vises efter dette.
-          </p>
-        )}
-      </div>
+      <ResultatSvar
+        submitterName={submitterName}
+        match={match}
+        matchResult={result}
+        team1Names={teamFirstNames(t1, 'Hold 1')}
+        team2Names={teamFirstNames(t2, 'Hold 2')}
+        busy={busy}
+        error={error}
+        guestMatch={hasGuest(current.players)}
+        note={totalCount > 1 ? `Du har ${totalCount} resultater, der venter på svar. Det næste kommer bagefter.` : ''}
+        onConfirm={handleConfirm}
+        onReject={handleReject}
+        onViewMatch={handleViewMatch}
+      />
     </AppModal>
   );
 }

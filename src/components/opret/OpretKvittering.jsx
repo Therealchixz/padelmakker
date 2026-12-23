@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarPlus, Link2, Share2 } from 'lucide-react';
 import { AppModal } from '../AppModal';
-import '../../styles/opret-kvittering.css';
+import { KvitteringTop } from '../KvitteringTop';
 
 /**
  * Kvitteringen, når en kamp, turnering eller liga er oprettet (ejeren 23. dec. 2026: den gamle
@@ -53,13 +53,7 @@ export function OpretKvittering({
       contentStyle={{ border: 0, borderRadius: 'var(--pm-radius-lg)', background: 'var(--pm-bg)' }}
     >
       <div className="pm-kvit">
-        <header className="pm-kvit-top">
-          <span className="pm-kvit-mark" aria-hidden>
-            <svg viewBox="0 0 24 24"><path pathLength="1" d="M5.5 12.6l4.3 4.3 8.7-9.4" /></svg>
-          </span>
-          <h1>{title}</h1>
-          <p>{when}</p>
-        </header>
+        <KvitteringTop title={title} text={when} />
 
         <div className="pm-kvit-body">
           {children}
