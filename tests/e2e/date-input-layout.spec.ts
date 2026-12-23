@@ -24,7 +24,7 @@ test.describe('Date input layout', () => {
               --pm-radius-md: 10px;
             }
             body { margin: 0; background: #f3f4f6; }
-            #card.pm-create-form-anchor {
+            #card {
               width: 100%;
               max-width: 100%;
               min-width: 0;
@@ -51,7 +51,7 @@ test.describe('Date input layout', () => {
           <style>${responsiveCss.replace(/<\/style/gi, '<\\/style')}</style>
         </head>
         <body>
-          <div id="card" class="pm-create-form-anchor">
+          <div id="card">
             <input id="text-ref" class="field" type="text" placeholder="Navn" />
             <div class="pm-date-field">
               <div class="pm-date-field__facade field">

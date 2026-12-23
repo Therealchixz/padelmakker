@@ -6,9 +6,6 @@ export const PM_VENUE_PREFIX = 'pm_venue:'
 /** Opret kamp uden booket bane endnu — ingen specifikt center påkrævet */
 export const MATCH_VENUE_TBD = '__venue_tbd__'
 
-/** Turnering: bane ikke valgt / anden bane */
-export const AMERICANO_VENUE_NONE = '__none'
-
 /**
  * Kamp: en bane, der ikke er på listen - navnet skrives selv (court_id null).
  * Ejeren 25. sep. 2026: "det kan jo være appen ikke har alle baner med".
@@ -30,7 +27,7 @@ export function cleanCustomCourtName(value) {
   return String(value || '').replace(/\s+/g, ' ').trim().slice(0, CUSTOM_COURT_NAME_MAX)
 }
 
-const SPECIAL_VENUE_OPTION_IDS = new Set([MATCH_VENUE_TBD, AMERICANO_VENUE_NONE, MATCH_VENUE_CUSTOM])
+const SPECIAL_VENUE_OPTION_IDS = new Set([MATCH_VENUE_TBD, MATCH_VENUE_CUSTOM])
 
 export function isSpecialVenueOption(id) {
   return SPECIAL_VENUE_OPTION_IDS.has(String(id || ''))

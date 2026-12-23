@@ -57,6 +57,12 @@ export function formatPlaytomicLevelRange(min, max) {
   return `${formatPlaytomicLevel(min)}–${formatPlaytomicLevel(max)}`;
 }
 
+/** "Niveau 2,5–3,5", eller "Alle niveauer", når hele skalaen er med. */
+export function levelRangeText(min, max) {
+  if (clampPlaytomicLevel(min) <= PLAYTOMIC_LEVEL_MIN && clampPlaytomicLevel(max) >= PLAYTOMIC_LEVEL_MAX) return 'Alle niveauer';
+  return `Niveau ${formatPlaytomicLevelRange(min, max)}`;
+}
+
 /** ELO-interval med luft omkring tankestreg, fx "1040 – 1200 ELO". */
 export function formatEloRange(eloMin, eloMax) {
   const a = Number(eloMin);
@@ -74,7 +80,7 @@ export function formatMatchLevelRangeParts(eloMin, eloMax) {
   if (!levelRange || !elo) return null;
   return {
     elo,
-    niveau: `Niveau ${formatPlaytomicLevelRange(levelRange.min, levelRange.max)}`,
+    niveau: levelRangeText(levelRange.min, levelRange.max),
   };
 }
 
@@ -124,11 +130,6 @@ export function levelRangeForWindow(center, window) {
  * og ikke hang sammen med det niveau, resten af appen viser.
  */
 export const MATCH_DEFAULT_LEVEL_WINDOW = 0.5;
-
-export function defaultMatchLevelEloRange(profile) {
-  const { min, max } = levelRangeForWindow(profilePlaytomicLevel(profile), MATCH_DEFAULT_LEVEL_WINDOW);
-  return { min: levelToElo(min), max: levelToElo(max) };
-}
 
 export function levelsOverlap(minA, maxA, minB, maxB) {
   return minA <= maxB && minB <= maxA;

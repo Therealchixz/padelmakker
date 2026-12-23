@@ -87,6 +87,6 @@ test('appen: knap, gemning, besked i chat og notifikation', () => {
   // Navnet vises, når banen ikke er i courts.
   assert.match(read('src/features/americano/americanoDisplayUtils.ts'), /courtName\?: string \| null/);
   const form = read('src/features/americano/CreateAmericanoTournamentForm.tsx');
-  assert.match(form, /court_name: chosenCourtName \|\| null,/);
-  assert.match(form, /CUSTOM_VENUE_OPTION/);
+  assert.match(form, /court_name: venue\.name \|\| null,/);
+  assert.match(form, /<Hvor/, 'samme valg af bane som i 2v2, med "Anden bane – skriv selv"');
 });

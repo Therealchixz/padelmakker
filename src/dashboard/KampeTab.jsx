@@ -11,8 +11,6 @@ import { supabase } from '../lib/supabase';
 import { readKampeSessionPrefs, mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
 import { matchPlayerTeam, splitPlayersByTeam, teamMoveErrorMessage } from '../lib/matchTeams';
-import { nearestHalfHour, TIME_OPTIONS } from '../lib/timeSlotOptions';
-import { openQuickMatch, QUICK_MATCH_CREATED_EVENT } from '../lib/quickMatchOpen.js';
 import { PADEL_RULES } from '../lib/padelRules';
 const AmericanoTab = preloadable(() => import('../features/americano/AmericanoTab'), (m) => m.AmericanoTab);
 const LigaTabLazyEmbed = preloadable(() => import('./LigaTab'), (m) => m.LigaTab);
@@ -32,7 +30,7 @@ import { preloadable } from '../lib/preloadable';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, fetchEloByUserIdFromHistory } from '../lib/eloHistoryUtils';
-import { eloOf, fmtClock, timeToMinutes, matchCompletedSortMs, formatMatchDateDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
+import { eloOf, fmtClock, matchCompletedSortMs, formatMatchDateDa } from '../lib/matchDisplayUtils';
 import { calculateAndApplyElo } from '../lib/applyEloMatch';
 import {
   createNotification,
@@ -40,7 +38,8 @@ import {
   sendPushNotificationsForUsers,
 } from '../lib/notifications';
 import { activateSeekingPlayer, deactivateSeekingPlayer } from '../lib/seekingPlayerUtils';
-import { notifyMatchWatchersForMatch } from '../lib/matchWatchUtils';
+import { createMatch } from '../lib/matchCreate';
+import { rematchForm } from '../lib/matchCreateRow';
 import { fetchMatchMessages, fetchMatchMessageCounts, sendMatchMessage, subscribeToMatchMessages } from '../lib/matchChatUtils';
 import { calendarResultText, openCalendarInvite } from '../lib/calendarExport';
 import { EventChat } from '../components/chat/EventChat';
@@ -76,8 +75,8 @@ import {
 } from '../lib/kampeListFilterCore';
 import { facilityLabel } from '../lib/courtFacilities.jsx';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
-import { buildMatchLevelRange, parseMatchLevelRange } from '../lib/matchLevelRange';
-import { defaultMatchLevelEloRange, profilePlaytomicLevel } from '../lib/padelLevelUtils';
+import { parseMatchLevelRange } from '../lib/matchLevelRange';
+import { profilePlaytomicLevel } from '../lib/padelLevelUtils';
 import {
   KAMPE_FORMAT_PADEL,
   KAMPE_FORMAT_AMERICANO,
@@ -98,7 +97,6 @@ import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, RotateCcw, Pencil, Chec
 import '../styles/kampe-v4.css';
 
 import { sharePadelMatch, shareResultToastMessage } from '../lib/shareUtils';
-import { scrollFormFieldIntoView } from '../lib/formValidationScroll';
 import { TeamSelectModal } from './TeamSelectModal';
 import { ResultModal } from './ResultModal';
 import { ConfirmResultModal } from './ConfirmResultModal';
@@ -108,10 +106,7 @@ import { ReportResultErrorButton } from '../components/ReportResultErrorButton';
 import { completedMatchActions } from '../lib/completedMatchActions';
 import { completionMsFor2v2, isWithinResultErrorReportWindow } from '../lib/resultErrorReports';
 import { calculate2v2MatchWinPrediction } from '../lib/matchWinPrediction';
-import {
-  KampeRedesignToolbar,
-  KampeCreateHeader,
-} from '../components/kampe/KampeRedesignToolbar';
+import { KampeRedesignToolbar } from '../components/kampe/KampeRedesignToolbar';
 import { KampeFilterSheet } from '../components/kampe/KampeFilterSheet';
 import { KampeMatchListCard } from '../components/kampe/KampeMatchListCard';
 import { KampeMatchDetailSheet } from '../components/kampe/KampeMatchDetailSheet';
@@ -134,16 +129,7 @@ import { whenKey } from '../lib/kampeDayGroups';
 import { venueDistanceLabel } from '../lib/venueCoords';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
 import { matchJoinPushContent } from '../lib/matchJoinNotice';
-import {
-  getMatchVenueOptions,
-  courtIdFromVenueSelection,
-  courtNameFromVenueSelection,
-  isMatchVenueTbd,
-  isMatchVenueCustom,
-  cleanCustomCourtName,
-  CUSTOM_VENUE_OPTION,
-  MATCH_VENUE_TBD,
-} from '../lib/matchVenueOptions';
+import { getMatchVenueOptions } from '../lib/matchVenueOptions';
 import { countLabel } from '../lib/danishCount';
 
 const KAMPE_AUTO_READ_NOTIF_TYPES = KAMPE_NON_CHAT_NOTIF_TYPES.filter((type) => type !== 'match_invite');
@@ -208,15 +194,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const eloSyncKeyKampe = `${user.elo_rating}|${user.games_played}|${user.games_won}`;
   const { profileFresh: kampeProfileFresh, ratedRows: kampeRatedRows, reloadProfileEloBundle: reloadKampeEloBundle } =
     useProfileEloBundle(user.id, eloSyncKeyKampe);
-  const [padelCreateFieldError, setPadelCreateFieldError] = useState(null);
   const [createdMatchReceipt, setCreatedMatchReceipt] = useState(null); // match row after creation
   const [editMatchTarget, setEditMatchTarget] = useState(null); // kamp der rettes (bane, dato, tid)
   const [savingMatchEdit, setSavingMatchEdit] = useState(false);
-  const padelCreateFormRef = useRef(null);
-  const padelCreateVenueFieldRef = useRef(null);
-  const padelCreateDateFieldRef = useRef(null);
-  const padelCreateTimeFieldRef = useRef(null);
-  const padelCreateDurationFieldRef = useRef(null);
   // Kamplisten huskes (screenCache), så Kampe står der med det samme, når man kommer tilbage.
   const cacheKey = `kampe:${user.id}`;
   const [courts, setCourts]           = useScreenState(`${cacheKey}:courts`, []);
@@ -268,18 +248,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [ligaFilteredCount, setLigaFilteredCount] = useState(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  useEffect(() => {
-    if (showCreate && typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [showCreate]);
-
-  useEffect(() => {
-    if (!showCreate) {
-      setPadelCreateFieldError(null);
-    }
-  }, [showCreate]);
-
   const [searchQuery, setSearchQuery] = useState("");
   const [joinRequests, setJoinRequests] = useScreenState(`${cacheKey}:join-requests`, {}); // { [matchId]: [{ id, user_id, user_name, user_emoji, status }] }
   const [joinRequestsLoadingMatchId, setJoinRequestsLoadingMatchId] = useState(null);
@@ -302,22 +270,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [matchUnreadById]);
   const matchCardObserverRef = useRef(null);
   const matchCardDwellTimersRef = useRef(new Map());
-  const [newMatch, setNewMatch]       = useState({
-    court_id: MATCH_VENUE_TBD,
-    custom_court: "", // navn, når banen ikke er på listen ("Anden bane – skriv selv")
-    date: copenhagenTodayYmd(),
-    time: nearestHalfHour(),
-    duration: "120",
-    court_booked: false,
-    level_min: "",
-    level_max: "",
-    description: "",
-    match_type: "open",
-    price_per_person: "",
-    // Gratis indtil der skrives en pris; så skiftes der til MobilePay.
-    payment_method: "free",
-  });
-
   /**
    * Samme rækkefølge som ProfilTab: elo_history først (sand nuværende rating), derefter frisk
    * profiles-række, derefter bulk-liste (kan være bagud ift. DB), til sidst context.
@@ -325,14 +277,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
    */
   const myUidStr = String(user.id);
   const venueOptions = useMemo(() => getMatchVenueOptions(courts), [courts]);
-  const createVenueOptions = useMemo(() => {
-    if (newMatch.court_booked) return [CUSTOM_VENUE_OPTION, ...venueOptions];
-    return [
-      { id: MATCH_VENUE_TBD, label: 'Ikke valgt endnu', courtId: null },
-      CUSTOM_VENUE_OPTION,
-      ...venueOptions,
-    ];
-  }, [venueOptions, newMatch.court_booked]);
 
   const myElo = useMemo(() => {
     const fromHist = statsFromEloHistoryRows(kampeRatedRows, kampeProfileFresh)?.elo;
@@ -481,16 +425,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       setJoinRequests(jrMap);
       setEloByUserId((prev) => ({ ...prev, ...eloMap }));
       setProfilesById((prev) => ({ ...prev, ...pById }));
-      const vOpts = getMatchVenueOptions(cd || []);
-      if (vOpts.length > 0) {
-        setNewMatch((m) => {
-          if (m.court_id === MATCH_VENUE_TBD && !m.court_booked) return m;
-          if (isMatchVenueCustom(m.court_id)) return m;
-          if (m.court_id && vOpts.some((o) => o.id === m.court_id)) return m;
-          const defaultId = m.court_booked ? vOpts[0].id : MATCH_VENUE_TBD;
-          return { ...m, court_id: defaultId };
-        });
-      }
       hasMatchListRef.current = true;
       markScreenLoaded(cacheKey);
     } catch (e) {
@@ -511,12 +445,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   ]);
 
   useEffect(() => { void loadData(); }, [loadData]);
-  // En kamp fra "Hvornår vil du spille?" oprettes uden for denne side; hent listen igen.
-  useEffect(() => {
-    const onCreated = () => { void loadData(); };
-    window.addEventListener(QUICK_MATCH_CREATED_EVENT, onCreated);
-    return () => window.removeEventListener(QUICK_MATCH_CREATED_EVENT, onCreated);
-  }, [loadData]);
 
   /* Hurtig fetch af én kamp til detail-rute (chat "Se kamp", share-link). */
   useEffect(() => {
@@ -648,19 +576,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       cancelled = true;
     };
   }, [matches, matchPlayers, myUidStr]);
-
-  useEffect(() => {
-    if (!showCreate) return;
-    setNewMatch((m) => {
-      if (m.level_min !== "" || m.level_max !== "") return m;
-      const range = defaultMatchLevelEloRange(user);
-      return {
-        ...m,
-        level_min: String(range.min),
-        level_max: String(range.max),
-      };
-    });
-  }, [showCreate, user]);
 
   useEffect(() => {
     mergeKampeSessionPrefs(user.id, { list: listFormat });
@@ -1008,99 +923,28 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     };
   }, [matchChatOpenById]);
 
-  const createMatch = async () => {
-    if (newMatch.court_booked && (!newMatch.court_id || isMatchVenueTbd(newMatch.court_id))) {
-      setPadelCreateFieldError({ field: 'venue', message: 'Vælg hvilken bane der er booket.' });
-      scrollPadelCreateField("venue");
-      return;
-    }
-    if (isMatchVenueCustom(newMatch.court_id) && !cleanCustomCourtName(newMatch.custom_court)) {
-      setPadelCreateFieldError({ field: 'venue', message: 'Skriv navnet på banen.' });
-      scrollPadelCreateField("venue");
-      return;
-    }
-    if (!newMatch.date) {
-      setPadelCreateFieldError({ field: 'date', message: 'Angiv en dato.' });
-      scrollPadelCreateField("date");
-      return;
-    }
-    const startM = timeToMinutes(newMatch.time);
-    if (!Number.isFinite(startM)) {
-      setPadelCreateFieldError({ field: 'time', message: 'Vælg en gyldig starttid.' });
-      scrollPadelCreateField("time");
-      return;
-    }
-    const dur = parseInt(newMatch.duration, 10);
-    if (!dur || dur < 60) {
-      setPadelCreateFieldError({ field: 'duration', message: 'Varighed skal være mindst 1 time.' });
-      scrollPadelCreateField("duration");
-      return;
-    }
-    const endM = startM + dur;
-    const endH = String(Math.floor(endM / 60) % 24).padStart(2, "0");
-    const endMin = String(endM % 60).padStart(2, "0");
-    const timeEnd = endH + ":" + endMin;
+  const submitNewMatch = async (row) => {
     setCreating(true);
     try {
-      const cid = courtIdFromVenueSelection(newMatch.court_id, createVenueOptions);
-      const cname = isMatchVenueCustom(newMatch.court_id)
-        ? cleanCustomCourtName(newMatch.custom_court)
-        : courtNameFromVenueSelection(newMatch.court_id, createVenueOptions);
-      const row = {
-        creator_id: user.id, court_id: cid, court_name: cname || '',
-        date: newMatch.date, time: fmtClock(newMatch.time), time_end: timeEnd,
-        level_range: buildMatchLevelRange(newMatch.level_min, newMatch.level_max, newMatch.court_booked, myElo),
-        status: "open", max_players: 4, current_players: 0,
-        description: sanitizeText(newMatch.description.trim()) || null,
-        match_type: newMatch.match_type || "open",
-        price_per_person: (() => {
-          if (newMatch.payment_method === "free") return 0;
-          const n = parseFloat(String(newMatch.price_per_person).replace(",", "."));
-          return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
-        })(),
-        payment_method: newMatch.payment_method || "mobilepay",
-      };
-      const { data: created, error } = await supabase.from("matches").insert(row).select().single();
-      if (error) throw error;
-      try {
-        await rpcJoinOpenMatch({
-          matchId: created.id,
-          team: 1,
-          userName: myDisplayName,
-          userEmail: authUser?.email || user.email,
-          userEmoji: user.avatar || "🎾",
-        });
-      } catch (joinErr) {
-        // Undgå orphan-kamp uden spillere hvis man ikke kan joine som opretter.
-        await supabase.from("matches").delete().eq("id", created.id);
-        throw joinErr;
-      }
-      if (row.match_type !== "closed" && row.status === "open") {
-        void notifyMatchWatchersForMatch(created.id);
-      }
+      const { match: created, notified } = await createMatch({
+        row,
+        user,
+        displayName: myDisplayName,
+        email: authUser?.email || user.email,
+      });
       await closeCreatePanel({ created: true });
-      setPadelCreateFieldError(null);
       // Opretteren er lige meldt til (join_open_match), men `created` er fra før.
       // Uden dette stod der "Vi mangler 4 spillere" i delingsteksten.
-      setCreatedMatchReceipt({ ...created, current_players: Math.max(1, Number(created.current_players) || 0) });
+      setCreatedMatchReceipt({ ...created, current_players: Math.max(1, Number(created.current_players) || 0), notified });
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setCreating(false); }
   };
 
-  const scrollPadelCreateField = (field) => {
-    if (field === 'general') {
-      scrollFormFieldIntoView(padelCreateFormRef.current, { block: 'start' });
-      return;
-    }
-    const refMap = {
-      venue: padelCreateVenueFieldRef,
-      date: padelCreateDateFieldRef,
-      time: padelCreateTimeFieldRef,
-      duration: padelCreateDurationFieldRef,
-    };
-    scrollFormFieldIntoView(refMap[field]?.current);
-  };
+  /** Der var allerede en åben kamp på tidspunktet: se den i stedet for at oprette en mere. */
+  const openMatchFromCreate = useCallback((matchId) => {
+    leaveCreate(() => navigate(buildKampe2v2DetailPath(matchId), { replace: true }));
+  }, [leaveCreate, navigate]);
 
   const joinMatchWithTeam = async (matchId, teamNum, courtSide = null) => {
     setTeamSelectMatch(null);
@@ -2194,9 +2038,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [tabActive, kampeDetailRoute, location.search, user.id]);
 
   /** Kun én opret-formular ad gangen. */
-  const openCreatePanel = useCallback((format) => {
-    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { skaerm: `opret-${format}` } });
+  const openCreatePanel = useCallback((format, filledIn = undefined) => {
+    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { skaerm: `opret-${format}`, filledIn } });
   }, [navigate]);
+  const openMatchCreate = useCallback(() => openCreatePanel(KAMPE_FORMAT_PADEL), [openCreatePanel]);
   const onAmericanoCreateChange = useCallback(
     (open, options) => (open ? openCreatePanel(KAMPE_FORMAT_AMERICANO) : closeCreatePanel(options)),
     [openCreatePanel, closeCreatePanel],
@@ -2218,21 +2063,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const createFormat = normalizeKampeFormat(params.get("format"));
     // Spil-valget: kun admin kan oprette en liga; andre lander paa liga-oversigten.
     const canCreate = createFormat !== KAMPE_FORMAT_LIGA || isAdmin;
-    if (!canCreate) {
-      setListFormat(KAMPE_FORMAT_LIGA);
-    } else if (createFormat === KAMPE_FORMAT_PADEL) {
-      // Fra "Hvornår vil du spille?" følger dagen og tiden med, så man ikke vælger dem igen.
-      const dato = params.get("dato") || "";
-      const tid = params.get("tid") || "";
-      const okDate = /^\d{4}-\d{2}-\d{2}$/.test(dato);
-      const okTime = TIME_OPTIONS.includes(tid);
-      if (okDate || okTime) {
-        setNewMatch((m) => ({ ...m, ...(okDate ? { date: dato } : {}), ...(okTime ? { time: tid } : {}) }));
-      }
-    }
+    if (!canCreate) setListFormat(KAMPE_FORMAT_LIGA);
     params.delete("create");
-    params.delete("dato");
-    params.delete("tid");
     const q = params.toString();
     navigate(
       { pathname: "/dashboard/kampe", search: q ? `?${q}` : "" },
@@ -2405,10 +2237,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const searchPlaceholder = kampeFormat === "liga"
     ? "Søg liga..."
     : "Søg spiller, bane eller beskrivelse...";
-  const matchTypeTabs = [
-    { id: "open", label: "🔓 Åben kamp" },
-    { id: "closed", label: "🔒 Lukket kamp" },
-  ];
   // Kom man ind med fx ?format=liga eller ?scope=mine, skal adressen ikke vælge for én igen,
   // når man går tilbage fra en kamp.
   const clearListSearch = useCallback(() => {
@@ -2703,22 +2531,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   const handleRematch = (m) => {
     if (!m) return;
-    const prefs = parseMatchLevelRange(m.level_range);
-    // Selvskrevet bane (navn uden court_id) følger med som "Anden bane".
-    const customName = !m.court_id ? cleanCustomCourtName(m.court_name) : '';
-    const hasCustom = Boolean(customName) && customName.toLowerCase() !== 'padel';
-    const booked = !!m.court_id || hasCustom;
-    setNewMatch((prev) => ({
-      ...prev,
-      court_id: m.court_id || (hasCustom ? CUSTOM_VENUE_OPTION.id : MATCH_VENUE_TBD),
-      custom_court: hasCustom ? customName : '',
-      court_booked: booked,
-      level_min: prefs.min != null ? String(prefs.min) : '',
-      level_max: prefs.max != null ? String(prefs.max) : '',
-      description: m.court_name ? `Revanche · ${m.court_name}` : 'Revanche',
-      match_type: 'open',
-    }));
-    openCreatePanel(KAMPE_FORMAT_PADEL);
+    openCreatePanel(KAMPE_FORMAT_PADEL, rematchForm(m));
   };
 
   const renderResultErrorControl = (m, bundle) => {
@@ -3371,19 +3184,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     return () => onCreatePanelChange?.(false);
   }, [showCreatePanel, onCreatePanelChange]);
 
-  const toolbarCreateLabel =
-    kampeFormat === "padel"
-      ? "Opret kamp"
-      : kampeFormat === "americano"
-        ? "Opret Americano/Mexicano"
-        : "Opret liga";
-  const createHeaderTitle = toolbarCreateLabel;
-  const createHeaderInfo =
-    kampeFormat === "padel"
-      ? () => showToast("Opret en 2v2-kamp i 3 trin: bane & tid, pris & kamptype, bekræft.")
-      : kampeFormat === "americano"
-        ? () => showToast("Americano/Mexicano: alle spiller med skiftende makkere. Vælg format, antal spillere og baner.")
-        : () => showToast("Opret en liga med divisioner, kampsystem og point. Hold kan tilmelde sig efter oprettelse.");
   const detailMatch = detailMatchId
     ? ([...openMatches, ...activeMatches, ...completedMatches].find((m) => String(m.id) === String(detailMatchId))
         // Fald tilbage til matches-listen for deeplink (?focus=), men aldrig aflyste kampe.
@@ -3406,13 +3206,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   return (
     <div className="pm-kampe-v4-root" {...(showCreatePanel ? createGuardProps : {})}>
-      {showCreatePanel ? (
-        <KampeCreateHeader
-          title={createHeaderTitle}
-          onBack={() => goBack(buildKampeListPath(KAMPE_FORMAT_PADEL))}
-          onInfo={createHeaderInfo}
-        />
-      ) : !isOnKampeDetailPage ? (
+      {!showCreatePanel && !isOnKampeDetailPage ? (
         <>
           <KampeRedesignToolbar
             formatTabs={toolbarFormatTabs}
@@ -3441,7 +3235,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
                 onViewChange={(v) => setViewTab(v === 'spillede' ? 'completed' : 'open')}
                 onOpen={openMineItem}
-                onCreate={openQuickMatch}
+                onCreate={openMatchCreate}
                 onFind={() => onScopeChange('alle')}
               />
             </Suspense>
@@ -3589,24 +3383,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       )}
 
       {kampeFormat === "padel" && showCreatePanel ? (
-      <CreateMatchForm
-        newMatch={newMatch}
-        setNewMatch={setNewMatch}
-        creating={creating}
-        createMatch={createMatch}
-        venueOptions={venueOptions}
-        createVenueOptions={createVenueOptions}
-        matchTypeTabs={matchTypeTabs}
-        defaultLevelElo={defaultMatchLevelEloRange(user)}
-        padelCreateFieldError={padelCreateFieldError}
-        setPadelCreateFieldError={setPadelCreateFieldError}
-        onCancel={() => closeCreatePanel()}
-        padelCreateFormRef={padelCreateFormRef}
-        padelCreateDateFieldRef={padelCreateDateFieldRef}
-        padelCreateTimeFieldRef={padelCreateTimeFieldRef}
-        padelCreateVenueFieldRef={padelCreateVenueFieldRef}
-        padelCreateDurationFieldRef={padelCreateDurationFieldRef}
-      />
+        <CreateMatchForm
+          user={user}
+          displayName={myDisplayName}
+          venues={venueOptions}
+          creating={creating}
+          filledIn={location.state?.filledIn}
+          onCreate={(row) => void submitNewMatch(row)}
+          onOpenMatch={openMatchFromCreate}
+        />
       ) : null}
 
       {showPadelList && listFailed ? (
@@ -3634,7 +3419,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             ) : (
               <EmptyState
                 copy="Sig, hvornår du kan spille. Så opretter vi kampen og giver besked til spillere på dit niveau i nærheden."
-                primary={{ label: "Opret kamp", onClick: openQuickMatch }}
+                primary={{ label: "Opret kamp", onClick: openMatchCreate }}
               />
             )}
             {!listLoading && shownEvents.leagues.length > 0 ? (
@@ -3652,7 +3437,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 <KampeOwn
                   copy={openItems.length > 0 ? "Passer ingen af dem?" : "Eller lav en kamp selv"}
                   label="Opret din egen"
-                  onClick={openQuickMatch}
+                  onClick={openMatchCreate}
                 />
               ) : null}
               <KampeLinks

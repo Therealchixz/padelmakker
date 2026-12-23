@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 /**
  * Scroll et felt (eller dets container) ind i view og fokusér input hvis muligt.
  * Returnerer cleanup til setTimeout.
@@ -25,20 +23,6 @@ export function scrollToFieldById(fieldId, options) {
   if (!el) return undefined;
   const container = el.closest('[data-pm-field]') ?? el.closest('.pm-field') ?? el.parentElement ?? el;
   return scrollFormFieldIntoView(container, { focusEl: el, ...options });
-}
-
-/** Kør scroll når en fejlstreng bliver sat (efter re-render). */
-export function useScrollToFieldOnError(error, fieldRef, inputRef, options) {
-  const block = options?.block ?? 'center';
-  const delayMs = options?.delayMs ?? 50;
-  useEffect(() => {
-    if (!error) return undefined;
-    return scrollFormFieldIntoView(fieldRef?.current, {
-      focusEl: inputRef?.current,
-      block,
-      delayMs,
-    });
-  }, [error, fieldRef, inputRef, block, delayMs]);
 }
 
 /** Første onboarding-felt ud fra missingStepRequirements-labels. */
@@ -90,10 +74,4 @@ export function fieldValidationErrorStyle(hasError) {
     borderColor: 'var(--pm-red)',
     boxShadow: '0 0 0 1px color-mix(in srgb, var(--pm-red) 27%, transparent)',
   };
-}
-
-/** Besked til inline fejl under felt — returnerer null hvis feltet ikke matcher. */
-export function fieldValidationMessage(fieldError, fieldKey) {
-  if (!fieldError || fieldError.field !== fieldKey) return null;
-  return fieldError.message;
 }

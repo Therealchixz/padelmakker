@@ -1895,24 +1895,9 @@ button,
   margin-bottom: 14px;
 }
 
-.pm-create-form-anchor {
-  scroll-margin-top: 88px;
-  scroll-margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: clip;
-}
-
 /* Guided tour: align scroll start under sticky dash header on all devices */
 .pm-tour-scroll-anchor {
   scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 58px);
-}
-
-.pm-create-form-anchor > * {
-  max-width: 100%;
-  box-sizing: border-box;
 }
 
 .pm-pill-tab {
@@ -8080,76 +8065,6 @@ button,
 }
 
 
-/* ─── 3-step wizard indicator ─── */
-.pm-wiz {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 18px 16px;
-  background: var(--pm-surface);
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  box-shadow: var(--pm-shadow);
-  padding: 12px 16px;
-}
-
-.pm-wiz-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
-
-.pm-wiz-num {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--pm-surface-muted);
-  border: 1px solid var(--pm-border);
-  color: var(--pm-text-light);
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.pm-wiz-step.on .pm-wiz-num {
-  background: var(--pm-navy);
-  border-color: var(--pm-navy);
-  color: #fff;
-}
-
-.pm-wiz-step.done .pm-wiz-num {
-  background: var(--pm-green-bg);
-  border-color: var(--pm-green);
-  color: var(--pm-green);
-}
-
-.pm-wiz-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--pm-text-light);
-  white-space: nowrap;
-}
-
-.pm-wiz-step.on .pm-wiz-label {
-  color: var(--pm-accent);
-}
-
-.pm-wiz-step.done .pm-wiz-label {
-  color: var(--pm-green);
-}
-
-.pm-wiz-line {
-  flex: 1;
-  height: 1.5px;
-  background: var(--pm-border);
-  margin-bottom: 14px;
-}
-
 /* ─── Form field / seg / chips / slot (shared create forms + detail views) ─── */
 .pm-field {
   margin: 0 18px 14px;
@@ -8163,117 +8078,7 @@ button,
   margin-bottom: 7px;
 }
 
-.pm-field-hint {
-  font-size: 11px;
-  color: var(--pm-text-light);
-  margin-top: 6px;
-  line-height: 1.5;
-}
-
-/* Tidsplan i "Opret liga": frist → start → slut som en lodret tidslinje */
-.pm-liga-schedule {
-  background: var(--pm-surface);
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  padding: 14px 14px 4px;
-}
-
-.pm-liga-schedule-step {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 12px;
-}
-
-.pm-liga-schedule-rail {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
 /* Linjen mellem prikkerne */
-.pm-liga-schedule-rail::after {
-  content: '';
-  position: absolute;
-  top: 28px;
-  bottom: -2px;
-  width: 2px;
-  background: var(--pm-border);
-  border-radius: 2px;
-}
-
-.pm-liga-schedule-step--last .pm-liga-schedule-rail::after {
-  display: none;
-}
-
-.pm-liga-schedule-dot {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--pm-navy);
-  color: var(--pm-on-accent);
-  font-size: 12px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pm-liga-schedule-body {
-  min-width: 0;
-  padding-bottom: 12px;
-}
-
-.pm-liga-schedule-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--pm-text);
-  line-height: 26px;
-}
-
-.pm-liga-schedule-hint {
-  font-size: 12px;
-  color: var(--pm-text-light);
-  margin: -2px 0 8px;
-  line-height: 1.4;
-}
-
-.pm-liga-schedule-error {
-  color: var(--pm-red);
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.pm-liga-schedule-chips {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.pm-liga-schedule-chip {
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.pm-liga-schedule-chip--on {
-  background: var(--pm-navy);
-  border-color: var(--pm-navy);
-  color: var(--pm-on-accent);
-}
-
-.pm-liga-schedule-chip:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .pm-level-range-box {
   background: var(--pm-surface);
   border: 1px solid var(--pm-border);
@@ -8356,45 +8161,6 @@ button,
   color: #fff;
 }
 
-.pm-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--pm-surface-muted);
-  border: 1px solid var(--pm-border);
-  border-radius: 999px;
-  padding: 5px;
-  gap: 8px;
-}
-
-.pm-stepper-val {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--pm-text);
-  flex: 1;
-  text-align: center;
-}
-
-.pm-stepper-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-accent);
-  font-size: 18px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pm-stepper-btn:disabled {
-  opacity: 0.4;
-}
-
 /* player slot rows in match detail */
 .pm-slot {
   margin: 0 0 8px;
@@ -8461,29 +8227,6 @@ button,
 /* cta-bar: sticky footer in create forms / detail views */
 .pm-cta-bar {
   padding: 12px 18px 16px;
-}
-
-/* format info card (gradient bg) */
-.pm-format-card {
-  margin: 4px 18px 14px;
-  border-radius: var(--pm-radius-sm);
-  padding: 16px;
-  color: #fff;
-  background: linear-gradient(120deg, #06101F 55%, #14294A 100%);
-  position: relative;
-  overflow: hidden;
-}
-
-.pm-format-card b {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.pm-format-card p {
-  font-size: 12px;
-  color: rgba(185, 203, 228, 1);
-  line-height: 1.55;
-  margin-top: 5px;
 }
 
 /* simple avstack for player row in open cards */

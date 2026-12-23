@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { defaultMatchLevelEloRange, eloToLevel, MATCH_DEFAULT_LEVEL_WINDOW } from '../../src/lib/padelLevelUtils.js';
+import { myLevelRange } from '../../src/lib/matchCreateRow.js';
+import { MATCH_DEFAULT_LEVEL_WINDOW } from '../../src/lib/padelLevelUtils.js';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
@@ -28,24 +29,23 @@ test('punkt 9: din egen ELO-ændring og holdnavne i stedet for "Vindere/Modstand
 
 test('punkt 10: standard-niveau er dit eget niveau ± 0,5', () => {
   assert.equal(MATCH_DEFAULT_LEVEL_WINDOW, 0.5);
-  const r = defaultMatchLevelEloRange({ level: 3.2 });
-  assert.equal(eloToLevel(r.min).toFixed(1), '2.7');
-  assert.equal(eloToLevel(r.max).toFixed(1), '3.7');
+  assert.deepEqual(myLevelRange({ level: 3.2 }), { min: 2.7, max: 3.7 });
 });
 
-test('punkt 10: een skaerm (kampkort), valgfrit for sig, og gratis indtil der er en pris', () => {
-  // H-designet (15. nov. 2026): de to trin Info/Bekraeft er afloest af een skaerm,
-  // hvor et resume oeverst viser hvad der oprettes, og hvert valg folder ud paa stedet.
-  const form = read('src/components/kampe/CreateMatchForm.jsx');
-  assert.doesNotMatch(form, /label: "Bekræft"/);
-  assert.match(form, /pm-opret-head-title/, 'resume oeverst');
-  assert.match(form, /aria-expanded=\{open\}/, 'raekker folder ud');
-  assert.match(form, /Valgfrit/);
-  assert.match(form, /\{hasPrice \? \(/, 'betaling vises kun med en pris');
-  assert.match(form, /paid \? \(m\.payment_method === 'free' \? 'mobilepay' : m\.payment_method\) : 'free'/);
-  assert.match(form, /onClick=\{createMatch\}/, 'eet tryk opretter');
-  const tab = read('src/dashboard/KampeTab.jsx');
-  assert.match(tab, /payment_method: "free",/);
+test('punkt 10: opret-formularen spørger om én ting ad gangen og viser kortet, før man opretter', () => {
+  // Ejeren 23. dec. 2026 valgte forslag B. Det afløser "een skaerm" fra 15. nov. 2026.
+  for (const [file, steps] of [
+    ['src/components/kampe/CreateMatchForm.jsx', 3],
+    ['src/features/americano/CreateAmericanoTournamentForm.tsx', 5],
+    ['src/dashboard/CreateLeagueForm.jsx', 4],
+  ]) {
+    const form = read(file);
+    assert.match(form, new RegExp(`useOpretTrin\\(${steps}\\)`), file);
+    assert.match(form, /<OpretTrin/, file);
+    assert.match(form, /<Forhaandsvisning>/, `${file}: kortet vises først`);
+    assert.match(form, /<RetListe/, `${file}: alt kan rettes fra det sidste trin`);
+  }
+  assert.match(read('src/components/opret/OpretDele.jsx'), /gratis/i, 'gratis, indtil der er en pris');
 });
 
 test('punkt 11: kampene kommer før forklaringen', () => {

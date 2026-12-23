@@ -87,6 +87,7 @@ type ProfileLike = {
   email?: string | null
   role?: string | null
   avatar?: string | null
+  level?: number | null
 }
 
 /** Fra EditAmericanoModal (buildTournamentEditPatch). */
@@ -418,13 +419,6 @@ export function AmericanoTab({
     if (!createControlled) setCreateOpenInternal(open)
     await onCreateOpenChange?.(open, options)
   }
-  const createFormRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (showCreate && typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [showCreate]);
 
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showAllPlayed, setShowAllPlayed] = useState(false)
@@ -1380,19 +1374,18 @@ export function AmericanoTab({
       )}
 
       {showCreate ? (
-        <div ref={createFormRef} className="pm-create-form-anchor pm-create-form-panel" style={{ marginBottom: 24 }}>
-          <CreateAmericanoTournamentForm
-            userId={profileId}
-            displayName={displayName}
-            courts={courts}
-            onCreated={async (info) => {
-              await setShowCreate(false, { created: true })
-              setCreatedTournamentReceipt(info)
-              await load()
-            }}
-            onCancel={() => void setShowCreate(false)}
-          />
-        </div>
+        <CreateAmericanoTournamentForm
+          userId={profileId}
+          displayName={displayName}
+          avatar={profile?.avatar}
+          level={profile?.level}
+          courts={courts}
+          onCreated={async (info) => {
+            await setShowCreate(false, { created: true })
+            setCreatedTournamentReceipt(info)
+            await load()
+          }}
+        />
       ) : !embedDetailId ? (
         <>
         <div className="pm-kl-grid pm-kl-grid--aside">

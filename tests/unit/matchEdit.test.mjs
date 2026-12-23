@@ -18,6 +18,7 @@ import {
   matchEditChatMessage,
   matchEditNotificationBody,
 } from '../../src/lib/matchEdit.js';
+import { chosenVenue, venueError } from '../../src/lib/matchCreateRow.js';
 import { MATCH_VENUE_CUSTOM, MATCH_VENUE_TBD } from '../../src/lib/matchVenueOptions.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -94,10 +95,10 @@ test('"Anden bane – skriv selv": navnet gemmes uden court_id', () => {
 });
 
 test('opret kamp: "Anden bane – skriv selv" findes også dér', () => {
-  const k = read('src/dashboard/KampeTab.jsx');
-  assert.match(k, /CUSTOM_VENUE_OPTION,\s*\.\.\.venueOptions/);
-  assert.match(k, /cleanCustomCourtName\(newMatch\.custom_court\)/);
-  assert.match(read('src/components/kampe/CreateMatchForm.jsx'), /isMatchVenueCustom\(newMatch\.court_id\)/);
+  assert.match(read('src/components/opret/OpretDele.jsx'), /CUSTOM_VENUE_OPTION/);
+  const own = { has: true, courtId: MATCH_VENUE_CUSTOM, customCourt: '  Padelhallen   Køge ', booked: true };
+  assert.deepEqual(chosenVenue(own, VENUES), { id: null, name: 'Padelhallen Køge' });
+  assert.match(venueError({ ...own, customCourt: ' ' }), /navnet på banen/);
 });
 
 test('afviser fortid og "ingen ændringer"', () => {

@@ -86,7 +86,7 @@ export function leaveForm(go) {
   backStack().whenSettled(go);
 }
 
-const CHOICE = '[aria-pressed], [aria-checked], [role="option"], .pm-opret-step-btn';
+const CHOICE = '[aria-pressed], [aria-checked], [role="option"], .pm-trin-round';
 
 /**
  * Har man udfyldt noget, spørger tilbage først, så det ikke går tabt ved et uheld. Formularens

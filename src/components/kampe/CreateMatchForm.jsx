@@ -1,491 +1,223 @@
 /**
- * Opret 2v2-kamp som "kampkort" (H-designet, etape 2).
+ * Opret 2v2-kamp i tre trin: Hvornår → Hvor og med hvem → Se og opret (forslag B, ejeren 23. dec. 2026).
  *
- * Een skaerm i stedet for to trin: oeverst staar hele tiden, hvad man er ved at
- * oprette (dag, tid, sted, niveau). Nedenunder en raekke pr. valg, som folder ud
- * paa stedet. Alt er udfyldt paa forhaand, saa man kan oprette med eet tryk.
- *
- * Al tilstand bor stadig i KampeTab; denne fil er ren visning. createMatch
- * tjekker selv felterne og saetter padelCreateFieldError, hvis noget mangler.
+ * Før var der to veje: et hurtigt vindue ("Hvornår vil du spille?") og en lang formular bag linjen
+ * "Har du allerede en bane?". Nu er der én, og alt er udfyldt på forhånd.
  */
-import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { inputStyle, labelStyle } from '../../lib/platformTheme';
-import { DateInputField } from '../DateInputField';
-import { PillTabs } from '../PillTabs';
-import { LevelRangeSlider } from '../LevelRangeSlider';
-import { VenueRegionPicker } from '../VenueRegionPicker';
-import { fieldValidationErrorStyle, fieldValidationMessage } from '../../lib/formValidationScroll';
-import { TIME_OPTIONS } from '../../lib/timeSlotOptions';
-import { isMatchVenueTbd, isMatchVenueCustom, cleanCustomCourtName, CUSTOM_COURT_NAME_MAX, MATCH_VENUE_TBD, courtNameFromVenueSelection } from '../../lib/matchVenueOptions';
-import { timeToMinutes } from '../../lib/matchDisplayUtils';
-import { eloToLevel, levelToElo, formatPlaytomicLevelRange } from '../../lib/padelLevelUtils';
-import '../../styles/opret-h.css';
+import { useEffect, useRef, useState } from 'react';
+import { Bell } from 'lucide-react';
+import { AppModal } from '../AppModal';
+import { Forhaandsvisning, Hvor, Kort, Niveau, Pris, RetListe, Segment, SkiftRaekke, TekstFelt, tidTekst, Tidspunkt, VARIGHEDER } from '../opret/OpretDele';
+import { OpretTrin, useOpretTrin } from '../opret/OpretTrin';
+import { KampeCard } from './KampeCard';
+import { fmtClock } from '../../lib/matchDisplayUtils';
+import { findOverlappingOpenMatches } from '../../lib/matchCreate';
+import { buildMatchRow, chosenVenue, myLevelRange, newMatchForm, timeError, venueError } from '../../lib/matchCreateRow';
+import { priceText, priceWithPayment } from '../../lib/opretPris';
+import { dayText } from '../../lib/opretTid';
+import { levelRangeText } from '../../lib/padelLevelUtils';
 
-const DURATIONS = [
-  { value: '60', label: '1 time' },
-  { value: '90', label: '1½ time' },
-  { value: '120', label: '2 timer' },
-  { value: '150', label: '2½ timer' },
-  { value: '180', label: '3 timer' },
+const WHEN = 1;
+const WHERE = 2;
+const OPEN_FOR = [
+  { value: 'open', label: 'Alle kan melde sig' },
+  { value: 'closed', label: 'Jeg godkender' },
 ];
-/** De mest brugte starttider som knapper; resten ligger i "Andet tidspunkt". */
-const QUICK_TIMES = TIME_OPTIONS.filter((t) => {
-  const m = timeToMinutes(t);
-  return m >= 16 * 60 && m <= 21 * 60 + 30;
-});
+/** Så længe venter "Næste" højst på svaret om andre åbne kampe. */
+const CHECK_MAX_MS = 1500;
+const CHECK_PAUSE_MS = 400;
 
-function isoDate(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+const slotKey = ({ date, time, duration }) => `${date} ${time} ${duration}`;
 
-/** I dag + de naeste seks dage som knapper. */
-function nextDays() {
-  const out = [];
-  const base = new Date();
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
-    out.push({
-      iso: isoDate(d),
-      top: i === 0 ? 'I dag' : d.toLocaleDateString('da-DK', { weekday: 'short' }).replace('.', '').replace(/^./, (c) => c.toUpperCase()),
-      num: d.getDate(),
-    });
-  }
-  return out;
-}
+/**
+ * @param {{
+ *   user: any,
+ *   displayName: string,
+ *   venues: { id: string, label: string, courtId: string | null }[],
+ *   creating: boolean,
+ *   filledIn?: object,
+ *   onCreate: (row: object) => void,
+ *   onOpenMatch: (matchId: string) => void,
+ * }} props
+ *   filledIn: det, der allerede er valgt, når man vil have revanche.
+ */
+export function CreateMatchForm({ user, displayName, venues, creating, filledIn = undefined, onCreate, onOpenMatch }) {
+  const trin = useOpretTrin(3);
+  const [form, setForm] = useState(() => ({ ...newMatchForm(user), ...filledIn }));
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [found, setFound] = useState(null);
+  /** Svarene om andre åbne kampe pr. tidspunkt, så "Næste" ikke skal vente på dem. */
+  const checks = useRef(new Map());
+  const wantsOwn = useRef(new Set());
 
-function dayWord(iso, todayIso) {
-  if (!iso) return '';
-  if (iso === todayIso) return 'I dag';
-  const d = new Date(`${iso}T12:00:00`);
-  const diff = Math.round((d - new Date(`${todayIso}T12:00:00`)) / 86400000);
-  if (diff === 1) return 'I morgen';
-  const weekday = d.toLocaleDateString('da-DK', { weekday: 'long' });
-  const cap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-  return diff > 1 && diff < 7 ? cap : `${cap} ${d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short' })}`;
-}
+  const change = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setError('');
+  };
 
-function Row({ id, label, value, sub, open, onToggle, error, rowRef, wide, children }) {
-  return (
-    <div ref={rowRef} className="pm-opret-row-wrap">
-      <button
-        type="button"
-        className={wide ? "pm-opret-row pm-opret-row--wide" : "pm-opret-row"}
-        aria-expanded={open}
-        aria-controls={`pm-opret-panel-${id}`}
-        onClick={onToggle}
-      >
-        <span className="pm-opret-row-label">{label}</span>
-        <span className="pm-opret-row-value">
-          {value}
-          {sub ? <span className="pm-opret-row-sub"> · {sub}</span> : null}
-        </span>
-        <ChevronDown size={18} aria-hidden className="pm-opret-row-chev" data-open={open ? 'true' : 'false'} />
-      </button>
-      {error ? (
-        <div role="alert" className="pm-opret-error">{error}</div>
-      ) : null}
-      {open ? (
-        <div id={`pm-opret-panel-${id}`} className="pm-opret-panel">{children}</div>
-      ) : null}
-    </div>
-  );
-}
-
-export function CreateMatchForm({
-  newMatch,
-  setNewMatch,
-  creating,
-  createMatch,
-  defaultLevelElo,
-  venueOptions,
-  createVenueOptions,
-  matchTypeTabs,
-  padelCreateFieldError,
-  setPadelCreateFieldError,
-  onCancel,
-  padelCreateFormRef,
-  padelCreateDateFieldRef,
-  padelCreateTimeFieldRef,
-  padelCreateVenueFieldRef,
-  padelCreateDurationFieldRef,
-}) {
-  const [open, setOpen] = useState(null);
-  const toggle = (name) => setOpen((cur) => (cur === name ? null : name));
-
-  const generalError = fieldValidationMessage(padelCreateFieldError, 'general');
-  const venueError = fieldValidationMessage(padelCreateFieldError, 'venue');
-  const dateError = fieldValidationMessage(padelCreateFieldError, 'date');
-  const timeError = fieldValidationMessage(padelCreateFieldError, 'time');
-  const durationError = fieldValidationMessage(padelCreateFieldError, 'duration');
-
-  // Mangler et felt, foldes dets raekke ud, saa man kan rette det med det samme.
-  const errorField = padelCreateFieldError?.field;
+  const { date, time, duration } = form;
+  const checkSlot = (slot) => {
+    const key = slotKey(slot);
+    if (!checks.current.has(key)) {
+      checks.current.set(key, findOverlappingOpenMatches({ userId: user.id, ...slot }).catch(() => []));
+    }
+    return checks.current.get(key);
+  };
+  const checkSlotRef = useRef(checkSlot);
   useEffect(() => {
-    const map = { venue: 'bane', date: 'dag', time: 'tid', duration: 'varighed' };
-    if (errorField && map[errorField]) setOpen(map[errorField]);
-  }, [errorField]);
+    checkSlotRef.current = checkSlot;
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => void checkSlotRef.current({ date, time, duration }), CHECK_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [date, time, duration]);
 
-  const clearError = (field) => {
-    if (padelCreateFieldError?.field === field) setPadelCreateFieldError(null);
+  // Er der allerede en åben kamp på det tidspunkt, vises den først: det er bedre at fylde én kamp
+  // end at have to halvtomme.
+  const leaveWhen = async () => {
+    const slot = { date, time, duration };
+    if (wantsOwn.current.has(slotKey(slot))) return trin.next();
+    setChecking(true);
+    const others = await Promise.race([
+      checkSlot(slot),
+      new Promise((resolve) => { window.setTimeout(() => resolve([]), CHECK_MAX_MS); }),
+    ]);
+    setChecking(false);
+    if (others.length > 0) return setFound(others);
+    return trin.next();
   };
 
-  const todayIso = isoDate(new Date());
-  const days = nextDays();
-  const dayInQuick = days.some((d) => d.iso === newMatch.date);
-
-  const startM = timeToMinutes(newMatch.time);
-  const dur = parseInt(newMatch.duration, 10) || 120;
-  const endM = Number.isFinite(startM) ? startM + dur : null;
-  const endTime = endM != null
-    ? `${String(Math.floor(endM / 60) % 24).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`
-    : '';
-
-  const courtLabel = (isMatchVenueCustom(newMatch.court_id)
-    ? cleanCustomCourtName(newMatch.custom_court)
-    : (isMatchVenueTbd(newMatch.court_id) ? '' : courtNameFromVenueSelection(newMatch.court_id, createVenueOptions))) || '';
-  const lvlMin = eloToLevel(Number(newMatch.level_min) || defaultLevelElo.min);
-  const lvlMax = eloToLevel(Number(newMatch.level_max) || defaultLevelElo.max);
-  const levelLabel = formatPlaytomicLevelRange(lvlMin, lvlMax);
-  const durationLabel = DURATIONS.find((d) => d.value === String(newMatch.duration))?.label || `${dur} min`;
-
-  const dayLabel = dayWord(newMatch.date, todayIso);
-  const dateLong = newMatch.date
-    ? new Date(`${newMatch.date}T12:00:00`).toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' })
-    : 'Vælg dag';
-  const headline = newMatch.date ? `${dayLabel} kl. ${newMatch.time}` : 'Vælg dag og tid';
-  // Holder "21:00–23:00" og "niveau 3,7–4,7" samlet på én linje (intet linjeskift efter tankestregen).
-  const keepTogether = (text) => String(text).replace(/ /g, '\u00A0').replace(/–/g, '–\u2060');
-  const resume = [courtLabel || 'Bane ikke valgt endnu', endTime ? keepTogether(`${newMatch.time}–${endTime}`) : null, keepTogether(`niveau ${levelLabel}`)]
-    .filter(Boolean)
-    .join(' · ');
-
-  const priceValue = Number(String(newMatch.price_per_person || '').replace(',', '.'));
-  const hasPrice = Number.isFinite(priceValue) && priceValue > 0;
-  const priceSummary = hasPrice
-    ? `${priceValue % 1 === 0 ? priceValue : priceValue.toFixed(2).replace('.', ',')} kr.`
-    : 'Gratis';
-  const onPriceChange = (value) => {
-    const n = Number(String(value || '').replace(',', '.'));
-    const paid = Number.isFinite(n) && n > 0;
-    setNewMatch((m) => ({
-      ...m,
-      price_per_person: value,
-      // Ingen pris = gratis. Skrives der en pris, foreslås MobilePay.
-      payment_method: paid ? (m.payment_method === 'free' ? 'mobilepay' : m.payment_method) : 'free',
-    }));
+  const goOn = () => {
+    const late = timeError(form);
+    const noVenue = venueError(form.where);
+    if (trin.step === WHEN) {
+      if (late) return setError(late);
+      return void leaveWhen();
+    }
+    if (trin.step === WHERE) return noVenue ? setError(noVenue) : trin.next();
+    if (late || noVenue) {
+      trin.edit(late ? WHEN : WHERE);
+      return setError(late || noVenue);
+    }
+    return onCreate(buildMatchRow({ user, form, venues }));
   };
 
-  const setBooked = (booked) => {
-    setNewMatch((m) => {
-      let nextCourtId = m.court_id;
-      if (booked) {
-        if (!nextCourtId || isMatchVenueTbd(nextCourtId)) nextCourtId = venueOptions[0]?.id ?? '';
-      } else if (!nextCourtId) {
-        nextCourtId = MATCH_VENUE_TBD;
-      }
-      return { ...m, court_booked: booked, court_id: nextCourtId };
-    });
-    if (booked) setOpen('bane');
-  };
-
-  const cannotCreate = creating || venueOptions.length === 0;
-  const ctaLabel = creating
-    ? 'Opretter…'
-    : newMatch.date
-      ? `Opret kamp · ${dayLabel.charAt(0).toLowerCase()}${dayLabel.slice(1)} kl. ${newMatch.time}`
-      : 'Opret kamp';
+  const venue = chosenVenue(form.where, venues);
+  const level = levelRangeText(form.level.min, form.level.max);
+  const booked = form.where.has && !form.where.booked ? ' (ikke booket endnu)' : '';
+  const closed = form.matchType === 'closed';
+  const when = tidTekst(form);
+  const title = ['Hvornår vil du spille?', 'Hvor og med hvem?', 'Sådan ser de andre din kamp'][trin.step - 1];
 
   return (
-    <div ref={padelCreateFormRef} className="pm-create-form-anchor pm-opret">
-      <div className="pm-opret-head">
-        <span className="pm-opret-head-kicker">Ny 2v2-kamp · du er på Hold 1</span>
-        <p className="pm-opret-head-title" aria-live="polite">{headline}</p>
-        <p className="pm-opret-head-resume">{resume}</p>
-      </div>
+    <OpretTrin
+      name="Opret kamp"
+      trin={trin}
+      title={title}
+      sub={trin.step === 3 ? 'Passer det, så opret den' : when}
+      finish="Opret kamp"
+      onNext={goOn}
+      busy={creating ? 'Opretter…' : checking ? 'Et øjeblik…' : ''}
+      error={error}
+    >
+      {trin.step === WHEN ? <Tidspunkt value={form} onChange={change} /> : null}
 
-      {generalError ? (
-        <div role="alert" className="pm-opret-error pm-opret-error--general">{generalError}</div>
+      {trin.step === WHERE ? (
+        <>
+          <Hvor
+            value={form.where}
+            onChange={(patch) => change({ where: { ...form.where, ...patch } })}
+            venues={venues}
+            later={{ title: 'Vi aftaler banen bagefter', text: 'I skriver sammen i kampens chat' }}
+            have="Jeg har en bane"
+          >
+            <SkiftRaekke
+              title="Banen er booket"
+              text="Slå fra, hvis tiden ikke er booket endnu"
+              on={form.where.booked}
+              onChange={(on) => change({ where: { ...form.where, booked: on } })}
+            />
+          </Hvor>
+          <Niveau value={form.level} mine={myLevelRange(user)} onChange={(v) => change({ level: v })} />
+          <Kort title="Hvem kan være med?">
+            <Segment label="Hvem kan være med?" options={OPEN_FOR} value={form.matchType} onChange={(v) => change({ matchType: v })} />
+          </Kort>
+          <Pris price={form.price} payment={form.payment} onChange={change} />
+        </>
       ) : null}
 
-      <div className="pm-opret-card">
-        <Row
-          id="bane"
-          label="Bane"
-          value={courtLabel || 'Ikke valgt endnu'}
-          open={open === 'bane'}
-          onToggle={() => toggle('bane')}
-          error={venueError}
-          rowRef={padelCreateVenueFieldRef}
-        >
-          <VenueRegionPicker
-            value={newMatch.court_id}
-            onChange={(id) => {
-              setNewMatch((m) => ({ ...m, court_id: id }));
-              clearError('venue');
-            }}
-            options={createVenueOptions}
-            placeholder={newMatch.court_booked ? 'Vælg booket center' : 'Ikke valgt endnu'}
-            emptyLabel="Henter centre…"
-            ariaLabel={newMatch.court_booked ? 'Vælg booket bane' : 'Vælg foretrukket center'}
-          />
-          {isMatchVenueCustom(newMatch.court_id) ? (
-            <input
-              type="text"
-              value={newMatch.custom_court || ''}
-              onChange={(e) => {
-                setNewMatch((m) => ({ ...m, custom_court: e.target.value.slice(0, CUSTOM_COURT_NAME_MAX) }));
-                clearError('venue');
-              }}
-              placeholder="Skriv banens navn, fx Padelhallen Køge"
-              aria-label="Banens navn"
-              maxLength={CUSTOM_COURT_NAME_MAX}
-              style={{ ...inputStyle, marginTop: 8 }}
+      {trin.step === 3 ? (
+        <>
+          <Forhaandsvisning>
+            <KampeCard
+              lead={form.time}
+              leadNote={dayText(form.date).toLowerCase()}
+              title={venue.name || 'Bane ikke valgt endnu'}
+              meta={[VARIGHEDER.find((v) => v.value === form.duration)?.label, level, priceText(form.price)].join(' · ')}
+              tags={closed ? [{ label: 'Lukket kamp' }] : []}
+              people={[{ id: user.id, name: displayName, avatar: user.avatar }]}
+              emptySeats={3}
+              seats="3 ledige"
+              action={{ label: closed ? 'Anmod' : 'Tilmeld mig' }}
             />
-          ) : null}
-          <p className="pm-opret-hint">
-            {newMatch.court_booked
-              ? 'Vælg det center, hvor du har booket tid.'
-              : 'Du behøver ikke have booket endnu. Lad den stå tom, eller peg på et center du overvejer.'}
+          </Forhaandsvisning>
+          <p className="pm-trin-tell">
+            <Bell size={20} aria-hidden />
+            <span>
+              {closed
+                ? 'Alle kan se kampen, men de skal spørge om en plads, og du siger ja eller nej.'
+                : 'Spillere på dit niveau i nærheden får besked med det samme.'}
+            </span>
           </p>
-        </Row>
-
-        <Row
-          id="dag"
-          label="Dag"
-          value={dateLong.charAt(0).toUpperCase() + dateLong.slice(1)}
-          open={open === 'dag'}
-          onToggle={() => toggle('dag')}
-          error={dateError}
-          rowRef={padelCreateDateFieldRef}
-        >
-          <div className="pm-opret-chips pm-opret-chips--days" role="group" aria-label="Vælg dag">
-            {days.map((d) => (
-              <button
-                key={d.iso}
-                type="button"
-                className="pm-opret-chip pm-opret-chip--day"
-                aria-pressed={newMatch.date === d.iso}
-                onClick={() => {
-                  setNewMatch((m) => ({ ...m, date: d.iso }));
-                  clearError('date');
-                  setOpen(null);
-                }}
-              >
-                <span className="pm-opret-chip-top">{d.top}</span>
-                <span className="pm-opret-chip-num">{d.num}</span>
-              </button>
-            ))}
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <DateInputField
-              label={dayInQuick ? 'Eller vælg en anden dato' : 'Dato'}
-              labelStyle={labelStyle}
-              value={newMatch.date}
-              min={todayIso}
-              onChange={(e) => {
-                setNewMatch((m) => ({ ...m, date: e.target.value }));
-                clearError('date');
-              }}
-              inputStyle={{ ...inputStyle, marginBottom: 0, ...fieldValidationErrorStyle(Boolean(dateError)) }}
-              aria-invalid={dateError ? true : undefined}
+          <RetListe
+            rows={[
+              { label: 'Hvornår', value: when, onEdit: () => trin.edit(WHEN) },
+              { label: 'Hvor', value: `${venue.name || 'Aftales bagefter'}${booked}`, onEdit: () => trin.edit(WHERE) },
+              { label: 'Hvem', value: `${level}${closed ? ', når du godkender' : ''}`, onEdit: () => trin.edit(WHERE) },
+              { label: 'Pris', value: priceWithPayment(form.price, form.payment), onEdit: () => trin.edit(WHERE) },
+            ]}
+          />
+          <Kort>
+            <TekstFelt
+              label="Vil du skrive noget til de andre?"
+              value={form.description}
+              onChange={(description) => change({ description })}
+              placeholder="Fx: Vi mangler en i venstre side"
             />
-          </div>
-        </Row>
+          </Kort>
+        </>
+      ) : null}
 
-        <Row
-          id="tid"
-          label="Tid"
-          value={endTime ? `${newMatch.time}–${endTime}` : newMatch.time}
-          open={open === 'tid'}
-          onToggle={() => toggle('tid')}
-          error={timeError}
-          rowRef={padelCreateTimeFieldRef}
-        >
-          <div className="pm-opret-chips" role="group" aria-label="Vælg starttid">
-            {QUICK_TIMES.map((t) => (
-              <button
-                key={t}
-                type="button"
-                className="pm-opret-chip"
-                aria-pressed={newMatch.time === t}
-                onClick={() => {
-                  setNewMatch((m) => ({ ...m, time: t }));
-                  clearError('time');
-                  setOpen(null);
-                }}
-              >
-                {t}
+      <AppModal open={Boolean(found)} onClose={() => setFound(null)} ariaLabel="Der er allerede en åben kamp" maxWidthPreset="sm" showClose>
+        <div className="pm-trin-found">
+          <h2>{found?.length === 1 ? 'Der er allerede en åben kamp' : `Der er allerede ${found?.length} åbne kampe`}</h2>
+          <p>{dayText(date)} i dit tidsrum. Meld dig til den i stedet, så bliver I hurtigere fire.</p>
+          {(found || []).map((m) => {
+            const free = Math.max(0, (Number(m.max_players) || 4) - (Number(m.current_players) || 0));
+            return (
+              <button key={m.id} type="button" onClick={() => onOpenMatch(m.id)}>
+                <span>
+                  <b>{fmtClock(m.time)}{m.time_end ? `–${fmtClock(m.time_end)}` : ''}</b>
+                  <small>{m.court_name || 'Bane ikke valgt endnu'} · {free === 1 ? '1 ledig' : `${free} ledige`}</small>
+                </span>
+                <i>Se kampen</i>
               </button>
-            ))}
-          </div>
-          <label htmlFor="padel-create-time" style={{ ...labelStyle, marginTop: 12 }}>Andet tidspunkt</label>
-          <select
-            id="padel-create-time"
-            value={newMatch.time}
-            onChange={(e) => {
-              setNewMatch((m) => ({ ...m, time: e.target.value }));
-              clearError('time');
+            );
+          })}
+          <button
+            type="button"
+            className="pm-trin-own"
+            onClick={() => {
+              wantsOwn.current.add(slotKey(form));
+              setFound(null);
+              trin.next();
             }}
-            style={{ ...inputStyle, ...fieldValidationErrorStyle(Boolean(timeError)) }}
-            aria-invalid={timeError ? true : undefined}
           >
-            {TIME_OPTIONS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        </Row>
-
-        <Row
-          id="varighed"
-          label="Varighed"
-          value={durationLabel}
-          open={open === 'varighed'}
-          onToggle={() => toggle('varighed')}
-          error={durationError}
-          rowRef={padelCreateDurationFieldRef}
-        >
-          <div className="pm-opret-chips" role="group" aria-label="Vælg varighed">
-            {DURATIONS.map((d) => (
-              <button
-                key={d.value}
-                type="button"
-                className="pm-opret-chip"
-                aria-pressed={String(newMatch.duration) === d.value}
-                onClick={() => {
-                  setNewMatch((m) => ({ ...m, duration: d.value }));
-                  clearError('duration');
-                  setOpen(null);
-                }}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-        </Row>
-
-        <Row
-          id="niveau"
-          label="Niveau"
-          value={levelLabel}
-          open={open === 'niveau'}
-          onToggle={() => toggle('niveau')}
-        >
-          <div className="pm-level-range-box">
-            <LevelRangeSlider
-              minVal={lvlMin}
-              maxVal={lvlMax}
-              step={0.1}
-              onMinChange={(v) => setNewMatch((m) => ({ ...m, level_min: String(levelToElo(v)) }))}
-              onMaxChange={(v) => setNewMatch((m) => ({ ...m, level_max: String(levelToElo(v)) }))}
-            />
-          </div>
-          <p className="pm-opret-hint">Spillere på niveau {levelLabel} matcher kampen.</p>
-        </Row>
-      </div>
-
-      <h3 className="pm-opret-section">Valgfrit</h3>
-      <div className="pm-opret-card">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={newMatch.court_booked === true}
-          className="pm-opret-row pm-opret-row--switch"
-          onClick={() => setBooked(newMatch.court_booked !== true)}
-        >
-          <span className="pm-opret-row-text">
-            <span className="pm-opret-row-title">Banen er booket</span>
-            <span className="pm-opret-row-desc">Slå til, når du har booket en tid</span>
-          </span>
-          <span className="pm-opret-switch" data-on={newMatch.court_booked === true ? 'true' : 'false'} aria-hidden>
-            <span />
-          </span>
-        </button>
-
-        <Row
-          id="hvem"
-          wide
-          label="Hvem kan være med"
-          value={newMatch.match_type === 'closed' ? 'Du godkender' : 'Åben for alle'}
-          open={open === 'hvem'}
-          onToggle={() => toggle('hvem')}
-        >
-          <PillTabs
-            tabs={matchTypeTabs}
-            value={newMatch.match_type === 'closed' ? 'closed' : 'open'}
-            onChange={(id) => setNewMatch((m) => ({ ...m, match_type: id }))}
-            ariaLabel="Kamptype"
-            size="sm"
-          />
-          <p className="pm-opret-hint">
-            {newMatch.match_type === 'closed'
-              ? 'Alle kan se kampen, men skal anmode om at deltage. Du godkender selv.'
-              : 'Alle kan tilmelde sig direkte.'}
-          </p>
-        </Row>
-
-        <Row
-          id="pris"
-          wide
-          label="Pris og beskrivelse"
-          value={priceSummary}
-          open={open === 'pris'}
-          onToggle={() => toggle('pris')}
-        >
-          <div className="pm-form-2col">
-            <div style={{ minWidth: 0 }}>
-              <label htmlFor="padel-create-price" style={labelStyle}>Pris pr. person</label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="padel-create-price"
-                  type="text"
-                  inputMode="decimal"
-                  value={newMatch.price_per_person}
-                  onChange={(e) => onPriceChange(e.target.value)}
-                  placeholder="0"
-                  style={{ ...inputStyle, paddingRight: 36 }}
-                />
-                <span className="pm-opret-suffix">kr.</span>
-              </div>
-            </div>
-            {hasPrice ? (
-              <div style={{ minWidth: 0 }}>
-                <label htmlFor="padel-create-payment" style={labelStyle}>Betaling</label>
-                <select
-                  id="padel-create-payment"
-                  value={newMatch.payment_method}
-                  onChange={(e) => setNewMatch((m) => ({ ...m, payment_method: e.target.value }))}
-                  style={inputStyle}
-                >
-                  <option value="mobilepay">MobilePay</option>
-                  <option value="cash">Ved fremmøde</option>
-                </select>
-              </div>
-            ) : null}
-          </div>
-          <label htmlFor="padel-create-description" style={{ ...labelStyle, marginTop: 12 }}>Beskrivelse</label>
-          <input
-            id="padel-create-description"
-            value={newMatch.description}
-            onChange={(e) => setNewMatch((m) => ({ ...m, description: e.target.value }))}
-            placeholder="Fx: Søger venstreside-spiller"
-            style={inputStyle}
-          />
-        </Row>
-      </div>
-
-      <div className="pm-opret-actions">
-        <button type="button" className="pm-opret-cta" onClick={createMatch} disabled={cannotCreate}>
-          {ctaLabel}
-        </button>
-        <p className="pm-opret-foot">Du kan rette eller slette kampen bagefter.</p>
-        <button type="button" className="pm-opret-cancel" onClick={onCancel} disabled={creating}>
-          Annullér
-        </button>
-      </div>
-    </div>
+            Lav min egen kamp
+          </button>
+        </div>
+      </AppModal>
+    </OpretTrin>
   );
 }
