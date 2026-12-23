@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { theme } from '../lib/platformTheme';
 import { mailReturnRows, mailSentSummary } from '../lib/mailReturnStats.js';
 
 const DAYS = 30;
@@ -27,30 +26,22 @@ export function AdminMailReturnsCard() {
   const rows = mailReturnRows(stats);
 
   return (
-    <div className="pm-ui-card" style={{ marginBottom: 16, padding: '16px 18px' }}>
-      <div className="pm-admin-section-title" style={{ marginBottom: 4 }}>Hvor kommer folk ind fra?</div>
-      <div style={{ fontSize: 13, color: theme.textMid, marginBottom: 10 }}>
-        Personer der trykkede på et link i en mail eller en delt kamp og derefter var logget ind, de sidste {DAYS} dage.
+    <section className="pm-admin-kort pm-admin-tal">
+      <header className="pm-admin-kort-top"><h2>Hvor kommer folk ind fra?</h2></header>
+      <p className="pm-admin-stille">
+        Personer, der trykkede på et link i en mail eller en delt kamp og bagefter var logget ind, de sidste {DAYS} dage.
         {stats ? ` ${mailSentSummary(stats)}.` : ''}
-      </div>
-      {error ? <div className="pm-admin-error-msg">{error}</div> : null}
+      </p>
+      {error ? <p className="pm-admin-error-msg">{error}</p> : null}
       {loading && !stats ? (
-        <div style={{ fontSize: 13, color: theme.textLight }}>Henter…</div>
+        <div className="pm-vindue-ghost" role="status" aria-label="Henter" />
       ) : (
-        <div style={{ display: 'grid', gap: 6 }}>
+        <dl>
           {rows.map((r) => (
-            <div
-              key={r.kilde}
-              style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}
-            >
-              <span style={{ color: theme.text }}>{r.label}</span>
-              <span style={{ color: theme.textMid, whiteSpace: 'nowrap' }}>
-                <b style={{ color: theme.text }}>{r.personer}</b> {r.personer === 1 ? 'person' : 'personer'}
-              </span>
-            </div>
+            <div key={r.kilde}><dt>{r.label}</dt><dd>{r.personer} {r.personer === 1 ? 'person' : 'personer'}</dd></div>
           ))}
-        </div>
+        </dl>
       )}
-    </div>
+    </section>
   );
 }

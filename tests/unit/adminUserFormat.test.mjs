@@ -47,6 +47,6 @@ test('brugerlisten viser datoen under mailen', () => {
 });
 
 test('datoen har en stil, saa den ikke arver noget tilfaeldigt', () => {
-  const css = readFileSync(join(root, 'src/responsive.css'), 'utf8');
+  const css = readFileSync(join(root, 'src/styles/admin.css'), 'utf8');
   assert.match(css, /\.pm-admin-user-created\s*\{/, 'klassen skal findes i stilarket');
 });

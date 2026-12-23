@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { theme, btn } from '../lib/platformTheme';
+import { theme } from '../lib/platformTheme';
 import { REGIONS } from '../lib/platformConstants';
 import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
 import {
@@ -256,14 +256,8 @@ export function ActiveSeekingPanel({
           />
           <button
             type="button"
+            className="pm-knap pm-knap--kant pm-knap--lille"
             onClick={() => openFilter(ch)}
-            style={{
-              ...btn(false),
-              padding: '6px 10px',
-              fontSize: 12,
-              flexShrink: 0,
-              background: theme.surface,
-            }}
           >
             Justér
           </button>
@@ -310,7 +304,8 @@ export function ActiveSeekingPanel({
         <AppModal
           open={regionModal != null}
           onClose={() => setRegionModal(null)}
-          ariaLabel="Vælg region"
+          title="Hvor vil du spille?"
+          showClose
           maxWidthPreset="sm"
         >
           {regionModalContent(regionModal, busyChannel, persistSeeking)}
@@ -374,7 +369,8 @@ export function ActiveSeekingPanel({
       <AppModal
         open={regionModal != null}
         onClose={() => setRegionModal(null)}
-        ariaLabel="Vælg region"
+        title="Hvor vil du spille?"
+        showClose
         maxWidthPreset="sm"
       >
         {regionModalContent(regionModal, busyChannel, persistSeeking)}
@@ -385,23 +381,17 @@ export function ActiveSeekingPanel({
 
 function regionModalContent(regionModal, busyChannel, persistSeeking) {
   return (
-    <div style={{ padding: '4px 2px 8px' }}>
-      <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 8px', color: theme.text }}>
-        Vælg region
-      </h2>
-      <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 16px', lineHeight: 1.5 }}>
-        Vi bruger din region til at matche {regionModal === 'kamp' ? 'kampe' : 'makker'} og sende relevante
-        notifikationer.
+    <div className="pm-vindue">
+      <p className="pm-vindue-lead">
+        Vælg dit område, så du kun får besked om {regionModal === 'kamp' ? 'kampe' : 'makkere'} i nærheden.
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '50vh', overflowY: 'auto' }}>
+      <div className="pm-vindue-pills">
         {REGIONS.map((r) => (
           <button
             key={r}
             type="button"
             disabled={busyChannel != null}
             onClick={() => void persistSeeking(regionModal, true, r)}
-            style={{ ...btn(false),
-              borderRadius: 'var(--pm-radius-sm)', textAlign: 'left', padding: '10px 14px', fontSize: 13 }}
           >
             {r}
           </button>

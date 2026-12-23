@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { X, MessageCircle } from 'lucide-react';
-import { theme, btn } from '../lib/platformTheme';
 import { AppModal } from './AppModal';
+import { EmptyState, ErrorState } from './ScreenState';
 import { fetchAdminDmThread } from '../lib/userModeration';
+import '../styles/admin-vinduer.css';
 
 function formatMsgTime(value) {
   if (!value) return '';
@@ -25,18 +25,19 @@ export function AdminReportDmViewer({
 }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!open || !report?.reporter_id || !report?.reported_id) {
       setMessages([]);
-      setError('');
+      setError(false);
       return;
     }
 
     let cancelled = false;
     setLoading(true);
-    setError('');
+    setError(false);
 
     fetchAdminDmThread(report.reporter_id, report.reported_id)
       .then((rows) => {
@@ -45,7 +46,8 @@ export function AdminReportDmViewer({
       .catch((err) => {
         if (!cancelled) {
           setMessages([]);
-          setError(err?.message || 'Kunne ikke hente samtalen');
+          console.warn('AdminReportDmViewer:', err?.message || err);
+          setError(true);
         }
       })
       .finally(() => {
@@ -55,157 +57,42 @@ export function AdminReportDmViewer({
     return () => {
       cancelled = true;
     };
-  }, [open, report?.reporter_id, report?.reported_id, report?.id]);
+  }, [open, report?.reporter_id, report?.reported_id, report?.id, reloadKey]);
 
   if (!open || !report) return null;
 
   const reportAt = report.created_at ? new Date(report.created_at).getTime() : null;
 
   return (
-    <AppModal
-      open={open}
-      onClose={onClose}
-      ariaLabel="DM-samtale"
-      maxWidth={520}
-      zIndex={1100}
-      contentStyle={{
-        maxHeight: 'min(85vh, 720px)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        padding: 0,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: 'min(85vh, 720px)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '14px 16px',
-            borderBottom: `1px solid ${theme.border}`,
-            flexShrink: 0,
-          }}
-        >
-          <div>
-            <div id="admin-dm-viewer-title" style={{ fontSize: 15, fontWeight: 800, color: theme.text }}>
-              <MessageCircle size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              DM-samtale
-            </div>
-            <div style={{ fontSize: 12, color: theme.textMid, marginTop: 4, lineHeight: 1.45 }}>
-              {reporterName} (anmelder) ↔ {reportedName} (anmeldt)
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Luk" style={{ ...btn(false), padding: 6 }}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: 14,
-            background: theme.bg,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
-          {loading && (
-            <div style={{ textAlign: 'center', color: theme.textMid, fontSize: 13, padding: 24 }}>
-              Indlæser beskeder…
-            </div>
-          )}
-          {!loading && error && (
-            <div style={{ fontSize: 13, color: theme.red, padding: 12, lineHeight: 1.45 }}>{error}</div>
-          )}
-          {!loading && !error && messages.length === 0 && (
-            <div style={{ textAlign: 'center', color: theme.textMid, fontSize: 13, padding: 24 }}>
-              Ingen beskeder mellem de to spillere.
-            </div>
-          )}
-          {!loading &&
-            !error &&
-            messages.map((msg) => {
+    <AppModal open={open} onClose={onClose} title="Samtalen" showClose maxWidth={520} zIndex={1100}>
+      <div className="pm-vindue">
+        <p className="pm-vindue-lead">
+          <strong>{reporterName}</strong> har anmeldt <strong>{reportedName}</strong>. Den anmeldtes beskeder er røde.
+        </p>
+        {loading ? (
+          <div className="pm-vindue-ghost" role="status" aria-label="Henter beskeder" />
+        ) : error ? (
+          <ErrorState title="Samtalen kunne ikke hentes" onRetry={() => setReloadKey((n) => n + 1)} />
+        ) : messages.length === 0 ? (
+          <EmptyState title="Ingen beskeder" copy="De to spillere har ikke skrevet sammen." />
+        ) : (
+          <ol className="pm-admin-dm">
+            {messages.map((msg) => {
               const fromReporter = String(msg.sender_id) === String(report.reporter_id);
-              const fromReported = String(msg.sender_id) === String(report.reported_id);
               const msgTime = msg.created_at ? new Date(msg.created_at).getTime() : null;
               const nearReport =
                 reportAt != null && msgTime != null && Math.abs(msgTime - reportAt) < 5 * 60 * 1000;
-
               return (
-                <div
-                  key={msg.id}
-                  style={{
-                    alignSelf: fromReporter ? 'flex-start' : 'flex-end',
-                    maxWidth: '88%',
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: fromReported ? theme.red : theme.textMid,
-                      marginBottom: 3,
-                      textAlign: fromReporter ? 'left' : 'right',
-                    }}
-                  >
-                    {fromReporter ? reporterName : reportedName}
-                    {nearReport ? ' · omkring anmeldelse' : ''}
-                  </div>
-                  <div
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 'var(--pm-radius-sm)',
-                      fontSize: 13,
-                      lineHeight: 1.45,
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                      background: fromReported ? theme.redBg : theme.surface,
-                      border: `1px solid ${fromReported ? 'var(--pm-danger-border, ' + theme.red + '40)' : theme.border}`,
-                      color: theme.text,
-                      boxShadow: nearReport ? `0 0 0 2px color-mix(in srgb, ${theme.warm} 33%, transparent)` : 'none',
-                    }}
-                  >
-                    {msg.content}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      color: theme.textLight,
-                      marginTop: 3,
-                      textAlign: fromReporter ? 'left' : 'right',
-                    }}
-                  >
-                    {formatMsgTime(msg.created_at)}
-                  </div>
-                </div>
+                <li key={msg.id} className={fromReporter ? undefined : 'pm-admin-dm-anmeldt'}>
+                  <span>{fromReporter ? reporterName : reportedName}, {formatMsgTime(msg.created_at)}</span>
+                  <p>{msg.content}</p>
+                  {nearReport ? <em>Skrevet lige omkring anmeldelsen</em> : null}
+                </li>
               );
             })}
-        </div>
-
-        <div
-          style={{
-            padding: '10px 14px',
-            borderTop: `1px solid ${theme.border}`,
-            fontSize: 11,
-            color: theme.textMid,
-            lineHeight: 1.45,
-            flexShrink: 0,
-          }}
-        >
-          Beskeder fra den anmeldte vises med rød markering. Ramme om beskeder sendt omkring anmeldelsestidspunktet.
-          {!loading && messages.length > 0 && ` Viser ${messages.length} besked${messages.length === 1 ? '' : 'er'} (max. 300).`}
-        </div>
+          </ol>
+        )}
+        {messages.length >= 300 ? <p className="pm-vindue-note">Her vises højst 300 beskeder.</p> : null}
       </div>
     </AppModal>
   );

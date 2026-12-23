@@ -103,15 +103,14 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
     <AppModal
       open
       onClose={onClose}
-      ariaLabel="Ret liga-resultater"
+      title={editing ? 'Ret resultat' : 'Ret liga-resultater'}
       maxWidth={520}
       zIndex={1100}
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
       showClose={!busy}
-      contentStyle={{ maxHeight: '92vh' }}
     >
-      <div className="pm-modal-body pm-modal-body--compact" style={{ overflowY: 'auto', maxHeight: '92vh' }}>
+      <div className="pm-vindue">
         {editing ? (
           <fieldset className="pm-ld-edit-form" disabled={busy}>
             <PadelMatchResultInput
@@ -119,7 +118,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
               playersEditable={false}
               // De første ligaer blev spillet med ét sæt. Ellers er en ligakamp bedst af tre.
               allowOneSet={parseLeagueSets(editing.score_text).length <= 1}
-              title="Ret resultat"
+              title=""
               submitLabel={busy ? 'Gemmer…' : 'Gem'}
               note={`${league.name}, runde ${editing.round_number}. Stillingen bliver regnet om med det samme.`}
               initialData={leagueMatchToPadelResult(editing, teamName(editing.team1_id), teamName(editing.team2_id))}
@@ -129,10 +128,9 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
           </fieldset>
         ) : (
           <>
-            <h2 className="pm-score-title">Ret liga-resultater</h2>
-            <p className="pm-ld-edit-lead">{league.name}. Vælg den kamp, der skal rettes.</p>
+            <p className="pm-vindue-lead">{league.name}. Vælg den kamp, der skal rettes.</p>
             {loading ? (
-              <p className="pm-ld-edit-lead" role="status">Henter kampe…</p>
+              <div className="pm-vindue-ghost" role="status" aria-label="Henter kampe" />
             ) : loadError ? (
               <ErrorState title="Kampene kunne ikke hentes" onRetry={() => void load()} />
             ) : played.length === 0 ? (

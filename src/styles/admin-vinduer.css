@@ -1,0 +1,59 @@
+/* ── Admin: det, de små vinduer har for sig selv (dec. 2026) ──────────────────
+   Resten kommer fra vindue.css, så admin ser ud som resten af appen. */
+
+.pm-vindue-field.pm-admin-kode { max-width: 240px; letter-spacing: 0.3em; font-weight: 700; }
+
+/* Knapperne i bunden bliver stående, mens listen ruller. */
+.pm-admin-vindue-bund.pm-vindue-actions { margin-top: 0; }
+
+/* Ret resultater i en Americano/Mexicano: mange kampe, så lidt lavere end spillernes vindue */
+.pm-admin-point .pm-score-row { min-height: 60px; cursor: text; }
+.pm-admin-point .pm-score-team { color: var(--pm-text); }
+.pm-admin-point input {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 72px;
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font-family: var(--pm-font-brand);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+/* Felter på telefoner er ellers låst til 16px. Større tal får heller ikke iPhone til at zoome. */
+.pm-score-set.pm-admin-point .pm-score-row input { font-size: 22px !important; }
+.pm-admin-point input:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: 1px; }
+
+/* Samtalen bag en anmeldelse */
+.pm-admin-dm { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.pm-admin-dm li { justify-self: start; max-width: 88%; }
+.pm-admin-dm li.pm-admin-dm-anmeldt { justify-self: end; text-align: right; }
+.pm-admin-dm span, .pm-admin-dm em { display: block; font-size: 13px; font-style: normal; color: var(--pm-text-mid); }
+.pm-admin-dm p { margin: 4px 0; padding: 10px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); font-size: 15px; line-height: 1.45; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--pm-text); }
+.pm-admin-dm-anmeldt p { background: var(--pm-red-bg); }
+.pm-admin-dm em { font-weight: 700; color: var(--pm-text); }
+
+/* Ret spiller */
+.pm-vindue-person p strong { font-size: 17px; color: var(--pm-text); }
+.pm-vindue-person p { min-width: 0; overflow-wrap: anywhere; }
+.pm-admin-fold { border-radius: var(--pm-radius-sm); background: var(--pm-bg); }
+.pm-admin-fold summary { min-height: 48px; box-sizing: border-box; padding: 13px 14px; font-size: 15px; font-weight: 700; color: var(--pm-accent); cursor: pointer; }
+.pm-admin-profil { padding: 0 14px 14px; }
+.pm-admin-profil section + section { margin-top: 16px; }
+.pm-admin-profil h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--pm-text); }
+.pm-admin-profil dl { margin: 0; }
+.pm-admin-profil dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; font-size: 14px; line-height: 1.4; }
+.pm-admin-profil dt { flex-shrink: 0; color: var(--pm-text-mid); }
+.pm-admin-profil dd { min-width: 0; margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; color: var(--pm-text); }
+.pm-admin-adgang { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pm-admin-adgang + .pm-admin-adgang { margin-top: 8px; }
+label + .pm-admin-adgang { margin-top: 14px; }
+.pm-admin-adgang p { min-width: 0; margin: 0; font-size: 14px; color: var(--pm-text-mid); }
+.pm-admin-adgang strong { display: block; font-size: 15px; color: var(--pm-text); }
+.pm-admin-adgang .pm-knap { flex-shrink: 0; background: var(--pm-surface); }
+.pm-admin-adgang--roed { background: var(--pm-red-bg); }

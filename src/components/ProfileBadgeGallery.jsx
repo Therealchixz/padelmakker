@@ -1,192 +1,49 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AppModal } from './AppModal';
 import { theme } from '../lib/platformTheme';
-import { groupProfileBadgesByCategory, PROFILE_BADGE_CATEGORY_LABELS } from '../lib/profileBadges';
+import { groupProfileBadgesByCategory } from '../lib/profileBadges';
+import '../styles/maerker.css';
 
 const PREVIEW_LIMIT = 5;
 
 function badgeDetailBody(badge) {
   if (badge.description) return badge.description;
-  if (badge.earned) {
-    return `Du har opnået dette ${badge.categoryLabel?.toLowerCase() || 'badge'}. Fortsæt med at spille for at samle flere.`;
-  }
-  return `Et ${badge.categoryLabel?.toLowerCase() || 'badge'}-mål du kan sigte mod. Opfyld kravet nedenfor for at låse det op.`;
+  return badge.earned ? 'Det mærke har du fået.' : 'Det mærke mangler du stadig.';
 }
 
-function BadgeDetailPanel({ badge, onClose }) {
+function BadgeDetailPanel({ badge }) {
   if (!badge) return null;
 
   return (
-    <div
-      style={{
-        background: badge.earned ? theme.greenBg : theme.surfaceAlt,
-        border: `1px solid ${badge.earned ? `color-mix(in srgb, ${theme.green} 30%, transparent)` : theme.border}`,
-        borderRadius: 'var(--pm-radius-sm)',
-        padding: '14px 14px 12px',
-        marginBottom: 14,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 26,
-            background: badge.earned ? theme.navy : theme.surface,
-            color: badge.earned ? 'var(--pm-on-accent)' : theme.textLight,
-            border: badge.earned ? 'none' : `1px solid ${theme.border}`,
-            boxShadow: badge.earned ? theme.shadow : 'none',
-          }}
-          aria-hidden
-        >
-          {badge.icon}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: theme.text, letterSpacing: '-0.2px' }}>{badge.label}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: theme.textLight, marginTop: 3 }}>
-                {badge.categoryLabel || PROFILE_BADGE_CATEGORY_LABELS[badge.category] || badge.category}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Luk badge-detaljer"
-              style={{
-                flexShrink: 0,
-                background: 'none',
-                border: 'none',
-                padding: 2,
-                fontFamily: 'inherit',
-                fontSize: 18,
-                lineHeight: 1,
-                color: theme.textLight,
-                cursor: 'pointer',
-              }}
-            >
-              ×
-            </button>
-          </div>
-          <div
-            style={{
-              display: 'inline-block',
-              marginTop: 8,
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '3px 8px',
-              borderRadius: 999,
-              background: badge.earned ? theme.greenBg : theme.surface,
-              color: badge.earned ? theme.green : theme.textMid,
-              border: `1px solid ${badge.earned ? `color-mix(in srgb, ${theme.green} 25%, transparent)` : theme.border}`,
-            }}
-          >
-            {badge.earned ? 'Opnået' : 'Ikke opnået endnu'}
-          </div>
-        </div>
-      </div>
-      <p style={{ margin: '12px 0 0', fontSize: 13, color: theme.textMid, lineHeight: 1.5 }}>
-        {badgeDetailBody(badge)}
-      </p>
-      <div
-        style={{
-          marginTop: 10,
-          padding: '10px 12px',
-          borderRadius: 'var(--pm-radius-sm)',
-          background: theme.surface,
-          border: `1px solid ${theme.border}`,
-          fontSize: 12,
-          color: theme.text,
-          lineHeight: 1.45,
-        }}
-      >
-        <span style={{ fontWeight: 700, color: theme.textMid }}>Krav: </span>
-        {badge.hint}
+    <div className="pm-maerke-detalje" role="status">
+      <span className={badge.earned ? 'pm-maerke-ikon pm-maerke-ikon--stor pm-maerke-ikon--opnaaet' : 'pm-maerke-ikon pm-maerke-ikon--stor'} aria-hidden>
+        {badge.icon}
+      </span>
+      <div>
+        <h3>{badge.label}</h3>
+        <p>{badgeDetailBody(badge)}</p>
+        <p><strong>Krav:</strong> {badge.hint}</p>
       </div>
     </div>
   );
 }
 
 function BadgeItem({ badge, compact = false, selected = false, onSelect }) {
-  const size = compact ? 40 : 48;
-  const fontSize = compact ? 17 : 20;
-  const interactive = typeof onSelect === 'function';
-
+  const icon = ['pm-maerke-ikon'];
+  if (badge.earned) icon.push('pm-maerke-ikon--opnaaet');
+  if (compact) icon.push('pm-maerke-ikon--lille');
   const content = (
     <>
-      <div
-        style={{
-          width: size,
-          height: size,
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          margin: '0 auto',
-          fontSize,
-          lineHeight: 1,
-          opacity: badge.earned ? 1 : 0.42,
-          background: badge.earned ? theme.navy : theme.surfaceAlt,
-          color: badge.earned ? 'var(--pm-on-accent)' : theme.textLight,
-          border: selected
-            ? `2px solid ${theme.accent}`
-            : badge.earned
-              ? 'none'
-              : `1px solid ${theme.border}`,
-          boxShadow: selected
-            ? `0 0 0 3px ${theme.accentBg}`
-            : badge.earned
-              ? '0 2px 8px rgba(13, 39, 82, 0.18)'
-              : 'none',
-        }}
-      >
-        <span aria-hidden>{badge.icon}</span>
-      </div>
-      <span
-        style={{
-          display: 'block',
-          fontSize: 11,
-          fontWeight: 600,
-          marginTop: compact ? 4 : 5,
-          color: badge.earned ? theme.textMid : theme.textLight,
-          lineHeight: 1.2,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {badge.label}
-      </span>
-      {!compact && (
-        <span
-          style={{
-            display: 'block',
-            fontSize: 11,
-            lineHeight: 1.25,
-            marginTop: 2,
-            color: badge.earned ? theme.green : theme.textLight,
-          }}
-        >
-          {badge.earned ? 'Opnået' : badge.hint}
-        </span>
-      )}
+      <span className={icon.join(' ')} aria-hidden>{badge.icon}</span>
+      <b>{badge.label}</b>
+      {compact ? null : <small>{badge.earned ? 'Opnået' : badge.hint}</small>}
     </>
   );
+  const className = compact ? 'pm-maerke pm-maerke--lille' : 'pm-maerke';
 
-  const wrapperStyle = {
-    textAlign: 'center',
-    flex: compact ? '0 0 56px' : '0 0 68px',
-    minWidth: compact ? 56 : 68,
-  };
-
-  if (!interactive) {
+  if (typeof onSelect !== 'function') {
     return (
-      <div style={wrapperStyle} aria-label={badge.earned ? `${badge.label} — opnået` : `${badge.label} — ${badge.hint}`}>
+      <div className={className} aria-label={badge.earned ? `${badge.label}, opnået` : `${badge.label}, ${badge.hint}`}>
         {content}
       </div>
     );
@@ -195,16 +52,9 @@ function BadgeItem({ badge, compact = false, selected = false, onSelect }) {
   return (
     <button
       type="button"
+      className={className}
       onClick={() => onSelect(badge)}
-      style={{
-        ...wrapperStyle,
-        background: 'none',
-        border: 'none',
-        padding: 0,
-        cursor: 'pointer',
-        fontFamily: 'inherit',
-      }}
-      aria-label={badge.earned ? `${badge.label} — opnået. Tryk for detaljer.` : `${badge.label} — ${badge.hint}. Tryk for detaljer.`}
+      aria-label={badge.earned ? `${badge.label}, opnået. Tryk for detaljer.` : `${badge.label}, ${badge.hint}. Tryk for detaljer.`}
       aria-pressed={selected}
     >
       {content}
@@ -222,42 +72,21 @@ function pickPreviewBadges(badges, limit = PREVIEW_LIMIT) {
 function ProfileBadgeGalleryFull({ badges, selectedKey, onSelectBadge }) {
   const groups = groupProfileBadgesByCategory(badges);
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {groups.map((group) => (
-        <div key={group.category}>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-
-              letterSpacing: 0,
-              color: theme.textLight,
-              marginBottom: 10,
-            }}
-          >
-            {group.label}
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-              gap: 10,
-            }}
-          >
-            {group.badges.map((badge) => (
-              <BadgeItem
-                key={badge.key}
-                badge={badge}
-                selected={selectedKey === badge.key}
-                onSelect={onSelectBadge}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return groups.map((group) => (
+    <section key={group.category}>
+      <h3 className="pm-vindue-label">{group.label}</h3>
+      <div className="pm-maerke-grid">
+        {group.badges.map((badge) => (
+          <BadgeItem
+            key={badge.key}
+            badge={badge}
+            selected={selectedKey === badge.key}
+            onSelect={onSelectBadge}
+          />
+        ))}
+      </div>
+    </section>
+  ));
 }
 
 export function ProfileBadgeGallery({ badges, modeLabel }) {
@@ -379,42 +208,12 @@ export function ProfileBadgeGallery({ badges, modeLabel }) {
         </div>
       </div>
 
-      <AppModal
-        open={open}
-        onClose={closeModal}
-        ariaLabel={`Mærker for ${modeLabel}`}
-        maxWidthPreset="sm"
-        contentStyle={{ overflow: 'hidden', maxHeight: 'min(82vh, 720px)' }}
-      >
-        <div ref={scrollRef} className="pm-modal-body" style={{ maxHeight: 'min(82vh, 720px)' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: selectedBadge ? 10 : 14 }}>
-            <div style={{ minWidth: 0 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: theme.text, margin: '0 0 4px', letterSpacing: '-0.3px' }}>
-                Mærker · {modeLabel}
-              </h2>
-              <p style={{ margin: 0, fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
-                {earnedCount} af {badges.length} opnået. Tryk på et badge for at læse mere.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={closeModal}
-              style={{
-                flexShrink: 0,
-                background: 'none',
-                border: 'none',
-                padding: '2px 0',
-                fontFamily: 'inherit',
-                fontSize: 13,
-                fontWeight: 700,
-                color: theme.accent,
-                cursor: 'pointer',
-              }}
-            >
-              Luk
-            </button>
-          </div>
-          <BadgeDetailPanel badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
+      <AppModal open={open} onClose={closeModal} title={`Mærker · ${modeLabel}`} showClose maxWidthPreset="sm">
+        <div ref={scrollRef} className="pm-vindue">
+          <p className="pm-vindue-lead">
+            {earnedCount} af {badges.length} opnået. Tryk på et mærke for at læse mere.
+          </p>
+          <BadgeDetailPanel badge={selectedBadge} />
           <ProfileBadgeGalleryFull
             badges={badges}
             selectedKey={selectedBadge?.key}

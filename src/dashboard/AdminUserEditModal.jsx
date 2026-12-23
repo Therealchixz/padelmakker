@@ -1,11 +1,11 @@
-import { memo } from 'react';
-import { Smartphone } from 'lucide-react';
+import { memo, useId } from 'react';
 import { AppModal } from '../components/AppModal';
+import { AvatarCircle } from '../components/AvatarCircle';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
 import { AdminUserProfileOverview } from './AdminUserProfileOverview';
-import { theme, btn, inputStyle, heading, labelStyle } from '../lib/platformTheme';
 import { PLAY_STYLES, REGIONS, COURT_SIDES } from '../lib/platformConstants';
 import { TOURNAMENT_ELO_LABEL } from '../lib/tournamentCopy';
+import '../styles/admin-vinduer.css';
 
 const ProfileOverview = memo(AdminUserProfileOverview);
 
@@ -28,264 +28,107 @@ export function AdminUserEditModal({
   onChange,
   onSubmit,
 }) {
+  const formId = useId();
   if (!open) return null;
+
+  const set = (patch) => onChange({ ...user, ...patch });
+  const banned = Boolean(user?.is_banned);
+  const exempt = Boolean(user?.phone_verification_exempt);
+  const pick = (label, value, options, onPick, empty) => (
+    <label>
+      <span className="pm-vindue-label">{label}</span>
+      <select className="pm-vindue-field" value={value} onChange={(e) => onPick(e.target.value)}>
+        <option value="" disabled={empty !== 'Ikke valgt'}>{empty}</option>
+        {options.map((option) => <option key={option} value={option}>{option}</option>)}
+      </select>
+    </label>
+  );
 
   return (
     <AppModal
       open={open}
       onClose={onClose}
-      ariaLabel="Rediger spiller"
+      title="Ret spiller"
+      showClose
       maxWidthPreset="sm"
       zIndex={1000}
-      showClose
-      contentStyle={{
-        // 100% er pladsen INDEN for backdroppens polstring, altsaa under
-        // statuslinjen. 90dvh regnede fra hele skaermen og var derfor for hoej.
-        maxHeight: 'min(900px, 100%)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-      backdropStyle={{
-        backdropFilter: 'none',
-        WebkitBackdropFilter: 'none',
-      }}
+      footer={user ? (
+        <div className="pm-vindue-actions pm-vindue-actions--row pm-admin-vindue-bund">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={onClose} disabled={loading || saving}>Annuller</button>
+          <button type="submit" form={formId} className="pm-knap" disabled={loading || saving}>{saving ? 'Gemmer…' : 'Gem'}</button>
+        </div>
+      ) : null}
     >
       {loading && !user ? (
-        <div className="pm-admin-modal-body" style={{ padding: '32px 20px', textAlign: 'center' }}>
-          <div className="pm-spinner" style={{ margin: '0 auto 12px' }} />
-          <div style={{ fontSize: 14, color: theme.textMid }}>Henter opdateret profil…</div>
+        <div className="pm-vindue">
+          <div className="pm-vindue-ghost" role="status" aria-label="Henter spilleren" />
         </div>
       ) : null}
       {user ? (
-        <div className="pm-admin-modal-scroll pm-admin-modal-body">
-          <h3 style={{ ...heading('18px'), marginBottom: '8px' }}>Rediger spiller</h3>
-          <p className="pm-admin-help-copy" style={{ marginBottom: '12px' }}>
-            Profil hentes frisk fra databasen. Felter nedenfor kan redigeres; fold profiloversigt sammen for hurtigere scroll.
-          </p>
+        <form id={formId} onSubmit={onSubmit} className="pm-vindue">
+          <div className="pm-vindue-person">
+            <AvatarCircle avatar={user.avatar || '🎾'} name={user.full_name || user.name} size={52} emojiSize="26px" style={{ background: 'var(--pm-surface-muted)' }} />
+            <p><strong>{user.full_name || user.name || 'Spiller'}</strong><br />{user.email || 'Ingen mail'}</p>
+          </div>
 
-          <details className="pm-admin-profile-overview-fold">
-            <summary className="pm-admin-profile-overview-fold-summary">Profiloversigt (som Find makker)</summary>
+          <details className="pm-admin-fold">
+            <summary>Se hele profilen</summary>
             <ProfileOverview profile={profileOverview ?? user} formatDateTime={formatDateTime} />
           </details>
 
-          <div
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: theme.textLight,
-
-              letterSpacing: 0,
-              marginBottom: 10,
-            }}
-          >
-            Rediger felter
+          <label>
+            <span className="pm-vindue-label">Fulde navn</span>
+            <input className="pm-vindue-field" type="text" value={user.full_name ?? user.name ?? ''} onChange={(e) => set({ full_name: e.target.value })} />
+          </label>
+          <div className="pm-vindue-to">
+            <label>
+              <span className="pm-vindue-label">2v2-ELO</span>
+              <input className="pm-vindue-field" type="number" inputMode="numeric" value={user.elo_rating} onChange={(e) => set({ elo_rating: e.target.value })} />
+            </label>
+            <label>
+              <span className="pm-vindue-label">{TOURNAMENT_ELO_LABEL}</span>
+              <input className="pm-vindue-field" type="number" inputMode="numeric" value={user.americano_elo_rating} onChange={(e) => set({ americano_elo_rating: e.target.value })} />
+            </label>
           </div>
 
-          <form onSubmit={onSubmit} className="pm-admin-form-stack">
-            <div className="pm-admin-form-elo-block">
-              <div>
-                <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>Fulde Navn</label>
-                <input
-                  type="text"
-                  value={user.full_name ?? user.name ?? ''}
-                  onChange={(e) => onChange({ ...user, full_name: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>2v2-ELO</label>
-                <input
-                  type="number"
-                  value={user.elo_rating}
-                  onChange={(e) => onChange({ ...user, elo_rating: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-              <div>
-                <label className="pm-admin-label-nowrap" style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>
-                  {TOURNAMENT_ELO_LABEL}
-                </label>
-                <input
-                  type="number"
-                  value={user.americano_elo_rating}
-                  onChange={(e) => onChange({ ...user, americano_elo_rating: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-            </div>
+          <span className="pm-vindue-label">Niveau (Playtomic)</span>
+          <PlaytomicLevelPicker value={user.level} onChange={(n) => set({ level: n })} />
 
-            <div className="pm-admin-form-grid-2">
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ ...labelStyle, marginBottom: '6px', display: 'block' }}>Niveau (Playtomic)</label>
-                <PlaytomicLevelPicker
-                  value={user.level}
-                  onChange={(n) => onChange({ ...user, level: n })}
-                />
-              </div>
-            </div>
+          {pick('Foretrukket side', courtSideForEdit(user.court_side), COURT_SIDES, (v) => set({ court_side: v || null }), 'Ikke valgt')}
+          {pick('Område', user.area || '', REGIONS, (v) => set({ area: v }), 'Vælg område')}
+          {pick('Spillestil', user.play_style || '', PLAY_STYLES, (v) => set({ play_style: v }), 'Vælg spillestil')}
+          <label>
+            <span className="pm-vindue-label">Om spilleren</span>
+            <textarea className="pm-vindue-field" value={user.bio || ''} onChange={(e) => set({ bio: e.target.value })} />
+          </label>
 
-            <div>
-              <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>Foretrukket side</label>
-              <select
-                value={courtSideForEdit(user.court_side)}
-                onChange={(e) => onChange({ ...user, court_side: e.target.value || null })}
-                style={inputStyle}
-              >
-                <option value="">Ikke valgt</option>
-                {COURT_SIDES.map((side) => (
-                  <option key={side} value={side}>
-                    {side}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>Område</label>
-              <select
-                value={user.area || ''}
-                onChange={(e) => onChange({ ...user, area: e.target.value })}
-                style={inputStyle}
-              >
-                <option value="" disabled>
-                  Vælg område
-                </option>
-                {REGIONS.map((regionOption) => (
-                  <option key={regionOption} value={regionOption}>
-                    {regionOption}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>Spillestil</label>
-              <select
-                value={user.play_style || ''}
-                onChange={(e) => onChange({ ...user, play_style: e.target.value })}
-                style={inputStyle}
-              >
-                <option value="" disabled>
-                  Vælg spillestil
-                </option>
-                {PLAY_STYLES.map((styleOption) => (
-                  <option key={styleOption} value={styleOption}>
-                    {styleOption}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>Bio / Om mig</label>
-              <textarea
-                value={user.bio || ''}
-                onChange={(e) => onChange({ ...user, bio: e.target.value })}
-                style={{ ...inputStyle, minHeight: '60px', resize: 'vertical' }}
-              />
-            </div>
-
-            <div className={`pm-admin-panel-box ${user.is_banned ? 'pm-admin-panel-box--danger' : ''}`}>
-              <div className="pm-admin-panel-head">
-                <div>
-                  <div className={`pm-admin-panel-title ${user.is_banned ? 'pm-admin-panel-title--danger' : ''}`}>
-                    {user.is_banned ? 'Brugeren er UDELUKKET' : 'Status: Aktiv'}
-                  </div>
-                  <div className="pm-admin-panel-copy">
-                    {user.is_banned ? 'Brugeren kan ikke logge ind.' : 'Brugeren har normal adgang.'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onChange({ ...user, is_banned: !user.is_banned })}
-                  className="pm-admin-action-chip"
-                  style={{
-                    ...btn(user.is_banned),
-                    background: user.is_banned ? theme.accent : theme.red,
-                    borderColor: user.is_banned ? theme.accent : theme.red,
-                  }}
-                >
-                  {user.is_banned ? 'Ophæv ban' : 'Udeluk spiller'}
-                </button>
-              </div>
-
-              {user.is_banned ? (
-                <div style={{ marginTop: '12px' }}>
-                  <label style={{ ...labelStyle, marginBottom: '4px', display: 'block' }}>
-                    Begrundelse (vises til spilleren)
-                  </label>
-                  <textarea
-                    value={user.ban_reason || ''}
-                    onChange={(e) => onChange({ ...user, ban_reason: e.target.value })}
-                    placeholder="Skriv hvorfor spilleren er udelukket..."
-                    style={{
-                      ...inputStyle,
-                      minHeight: '50px',
-                      fontSize: '12px',
-                      background: theme.surface,
-                      borderColor: `color-mix(in srgb, ${theme.red} 25%, transparent)`,
-                    }}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            <div className={`pm-admin-panel-box ${user.phone_verification_exempt ? 'pm-admin-panel-box--accent' : ''}`}>
-              <div className="pm-admin-panel-head pm-admin-panel-head--start">
-                <Smartphone
-                  size={16}
-                  style={{
-                    color: user.phone_verification_exempt ? theme.accent : theme.textLight,
-                    flexShrink: 0,
-                    marginTop: '2px',
-                  }}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    className={`pm-admin-panel-title ${user.phone_verification_exempt ? 'pm-admin-panel-title--accent' : ''}`}
-                  >
-                    {user.phone_verification_exempt
-                      ? 'Ingen telefon-SMS påkrævet'
-                      : 'Telefon-SMS påkrævet ved login'}
-                  </div>
-                  <div className="pm-admin-panel-copy">
-                    {user.phone_verification_exempt
-                      ? 'Brugeren kan bruge appen uden bekræftet telefonnummer (fx testkonto).'
-                      : 'Brugeren skal bekræfte telefonnummer med SMS, hvis de mangler det ved login.'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChange({
-                      ...user,
-                      phone_verification_exempt: !user.phone_verification_exempt,
-                    })
-                  }
-                  className="pm-admin-action-chip"
-                  style={{
-                    ...btn(user.phone_verification_exempt),
-                    background: user.phone_verification_exempt ? theme.textMid : theme.accent,
-                    borderColor: user.phone_verification_exempt ? theme.textMid : theme.accent,
-                    flexShrink: 0,
-                  }}
-                >
-                  {user.phone_verification_exempt ? 'Kræv telefon igen' : 'Undtag (test)'}
-                </button>
-              </div>
-            </div>
-
-            <div className="pm-admin-form-actions">
-              <button type="button" onClick={onClose} style={{ ...btn(false), flex: 1 }} disabled={loading || saving}>
-                Annuller
-              </button>
-              <button type="submit" style={{ ...btn(true), flex: 1 }} disabled={loading || saving}>
-                {saving ? 'Gemmer...' : 'Gem ændringer'}
-              </button>
-            </div>
-          </form>
-        </div>
+          <span className="pm-vindue-label">Adgang</span>
+          <div className={banned ? 'pm-vindue-box pm-admin-adgang pm-admin-adgang--roed' : 'pm-vindue-box pm-admin-adgang'}>
+            <p>
+              <strong>{banned ? 'Udelukket' : 'Aktiv'}</strong>
+              {banned ? 'Spilleren kan ikke logge ind.' : 'Spilleren kan bruge appen.'}
+            </p>
+            <button type="button" className={banned ? 'pm-knap pm-knap--kant pm-knap--lille' : 'pm-knap pm-knap--kant-roed pm-knap--lille'} onClick={() => set({ is_banned: !banned })}>
+              {banned ? 'Luk ind igen' : 'Udeluk'}
+            </button>
+          </div>
+          {banned ? (
+            <label>
+              <span className="pm-vindue-label">Begrundelse, som spilleren kan se</span>
+              <textarea className="pm-vindue-field" value={user.ban_reason || ''} onChange={(e) => set({ ban_reason: e.target.value })} placeholder="Skriv, hvorfor spilleren er udelukket" />
+            </label>
+          ) : null}
+          <div className="pm-vindue-box pm-admin-adgang">
+            <p>
+              <strong>{exempt ? 'Kræver ikke SMS' : 'Kræver SMS'}</strong>
+              {exempt ? 'Spilleren slipper for at bekræfte sit nummer (fx en testkonto).' : 'Spilleren skal bekræfte sit nummer med en SMS.'}
+            </p>
+            <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={() => set({ phone_verification_exempt: !exempt })}>
+              {exempt ? 'Kræv SMS' : 'Undtag'}
+            </button>
+          </div>
+          <p className="pm-vindue-note">Intet bliver ændret, før du trykker Gem.</p>
+        </form>
       ) : null}
     </AppModal>
   );

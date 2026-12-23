@@ -33,6 +33,7 @@ export interface PadelMatchResultInputProps {
   allowOneSet?: boolean;
   /** Hvad der sker, når man sender. I en liga tæller resultatet med det samme. */
   note?: string;
+  /** Tom, når vinduet selv har overskriften (AppModal med `title`). */
   title?: string;
   submitLabel?: string;
 }
@@ -499,6 +500,15 @@ export default function PadelMatchResultInput({
     );
   };
 
+  // Reglerne staar ellers ingen steder i appen, saa en afvist score (fx 6-6) efterlod
+  // brugeren uden forklaring. Sammenklappet, saa den ikke fylder.
+  const rules = (
+    <details className="pm-score-rules">
+      <summary>Hvordan regnes et sæt?</summary>
+      <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE}</p>
+    </details>
+  );
+
   return (
     <form onSubmit={handleSubmit} className="pm-score" noValidate>
       {playersEditable && (
@@ -517,8 +527,8 @@ export default function PadelMatchResultInput({
         <p className="pm-score-msg pm-score-msg--error" role="alert">Begge holdnavne skal udfyldes.</p>
       )}
 
-      <div className="pm-score-head">
-        <h2 className="pm-score-title">{title}</h2>
+      <div className={title ? 'pm-score-head' : 'pm-score-head pm-score-head--vindue'}>
+        {title ? <h2 className="pm-score-title">{title}</h2> : rules}
         {(setsWon.t1 > 0 || setsWon.t2 > 0) && (
           <span className="pm-score-tally" role="status" aria-live="polite">
             {setsWon.t1}–{setsWon.t2} i sæt
@@ -526,12 +536,7 @@ export default function PadelMatchResultInput({
         )}
       </div>
 
-      {/* Reglerne staar ellers ingen steder i appen, saa en afvist score (fx 6-6)
-          efterlod brugeren uden forklaring. Sammenklappet, saa den ikke fylder. */}
-      <details className="pm-score-rules">
-        <summary>Hvordan regnes et sæt?</summary>
-        <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE}</p>
-      </details>
+      {title ? rules : null}
 
       {setCard(0)}
       {setCard(1)}

@@ -86,11 +86,12 @@ export function ResultModal({ team1Names, team2Names, match, guestMatch = false,
   }
 
   return (
-    <AppModal open onClose={phase === 'loading' ? undefined : onClose} ariaLabel="Indtast kampresultat" maxWidthPreset="md">
+    <AppModal open onClose={phase === 'loading' ? undefined : onClose} title="Indtast resultat" showClose={phase !== 'loading'} maxWidthPreset="md">
       <div className="pm-vindue">
         {phase === 'error' ? <p className="pm-vindue-error" role="alert" style={{ margin: '0 0 14px' }}>{errorMsg}</p> : null}
         <PadelMatchResultInput
           playersEditable={false}
+          title=""
           initialData={{ team1: team1Names, team2: team2Names, sets: [], winner: null, completed: false }}
           onSubmit={handleSubmit}
           onCancel={phase === 'loading' ? undefined : onClose}

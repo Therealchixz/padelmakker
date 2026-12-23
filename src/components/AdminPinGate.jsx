@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { ADMIN_PIN_SESSION_MINUTES } from '../lib/adminPinConfig';
-import { theme, btn, font } from '../lib/platformTheme';
+import { ADMIN_PIN_SESSION_MINUTES, digitsOnly } from '../lib/adminPinConfig';
 import { AppModal } from './AppModal';
+import { AdminPinField } from './AdminPinField';
 import { scrollFormFieldIntoView } from '../lib/formValidationScroll';
-
-function digitsOnly(value) {
-  return String(value || '').replace(/\D/g, '').slice(0, 6);
-}
 
 function pinIsValid(pin) {
   return /^\d{6}$/.test(String(pin || ''));
@@ -46,7 +41,8 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
       || msg.includes('schema cache')
       || msg.includes('Could not find the function public.admin_pin_status');
     if (missingRpc) {
-      return 'Admin PIN er ikke aktiveret i databasen endnu. Kør SQL-scriptet "supabase/sql/admin_pin_guard.sql" i Supabase SQL Editor, og prøv igen.';
+      console.warn('AdminPinGate: funktionerne fra supabase/sql/admin_pin_guard.sql mangler i databasen.');
+      return 'Admin-koden kan ikke tjekkes lige nu. Prøv igen om lidt.';
     }
     return msg || fallbackText;
   };
@@ -119,7 +115,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
 
     const verifyPin = digitsOnly(pin);
     if (!pinIsValid(verifyPin)) {
-      setErrorText('Indtast din 6-cifrede kode.');
+      setErrorText('Koden skal være på 6 tal.');
       scrollFormFieldIntoView(pinFieldRef.current);
       return;
     }
@@ -135,7 +131,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
       if (!data?.ok) {
         if (data?.reason === 'locked') {
           setLockUntil(data?.locked_until || null);
-          setErrorText('For mange forkerte forsøg. Prøv igen senere.');
+          setErrorText('For mange forkerte forsøg.');
           return;
         }
         setErrorText('Forkert kode. Prøv igen.');
@@ -166,158 +162,43 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
     <AppModal
       open
       onClose={busy ? undefined : onCancel}
-      ariaLabel="Admin sikkerhedskode"
+      title={mode === 'setup' ? 'Vælg din admin-kode' : 'Skriv din admin-kode'}
+      showClose={!busy}
       maxWidth="420px"
       zIndex={10030}
       closeOnEscape={!busy}
       closeOnBackdrop={!busy}
     >
-      <form
-        onSubmit={handleSubmit}
-        style={{ fontFamily: font, display: 'flex', flexDirection: 'column', minHeight: 0 }}
-      >
-        <div style={{ padding: '16px 16px 12px', borderBottom: '1px solid ' + theme.border }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={18} color={theme.textMid} />
-            <span style={{ fontSize: '16px', fontWeight: 800, color: theme.text }}>Admin sikkerhed</span>
-          </div>
-          <div style={{ marginTop: '6px', fontSize: '12px', color: theme.textMid, lineHeight: 1.5 }}>
-            {mode === 'setup'
-              ? 'Første gang: Opret en 6-cifret kode for at beskytte admin-adgang.'
-              : 'Indtast din 6-cifrede admin-kode for at fortsætte.'}
-          </div>
-        </div>
+      <form onSubmit={handleSubmit} className="pm-vindue">
+        <p className="pm-vindue-lead">
+          {mode === 'setup'
+            ? 'Vælg 6 tal. Du skal skrive dem, hver gang du åbner admin.'
+            : 'Koden er på 6 tal. Den skal skrives, hver gang du åbner admin.'}
+        </p>
 
-        <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {loading ? (
-            <div style={{ fontSize: '13px', color: theme.textMid, padding: '8px 0' }}>
-              Tjekker admin-status...
-            </div>
-          ) : (
-            <>
-              <label ref={pinFieldRef} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: theme.textMid }}>
-                  {mode === 'setup' ? 'Ny kode (6 tal)' : 'Kode (6 tal)'}
-                </span>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={pin}
-                  onChange={(event) => setPin(digitsOnly(event.target.value))}
-                  placeholder="123456"
-                  disabled={busy}
-                  style={{
-                    width: '100%',
-                    border: '1px solid ' + theme.border,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    padding: '11px 12px',
-                    fontSize: '16px',
-                    letterSpacing: '0.2em',
-                    fontFamily: font,
-                    color: theme.text,
-                    background: theme.surface,
-                    outline: 'none',
-                  }}
-                />
-              </label>
+        {loading ? (
+          <div className="pm-vindue-ghost" role="status" aria-label="Henter" />
+        ) : (
+          <>
+            <AdminPinField ref={pinFieldRef} label={mode === 'setup' ? 'Ny kode' : 'Admin-kode'} value={pin} onChange={setPin} disabled={busy} autoFocus />
+            {mode === 'setup' ? (
+              <AdminPinField ref={pinConfirmFieldRef} label="Skriv den igen" value={pinConfirm} onChange={setPinConfirm} disabled={busy} autoComplete="off" />
+            ) : null}
+            {errorText ? (
+              <p className="pm-vindue-error" role="alert">
+                {errorText}
+                {lockUntil ? ` Du kan prøve igen ${formatDaTime(lockUntil)}.` : ''}
+              </p>
+            ) : null}
+          </>
+        )}
 
-              {mode === 'setup' && (
-                <label ref={pinConfirmFieldRef} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: theme.textMid }}>
-                    Bekræft kode
-                  </span>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={6}
-                    value={pinConfirm}
-                    onChange={(event) => setPinConfirm(digitsOnly(event.target.value))}
-                    placeholder="123456"
-                    disabled={busy}
-                    style={{
-                      width: '100%',
-                      border: '1px solid ' + theme.border,
-                      borderRadius: 'var(--pm-radius-sm)',
-                      padding: '11px 12px',
-                      fontSize: '16px',
-                      letterSpacing: '0.2em',
-                      fontFamily: font,
-                      color: theme.text,
-                      background: theme.surface,
-                      outline: 'none',
-                    }}
-                  />
-                </label>
-              )}
-
-              {errorText && (
-                <div
-                  style={{
-                    fontSize: '12px',
-                    color: theme.dangerStrong,
-                    background: theme.redBg,
-                    border: `1px solid ${theme.dangerBorder}`,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    padding: '8px 10px',
-                    lineHeight: 1.45,
-                  }}
-                >
-                  {errorText}
-                  {lockUntil && (
-                    <div style={{ marginTop: '4px', color: theme.dangerStrong }}>
-                      Låst indtil: {formatDaTime(lockUntil)}
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        <div
-          style={{
-            padding: '12px 16px',
-            borderTop: '1px solid ' + theme.border,
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '8px',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => onCancel?.()}
-            disabled={loading || busy}
-            style={{
-              ...btn(false),
-              minHeight: '36px',
-              fontSize: '12px',
-              padding: '8px 12px',
-              opacity: loading || busy ? 0.65 : 1,
-              cursor: loading || busy ? 'not-allowed' : 'pointer',
-            }}
-          >
+        <div className="pm-vindue-actions pm-vindue-actions--row">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={() => onCancel?.()} disabled={busy}>
             Annuller
           </button>
-          <button
-            type="submit"
-            disabled={loading || busy}
-            style={{
-              ...btn(true),
-              minHeight: '36px',
-              fontSize: '12px',
-              padding: '8px 12px',
-              opacity: loading || busy ? 0.65 : 1,
-              cursor: loading || busy ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {busy
-              ? 'Arbejder...'
-              : mode === 'setup'
-                ? 'Opret kode'
-                : 'Fortsæt til Admin'}
+          <button type="submit" className="pm-knap" disabled={loading || busy}>
+            {busy ? 'Tjekker…' : mode === 'setup' ? 'Gem koden' : 'Fortsæt'}
           </button>
         </div>
       </form>
