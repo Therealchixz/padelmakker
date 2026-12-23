@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { CalendarDays, ChevronDown, ChevronUp, Trash2, Check, Copy, Share2, ArrowRight, MapPin, Pencil } from 'lucide-react'
+import { ChevronDown, ChevronUp, Trash2, Pencil } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
-import { useCloseOnBack, useGoBack } from '../../lib/useCloseOnBack'
+import { leaveForm, useGoBack } from '../../lib/useCloseOnBack'
 import { fetchCourtsCached } from '../../lib/courtsCache'
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../../lib/screenCache.js'
 import { fetchProfilesByIdMap } from '../../lib/profileQueries'
 import { fetchRowsInChunks } from '../../lib/supabaseChunkFetch'
-import { CreateAmericanoTournamentForm, type CreatedTournamentInfo } from './CreateAmericanoTournamentForm'
+import { CreateAmericanoTournamentForm } from './CreateAmericanoTournamentForm'
+import { CreatedTournamentReceipt } from './CreatedTournamentReceipt'
 import { AmericanoChatPanel } from './AmericanoChatPanel'
 import { EditAmericanoModal } from './EditAmericanoModal'
 import { canEditTournament, tournamentEditChatMessage, tournamentEditNotificationBody } from '../../lib/americanoEdit.js'
@@ -460,12 +461,10 @@ export function AmericanoTab({
       avatar: snap?.avatar ?? null,
     })
   }, [participantSnippets])
-  const [createdTournamentReceipt, setCreatedTournamentReceipt] = useState<CreatedTournamentInfo | null>(null)
-  useCloseOnBack(Boolean(createdTournamentReceipt), () => setCreatedTournamentReceipt(null))
+  const [createdTournament, setCreatedTournament] = useState<AmericanoTournament | null>(null)
   const [editTournament, setEditTournament] = useState<AmericanoTournament | null>(null)
   const [savingTournamentEdit, setSavingTournamentEdit] = useState(false)
   const editVenueOptions = useMemo(() => getMatchVenueOptions(courts), [courts])
-  const [receiptUrlCopied, setReceiptUrlCopied] = useState(false)
 
   const load = useCallback(async () => {
     // Kun første gang vises "Indlæser…". Bagefter bliver listen stående, mens der hentes nyt.
@@ -1064,7 +1063,7 @@ export function AmericanoTab({
     }
   }
 
-  const shareTournament = async (t: AmericanoTournament | CreatedTournamentInfo) => {
+  const shareTournament = async (t: AmericanoTournament) => {
     const result = await shareAmericanoTournament({
       tournament: t,
       hostName: String(profile?.full_name || profile?.name || ''),
@@ -1380,9 +1379,9 @@ export function AmericanoTab({
           avatar={profile?.avatar}
           level={profile?.level}
           courts={courts}
-          onCreated={async (info) => {
+          onCreated={async (tournament) => {
             await setShowCreate(false, { created: true })
-            setCreatedTournamentReceipt(info)
+            setCreatedTournament(tournament)
             await load()
           }}
         />
@@ -1702,129 +1701,20 @@ export function AmericanoTab({
         />
       ) : null}
 
-      {/* Turnering oprettet kvittering */}
-      {createdTournamentReceipt && (() => {
-        const t = createdTournamentReceipt
-        const formatLabel = t.format === 'mexicano' ? 'MEXICANO' : 'AMERICANO'
-        const datePart = t.tournament_date ? formatMatchDateDa(t.tournament_date) : ''
-        const timeStr = t.time_slot ? `Kl. ${formatTimeSlotDa(t.time_slot)}` : ''
-        const tournamentUrl = absoluteUrl(buildPublicTournamentPath(t.id))
-        const handleCopy = () => {
-          if (!tournamentUrl) return
-          navigator.clipboard?.writeText(tournamentUrl).then(() => {
-            setReceiptUrlCopied(true)
-            setTimeout(() => setReceiptUrlCopied(false), 2000)
-          }).catch(() => showToast('Kopiering mislykkedes'))
-        }
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: theme.bg, display: 'flex', flexDirection: 'column', fontFamily: font }}>
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', padding: 'max(10px, calc(env(safe-area-inset-top) + 8px)) 14px 10px', borderBottom: '1px solid ' + theme.border, background: theme.surface, flexShrink: 0 }}>
-              <h2 style={{ flex: 1, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, textAlign: 'center' }}>PadelMakker</h2>
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 80 }}>
-              {/* Checkmark */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
-                <div style={{ width: 72, height: 72, borderRadius: '50%', background: theme.navy, color: 'var(--pm-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={32} strokeWidth={2.8} />
-                </div>
-              </div>
-
-              {/* Title */}
-              <div style={{ textAlign: 'center', padding: '16px 32px 0' }}>
-                <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.3px', color: theme.text }}>Turnering oprettet!</div>
-                <p style={{ fontSize: 13, color: theme.textMid, marginTop: 6, marginBottom: 0 }}>Din turnering er nu synlig for andre spillere.</p>
-              </div>
-
-              {/* Summary card */}
-              <div style={{ margin: '16px 18px 0', background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, padding: '14px 16px' }}>
-                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' as const, alignItems: 'center' }}>
-                  <span style={{ background: theme.navy, color: 'var(--pm-on-accent)', borderRadius: 6, padding: '3px 9px', fontSize: 12, fontWeight: 700, letterSpacing: 0 }}>{formatLabel}</span>
-                </div>
-
-                {/* Name */}
-                {t.name && (
-                  <div style={{ fontSize: 14, fontWeight: 700, color: theme.text, marginTop: 10 }}>{t.name}</div>
-                )}
-
-                {/* Date row */}
-                {(datePart || timeStr) && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 10 }}>
-                    <div style={{ width: 28, height: 28, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceAlt, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <CalendarDays size={14} color={theme.textMid} />
-                    </div>
-                    <div style={{ fontSize: 13, lineHeight: 1.55 }}>
-                      {datePart && <b style={{ color: theme.text, display: 'block' }}>{datePart}</b>}
-                      {timeStr && <span style={{ color: theme.textMid }}>{timeStr} · {t.points_per_match} point pr. kamp</span>}
-                    </div>
-                  </div>
-                )}
-
-                {/* Location row */}
-                {t.court_name && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>
-                    <div style={{ width: 28, height: 28, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceAlt, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <MapPin size={14} color={theme.textMid} />
-                    </div>
-                    <div style={{ fontSize: 13, lineHeight: 1.55 }}>
-                      <b style={{ color: theme.text }}>{t.court_name}</b>
-                    </div>
-                  </div>
-                )}
-
-                {/* Slots row */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, paddingTop: 12, borderTop: '1px solid ' + theme.border }}>
-                  <span style={{ fontSize: 12, color: theme.textMid }}>Pladser</span>
-                  <span style={{ fontSize: 12, color: theme.textMid, fontWeight: 600 }}>1/{t.player_slots} pladser optaget</span>
-                </div>
-              </div>
-
-              {/* Share section */}
-              <div style={{ fontSize: 11, fontWeight: 700, color: theme.textMid, padding: '16px 18px 8px' }}>
-                Del turnering
-              </div>
-              <div style={{ margin: '0 18px 12px', background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px' }}>
-                <span style={{ flex: 1, fontSize: 12, color: theme.textMid, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                  {tournamentUrl || 'padelmakker.dk/turnering/…'}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 999, border: '1px solid ' + theme.border, background: theme.surfaceAlt, color: receiptUrlCopied ? theme.green : theme.textMid, cursor: 'pointer', flexShrink: 0, fontFamily: font }}
-                >
-                  <Copy size={12} />
-                  {receiptUrlCopied ? 'Kopieret!' : 'Kopiér'}
-                </button>
-              </div>
-
-              {/* Action buttons */}
-              <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column' as const, gap: 9 }}>
-                <button
-                  type="button"
-                  onClick={() => { void shareTournament(t) }}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '11px 16px', borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, background: theme.surface, color: theme.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: font }}
-                >
-                  <Share2 size={15} />
-                  Send invitation til venner
-                </button>
-              </div>
-            </div>
-
-            {/* CTA bar */}
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(12px + env(safe-area-inset-bottom))', background: theme.surface, borderTop: '1px solid ' + theme.border }}>
-              <button
-                type="button"
-                onClick={() => { setCreatedTournamentReceipt(null) }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '13px 16px', borderRadius: 'var(--pm-radius-sm)', border: 'none', background: theme.navy, color: 'var(--pm-on-accent)', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: font }}
-              >
-                Gå til turneringer
-                <ArrowRight size={16} strokeWidth={2.4} />
-              </button>
-            </div>
-          </div>
-        )
-      })()}
+      {createdTournament ? (
+        <CreatedTournamentReceipt
+          tournament={createdTournament}
+          creator={{ user_id: profileId, display_name: displayName, avatar: profile?.avatar }}
+          showToast={showToast}
+          onShare={(t) => void shareTournament(t)}
+          onAddToCalendar={addToCalendar}
+          onOpen={(id) => {
+            setCreatedTournament(null)
+            leaveForm(() => (embedInKampe ? openAmericanoDetail(id) : setDetailTournamentId(id)))
+          }}
+          onClose={() => setCreatedTournament(null)}
+        />
+      ) : null}
     </div>
   )
 }

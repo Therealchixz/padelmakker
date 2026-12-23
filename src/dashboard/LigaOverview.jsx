@@ -46,8 +46,9 @@ function LeagueCard({ league, date, ...card }) {
   );
 }
 
-/** En liga med åben tilmelding. Bruges også i listen med alle åbne kampe. */
-export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
+/** En liga med åben tilmelding. Bruges også i listen med alle åbne kampe. quiet: den, der ser kortet,
+ *  har selv lavet ligaen (kvitteringen), så knappen må ikke råbe. */
+export function OpenLeagueCard({ item, onSignUp = undefined, onOpen, quiet = false }) {
   const { league, regionLabel, regCount, maxTeams, joined } = item;
   const free = maxTeams ? Math.max(0, maxTeams - regCount) : null;
   const isFull = free === 0;
@@ -69,7 +70,7 @@ export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
       seatsTone={isFull ? 'quiet' : 'open'}
       dull={isFull && !joined}
       action={joined || isFull || !onSignUp
-        ? { label: 'Se ligaen', secondary: joined || isFull }
+        ? { label: 'Se ligaen', secondary: joined || isFull || quiet }
         : { label: 'Tilmeld hold', onClick: onSignUp }}
       onOpen={onOpen}
     />

@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { backStack } from '../lib/backStack';
-import { useGoBack, useLeaveGuard } from '../lib/useCloseOnBack';
+import { leaveForm, useGoBack, useLeaveGuard } from '../lib/useCloseOnBack';
 import { useAuth } from '../lib/AuthContext';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { fetchCourtsCached } from '../lib/courtsCache';
@@ -945,6 +945,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const openMatchFromCreate = useCallback((matchId) => {
     leaveCreate(() => navigate(buildKampe2v2DetailPath(matchId), { replace: true }));
   }, [leaveCreate, navigate]);
+
+  /** Fra kvitteringen til kampen. Tilbage derfra fører til listen. */
+  const openCreatedMatch = (matchId) => {
+    setCreatedMatchReceipt(null);
+    setViewTab('open');
+    leaveForm(() => open2v2Detail(matchId));
+  };
 
   const joinMatchWithTeam = async (matchId, teamNum, courtSide = null) => {
     setTeamSelectMatch(null);
@@ -3584,9 +3591,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         <CreatedMatchReceipt
           match={createdMatchReceipt}
           user={user}
+          displayName={myDisplayName}
           showToast={showToast}
           onShare={shareMatch}
           onAddToCalendar={addMatchToCalendar}
+          onOpen={openCreatedMatch}
           onClose={() => { setCreatedMatchReceipt(null); setViewTab('open'); }}
         />
       )}

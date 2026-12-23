@@ -38,3 +38,13 @@
 .pm-skift-ud::view-transition-group(pm-bundmenu) { z-index: 2; animation-duration: var(--pm-skift-tid); }
 .pm-skift-ind::view-transition-group(pm-besked),
 .pm-skift-ud::view-transition-group(pm-besked) { z-index: 3; animation-duration: var(--pm-skift-tid); }
+
+/* Kvitteringen ligger allerede fremme, mens formularen bag den glider væk: den bliver stående. */
+.pm-skift-ind .pm-kvit-bag,
+.pm-skift-ud .pm-kvit-bag { view-transition-name: pm-kvittering; }
+.pm-skift-ind::view-transition-group(pm-kvittering),
+.pm-skift-ud::view-transition-group(pm-kvittering) { z-index: 2; animation: none; }
+.pm-skift-ind::view-transition-old(pm-kvittering),
+.pm-skift-ud::view-transition-old(pm-kvittering) { display: none; }
+.pm-skift-ind::view-transition-new(pm-kvittering),
+.pm-skift-ud::view-transition-new(pm-kvittering) { animation: none; }

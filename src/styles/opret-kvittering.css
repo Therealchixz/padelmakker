@@ -1,0 +1,132 @@
+/* Kvitteringen efter en kamp, turnering eller liga er oprettet (ejeren 23. dec. 2026).
+   Samme mørke top og lime knap som trinnene i opret-trin.css. */
+.pm-kvit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--pm-text);
+}
+
+/* ── Toppen ── */
+.pm-kvit-top {
+  flex-shrink: 0;
+  padding: 26px 20px 64px;
+  background: var(--pm-ink);
+  color: #fff;
+}
+.pm-kvit-mark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--pm-lime);
+  animation: pm-kvit-ind 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.pm-kvit-mark svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--pm-on-lime);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pm-kvit-mark path {
+  stroke-dasharray: 1;
+  animation: pm-kvit-streg 280ms cubic-bezier(0.23, 1, 0.32, 1) 200ms both;
+}
+@keyframes pm-kvit-ind { from { opacity: 0; transform: scale(0.7); } }
+@keyframes pm-kvit-streg { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.pm-kvit-top h1 {
+  margin: 18px 0 0;
+  font-family: var(--pm-font-brand);
+  font-size: clamp(26px, 7.7vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.pm-kvit-top p { margin: 8px 0 0; font-size: 16px; line-height: 1.4; color: #C9D6EE; overflow-wrap: anywhere; }
+
+/* ── Midten: kortet ligger ind over den mørke top ── */
+.pm-kvit-body { position: relative; margin-top: -42px; padding: 0 16px 8px; }
+.pm-kvit-news { margin: 14px 4px 18px; font-size: 16px; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+.pm-kvit-card { padding: 16px 16px 4px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-kvit-card h2 {
+  margin: 0;
+  font-family: var(--pm-font-brand);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.pm-kvit-card > p { margin: 4px 0 10px; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-kvit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--pm-border);
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-kvit-row svg { flex-shrink: 0; color: var(--pm-accent); }
+
+/* ── Knapperne ── */
+.pm-kvit-foot {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 14px 16px 8px;
+  background: linear-gradient(transparent, var(--pm-bg) 14px);
+}
+.pm-kvit-share,
+.pm-kvit-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  cursor: pointer;
+}
+.pm-kvit-share {
+  min-height: 58px;
+  background: var(--pm-lime);
+  color: var(--pm-on-lime);
+  font-family: var(--pm-font-brand);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  transition: transform 120ms ease-out;
+}
+.pm-kvit-share:active { transform: scale(0.98); }
+.pm-kvit-done { min-height: 48px; margin-top: 4px; background: none; color: var(--pm-accent); font: inherit; font-size: 16px; font-weight: 700; }
+
+/* ── Telefonen: hele skærmen, og den mørke top går helt op under uret ── */
+@media (max-width: 768px) {
+  .pm-kvit-bag { padding: 0 !important; }
+  .pm-kvit-bag > .pm-app-modal-content { height: 100%; max-height: none !important; border-radius: 0 !important; }
+  .pm-kvit-top { padding-top: calc(env(safe-area-inset-top, 0px) + 26px); }
+  .pm-kvit-foot { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-kvit-mark,
+  .pm-kvit-mark path { animation: none; }
+  .pm-kvit-share { transition: none; }
+}

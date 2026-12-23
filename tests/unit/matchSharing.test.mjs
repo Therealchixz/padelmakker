@@ -58,10 +58,24 @@ test('delt link har ?kilde=deling, så admin-kortet kan tælle det', () => {
   assert.match(read('src/components/kampe/CreatedMatchReceipt.jsx'), /shareMatchUrl\(SITE_ORIGIN, m\.id\)/);
 });
 
-test('kvitteringen efter oprettelse har en tydelig "Send til venner"-knap', () => {
-  const r = read('src/components/kampe/CreatedMatchReceipt.jsx');
-  assert.match(r, /Send til venner/);
-  assert.match(r, /WhatsApp, Messenger eller SMS/);
+test('kvitteringen er den samme for 2v2, Americano/Mexicano og liga, og "Send til venner" er den lime knap', () => {
+  // Ejeren 23. dec. 2026: den gamle kvittering "passer ikke så meget ind i temaet".
+  assert.match(read('src/components/opret/OpretKvittering.jsx'), /className="pm-kvit-share" onClick=\{onShare\}[\s\S]*Send til venner/);
+  for (const file of [
+    'src/components/kampe/CreatedMatchReceipt.jsx',
+    'src/features/americano/CreatedTournamentReceipt.tsx',
+    'src/dashboard/CreatedLeagueReceipt.jsx',
+  ]) {
+    const r = read(file);
+    assert.match(r, /<OpretKvittering/, file);
+    assert.match(r, /er oprettet/, file);
+    assert.match(r, /WhatsApp, Messenger eller SMS/, file);
+  }
+});
+
+test('kvitteringen lover ikke, at alle kan se en turnering, som kun er for dem med linket', () => {
+  const r = read('src/features/americano/CreatedTournamentReceipt.tsx');
+  assert.match(r, /is_public === false\s*\?\s*'Kun dem, du sender den til, kan se den\.'/);
 });
 
 test('kvitteringen tæller opretteren med (ikke "Vi mangler 4 spillere")', () => {
