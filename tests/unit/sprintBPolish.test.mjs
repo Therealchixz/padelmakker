@@ -19,9 +19,8 @@ test('Baner åbnes fra Kampe og hører til Kampe i bundmenuen; Beskeder i toplin
 });
 
 test('Sprint B: Americano create labels are aligned', () => {
-  const kampe = read('../../src/dashboard/KampeTab.jsx');
-  assert.match(kampe, /const createHeaderTitle = toolbarCreateLabel/);
-  assert.doesNotMatch(kampe, /Opret turnering/);
+  assert.match(read('../../src/features/americano/CreateAmericanoTournamentForm.tsx'), /name="Opret Americano\/Mexicano"/);
+  assert.doesNotMatch(read('../../src/dashboard/KampeTab.jsx'), /Opret turnering/);
 });
 
 test('Sprint B: chat header has no disabled More button', () => {

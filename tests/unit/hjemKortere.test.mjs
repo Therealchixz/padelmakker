@@ -23,7 +23,7 @@ test('"Opret kamp" står kun som knap, når der ingen åbne kampe er', async () 
   // Kampforslag (også fra en notifikation) og dine egne spilletider vises stadig.
   assert.match(panel, /const showStartBlock = showStart \|\| intents\.length > 0;/);
   assert.match(panel, /if \(!showStartBlock && proposals\.length === 0 && !focusId && !viewPlayer\) return null;/);
-  assert.match(panel, /onClick=\{\(\) => openQuickMatch\(\)\}/);
+  assert.match(panel, /onClick=\{\(\) => navigate\('\/dashboard\/kampe\?create=1'\)\}/);
 });
 
 test('kortere lister: højst 2 kampe under din næste kamp, aktivitet 3 ad gangen', async () => {

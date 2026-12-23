@@ -18,8 +18,6 @@ import { ScreenSkeleton } from '../components/ScreenSkeleton';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { MereTab } from './MereTab';
 import { SpilChooser } from '../components/SpilChooser';
-import { QuickMatchModal } from '../components/QuickMatchModal';
-import { openQuickMatch } from '../lib/quickMatchOpen.js';
 import { backStack } from '../lib/backStack';
 import { isOnOverlayHistoryEntry, useGoBack } from '../lib/useCloseOnBack';
 import '../styles/mere.css';
@@ -746,6 +744,13 @@ export function DashboardPage({ user, onLogout, showToast }) {
     }
   }, [pathTab, navigate]);
 
+  // Mailene linker til ?spil=1, når de foreslår, at man selv opretter en kamp.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("spil") === "1") {
+      navigate("/dashboard/kampe?create=1", { replace: true });
+    }
+  }, [location.search, navigate]);
+
   // "Hvornår kan du spille?" står kun i profilen (ejeren 16. dec. 2026). Profiler fra før,
   // hvor filtrene havde andre tider eller dage, gøres ens én gang, når appen åbnes.
   const sharedTimesSyncedRef = useRef(false);
@@ -1314,12 +1319,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
     setSpilChooserOpen(false);
     setTab("kampe", { search });
   };
-  // 2v2 åbner "Hvornår vil du spille?" oven på den side, man står på.
-  const pickQuickMatch = () => {
-    setSpilChooserOpen(false);
-    openQuickMatch();
-  };
-
   const openAdminPanel = async () => {
     let focusSubTab = null;
     if (isAdmin && user?.id) {
@@ -1908,11 +1907,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
         open={spilChooserOpen}
         onClose={() => setSpilChooserOpen(false)}
         onPick={pickSpil}
-        onQuick={pickQuickMatch}
         asSheet={isMobileView}
         canCreateLiga={isAdmin}
       />
-      <QuickMatchModal user={user} showToast={showToast} />
 
       {!hideMobileBottomNav && (
         <MobileBottomNav

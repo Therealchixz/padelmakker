@@ -8,6 +8,7 @@ import { KampeCreateHeader } from '../../components/kampe/KampeRedesignToolbar'
 import { CreatorTag } from '../../components/kampe/CreatorTag'
 import { EventDetailHero } from '../../components/kampe/EventDetailHero'
 import { formatMatchDateHeadlineDa } from '../../lib/matchDisplayUtils'
+import { levelRangeText } from '../../lib/padelLevelUtils'
 import {
   shownTotalRounds,
   formatAmericanoLiveRoundLabel,
@@ -247,7 +248,7 @@ export function AmericanoDetailSheet({
           typeLabel={getTournamentFormatLabel(tournament.format)}
           levelLabel={
             tournament.level_min != null && tournament.level_max != null
-              ? `Niveau ${Number(tournament.level_min).toFixed(1).replace('.', ',')}–${Number(tournament.level_max).toFixed(1).replace('.', ',')}`
+              ? levelRangeText(tournament.level_min, tournament.level_max)
               : null
           }
           status={heroStatus}

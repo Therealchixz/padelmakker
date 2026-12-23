@@ -1,6 +1,7 @@
 import { KampeCard, seatsLabel } from '../../components/kampe/KampeCard'
 import { listDateParts } from '../../components/kampe/listDateParts.js'
 import { formatTimeSlotDa } from '../../lib/matchDisplayUtils'
+import { levelRangeText } from '../../lib/padelLevelUtils'
 import { shownTotalRounds, getAmericanoTournamentMeta, getTournamentFormatLabel } from './americanoDisplayUtils'
 import type { AmericanoTournament } from './types'
 import { countLabel } from '../../lib/danishCount'
@@ -30,16 +31,10 @@ type Props = {
   onClick?: () => void
 }
 
-function fmtLevel(v: number | null | undefined): string {
-  const n = Number(v)
-  if (!Number.isFinite(n)) return ''
-  return n.toFixed(1).replace('.', ',')
-}
-
 function levelLabel(t: AmericanoTournament): string {
   const min = t.level_min
   const max = t.level_max
-  if (min != null && max != null) return `Niveau ${fmtLevel(min)}–${fmtLevel(max)}`
+  if (min != null && max != null) return levelRangeText(min, max)
   return 'Alle niveauer'
 }
 

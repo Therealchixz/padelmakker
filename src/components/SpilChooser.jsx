@@ -4,13 +4,12 @@ import { AppModal } from './AppModal';
 const OPTIONS = [
   {
     // Én vej til en 2v2-kamp (ejeren 22. dec. 2026). Før stod "Jeg vil spille" og "2v2-kamp"
-    // over hinanden og endte begge i en åben kamp. Åbner "Hvornår vil du spille?"
-    // (QuickMatchModal), og derfra kan man udfylde det hele selv.
+    // over hinanden og endte begge i en åben kamp.
     id: '2v2',
     title: '2v2-kamp',
     text: 'Sig hvornår du kan, så får spillere på dit niveau besked.',
     icon: Swords,
-    quick: true,
+    search: 'create=1',
   },
   {
     id: 'americano',
@@ -32,11 +31,10 @@ const OPTIONS = [
 
 /**
  * Valget bag Spil-knappen: hvilken slags kamp du vil spille.
- * `onPick(search)` går til Kampe med formularen åben; `onQuick()` åbner "Hvornår vil du
- * spille?", som er vejen til en 2v2-kamp.
+ * `onPick(search)` går til Kampe med formularen åben.
  * Paa telefonen glider det op nedefra som et ark; paa computer er det en lille dialog.
  */
-export function SpilChooser({ open, onClose, onPick, onQuick, asSheet = false, canCreateLiga = false }) {
+export function SpilChooser({ open, onClose, onPick, asSheet = false, canCreateLiga = false }) {
   return (
     <AppModal
       open={open}
@@ -59,11 +57,11 @@ export function SpilChooser({ open, onClose, onPick, onQuick, asSheet = false, c
         {asSheet ? <div className="pm-spil-sheet-grip" aria-hidden /> : null}
         <h2 className="pm-spil-sheet-title">Hvad vil du spille?</h2>
         <ul className="pm-spil-sheet-list">
-          {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin, quick }) => {
+          {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin }) => {
             const limited = !canCreateLiga && Boolean(searchNoAdmin);
             return (
             <li key={id}>
-              <button type="button" className="pm-spil-option" data-spil-option={id} onClick={() => (quick ? onQuick() : onPick(limited ? searchNoAdmin : search))}>
+              <button type="button" className="pm-spil-option" data-spil-option={id} onClick={() => onPick(limited ? searchNoAdmin : search)}>
                 <span className="pm-spil-option-icon" aria-hidden><Icon size={22} /></span>
                 <span className="pm-spil-option-text">
                   <span className="pm-spil-option-title">{title}</span>

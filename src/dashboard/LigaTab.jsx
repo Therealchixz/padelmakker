@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
-import { theme, btn, inputStyle, font } from '../lib/platformTheme';
+import { theme, btn, font } from '../lib/platformTheme';
 import { Plus, Check, Copy, ArrowRight } from 'lucide-react';
 import { ScopeSearchControls } from '../components/ScopeSearchControls';
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
@@ -29,21 +29,19 @@ import {
   leagueTeamRank,
   resolveLigaMatchSystem,
 } from '../lib/ligaSchedule';
-import { APP_REGIONS, leagueRegionLabel } from '../lib/appRegions';
+import { leagueRegionLabel } from '../lib/appRegions';
 import { ligaMatchSystemLabel } from '../lib/ligaDisplayUtils';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { notifyLeagueStarted } from '../lib/notifyKampeEntityStarted';
-import { scrollFormFieldIntoView, fieldValidationErrorStyle, fieldValidationMessage } from '../lib/formValidationScroll';
 import { sendPushNotificationsForUsers } from '../lib/notifications';
-import { leagueScheduleError, resolveLeagueEndDate } from '../lib/ligaCreateDefaults.js';
-import { LigaSchedulePicker } from './LigaSchedulePicker';
+import { CreateLeagueForm } from './CreateLeagueForm';
 import { formatMatchDateDa } from '../lib/matchDisplayUtils';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
 import { buildAdminChatPath } from '../lib/adminContactUtils';
 import { shareLeague, shareResultToastMessage } from '../lib/shareUtils';
-import { useCloseOnBack, useGoBack, useStepsOnBack } from '../lib/useCloseOnBack';
+import { useCloseOnBack, useGoBack } from '../lib/useCloseOnBack';
 import {
   parseKampeDetailRoute,
   buildKampeLigaDetailPath,
@@ -206,20 +204,6 @@ export function LigaTab({
   const [createOpenLocal, setCreateOpenLocal] = useState(false);
   const createOpen = createOpenProp !== undefined ? createOpenProp : createOpenLocal;
   const setCreateOpen = onCreateOpenChange !== undefined ? onCreateOpenChange : setCreateOpenLocal;
-  const ligaCreateFormRef = useRef(null);
-  const [createForm, setCreateForm] = useState({ name: '', region: '', num_divisions: 1, registration_deadline: '', start_date: '', description: '', season_type: 'monthly', end_date: '', max_teams: '', match_system: 'round_robin', points_win: 3, points_draw: 1, points_loss: 0, promotion_spots: 2, relegation_spots: 2, rules_notes: '' });
-  const [createStep, setCreateStep] = useState(1);
-  const [createFieldError, setCreateFieldError] = useState(null);
-  useStepsOnBack(createOpen ? createStep : 1, (step) => { setCreateStep(step); setCreateFieldError(null); });
-  const ligaCreateNameFieldRef = useRef(null);
-  const ligaCreateStartDateFieldRef = useRef(null);
-  const ligaCreateEndDateFieldRef = useRef(null);
-
-  // Scroll til toppen ved skift mellem trin i opret-wizarden
-  useEffect(() => {
-    if (createOpen && typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [createStep, createOpen]);
-
   // Create team form
   const [teamFormLeagueId, setTeamFormLeagueId] = useState(null);
   const [teamName, setTeamName] = useState('');
@@ -641,58 +625,13 @@ export function LigaTab({
     finally { setBusyId(null); }
   };
 
-  const createLeague = async () => {
-    if (!createForm.name.trim()) {
-      setCreateStep(1);
-      setCreateFieldError({ field: 'name', message: 'Angiv et navn til ligaen.' });
-      scrollFormFieldIntoView(ligaCreateNameFieldRef.current);
-      return;
-    }
-    if (!createForm.start_date) {
-      setCreateStep(1);
-      setCreateFieldError({ field: 'start_date', message: 'Angiv en sæsonstart-dato.' });
-      scrollFormFieldIntoView(ligaCreateStartDateFieldRef.current);
-      return;
-    }
-    const scheduleError = leagueScheduleError(createForm);
-    if (scheduleError) {
-      setCreateStep(1);
-      setCreateFieldError(scheduleError);
-      scrollFormFieldIntoView(
-        scheduleError.field === 'end_date' ? ligaCreateEndDateFieldRef.current : ligaCreateStartDateFieldRef.current,
-      );
-      return;
-    }
+  const createLeague = async (row) => {
     setBusyId('create');
     try {
-      const maxT = createForm.max_teams !== '' ? parseInt(createForm.max_teams, 10) : null;
-      // Formularen spørger ikke om slutdato, men databasen kræver én.
-      const endDate = resolveLeagueEndDate(createForm.start_date, createForm.end_date, createForm.season_type);
-      const { data: created, error } = await supabase.from('leagues').insert({
-        name: createForm.name.trim(),
-        description: createForm.description.trim() || null,
-        season_type: createForm.season_type,
-        start_date: createForm.start_date,
-        end_date: endDate,
-        max_teams: maxT && maxT > 0 ? maxT : null,
-        region: createForm.region || null,
-        num_divisions: createForm.num_divisions || 1,
-        registration_deadline: createForm.registration_deadline || null,
-        match_system: createForm.match_system || 'round_robin',
-        points_win: createForm.points_win ?? 3,
-        points_draw: createForm.points_draw ?? 1,
-        points_loss: createForm.points_loss ?? 0,
-        promotion_spots: createForm.promotion_spots ?? 2,
-        relegation_spots: createForm.relegation_spots ?? 2,
-        rules_notes: createForm.rules_notes.trim() || null,
-        created_by: user.id,
-      }).select('id').single();
+      const { data: created, error } = await supabase.from('leagues').insert(row).select('id').single();
       if (error) throw error;
-      setCreateStep(1);
-      setCreateFieldError(null);
       await setCreateOpen(false, { created: true });
-      setCreatedLeagueReceipt({ id: created?.id, name: createForm.name.trim(), start_date: createForm.start_date, end_date: endDate, max_teams: maxT, num_divisions: createForm.num_divisions || 1, match_system: createForm.match_system, region: createForm.region, registration_deadline: createForm.registration_deadline, points_win: createForm.points_win, points_draw: createForm.points_draw, points_loss: createForm.points_loss });
-      setCreateForm({ name: '', region: '', num_divisions: 1, registration_deadline: '', start_date: '', description: '', season_type: 'monthly', end_date: '', max_teams: '', match_system: 'round_robin', points_win: 3, points_draw: 1, points_loss: 0, promotion_spots: 2, relegation_spots: 2, rules_notes: '' });
+      setCreatedLeagueReceipt({ ...row, id: created.id });
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -1029,285 +968,9 @@ export function LigaTab({
         />
       )}
 
-      {isAdmin && createOpen ? (() => {
-        const ligaInputStyle = { ...inputStyle, marginBottom: 0 };
-        const ligaNameError = fieldValidationMessage(createFieldError, 'name');
-        const ligaStartDateError = fieldValidationMessage(createFieldError, 'start_date');
-        const ligaEndDateError = fieldValidationMessage(createFieldError, 'end_date');
-        const ligaDeadlineError = fieldValidationMessage(createFieldError, 'registration_deadline');
-        /** Valg til "Maks. antal hold" i opret-guiden (tom = ingen grænse). */
-        const LIGA_MAX_TEAMS_OPTIONS = [4, 6, 8, 10, 12, 16, 20, 24, 32];
-        const MATCH_SYSTEMS = [
-          { id: 'round_robin', label: 'Alle-mod-alle', desc: 'Alle hold mødes én gang. Hele kampprogrammet genereres ved start.' },
-          { id: 'swiss', label: 'Swiss-system', desc: 'Hold parres efter stilling hver runde — færre kampe, jævnbyrdigt.' },
-          { id: 'knockout', label: 'Knockout', desc: 'Single-elimination: tab = færdig. Kun vindere går videre.' },
-        ];
-        const SummaryRow = ({ label, value }) => (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--pm-americano-tie-border)' }}>
-            <span style={{ fontSize: 12, color: theme.textLight }}>{label}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: theme.text, textAlign: 'right' }}>{value}</span>
-          </div>
-        );
-        return (
-        <div
-          ref={ligaCreateFormRef}
-          className="pm-ui-card pm-create-form-anchor pm-create-form-panel"
-          style={{ paddingTop: '16px', paddingBottom: '16px', marginBottom: '16px', width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden' }}
-        >
-          {/* Wizard indicator */}
-          <div className="pm-wiz" style={{ margin: '0 0 16px' }}>
-            {[{ n: 1, label: 'Info' }, { n: 2, label: 'Regler' }, { n: 3, label: 'Bekræft' }].map((s, i, arr) => {
-              const state = s.n < createStep ? 'done' : s.n === createStep ? 'on' : '';
-              return (
-                <span key={s.n} style={{ display: 'contents' }}>
-                  <div className={`pm-wiz-step${state ? ' ' + state : ''}`}>
-                    <div className="pm-wiz-num">{state === 'done' ? <Check size={14} strokeWidth={3} aria-label="Færdig" /> : s.n}</div>
-                    <span className="pm-wiz-label">{s.label}</span>
-                  </div>
-                  {i < arr.length - 1 && <div className="pm-wiz-line" />}
-                </span>
-              );
-            })}
-          </div>
-
-          {/* Step 1: Grundlæggende info */}
-          {createStep === 1 && (
-            <>
-              <div className="pm-field" ref={ligaCreateNameFieldRef}>
-                <label htmlFor="liga-create-name">Ligaens navn</label>
-                <input
-                  id="liga-create-name"
-                  value={createForm.name}
-                  onChange={e => {
-                    setCreateForm(f => ({ ...f, name: e.target.value }));
-                    if (createFieldError?.field === 'name') setCreateFieldError(null);
-                  }}
-                  placeholder="F.eks. Sommer Liga 2026"
-                  style={{ ...ligaInputStyle, ...fieldValidationErrorStyle(Boolean(ligaNameError)) }}
-                  aria-invalid={ligaNameError ? true : undefined}
-                  aria-describedby={ligaNameError ? 'liga-create-name-error' : undefined}
-                />
-                {ligaNameError && (
-                  <div id="liga-create-name-error" role="alert" style={{ color: theme.red, fontSize: 12, marginTop: 6 }}>
-                    {ligaNameError}
-                  </div>
-                )}
-              </div>
-              <div className="pm-field">
-                <label>Region</label>
-                <select
-                  value={createForm.region}
-                  onChange={e => setCreateForm(f => ({ ...f, region: e.target.value }))}
-                  style={ligaInputStyle}
-                >
-                  <option value="">Vælg region</option>
-                  {APP_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-              <div className="pm-field">
-                <label>Antal divisioner</label>
-                <div className="pm-stepper">
-                  <button type="button" className="pm-stepper-btn" onClick={() => setCreateForm(f => ({ ...f, num_divisions: Math.max(1, (f.num_divisions || 1) - 1) }))}>−</button>
-                  <span className="pm-stepper-val">{createForm.num_divisions || 1}</span>
-                  <button type="button" className="pm-stepper-btn" onClick={() => setCreateForm(f => ({ ...f, num_divisions: Math.min(8, (f.num_divisions || 1) + 1) }))}>+</button>
-                </div>
-                <div className="pm-field-hint">Hold inddeles automatisk i divisioner efter niveau, når ligaen starter.</div>
-              </div>
-              <div className="pm-field">
-                <label>Maks. antal hold</label>
-                <select
-                  value={createForm.max_teams}
-                  onChange={e => setCreateForm(f => ({ ...f, max_teams: e.target.value }))}
-                  style={ligaInputStyle}
-                  aria-label="Maks. antal hold"
-                >
-                  <option value="">Ingen grænse</option>
-                  {LIGA_MAX_TEAMS_OPTIONS.map(n => <option key={n} value={String(n)}>{n} hold</option>)}
-                </select>
-                <div className="pm-field-hint">Når så mange hold er tilmeldt, er ligaen fyldt, og der kan ikke tilmeldes flere.</div>
-              </div>
-              <LigaSchedulePicker
-                form={createForm}
-                onChange={(patch) => {
-                  setCreateForm(f => ({ ...f, ...patch }));
-                  if (createFieldError && Object.keys(patch).includes(createFieldError.field)) setCreateFieldError(null);
-                }}
-                errors={{
-                  registration_deadline: ligaDeadlineError,
-                  start_date: ligaStartDateError,
-                  end_date: ligaEndDateError,
-                }}
-                inputStyle={ligaInputStyle}
-                errorStyle={fieldValidationErrorStyle}
-                startRef={ligaCreateStartDateFieldRef}
-                endRef={ligaCreateEndDateFieldRef}
-              />
-              <div style={{ margin: '0 18px 14px', background: 'var(--pm-surface-muted)', border: '1px solid var(--pm-americano-tie-border)', borderRadius: 'var(--pm-radius-sm)', padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <svg style={{ width: 15, height: 15, color: 'var(--pm-accent)', flexShrink: 0, marginTop: 1 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                <span style={{ fontSize: 12, color: theme.textLight, lineHeight: 1.55 }}>Du kan konfigurere specifikke regler og kampsystem i de næste trin.</span>
-              </div>
-              <div className="pm-format-card">
-                <b>Skab dit fællesskab</b>
-                <p>Ligaer samler spillere på alle niveauer — og giver faste kampe hele sæsonen.</p>
-              </div>
-            </>
-          )}
-
-          {/* Step 2: Divisionsindstillinger / Regler */}
-          {createStep === 2 && (
-            <>
-              <div style={{ fontSize: 11, fontWeight: 700, color: theme.textLight, margin: '0 18px 8px' }}>Kampsystem</div>
-              {MATCH_SYSTEMS.map(ms => (
-                <div
-                  key={ms.id}
-                  onClick={() => setCreateForm(f => ({ ...f, match_system: ms.id }))}
-                  style={{ margin: '0 18px 9px', padding: '13px 14px', borderRadius: 'var(--pm-radius-sm)', border: `1.5px solid ${createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-accent-bg)' : 'var(--pm-surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: theme.text }}>{ms.label}</div>
-                    <div style={{ fontSize: 12, color: theme.textLight, marginTop: 2 }}>{ms.desc}</div>
-                  </div>
-                  <div style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'var(--pm-border)'}`, background: createForm.match_system === ms.id ? 'var(--pm-accent-solid)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {createForm.match_system === ms.id && <svg style={{ width: 10, height: 10 }} viewBox="0 0 24 24" fill="none" stroke="var(--pm-on-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4L19 7"/></svg>}
-                  </div>
-                </div>
-              ))}
-
-              {createForm.match_system === 'knockout' ? (
-                <div style={{ margin: '4px 18px 12px', padding: '12px 14px', borderRadius: 'var(--pm-radius-sm)', border: '1px solid var(--pm-border)', background: 'var(--pm-surface-muted)', fontSize: 12, color: theme.textMid, lineHeight: 1.5 }}>
-                  Knockout bruger ikke stillingspoint — kun kampresultater afgør, hvem der går videre.
-                </div>
-              ) : (
-                <>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: theme.textLight, margin: '4px 18px 8px' }}>Pointsystem</div>
-                  <div style={{ margin: '0 18px 12px', border: '1px solid var(--pm-border)', borderRadius: 'var(--pm-radius-sm)', background: 'var(--pm-surface)', overflow: 'hidden' }}>
-                    {[
-                      { key: 'points_win', label: 'Vundet kamp (2-0 eller 2-1)', desc: 'Standard point for sejr', min: 1, max: 9 },
-                      { key: 'points_draw', label: 'Tab i tiebreak (7-6)', desc: 'Consolation-point ved 7-6-nederlag', min: 0, max: 5 },
-                      { key: 'points_loss', label: 'Tabt kamp', desc: 'Klart nederlag (fx 6-2)', min: 0, max: 3 },
-                    ].map((row, idx, arr) => (
-                      <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: idx < arr.length - 1 ? '1px solid var(--pm-border)' : 'none' }}>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 600, fontSize: 13, color: theme.text }}>{row.label}</div>
-                          <div style={{ fontSize: 11, color: theme.textLight, marginTop: 1 }}>{row.desc}</div>
-                        </div>
-                        <div className="pm-stepper" style={{ width: 108 }}>
-                          <button type="button" className="pm-stepper-btn" style={{ width: 30, height: 30 }} onClick={() => setCreateForm(f => ({ ...f, [row.key]: Math.max(row.min, (f[row.key] ?? 0) - 1) }))}>−</button>
-                          <span className="pm-stepper-val" style={{ fontSize: 14 }}>{createForm[row.key] ?? 0}</span>
-                          <button type="button" className="pm-stepper-btn" style={{ width: 30, height: 30 }} onClick={() => setCreateForm(f => ({ ...f, [row.key]: Math.min(row.max, (f[row.key] ?? 0) + 1) }))}>+</button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              <div className="pm-field">
-                <label>Særlige regler eller noter <span style={{ fontWeight: 400, color: theme.textLight }}>(valgfri)</span></label>
-                <textarea
-                  value={createForm.rules_notes}
-                  onChange={e => setCreateForm(f => ({ ...f, rules_notes: e.target.value }))}
-                  placeholder="Eks: 'Golden point ved 40-40' eller 'Match-tiebreak i 3. sæt'..."
-                  rows={3}
-                  style={{ ...ligaInputStyle, resize: 'vertical' }}
-                />
-              </div>
-              <div className="pm-format-card">
-                <b>Officielle regler som udgangspunkt</b>
-                <p>Din liga følger de officielle Dansk Padel Forbund-regler, medmindre du tilføjer egne.</p>
-              </div>
-            </>
-          )}
-
-          {/* Step 3: Bekræft */}
-          {createStep === 3 && (
-            <>
-              {/* Grundlæggende info */}
-              <div style={{ margin: '0 18px 12px', border: '1px solid var(--pm-border)', borderRadius: 'var(--pm-radius-sm)', background: 'var(--pm-surface)', padding: '14px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, marginBottom: 8, borderBottom: '1px solid var(--pm-border)' }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>Grundlæggende info</span>
-                  <button type="button" onClick={() => { setCreateStep(1); setCreateFieldError(null); }} style={{ fontSize: 12, fontWeight: 600, color: 'var(--pm-accent)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Redigér</button>
-                </div>
-                <SummaryRow label="Navn" value={createForm.name || '—'} />
-                <SummaryRow label="Region" value={createForm.region || '—'} />
-                <SummaryRow label="Antal divisioner" value={createForm.num_divisions || 1} />
-                <SummaryRow label="Maks. antal hold" value={createForm.max_teams ? `${createForm.max_teams} hold` : 'Ingen grænse'} />
-                <SummaryRow label="Tilmeldingsfrist" value={createForm.registration_deadline ? formatMatchDateDa(createForm.registration_deadline) : '—'} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, paddingTop: 6 }}>
-                  <span style={{ fontSize: 12, color: theme.textLight }}>Sæson</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: theme.text }}>
-                    {createForm.start_date
-                      ? `${formatMatchDateDa(createForm.start_date)} – ${formatMatchDateDa(resolveLeagueEndDate(createForm.start_date, createForm.end_date, createForm.season_type))}`
-                      : '—'}
-                  </span>
-                </div>
-              </div>
-              {/* Regler & kampsystem */}
-              <div style={{ margin: '0 18px 14px', border: '1px solid var(--pm-border)', borderRadius: 'var(--pm-radius-sm)', background: 'var(--pm-surface)', padding: '14px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, marginBottom: 8, borderBottom: '1px solid var(--pm-border)' }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>Regler &amp; kampsystem</span>
-                  <button type="button" onClick={() => { setCreateStep(2); setCreateFieldError(null); }} style={{ fontSize: 12, fontWeight: 600, color: 'var(--pm-accent)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Redigér</button>
-                </div>
-                <SummaryRow label="Kampsystem" value={ligaMatchSystemLabel(createForm.match_system)} />
-                {createForm.match_system === 'knockout' ? (
-                  <SummaryRow label="Point" value="Ikke i brug (knockout)" />
-                ) : (
-                  <SummaryRow label="Point" value={`${createForm.points_win} sejr · ${createForm.points_draw} tiebreak-tab · ${createForm.points_loss} nederlag`} />
-                )}
-              </div>
-              <div style={{ margin: '0 18px 14px', background: 'var(--pm-surface-muted)', border: '1px solid var(--pm-border)', borderRadius: 'var(--pm-radius-sm)', padding: '11px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <svg style={{ width: 15, height: 15, color: 'var(--pm-accent)', flexShrink: 0, marginTop: 1 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 18-5v12L3 13v-2Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-                <span style={{ fontSize: 12, color: theme.textLight, lineHeight: 1.6 }}>Når du trykker <b style={{ color: theme.text }}>&quot;Opret liga&quot;</b>, bliver ligaen synlig i oversigten, og hold kan tilmelde sig med det samme.</span>
-              </div>
-            </>
-          )}
-
-          {/* Navigation */}
-          <div style={{ display: 'flex', gap: 10, padding: '0 18px' }}>
-            {createStep > 1 ? (
-              <button type="button" onClick={() => { setCreateStep(s => s - 1); setCreateFieldError(null); }} style={{ ...btn(false, { size: 'md', fontWeight: 600 }), flex: 1 }}>
-                ← Tilbage
-              </button>
-            ) : (
-              <button type="button" onClick={() => { void setCreateOpen(false); setCreateFieldError(null); }} style={{ ...btn(false, { size: 'md', fontWeight: 600 }), flex: 1 }}>
-                Annullér
-              </button>
-            )}
-            {createStep < 3 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (createStep === 1 && !createForm.name.trim()) {
-                    setCreateFieldError({ field: 'name', message: 'Angiv et navn til ligaen.' });
-                    scrollFormFieldIntoView(ligaCreateNameFieldRef.current);
-                    return;
-                  }
-                  if (createStep === 1 && !createForm.start_date) {
-                    setCreateFieldError({ field: 'start_date', message: 'Angiv en sæsonstart-dato.' });
-                    scrollFormFieldIntoView(ligaCreateStartDateFieldRef.current);
-                    return;
-                  }
-                  setCreateFieldError(null);
-                  setCreateStep(s => s + 1);
-                }}
-                style={{ ...btn(true, { size: 'md', fontWeight: 600 }), flex: 2 }}
-              >
-                {createStep === 1 ? 'Næste: Divisionsindstillinger →' : 'Næste: Bekræft liga →'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={createLeague}
-                disabled={busyId === 'create'}
-                style={{ ...btn(true, { size: 'md', fontWeight: 600 }), flex: 2 }}
-              >
-                {busyId === 'create' ? 'Opretter…' : 'Opret liga'}
-              </button>
-            )}
-          </div>
-        </div>
-        );
-      })() : !embedDetailLeagueId ? (
+      {isAdmin && createOpen ? (
+        <CreateLeagueForm user={user} creating={busyId === 'create'} onCreate={(row) => void createLeague(row)} />
+      ) : !embedDetailLeagueId ? (
         <>
       {/* Ventende invitationer */}
       {pendingInvites.length > 0 && (

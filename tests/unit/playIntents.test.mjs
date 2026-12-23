@@ -140,9 +140,9 @@ test('aktive hensigter vises som chips under knappen', () => {
   assert.match(src, /pm-play-intent-chip__x/);
   // Siden 24. sep. 2026 opretter knappen en åben kamp; findes der allerede en
   // i samme tidsrum, vises den først.
-  const modal = readFileSync('src/components/QuickMatchModal.jsx', 'utf8');
-  assert.match(modal, /findOverlappingOpenMatches/);
-  assert.match(modal, /Der er allerede en åben kamp/);
+  const form = readFileSync('src/components/kampe/CreateMatchForm.jsx', 'utf8');
+  assert.match(form, /findOverlappingOpenMatches/);
+  assert.match(form, /Der er allerede en åben kamp/);
 });
 
 test('shortTime klipper sekunder fra Postgres-tider', () => {

@@ -35,8 +35,8 @@ test('formatIsoForDisplay maps YYYY-MM-DD to dd.mm.yyyy', async () => {
 test('datofelter bruger den danske facade i stedet for browserens format', async () => {
   // Det indbyggede felt viser datoen i telefonens sprog (09/23/2026 på engelsk).
   const files = [
-    '../../src/components/kampe/CreateMatchForm.jsx',
-    '../../src/features/americano/CreateAmericanoTournamentForm.tsx',
+    '../../src/components/kampe/EditMatchModal.jsx',
+    '../../src/features/americano/EditAmericanoModal.jsx',
     '../../src/dashboard/BeskedTab.jsx',
     '../../src/components/VenueSchedule.jsx',
   ];
@@ -44,5 +44,18 @@ test('datofelter bruger den danske facade i stedet for browserens format', async
     const source = await readFile(new URL(rel, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /<input\s+type="(date|time)"/, rel);
     assert.match(source, /<DateInputField/, rel);
+  }
+});
+
+test('opret-formularerne har deres egen kalender i stedet for et datofelt', async () => {
+  const files = [
+    '../../src/components/kampe/CreateMatchForm.jsx',
+    '../../src/features/americano/CreateAmericanoTournamentForm.tsx',
+    '../../src/dashboard/CreateLeagueForm.jsx',
+  ];
+  for (const rel of files) {
+    const source = await readFile(new URL(rel, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /type="(date|time)"/, rel);
+    assert.match(source, /<(Tidspunkt|Kalender)/, rel);
   }
 });

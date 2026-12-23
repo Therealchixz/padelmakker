@@ -67,7 +67,11 @@ export function CreatedMatchReceipt({ match, user, showToast, onClose, onAddToCa
         <div style={{ textAlign: 'center', padding: '16px 32px 0' }}>
           <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.3px', color: theme.text }}>Kamp oprettet!</div>
           <p style={{ fontSize: 13, color: theme.textMid, marginTop: 6, marginBottom: 0 }}>
-            {isClosed ? 'Din lukkede kamp er klar – invitér dine spillere.' : 'Din kamp er nu synlig for andre spillere.'}
+            {isClosed
+              ? 'Din lukkede kamp er klar – invitér dine spillere.'
+              : m.notified > 0
+                ? `${m.notified} ${m.notified === 1 ? 'spiller' : 'spillere'} på dit niveau har fået besked.`
+                : 'Din kamp er nu synlig for andre spillere.'}
           </p>
         </div>
 

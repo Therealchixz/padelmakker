@@ -120,11 +120,7 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(chooser.getByRole('button', { name: /Americano/ })).toBeVisible()
     await expect(chooser.getByRole('button', { name: /Liga/ })).toBeVisible()
     await chooser.getByRole('button', { name: /2v2-kamp/ }).click()
-    // Vinduet åbner oven på siden, og derfra kan man udfylde det hele selv (gemmer intet).
-    const when = page.getByRole('dialog', { name: 'Hvornår vil du spille?' })
-    await expect(when).toBeVisible({ timeout: 20_000 })
-    await when.getByRole('button', { name: /Har du allerede en bane/ }).click()
-    await expect(page.getByRole('heading', { name: 'Opret kamp' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hvornår vil du spille?' })).toBeVisible({ timeout: 20_000 })
   })
 
   test('Spil-valget åbner Americano- og liga-formularen (gemmer intet)', async ({ page }) => {
@@ -133,22 +129,46 @@ test.describe('Logged-in dashboard flows', () => {
     await page.goto('/dashboard/hjem')
     await nav.getByRole('button', { name: /Spil/ }).click()
     await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Americano/ }).click()
-    await expect(page.getByRole('heading', { name: 'Opret Americano/Mexicano' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hvad vil I spille?' })).toBeVisible({ timeout: 20_000 })
     await page.goto('/dashboard/hjem')
     await nav.getByRole('button', { name: /Spil/ }).click()
     await page.getByRole('dialog', { name: 'Hvad vil du spille?' }).getByRole('button', { name: /Liga/ }).click()
     // Kun admin kan oprette en liga (formularen "Opret liga" aabner); andre lander paa liga-oversigten.
-    const ligaCreate = page.getByRole('heading', { name: 'Opret liga' })
+    const ligaCreate = page.getByRole('heading', { level: 1, name: 'Hvad skal ligaen hedde?' })
     const ligaTab = page.getByRole('tab', { name: /^Liga/, selected: true })
     await expect(ligaCreate.or(ligaTab).first()).toBeVisible({ timeout: 20_000 })
   })
 
-  test('?spil=1 åbner valget af tid direkte (gemmer intet)', async ({ page }) => {
+  test('?spil=1 åbner opret-formularen direkte (gemmer intet)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/dashboard/hjem?spil=1')
-    await expect(page.getByRole('dialog', { name: 'Hvornår vil du spille?' })).toBeVisible({ timeout: 20_000 })
-    // Adressen ryddes, saa tilbage-knappen ikke aabner valget igen.
-    await expect(page).toHaveURL(/\/dashboard\/hjem$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Hvornår vil du spille?' })).toBeVisible({ timeout: 20_000 })
+    // Adressen ryddes, saa tilbage-knappen ikke aabner formularen igen.
+    await expect(page).toHaveURL(/\/dashboard\/kampe$/)
+  })
+
+  test('Opret kamp: trin for trin til overblikket og tilbage igen (gemmer intet)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const step = (name: string) => page.getByRole('heading', { level: 1, name })
+    await page.goto('/dashboard/kampe?create=1')
+    await expect(step('Hvornår vil du spille?')).toBeVisible({ timeout: 20_000 })
+    // En dag om en måned kan vælges.
+    await page.getByRole('button', { name: 'Næste måned' }).click()
+    await page.getByRole('button', { name: /den 15\./ }).click()
+    await page.getByRole('button', { name: 'Næste', exact: true }).click()
+    // Er der allerede en åben kamp på det tidspunkt, vises den først.
+    const own = page.getByRole('button', { name: 'Lav min egen kamp' })
+    await expect(own.or(step('Hvor og med hvem?')).first()).toBeVisible({ timeout: 20_000 })
+    if (await own.isVisible()) await own.click()
+    await expect(step('Hvor og med hvem?')).toBeVisible()
+    await page.getByLabel('Pris pr. person').fill('19')
+    await page.getByRole('button', { name: 'Næste', exact: true }).click()
+    await expect(step('Sådan ser de andre din kamp')).toBeVisible()
+    await expect(page.getByText('19 kr. · MobilePay')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Opret kamp', exact: true })).toBeEnabled()
+    await page.goBack()
+    await expect(step('Hvor og med hvem?')).toBeVisible()
+    await expect(page.getByLabel('Pris pr. person')).toHaveValue('19')
   })
 
   test('profil-redigering viser blokerede spillere-sektion', async ({ page }) => {
@@ -242,8 +262,6 @@ test.describe('Logged-in dashboard flows', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     // Samme adresse som knappen "Opret turnering" på Hjem, når der ingen aktivitet er.
     await page.goto('/dashboard/kampe?format=americano&create=1')
-    await expect(page.getByRole('heading', { name: 'Opret Americano/Mexicano' })).toBeVisible({ timeout: 20_000 })
-    await page.goto('/dashboard/kampe?create=1')
-    await expect(page.getByRole('heading', { name: 'Opret kamp' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hvad vil I spille?' })).toBeVisible({ timeout: 20_000 })
   })
 })

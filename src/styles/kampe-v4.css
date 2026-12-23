@@ -45,32 +45,6 @@ label.pm-kampe-v2-sheet-label { display: block; }
   border-radius: 999px;
 }
 
-/* Opret kamp: ingen kort-i-kort, og trinene kan laeses */
-.pm-kampe-v4-root .pm-create-form-panel {
-  border: 1px solid var(--pm-border) !important;
-  border-radius: var(--pm-radius-lg);
-  box-shadow: none !important;
-}
-.pm-kampe-v4-root .pm-create-form-panel .pm-wiz {
-  margin: 0 0 18px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-.pm-kampe-v4-root .pm-wiz-num {
-  width: 30px;
-  height: 30px;
-  font-family: var(--pm-font-data);
-  font-size: 13px;
-}
-.pm-kampe-v4-root .pm-wiz-step.on .pm-wiz-num {
-  background: var(--pm-accent-solid);
-  border-color: var(--pm-accent-solid);
-  color: var(--pm-on-accent);
-}
-.pm-kampe-v4-root .pm-wiz-label { font-size: 12px; }
-.pm-kampe-v4-root .pm-wiz-line { margin-bottom: 18px; }
 .pm-kampe-v4-root .pm-form-submit {
   display: inline-flex;
   align-items: center;

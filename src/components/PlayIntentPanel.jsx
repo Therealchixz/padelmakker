@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, Clock, X, Users } from 'lucide-react';
 import { theme, btn, font } from '../lib/platformTheme';
 import { useScreenState } from '../lib/screenCache';
-import { openQuickMatch } from '../lib/quickMatchOpen.js';
 import { backStack } from '../lib/backStack.js';
 import { useGoBack } from '../lib/useCloseOnBack.js';
 import { AppModal } from './AppModal';
@@ -27,8 +26,8 @@ import {
 } from '../lib/playIntents';
 
 /**
- * Knappen "Opret kamp" på Hjem og Kampe. Den åbner "Hvornår vil du spille?"
- * (QuickMatchModal), som er den ene vej til en 2v2-kamp (ejeren 22. dec. 2026).
+ * Knappen "Opret kamp" på Hjem. Den åbner opret-formularen, som er den ene vej til en 2v2-kamp
+ * (ejeren 22. dec. 2026).
  *
  * Forslag fra den gamle pulje ("I er 4 — bekræft") vises stadig, så længe
  * der findes nogen.
@@ -388,7 +387,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
           {showStart ? (
             <>
               {startCopy ? <p>{startCopy}</p> : null}
-              <button type="button" className="pm-state-main" onClick={() => openQuickMatch()}>Opret kamp</button>
+              <button type="button" className="pm-state-main" onClick={() => navigate('/dashboard/kampe?create=1')}>Opret kamp</button>
             </>
           ) : (
             <p className="pm-play-intent-label">Her har du sagt, at du kan spille</p>
