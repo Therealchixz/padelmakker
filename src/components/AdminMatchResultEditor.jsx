@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { theme } from '../lib/platformTheme';
 import { AppModal } from './AppModal';
 import PadelMatchResultInput from './PadelMatchResultInput';
 import { adminCorrectMatchResultAndRecalcElo } from '../lib/adminCorrectMatchResult';
@@ -7,6 +6,7 @@ import { buildMatchResultUpdateFields } from '../lib/matchResultPayload';
 import { matchResultRowToPadelResult } from '../lib/matchResultFromRow';
 import { validateMatchRosterForElo, validateSubmittedPadelResult } from '../lib/padelResultGuards';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import '../styles/liga-detalje.css';
 
 export function AdminMatchResultEditor({ match, matchResult, players, onClose, onSaved }) {
   const ask = useConfirm();
@@ -63,32 +63,26 @@ export function AdminMatchResultEditor({ match, matchResult, players, onClose, o
     <AppModal
       open
       onClose={onClose}
-      ariaLabel="Ret kampresultat (admin)"
+      title="Ret resultat"
+      showClose={!busy}
       maxWidth={520}
       zIndex={1100}
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
-      contentStyle={{ maxHeight: '92vh' }}
     >
-      <div className="pm-modal-body pm-modal-body--compact" style={{ overflowY: 'auto', maxHeight: '92vh' }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 800, color: theme.text }}>
-          Ret kampresultat (admin)
-        </h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12, color: theme.textMid, lineHeight: 1.45 }}>
-          {match?.court_name || 'Kamp'} · ELO genberegnes automatisk for alle spillere.
-        </p>
-        {busy ? (
-          <p style={{ fontSize: 13, color: theme.textMid, textAlign: 'center', padding: 24 }}>
-            Genberegner ELO…
-          </p>
-        ) : (
+      <div className="pm-vindue">
+        {/* Bliver stående, mens der gemmes, så tallene ikke forsvinder, hvis det går galt. */}
+        <fieldset className="pm-ld-edit-form" disabled={busy}>
           <PadelMatchResultInput
             playersEditable={false}
+            title=""
+            submitLabel={busy ? 'Gemmer…' : 'Gem'}
+            note={`${match?.court_name ? `${match.court_name}. ` : ''}ELO bliver regnet om for alle fire spillere.`}
             initialData={initialData}
             onSubmit={(r) => { void handleSubmit(r); }}
             onCancel={onClose}
           />
-        )}
+        </fieldset>
       </div>
     </AppModal>
   );

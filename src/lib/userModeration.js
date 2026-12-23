@@ -170,10 +170,10 @@ export async function notifyAdminsNewConsoleFlags(newFlagCount = 1) {
   await sendPushNotificationsForUsers(
     ids,
     'system_flag',
-    'Nyt flag i admin-konsol',
+    'Ny advarsel i admin',
     n === 1
-      ? 'Der er et nyt åbent ELO-flag. Gå til Admin → Konsol.'
-      : `Der er ${n} nye åbne ELO-flags. Gå til Admin → Konsol.`,
+      ? 'Der er en ny ELO-advarsel. Gå til Admin → Konsol.'
+      : `Der er ${n} nye ELO-advarsler. Gå til Admin → Konsol.`,
     null,
   );
 }

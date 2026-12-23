@@ -12,7 +12,7 @@ function formatSignedNumber(value) {
 
 function formatReasonFallback(reason) {
   const raw = String(reason || '').trim();
-  if (!raw) return 'Ukendt flag';
+  if (!raw) return 'Ukendt årsag';
   if (raw.startsWith('[DEMO]')) return raw;
   return raw.replace(/_/g, ' ');
 }
@@ -70,7 +70,7 @@ export function explainRatingAdminFlag(flag) {
   return {
     title: formatReasonFallback(reason),
     description: 'Systemet markerede denne hændelse som usædvanlig. Se datafeltet for tekniske detaljer.',
-    suggestion: 'Gennemgå kampen/turneringen manuelt og luk flaget, hvis alt ser korrekt ud.',
+    suggestion: 'Gennemgå kampen/turneringen manuelt og luk advarslen, hvis alt ser korrekt ud.',
     technicalReason: reason || 'ukendt',
   };
 }

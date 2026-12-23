@@ -263,10 +263,11 @@ function MyMatchCard({ match, myTeam, opponent, userId, onTeamProfile }) {
 
 function LigaResultModal({ match, myTeam, opponent, busy, onSubmit, onClose }) {
   return (
-    <AppModal open onClose={busy ? undefined : onClose} ariaLabel="Indtast resultat" maxWidthPreset="md">
-      <div className="pm-modal-body pm-modal-body--compact">
+    <AppModal open onClose={busy ? undefined : onClose} title="Indtast resultat" showClose={!busy} maxWidthPreset="md">
+      <div className="pm-vindue">
         <PadelMatchResultInput
           playersEditable={false}
+          title=""
           allowOneSet={false}
           note="Resultatet tæller i stillingen med det samme. Sørg for, at I er enige, før du sender."
           initialData={{ team1: myTeam.name, team2: opponent.name, sets: [], winner: null, completed: false }}

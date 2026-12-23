@@ -101,7 +101,8 @@ test('klik paa samme kolonne vender retningen, ny kolonne starter forfra', () =>
 
 test('knappen findes i admin-panelet', () => {
   const src = readFileSync(join(root, 'src/dashboard/AdminTab.jsx'), 'utf8');
-  assert.match(src, /requestSort\('created_at'\)/, 'knappen skal sortere paa created_at');
-  assert.match(src, /Oprettet <SortIcon columnKey="created_at"/, 'og vise hvilken vej den sorterer');
+  assert.match(src, /\['created_at', 'Oprettet'\]/, 'knappen skal sortere paa created_at');
+  assert.match(src, /onClick=\{\(\) => requestSort\(key\)\}/);
+  assert.match(src, /aria-label="stigende"[\s\S]*aria-label="faldende"/, 'og vise hvilken vej den sorterer');
   assert.match(src, /sortAdminUsers\(users, sortConfig, adminDisplayName\)/, 'listen skal bruge lib-sorteringen');
 });

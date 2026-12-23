@@ -21,6 +21,10 @@
 }
 
 .pm-score-rules { margin: 0 0 12px; }
+/* Overskriften står i vinduets top; her er reglerne og stillingen i sæt på én linje. */
+.pm-score-head--vindue { align-items: flex-start; margin-bottom: 10px; min-height: 30px; }
+.pm-score-head--vindue .pm-score-rules { flex: 1; min-width: 0; margin: 0; }
+.pm-vindue.pm-score { padding-bottom: 20px; }
 .pm-score-rules summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--pm-accent); padding: 4px 0; }
 .pm-score-rules p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--pm-text-mid); }
 
@@ -36,8 +40,9 @@
 .pm-score-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
 .pm-score-row + .pm-score-row { border-top: 1px solid var(--pm-border); }
 .pm-score-team {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 15px; font-weight: 600; color: var(--pm-text-mid);
+  /* To navne kan fylde to linjer. Før blev makkeren skåret af ("Mads Jensen / …"). */
+  min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+  font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--pm-text-mid);
 }
 .pm-score-row--won .pm-score-team { color: var(--pm-text); font-weight: 700; }
 .pm-score-stepper { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

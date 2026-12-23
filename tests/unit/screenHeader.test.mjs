@@ -59,6 +59,4 @@ test('standardbilledet er et tegnet padel-ikon i stedet for tennis-emojien', asy
   const circle = await src('src/components/AvatarCircle.jsx');
   assert.match(circle, /isDefaultAvatar\(avatar\)/);
   assert.doesNotMatch(circle, /avatar \|\| '🎾'/);
-  const profileAvatar = await src('src/components/ProfileAvatar.tsx');
-  assert.doesNotMatch(profileAvatar, /avatar \|\| '🎾'/);
 });

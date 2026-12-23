@@ -176,5 +176,4 @@
 
 /* ── Admin: ret liga-resultater ── */
 .pm-ld-edit-form { min-width: 0; margin: 0; padding: 0; border: 0; }
-.pm-ld-edit-lead { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
 .pm-ld-edit-round { margin: 18px 2px 8px; font-size: 15px; font-weight: 700; color: var(--pm-text-mid); }

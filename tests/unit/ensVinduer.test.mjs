@@ -17,6 +17,11 @@ test('alle vinduer bruger det fælles udseende', async () => {
     'src/dashboard/InviteToMatchModal.jsx', 'src/dashboard/TeamSelectModal.jsx', 'src/dashboard/ConfirmResultModal.jsx',
     'src/components/PendingResultConfirmModal.jsx', 'src/components/kampe/AddGuestModal.jsx', 'src/components/kampe/EditMatchModal.jsx',
     'src/features/americano/EditAmericanoModal.jsx',
+    // De sidste gamle vinduer (23. dec. 2026): resultat, mærker, område og admin.
+    'src/dashboard/LigaSelectedDetail.jsx', 'src/features/americano/AmericanoScoreParts.tsx',
+    'src/components/ProfileBadgeGallery.jsx', 'src/components/ActiveSeekingPanel.jsx',
+    'src/components/AdminPinGate.jsx', 'src/components/AdminAmericanoResultEditor.jsx', 'src/components/AdminLeagueResultEditor.jsx',
+    'src/components/AdminReportDmViewer.jsx', 'src/dashboard/AdminUserEditModal.jsx', 'src/dashboard/AdminTab.jsx',
   ]) {
     const s = await src(f);
     assert.match(s, /pm-vindue|<ResultatSvar/, f);
@@ -84,4 +89,16 @@ test('holdnavne til resultatet: fornavne, ellers "Hold 1"', () => {
   assert.equal(teamFirstNames([{ user_name: 'Anna Berg' }, { user_name: ' Bo  Dahl ' }]), 'Anna & Bo');
   assert.equal(teamFirstNames([{ user_name: '' }], 'Hold 1'), 'Hold 1');
   assert.equal(teamFirstNames([], 'Hold 2'), 'Hold 2');
+});
+
+test('admin henter sit eget stilark, så almindelige spillere ikke gør det', async () => {
+  assert.match(await src('src/dashboard/AdminTab.jsx'), /import '\.\.\/styles\/admin\.css'/);
+  assert.doesNotMatch(await src('src/responsive.css'), /\.pm-admin-/);
+});
+
+test('to navne i resultat-vinduet bliver ikke skåret af', async () => {
+  const css = await src('src/styles/score-h.css');
+  const rule = css.slice(css.indexOf('.pm-score-team {'), css.indexOf('}', css.indexOf('.pm-score-team {')));
+  assert.match(rule, /-webkit-line-clamp: 2/);
+  assert.doesNotMatch(rule, /nowrap/);
 });

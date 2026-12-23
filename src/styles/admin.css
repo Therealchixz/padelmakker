@@ -1,0 +1,128 @@
+/* ── Admin-siden (dec. 2026) ───────────────────────────────────────────────────
+   Hentes kun af admin. Knapper, felter og fejl kommer fra vindue.css. */
+
+.pm-admin-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  font-family: var(--pm-font);
+  color: var(--pm-text);
+}
+
+/* Fanerne: seks stykker, så de ruller sidelæns på telefonen i stedet for at blive klippet. */
+/* Rækkerne ruller helt ud til skærmens kant (sidens egen luft er 12px, se .pm-dash-main). */
+.pm-admin-faner { margin: 0 -12px 18px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.pm-admin-faner::-webkit-scrollbar { display: none; }
+.pm-admin-faner .pm-pill-tabs { width: max-content; min-width: 100%; }
+.pm-admin-faner .pm-pill-tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 1 0 auto; min-width: max-content; min-height: 44px; overflow: visible; }
+.pm-admin-fane-tal { min-width: 20px; box-sizing: border-box; padding: 2px 6px; border-radius: var(--pm-radius-pill); background: var(--pm-red-solid); color: var(--pm-on-accent); font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
+
+.pm-admin-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.pm-admin-top h2, .pm-admin-kort-top h2 { margin: 0; font-family: var(--pm-font-brand); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.pm-admin-top h2 { font-size: 24px; }
+.pm-admin-opdater { flex-shrink: 0; background: var(--pm-surface); }
+.pm-admin-stille { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-admin-error-msg { margin: 8px 0 0; font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--pm-red); }
+
+/* Tallene øverst: rødt tal kun, når noget venter på admin. */
+.pm-admin-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pm-admin-kpi { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 14px 16px; border: 0; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); color: var(--pm-text); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
+.pm-admin-kpi:active { transform: scale(0.98); }
+.pm-admin-kpi span { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.pm-admin-kpi b { margin: 6px 0 4px; font-family: var(--pm-font-brand); font-size: 32px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.pm-admin-kpi small { font-size: 13px; line-height: 1.35; color: var(--pm-text-mid); }
+.pm-admin-kpi--roed b { color: var(--pm-red); }
+
+/* Kort */
+.pm-admin-kort { min-width: 0; padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-admin-overview > .pm-admin-kort + .pm-admin-kort { margin-top: 14px; }
+.pm-admin-kort-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pm-admin-kort-top h2 { font-size: 19px; }
+.pm-admin-kort-top span { flex-shrink: 0; font-size: 14px; color: var(--pm-text-mid); }
+.pm-admin-liste, .pm-admin-spillere { display: grid; gap: 12px; }
+.pm-admin-raekke { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pm-admin-raekke > div { min-width: 0; }
+.pm-admin-raekke h3, .pm-admin-advarsel h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; overflow-wrap: anywhere; }
+.pm-admin-raekke p, .pm-admin-advarsel > p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-admin-kort blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pm-admin-kort .pm-tavle { margin-top: 12px; padding: 2px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); box-shadow: none; }
+.pm-admin-kort .pm-tavle-row { min-height: 48px; padding: 6px 0; }
+.pm-admin-kort .pm-tavle-set { font-size: 22px; }
+
+.pm-admin-knapper { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.pm-admin-knapper .pm-knap { width: auto; }
+.pm-admin-ikon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--pm-surface-muted); color: var(--pm-text-mid); cursor: pointer; transition: transform 120ms ease-out; }
+.pm-admin-ikon:active { transform: scale(0.95); }
+.pm-admin-ikon[aria-pressed="true"] { background: var(--pm-ink); color: var(--pm-on-accent); }
+.pm-admin-ikon--roed { margin-left: auto; color: var(--pm-red); }
+
+.pm-admin-maerker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pm-admin-status { flex-shrink: 0; padding: 4px 11px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); color: var(--pm-text-mid); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.pm-admin-status--roed { background: var(--pm-red-bg); color: var(--pm-red); }
+.pm-admin-status--groen { background: var(--pm-green-bg); color: var(--pm-green); }
+.pm-admin-status--gul { background: var(--pm-warm-bg); color: var(--pm-warm); }
+.pm-admin-status--blaa { background: var(--pm-accent-bg); color: var(--pm-accent); }
+
+/* Brugere */
+.pm-admin-soeg label { position: relative; flex: 1; min-width: 0; }
+.pm-admin-soeg label svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--pm-text-light); pointer-events: none; }
+.pm-admin-soeg .pm-vindue-field { padding-left: 42px; background: var(--pm-surface); }
+.pm-admin-sorter { display: flex; gap: 8px; margin: 0 -12px 14px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.pm-admin-sorter::-webkit-scrollbar { display: none; }
+.pm-admin-sorter button { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--pm-radius-pill); background: var(--pm-surface); box-shadow: inset 0 0 0 1.5px var(--pm-border); color: var(--pm-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.pm-admin-sorter button[aria-pressed="true"] { background: var(--pm-ink); box-shadow: none; color: var(--pm-on-accent); }
+.pm-admin-spiller { display: flex; align-items: flex-start; gap: 12px; }
+.pm-admin-spiller > div:nth-child(2) { flex: 1; min-width: 0; }
+.pm-admin-spiller h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; overflow-wrap: anywhere; }
+.pm-admin-spiller p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-admin-user-created { color: var(--pm-text-light); }
+.pm-admin-spiller .pm-admin-elo { flex-shrink: 0; margin: 0; }
+.pm-admin-elo b { font-family: var(--pm-font-brand); font-size: 20px; font-weight: 800; letter-spacing: -0.03em; color: var(--pm-text); }
+
+/* Kampe */
+.pm-admin-filter { margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.pm-admin-filter::-webkit-scrollbar { display: none; }
+.pm-admin-filter + .pm-admin-liste { margin-top: 14px; }
+.pm-admin-stille + .pm-admin-filter { margin-top: 14px; }
+.pm-admin-besked { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; padding: 14px 16px; border: 0; border-radius: var(--pm-radius-lg); background: var(--pm-red-bg); color: var(--pm-text); font: inherit; font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer; }
+.pm-admin-besked svg { flex-shrink: 0; color: var(--pm-red); }
+.pm-admin-besked span { flex: 1; min-width: 0; }
+.pm-admin-besked b { display: block; font-size: 15px; }
+
+/* Tal, log og advarsler */
+.pm-admin-tal dl { margin: 10px 0 0; }
+.pm-admin-tal dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; font-size: 15px; line-height: 1.4; }
+.pm-admin-tal dl > div + div { border-top: 1px solid var(--pm-border); }
+.pm-admin-tal dt { flex-shrink: 0; max-width: 50%; color: var(--pm-text-mid); }
+.pm-admin-tal dd { min-width: 0; margin: 0; text-wrap: balance; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.pm-admin-log { margin: 8px 0 0; padding: 0; list-style: none; }
+.pm-admin-log li { padding: 10px 0; }
+.pm-admin-log li + li { border-top: 1px solid var(--pm-border); }
+.pm-admin-log b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.pm-admin-log span { font-size: 14px; color: var(--pm-text-mid); }
+.pm-admin-log + .pm-knap { width: 100%; margin-top: 8px; }
+.pm-admin-vinder { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--pm-green); }
+.pm-admin-filtre { display: grid; gap: 8px; margin: 14px 0; }
+.pm-admin-advarsel { padding: 16px 0; border-top: 1px solid var(--pm-border); }
+.pm-admin-advarsel:last-child { padding-bottom: 0; }
+.pm-admin-advarsel-mere { margin-top: 14px; padding: 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); }
+.pm-admin-advarsel-mere p { margin: 0; font-size: 15px; line-height: 1.45; }
+.pm-admin-advarsel-mere .pm-knap { margin-top: 10px; }
+.pm-admin-advarsel-mere pre { margin: 0; padding: 12px; border-radius: var(--pm-radius-sm); background: var(--pm-surface); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* I mørkt tema er navy næsten samme farve som kortet, så det valgte er blåt der. */
+[data-theme="dark"] .pm-admin-ikon[aria-pressed="true"],
+[data-theme="dark"] .pm-admin-sorter button[aria-pressed="true"] { background: var(--pm-accent-solid); }
+
+@media (min-width: 720px) {
+  .pm-admin-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pm-admin-spillere, .pm-admin-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .pm-admin-liste > .pm-state-card, .pm-admin-liste > .pm-vindue-ghost { grid-column: 1 / -1; }
+  .pm-admin-filtre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pm-admin-filtre > input { grid-column: 1 / -1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .pm-admin-kpi:hover, .pm-admin-besked:hover { filter: brightness(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-admin-kpi, .pm-admin-ikon { transition: none; }
+}

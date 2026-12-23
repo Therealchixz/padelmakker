@@ -46,7 +46,7 @@ test('en gemt ligakamp vises i "Ret resultat" fra hold 1', () => {
 test('admin retter med samme sætvindue som spillerne, og databasen tager 1-3 sæt', () => {
   const editor = read('src/components/AdminLeagueResultEditor.jsx');
   assert.match(editor, /<PadelMatchResultInput/);
-  assert.match(editor, /title="Ret resultat"/);
+  assert.match(editor, /title=\{editing \? 'Ret resultat' : 'Ret liga-resultater'\}/);
   assert.match(editor, /nextRoundWarning\(match, winnerId\)/);
   const file = readdirSync('supabase/migrations').find((f) => f.endsWith('_admin_ret_liga_flere_saet.sql'));
   const sql = read(`supabase/migrations/${file}`);

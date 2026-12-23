@@ -333,17 +333,15 @@ export function AmericanoScoreModal({
   const title = saved ? 'Ret resultat' : 'Indtast resultat'
 
   return (
-    <AppModal open onClose={busy ? undefined : onClose} ariaLabel={title} maxWidth={440}>
-      <div className="pm-modal-body pm-modal-body--compact">
+    <AppModal open onClose={busy ? undefined : onClose} title={title} showClose={!busy} maxWidth={440}>
       <form
-        className="pm-score"
+        className="pm-vindue pm-score"
         onSubmit={(event) => {
           event.preventDefault()
           save()
         }}
       >
-        <div className="pm-score-head"><h2 className="pm-score-title">{title}</h2></div>
-        <p className="pm-ld-edit-lead pm-ar-score-lead">
+        <p className="pm-vindue-lead">
           {place}. Der spilles om {pointsPerMatch} point. Skriv det ene holds point, så regner vi det andet ud.
         </p>
         <div className="pm-score-set pm-ar-score">
@@ -374,7 +372,6 @@ export function AmericanoScoreModal({
           <button type="submit" className="pm-score-send" aria-disabled={!ready} disabled={busy}>{busy ? 'Gemmer…' : 'Gem'}</button>
         </div>
       </form>
-      </div>
     </AppModal>
   )
 }

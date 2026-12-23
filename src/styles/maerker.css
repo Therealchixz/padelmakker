@@ -1,0 +1,44 @@
+/* Mærkerne på Min statistik og vinduet, hvor man ser dem alle (dec. 2026) */
+.pm-maerke {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: center;
+}
+button.pm-maerke { cursor: pointer; transition: transform 120ms ease-out; }
+button.pm-maerke:active { transform: scale(0.97); }
+.pm-maerke b { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pm-maerke small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--pm-text-mid); }
+
+.pm-maerke--lille { flex: 0 0 64px; }
+.pm-maerke--lille b { margin-top: 4px; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: var(--pm-text-mid); }
+
+/* Opnået er mørkt; resten er en stille ring, så man kan se, hvad der mangler. */
+.pm-maerke-ikon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--pm-surface-muted);
+  font-size: 24px;
+  line-height: 1;
+  filter: grayscale(1) opacity(0.55);
+}
+.pm-maerke-ikon--opnaaet { background: var(--pm-ink); filter: none; }
+[data-theme="dark"] .pm-maerke-ikon--opnaaet { background: var(--pm-accent-bg); }
+.pm-maerke-ikon--lille { width: 44px; height: 44px; font-size: 18px; }
+.pm-maerke-ikon--stor { flex-shrink: 0; margin: 0; }
+.pm-maerke[aria-pressed="true"] .pm-maerke-ikon { outline: 2px solid var(--pm-accent-solid); outline-offset: 3px; }
+
+.pm-maerke-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; align-items: start; }
+
+.pm-maerke-detalje { display: flex; gap: 14px; margin-bottom: 4px; padding: 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); }
+.pm-maerke-detalje > div { min-width: 0; }
+.pm-maerke-detalje h3 { margin: 0; font-family: var(--pm-font-brand); font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.pm-maerke-detalje p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-maerke-detalje p strong { color: var(--pm-text); }

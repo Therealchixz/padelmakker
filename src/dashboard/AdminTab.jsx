@@ -2,8 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
-import { theme, font, btn, inputStyle, heading, labelStyle } from '../lib/platformTheme';
-import { Search, User, Swords, Trash2, ShieldAlert, ShieldCheck, Edit2, ChevronUp, ChevronDown, AlertTriangle, CheckCircle2, RefreshCw, Flag, MessageCircle, AlertCircle, Smartphone, LayoutDashboard, ChevronRight } from 'lucide-react';
+import { Search, User, Swords, Trash2, ShieldCheck, ChevronUp, ChevronDown, AlertTriangle, RefreshCw, Flag, AlertCircle, Smartphone, LayoutDashboard, ChevronRight } from 'lucide-react';
 import {
   dismissAdminUserReportNotificationsIfQueueEmpty,
   fetchAdminSubTabBadges,
@@ -16,11 +15,16 @@ import {
 } from '../lib/resultErrorReports';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PillTabs } from '../components/PillTabs';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { EmptyState, ErrorState } from '../components/ScreenState';
+import { ResultatTavle } from '../components/kampe/ResultatTavle';
 import { AppModal } from '../components/AppModal';
 import { AdminReportDmViewer } from '../components/AdminReportDmViewer';
 import { AdminMatchResultEditor } from '../components/AdminMatchResultEditor';
 import { AdminAmericanoResultEditor } from '../components/AdminAmericanoResultEditor';
 import { AdminLeagueResultEditor } from '../components/AdminLeagueResultEditor';
+import { AdminPinField } from '../components/AdminPinField';
+import { digitsOnly } from '../lib/adminPinConfig';
 import { AdminUserEditModal } from './AdminUserEditModal';
 import { AdminMailReturnsCard } from '../components/AdminMailReturnsCard';
 import { fetchEloStatsBatchByUserIds, formatEloHistoryDate } from '../lib/eloHistoryUtils';
@@ -43,6 +47,8 @@ import {
   filterRatingAdminFlags,
   parseAdminEloInput,
 } from '../lib/adminConsoleUtils';
+import { setsFromMatchResult } from '../lib/matchResultScore';
+import '../styles/admin.css';
 import { growthCampaignEntriesToCsv, fetchAdminGrowthCampaignDrawStatus, adminDrawGrowthCampaign, formatCampaignSpotsLabel } from '../lib/growthCampaign';
 
 function adminDisplayName(user) {
@@ -56,10 +62,6 @@ function adminDisplayName(user) {
     if (emailPrefix) return emailPrefix;
   }
   return 'Spiller';
-}
-
-function digitsOnly(value) {
-  return String(value || '').replace(/\D/g, '').slice(0, 6);
 }
 
 function isSixDigitPin(value) {
@@ -117,41 +119,80 @@ function formatDateTimeDa(value) {
 function AdminAuditLogPanel({ title, emptyText, loading, error, entries, limit = null, onSeeAll = null }) {
   const shown = limit ? entries.slice(0, limit) : entries;
   return (
-    <div className="pm-ui-card pm-admin-console-panel">
-      <div className="pm-admin-console-panel-head">
-        <div className="pm-admin-console-panel-title">{title}</div>
-        <div className="pm-admin-console-panel-meta">
-          {loading ? 'Indlæser...' : `${entries.length} poster`}
-        </div>
-      </div>
-      {error ? <div className="pm-admin-error-msg">{error}</div> : null}
-      {!error && entries.length === 0 && !loading ? (
-        <div className="pm-admin-empty">{emptyText}</div>
-      ) : null}
+    <section className="pm-admin-kort">
+      <header className="pm-admin-kort-top">
+        <h2>{title}</h2>
+        <span>{loading ? 'Henter…' : `${entries.length} i alt`}</span>
+      </header>
+      {error ? <p className="pm-admin-error-msg">{error}</p> : null}
+      {!error && entries.length === 0 && !loading ? <p className="pm-admin-stille">{emptyText}</p> : null}
       {entries.length > 0 ? (
-        <div className="pm-admin-audit-list">
+        <ul className="pm-admin-log">
           {shown.map((entry) => (
-            <div key={entry.id} className="pm-admin-audit-entry">
-              <div className="pm-admin-audit-entry-head">
-                <span className="pm-admin-audit-action">{adminAuditActionLabel(entry.action)}</span>
-                <span className="pm-admin-audit-time">{formatDateTimeDa(entry.created_at)}</span>
-              </div>
-              {entry.target_user_id ? (
-                <div className="pm-admin-audit-target">
-                  Bruger: {String(entry.target_user_id).slice(0, 8)}…
-                </div>
-              ) : null}
-            </div>
+            <li key={entry.id}>
+              <b>{adminAuditActionLabel(entry.action)}</b>
+              <span>
+                {formatDateTimeDa(entry.created_at)}
+                {entry.target_user_id ? ` · bruger ${String(entry.target_user_id).slice(0, 8)}` : ''}
+              </span>
+            </li>
           ))}
-          {onSeeAll && limit && entries.length > limit ? (
-            <button type="button" className="pm-admin-audit-more" onClick={onSeeAll} style={btn(false)}>
-              Se hele admin-loggen
-            </button>
-          ) : null}
-        </div>
+        </ul>
       ) : null}
-    </div>
+      {onSeeAll && limit && entries.length > limit ? (
+        <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={onSeeAll}>Se hele admin-loggen</button>
+      ) : null}
+    </section>
   );
+}
+
+/** Hent igen. Står øverst på hver fane. */
+function RefreshButton({ onClick, busy }) {
+  return (
+    <button type="button" className="pm-knap pm-knap--kant pm-knap--lille pm-admin-opdater" onClick={onClick} disabled={busy}>
+      <RefreshCw size={16} aria-hidden />
+      Opdater
+    </button>
+  );
+}
+
+/** Fejl, hentning og tom liste ser ens ud på alle fanerne. */
+function ListState({ error = '', loading, count, empty, onRetry, children }) {
+  if (error) return <ErrorState title="Listen kunne ikke hentes" onRetry={onRetry} />;
+  if (count > 0) return children;
+  if (loading) return <div className="pm-vindue-ghost" role="status" aria-label="Henter" />;
+  return <EmptyState copy={empty} />;
+}
+
+/** Et kort med en kamp, turnering eller liga: hvad det er, og hvad admin kan gøre ved det. */
+function AdminRow({ title, meta, status, children = null, onEdit = null, editLabel, editBusy = false, onDelete, deleteLabel }) {
+  return (
+    <article className="pm-admin-kort">
+      <div className="pm-admin-raekke">
+        <div>
+          <h3>{title}</h3>
+          <p>{meta.filter(Boolean).join(' · ')}</p>
+        </div>
+        {status}
+      </div>
+      {children}
+      <div className="pm-admin-knapper">
+        {onEdit ? <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={onEdit} disabled={editBusy}>{editLabel}</button> : null}
+        <button type="button" className="pm-admin-ikon pm-admin-ikon--roed" onClick={onDelete} aria-label={deleteLabel} title={deleteLabel}>
+          <Trash2 size={20} aria-hidden />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+const teamLine = (players) => players
+  .map((p) => (p.is_guest ? `${p.user_name} (gæst)` : p.profiles?.full_name || p.user_name || 'Ukendt'))
+  .join(' & ');
+
+const STATUS_TONE = { roed: 'pm-admin-status--roed', groen: 'pm-admin-status--groen', gul: 'pm-admin-status--gul', blaa: 'pm-admin-status--blaa' };
+function Status({ tone = '', children }) {
+  return <span className={`pm-admin-status ${STATUS_TONE[tone] || ''}`}>{children}</span>;
 }
 
 // Konstant - ligger uden for komponenten, saa den ikke genskabes ved hver
@@ -160,7 +201,7 @@ const ADMIN_SUB_TABS = [
   { id: 'oversigt', label: 'Oversigt', shortLabel: 'Oversigt', icon: LayoutDashboard, badgeKey: null },
   { id: 'users', label: 'Brugere', shortLabel: 'Brugere', icon: User, badgeKey: 'users' },
   { id: 'matches', label: 'Kampe', shortLabel: 'Kampe', icon: Swords, badgeKey: 'matches' },
-  { id: 'reports', label: 'Anmeldelser', shortLabel: 'Anmeld.', icon: Flag, badgeKey: 'reports' },
+  { id: 'reports', label: 'Anmeldelser', shortLabel: 'Anmeldelser', icon: Flag, badgeKey: 'reports' },
   { id: 'result_errors', label: 'Fejl', shortLabel: 'Fejl', icon: AlertCircle, badgeKey: 'resultErrors' },
   { id: 'console', label: 'Konsol', shortLabel: 'Konsol', icon: AlertTriangle, badgeKey: 'console' },
 ];
@@ -585,10 +626,11 @@ export function AdminTab({ initialSubTab = null }) {
       if (flagsRes.error) {
         const msg = String(flagsRes.error.message || '');
         if (msg.toLowerCase().includes('rating_admin_flags')) {
-          setConsoleError('Flag-tabellen mangler i DB. Kør SQL-scriptet supabase/sql/elo_guardrails_admin_flags.sql i Supabase SQL Editor.');
+          console.warn('AdminTab: rating_admin_flags mangler (supabase/sql/elo_guardrails_admin_flags.sql).');
+          setConsoleError('Advarslerne kunne ikke hentes. Prøv igen om lidt.');
           setRatingFlags([]);
         } else {
-          setConsoleError('Kunne ikke hente flags: ' + msg);
+          setConsoleError('Advarslerne kunne ikke hentes. Prøv igen om lidt.');
           setRatingFlags([]);
         }
       } else {
@@ -1047,7 +1089,7 @@ export function AdminTab({ initialSubTab = null }) {
     if (!deleteTargetUser?.id) return;
     const pin = digitsOnly(deletePin);
     if (!isSixDigitPin(pin)) {
-      setDeletePinError('Indtast din 6-cifrede admin-kode.');
+      setDeletePinError('Koden skal være på 6 tal.');
       return;
     }
 
@@ -1061,11 +1103,10 @@ export function AdminTab({ initialSubTab = null }) {
 
       if (error) {
         const msg = String(error?.message || '');
-        const fnMissing = msg.includes('Could not find the function public.admin_delete_user');
+        console.warn('admin_delete_user:', msg);
         await ask({
-          message: fnMissing
-            ? 'DB-funktion mangler eller er for gammel: kør SQL-scriptet "supabase/sql/admin_delete_user.sql" i Supabase SQL Editor først.'
-            : `Kunne ikke slette spilleren: ${msg || 'ukendt fejl'}`,
+          title: 'Spilleren blev ikke slettet',
+          message: 'Der er ikke slettet noget. Prøv igen om lidt.',
           notice: true,
         });
         return;
@@ -1133,7 +1174,8 @@ export function AdminTab({ initialSubTab = null }) {
         .update({
           full_name: toPersonNameCase(editingUser.full_name) || editingUser.full_name,
           name: toPersonNameCase(editingUser.full_name) || editingUser.full_name,
-          level: Number(editingUser.level),
+          // Et tomt niveau skal blive ved med at være tomt, ikke 0.
+          level: editingUser.level == null || editingUser.level === '' ? null : Number(editingUser.level),
           play_style: editingUser.play_style,
           area: editingUser.area,
           bio: editingUser.bio,
@@ -1171,7 +1213,7 @@ export function AdminTab({ initialSubTab = null }) {
 
       closeUserEditor();
       setTimeout(() => fetchUsers(), 300);
-      await ask({ message: 'Bruger blev opdateret.', notice: true });
+      await ask({ message: 'Spilleren er gemt.', notice: true });
     } catch (err) {
       await ask({ message: 'Fejl ved opdatering: ' + (err.message || 'Ukendt fejl'), notice: true });
     } finally {
@@ -1198,15 +1240,6 @@ export function AdminTab({ initialSubTab = null }) {
     );
   });
 
-  const matchListEmptyText = (emptyText) => matchesError || (loading ? 'Henter…' : emptyText);
-
-  const SortIcon = ({ columnKey }) => {
-    if (sortConfig.key !== columnKey) return <ChevronDown size={12} style={{ opacity: 0.3, marginLeft: '4px' }} />;
-    return sortConfig.direction === 'asc' 
-      ? <ChevronUp size={12} style={{ marginLeft: '4px', color: theme.accent }} /> 
-      : <ChevronDown size={12} style={{ marginLeft: '4px', color: theme.accent }} />;
-  };
-
   const filteredFlags = useMemo(
     () =>
       filterRatingAdminFlags(ratingFlags, {
@@ -1217,18 +1250,6 @@ export function AdminTab({ initialSubTab = null }) {
       }),
     [ratingFlags, flagSearch, flagStatusFilter, flagSourceFilter, flagSeverityFilter],
   );
-
-  const flagStatusBadgeColor = (status) => {
-    if (status === 'open') return { text: theme.red, bg: theme.redBg };
-    if (status === 'reviewed') return { text: theme.warm, bg: theme.warmBg };
-    return { text: theme.accent, bg: theme.accentBg };
-  };
-
-  const flagSeverityBadgeColor = (severity) => {
-    if (severity === 'high') return { text: theme.red, bg: theme.redBg };
-    if (severity === 'medium') return { text: theme.warm, bg: theme.warmBg };
-    return { text: theme.textMid, bg: theme.surfaceAlt };
-  };
 
   const statusLabelDa = (status) => {
     if (status === 'open') return 'Åben';
@@ -1259,7 +1280,7 @@ export function AdminTab({ initialSubTab = null }) {
         .update(updates)
         .eq('id', flag.id);
       if (error) {
-        await ask({ message: 'Kunne ikke opdatere flag: ' + error.message, notice: true });
+        await ask({ message: 'Advarslen blev ikke gemt. Prøv igen.', notice: true });
         return;
       }
       await fetchAdminConsole();
@@ -1295,48 +1316,45 @@ export function AdminTab({ initialSubTab = null }) {
       key: 'players',
       label: 'Spillere',
       value: consoleStats.totalPlayers,
-      footer: `${consoleStats.bannedPlayers} bannet`,
-      accent: theme.accent,
+      footer: `${consoleStats.bannedPlayers} udelukket`,
       target: 'users',
     },
     {
       key: 'matches',
       label: 'Kampe i gang',
       value: consoleStats.inProgressMatches,
-      footer: `${consoleStats.openMatches} åbne · ${consoleStats.completedMatches24h} afsl. (24t)`,
-      accent: theme.text,
+      footer: `${consoleStats.openMatches} åbne, ${consoleStats.completedMatches24h} spillet det sidste døgn`,
       target: 'matches',
     },
     {
       key: 'tournaments',
       label: 'Aktive turneringer',
       value: consoleStats.americanoActive,
-      footer: `${consoleStats.americanoOpen} åbne · ${consoleStats.americanoCompleted7d} afsl. (7d)`,
-      accent: theme.accent,
+      footer: `${consoleStats.americanoOpen} åbne, ${consoleStats.americanoCompleted7d} spillet den sidste uge`,
       target: 'matches',
     },
     {
       key: 'reports',
       label: 'Anmeldelser',
       value: subTabBadges.reports || 0,
-      footer: 'Brugeranmeldelser',
-      accent: (subTabBadges.reports || 0) > 0 ? theme.red : theme.textMid,
+      footer: 'af spillere',
+      alert: (subTabBadges.reports || 0) > 0,
       target: 'reports',
     },
     {
       key: 'resultErrors',
-      label: 'Resultat-fejl',
+      label: 'Fejl i resultater',
       value: subTabBadges.resultErrors || 0,
-      footer: `${consoleStats.pendingResults} afventer bekræft.`,
-      accent: (subTabBadges.resultErrors || 0) > 0 ? theme.warm : theme.textMid,
+      footer: `${consoleStats.pendingResults} venter på bekræftelse`,
+      alert: (subTabBadges.resultErrors || 0) > 0,
       target: 'result_errors',
     },
     {
       key: 'flags',
-      label: 'Flags',
+      label: 'Advarsler',
       value: consoleStats.openFlags,
-      footer: `${consoleStats.highFlags} høj risiko`,
-      accent: consoleStats.openFlags > 0 ? theme.red : theme.textMid,
+      footer: `${consoleStats.highFlags} med høj risiko`,
+      alert: consoleStats.openFlags > 0,
       target: 'console',
     },
   ], [consoleStats, subTabBadges]);
@@ -1349,17 +1367,13 @@ export function AdminTab({ initialSubTab = null }) {
         return {
           id: t.id,
           label: (
-            <span className="pm-admin-subtab-label">
-              <span className="pm-admin-subtab-main">
-                <Icon size={14} aria-hidden />
-                {isMobile ? t.shortLabel : t.label}
-              </span>
+            <>
+              <Icon size={16} aria-hidden />
+              {isMobile ? t.shortLabel : t.label}
               {badgeCount > 0 ? (
-                <span className="pm-admin-subtab-badge" aria-hidden>
-                  {badgeCount > 9 ? '9+' : badgeCount}
-                </span>
+                <span className="pm-admin-fane-tal" aria-label={`${badgeCount} venter`}>{badgeCount > 9 ? '9+' : badgeCount}</span>
               ) : null}
-            </span>
+            </>
           ),
         };
       }),
@@ -1367,9 +1381,9 @@ export function AdminTab({ initialSubTab = null }) {
   );
 
   const matchTypePills = [
-    { id: '2v2', label: '2v2-kampe' },
+    { id: '2v2', label: '2v2' },
     { id: 'americano', label: 'Americano/Mexicano' },
-    { id: 'liga', label: '🏆 Liga' },
+    { id: 'liga', label: 'Liga' },
   ];
 
   const matchStatusPills = [
@@ -1377,7 +1391,7 @@ export function AdminTab({ initialSubTab = null }) {
     ...ADMIN_MATCH_STATUS_FILTERS.filter((f) => f.id !== 'cancelled' || matchSubTab === '2v2')
       .map((f) => ({ id: f.id, label: f.label })),
     ...(matchSubTab === '2v2' && pendingConfirmCount > 0
-      ? [{ id: 'pending_confirm', label: `Afventer bekræftelse (${pendingConfirmCount})` }]
+      ? [{ id: 'pending_confirm', label: `Venter (${pendingConfirmCount})` }]
       : []),
   ];
 
@@ -1397,32 +1411,16 @@ export function AdminTab({ initialSubTab = null }) {
 
   return (
     <div className="pm-admin-page">
-      <div className="pm-admin-header">
-        <h2 style={{ ...heading('20px') }}>Admin Panel</h2>
-        <PillTabs
-          tabs={adminSubTabPills}
-          value={activeSubTab}
-          onChange={setActiveSubTab}
-          ariaLabel="Admin sektion"
-          size="sm"
-          className="pm-admin-subtabs"
-        />
+      <ScreenHeader title="Admin" back="mobile" />
+      <div className="pm-admin-faner" data-no-swipe-back>
+        <PillTabs tabs={adminSubTabPills} value={activeSubTab} onChange={setActiveSubTab} ariaLabel="Admin sektion" size="md" />
       </div>
 
       {activeSubTab === 'oversigt' ? (
         <div className="pm-admin-overview">
-          <div className="pm-admin-toolbar">
-            <h3 className="pm-admin-section-title">Oversigt</h3>
-            <button
-              type="button"
-              onClick={() => { void fetchAdminConsole(); }}
-              className="pm-admin-refresh-btn"
-              style={btn(false)}
-              disabled={consoleLoading}
-            >
-              <RefreshCw size={13} style={{ marginRight: '6px', opacity: consoleLoading ? 0.6 : 1 }} />
-              Opdater
-            </button>
+          <div className="pm-admin-top">
+            <h2>Oversigt</h2>
+            <RefreshButton onClick={() => { void fetchAdminConsole(); }} busy={consoleLoading} />
           </div>
 
           <div className="pm-admin-kpi-grid">
@@ -1430,81 +1428,65 @@ export function AdminTab({ initialSubTab = null }) {
               <button
                 key={card.key}
                 type="button"
-                className="pm-ui-card pm-admin-kpi-card"
+                className={card.alert ? 'pm-admin-kpi pm-admin-kpi--roed' : 'pm-admin-kpi'}
                 onClick={() => setActiveSubTab(card.target)}
-                style={{ borderTop: `3px solid ${card.accent}` }}
               >
-                <div className="pm-admin-kpi-top">
-                  <span className="pm-admin-kpi-label">{card.label}</span>
-                  <ChevronRight size={16} className="pm-admin-kpi-chevron" aria-hidden />
-                </div>
-                <div className="pm-admin-kpi-value" style={{ color: card.accent }}>
-                  {card.value}
-                </div>
-                <div className="pm-admin-kpi-footer">{card.footer}</div>
+                <span>{card.label}</span>
+                <b>{card.value}</b>
+                <small>{card.footer}</small>
               </button>
             ))}
           </div>
 
           <AdminMailReturnsCard />
 
-          <div className="pm-ui-card" style={{ marginBottom: 16, padding: '16px 18px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <div className="pm-admin-section-title" style={{ marginBottom: 4 }}>Første 200 — lodtrækning</div>
-                <div style={{ fontSize: 13, color: theme.textMid }}>
-                  {campaignDrawStatus
-                    ? `${formatCampaignSpotsLabel(campaignDrawStatus)} deltagere`
-                    : campaignExportCount != null
-                      ? `${campaignExportCount} deltagere registreret`
-                      : 'Hent deltagerliste til lodtrækning'}
-                </div>
-                {campaignDrawStatus?.draw_completed ? (
-                  <div style={{ fontSize: 13, color: theme.green, marginTop: 8, fontWeight: 600 }}>
-                    Vinder: {campaignDrawStatus.winner_name || 'Spiller'} (lod #{campaignDrawStatus.winner_entry_number})
-                    {campaignDrawStatus.drawn_by_name ? ` · trukket af ${campaignDrawStatus.drawn_by_name}` : ''}
-                  </div>
-                ) : campaignDrawStatus?.can_draw && !campaignDrawStatus?.is_full ? (
-                  <div style={{ fontSize: 12, color: theme.warm, marginTop: 6 }}>
-                    Kampagnen er ikke fuld endnu — du kan stadig trække lod med bekræftelse.
-                  </div>
-                ) : null}
-                {campaignExportError ? (
-                  <div className="pm-admin-error-msg" style={{ marginTop: 8 }}>{campaignExportError}</div>
-                ) : null}
-                {campaignDrawError ? (
-                  <div className="pm-admin-error-msg" style={{ marginTop: 8 }}>{campaignDrawError}</div>
-                ) : null}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flexShrink: 0 }}>
-                <button
-                  type="button"
-                  onClick={() => void exportCampaignEntries()}
-                  style={btn(false)}
-                  disabled={campaignExportLoading || campaignDrawLoading}
-                >
-                  {campaignExportLoading ? 'Eksporterer…' : 'Download CSV'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void drawCampaignWinner()}
-                  style={btn(true)}
-                  disabled={
-                    campaignDrawLoading
-                    || campaignExportLoading
-                    || campaignDrawStatus?.draw_completed
-                    || campaignDrawStatus?.can_draw === false
-                  }
-                >
-                  {campaignDrawLoading
-                    ? 'Trækker lod…'
-                    : campaignDrawStatus?.draw_completed
-                      ? 'Lodtrækning gennemført'
-                      : 'Træk lod'}
-                </button>
-              </div>
+          <section className="pm-admin-kort">
+            <header className="pm-admin-kort-top"><h2>De første 200: lodtrækning</h2></header>
+            <p className="pm-admin-stille">
+              {campaignDrawStatus
+                ? `${formatCampaignSpotsLabel(campaignDrawStatus)} deltagere`
+                : campaignExportCount != null
+                  ? `${campaignExportCount} deltagere registreret`
+                  : 'Hent listen over deltagere, før der trækkes lod.'}
+            </p>
+            {campaignDrawStatus?.draw_completed ? (
+              <p className="pm-admin-vinder">
+                Vinder: {campaignDrawStatus.winner_name || 'Spiller'} (lod {campaignDrawStatus.winner_entry_number})
+                {campaignDrawStatus.drawn_by_name ? ` · trukket af ${campaignDrawStatus.drawn_by_name}` : ''}
+              </p>
+            ) : campaignDrawStatus?.can_draw && !campaignDrawStatus?.is_full ? (
+              <p className="pm-admin-stille">Der er stadig ledige pladser. Du kan godt trække lod alligevel.</p>
+            ) : null}
+            {campaignExportError ? <p className="pm-admin-error-msg">{campaignExportError}</p> : null}
+            {campaignDrawError ? <p className="pm-admin-error-msg">{campaignDrawError}</p> : null}
+            <div className="pm-admin-knapper">
+              <button
+                type="button"
+                className="pm-knap pm-knap--kant pm-knap--lille"
+                onClick={() => void exportCampaignEntries()}
+                disabled={campaignExportLoading || campaignDrawLoading}
+              >
+                {campaignExportLoading ? 'Henter…' : 'Hent listen'}
+              </button>
+              <button
+                type="button"
+                className="pm-knap pm-knap--lille"
+                onClick={() => void drawCampaignWinner()}
+                disabled={
+                  campaignDrawLoading
+                  || campaignExportLoading
+                  || campaignDrawStatus?.draw_completed
+                  || campaignDrawStatus?.can_draw === false
+                }
+              >
+                {campaignDrawLoading
+                  ? 'Trækker lod…'
+                  : campaignDrawStatus?.draw_completed
+                    ? 'Der er trukket lod'
+                    : 'Træk lod'}
+              </button>
             </div>
-          </div>
+          </section>
 
           <AdminAuditLogPanel
             title="Seneste aktivitet"
@@ -1518,168 +1500,119 @@ export function AdminTab({ initialSubTab = null }) {
         </div>
       ) : activeSubTab === 'users' ? (
         <>
-          <div className="pm-admin-search" style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-            <div style={{ flex: 1, position: 'relative' }}>
-              <Search size={16} className="pm-admin-search-icon" aria-hidden />
+          <div className="pm-admin-top pm-admin-soeg">
+            <label>
+              <Search size={18} aria-hidden />
               <input
-                type="text"
-                className="pm-admin-search-input"
-                placeholder="Søg..."
+                type="search"
+                className="pm-vindue-field"
+                placeholder="Navn eller mail"
+                aria-label="Søg på navn eller mail"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-            </div>
-            <button
-              type="button"
-              onClick={() => { void fetchUsers(); }}
-              disabled={loading}
-              className="pm-admin-refresh-btn"
-              style={{ ...btn(false), flexShrink: 0, alignSelf: 'center' }}
-              title="Hent seneste brugerdata"
-            >
-              <RefreshCw size={14} style={{ marginRight: 4, opacity: loading ? 0.5 : 1 }} aria-hidden />
-              Opdater
-            </button>
+            </label>
+            <RefreshButton onClick={() => { void fetchUsers(); }} busy={loading} />
           </div>
 
-          <div className="pm-admin-sort-row">
-            <span className="pm-admin-sort-label">Sortér:</span>
-            <button
-              type="button"
-              onClick={() => requestSort('full_name')}
-              className="pm-admin-sort-btn"
-              style={btn(sortConfig.key === 'full_name', { size: 'sm', radius: 'pill' })}
-            >
-              Navn <SortIcon columnKey="full_name" />
-            </button>
-            <button
-              type="button"
-              onClick={() => requestSort('elo_rating')}
-              className="pm-admin-sort-btn"
-              style={btn(sortConfig.key === 'elo_rating', { size: 'sm', radius: 'pill' })}
-            >
-              ELO <SortIcon columnKey="elo_rating" />
-            </button>
-            <button
-              type="button"
-              onClick={() => requestSort('role')}
-              className="pm-admin-sort-btn"
-              style={btn(sortConfig.key === 'role', { size: 'sm', radius: 'pill' })}
-            >
-              Rolle <SortIcon columnKey="role" />
-            </button>
-            <button
-              type="button"
-              onClick={() => requestSort('created_at')}
-              className="pm-admin-sort-btn"
-              style={btn(sortConfig.key === 'created_at', { size: 'sm', radius: 'pill' })}
-            >
-              Oprettet <SortIcon columnKey="created_at" />
-            </button>
+          <div className="pm-admin-sorter" role="group" aria-label="Sortér efter" data-no-swipe-back>
+            {[['full_name', 'Navn'], ['elo_rating', 'ELO'], ['role', 'Rolle'], ['created_at', 'Oprettet']].map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={sortConfig.key === key} onClick={() => requestSort(key)}>
+                {label}
+                {sortConfig.key !== key ? null : sortConfig.direction === 'asc'
+                  ? <ChevronUp size={16} role="img" aria-label="stigende" />
+                  : <ChevronDown size={16} role="img" aria-label="faldende" />}
+              </button>
+            ))}
           </div>
 
-          {filteredUsers.length === 0 ? (
-            <div className="pm-ui-card pm-admin-empty" role="status">
-              {usersError || (loading ? 'Henter spillere…' : 'Ingen spillere matcher søgningen.')}
-            </div>
+          {usersError ? (
+            <ErrorState title="Spillerne kunne ikke hentes" onRetry={() => { void fetchUsers(); }} />
+          ) : filteredUsers.length === 0 ? (
+            loading
+              ? <div className="pm-vindue-ghost" role="status" aria-label="Henter spillere" />
+              : <EmptyState title="Ingen spillere" copy="Ingen passer til søgningen." />
           ) : (
-            <div className="pm-admin-card-list pm-admin-card-list--grid">
+            <div className="pm-admin-spillere">
               {filteredUsers.map((u) => (
-                <div key={u.id} className="pm-ui-card pm-admin-card">
-                  <div className="pm-admin-card-top">
-                    <div className="pm-admin-card-user">
-                      <AvatarCircle avatar={u.avatar || '🎾'} name={u.full_name || u.name} size={40} />
-                      <div>
-                        <div className="pm-admin-user-name" style={{ fontSize: '15px' }}>{adminDisplayName(u)}</div>
-                        <div className="pm-admin-user-email" style={{ fontSize: '12px' }}>{u.email}</div>
-                        <div className="pm-admin-user-created">Oprettet {formatSignupDateDa(u.created_at)}</div>
-                      </div>
+                <article key={u.id} className="pm-admin-kort">
+                  <div className="pm-admin-spiller">
+                    <AvatarCircle avatar={u.avatar || '🎾'} name={u.full_name || u.name} size={44} style={{ background: 'var(--pm-surface-muted)' }} />
+                    <div>
+                      <h2>{adminDisplayName(u)}</h2>
+                      <p>{u.email}</p>
+                      <p className="pm-admin-user-created">Oprettet {formatSignupDateDa(u.created_at)}</p>
                     </div>
-                    <div className="pm-admin-card-elo">
-                      <div className="pm-admin-card-elo-value">{u.elo_rating || 1000}</div>
-                      <div className="pm-admin-card-elo-label">ELO</div>
-                    </div>
+                    <p className="pm-admin-elo"><b>{u.elo_rating || 1000}</b> ELO</p>
                   </div>
-                  <div className="pm-admin-card-footer">
-                    <div className="pm-admin-badge-row">
-                      <span className={u.role === 'admin' ? 'pm-admin-badge pm-admin-badge--admin pm-admin-badge--sm' : 'pm-admin-badge pm-admin-badge--sm'}>
-                        {u.role === 'admin' ? 'Admin' : 'Spiller'}
-                      </span>
-                      {u.is_banned && <span className="pm-admin-badge pm-admin-badge--danger pm-admin-badge--sm">Bannet</span>}
-                      {u.phone_verification_exempt && (
-                        <span className="pm-admin-badge pm-admin-badge--muted pm-admin-badge--sm">Ingen SMS</span>
-                      )}
+                  {u.role === 'admin' || u.is_banned || u.phone_verification_exempt ? (
+                    <div className="pm-admin-maerker">
+                      {u.role === 'admin' ? <Status tone="blaa">Admin</Status> : null}
+                      {u.is_banned ? <Status tone="roed">Udelukket</Status> : null}
+                      {u.phone_verification_exempt ? <Status>Kræver ikke SMS</Status> : null}
                     </div>
-                    <div className="pm-admin-actions pm-admin-actions--tight">
-                      <button
-                        type="button"
-                        onClick={() => togglePhoneExempt(u)}
-                        className={`pm-admin-mobile-action pm-admin-mobile-action--neutral ${u.phone_verification_exempt ? 'pm-admin-mobile-action--accent' : ''}`}
-                        title={u.phone_verification_exempt ? 'Kræv telefon-SMS' : 'Undtag telefon-SMS (testkonto)'}
-                      >
-                        <Smartphone size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteUser(u)}
-                        className="pm-admin-mobile-action pm-admin-mobile-action--danger"
-                        title="Slet spiller"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleAdmin(u)}
-                        className={u.role === 'admin' ? 'pm-admin-mobile-action pm-admin-mobile-action--admin-off' : 'pm-admin-mobile-action pm-admin-mobile-action--accent'}
-                        title={u.role === 'admin' ? 'Fjern admin' : 'Gør til admin'}
-                      >
-                        {u.role === 'admin' ? <ShieldAlert size={18} /> : <ShieldCheck size={18} />}
-                      </button>
-                      <button type="button" onClick={() => { void openUserEditor(u); }} className="pm-admin-mobile-edit">
-                        <Edit2 size={16} /> Rediger
-                      </button>
-                    </div>
+                  ) : null}
+                  <div className="pm-admin-knapper">
+                    <button type="button" onClick={() => { void openUserEditor(u); }} className="pm-knap pm-knap--kant pm-knap--lille">
+                      Ret spiller
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => togglePhoneExempt(u)}
+                      className="pm-admin-ikon"
+                      aria-pressed={Boolean(u.phone_verification_exempt)}
+                      aria-label={u.phone_verification_exempt ? `Kræv SMS af ${adminDisplayName(u)}` : `Undtag ${adminDisplayName(u)} fra SMS`}
+                      title={u.phone_verification_exempt ? 'Kræv SMS' : 'Undtag fra SMS (testkonto)'}
+                    >
+                      <Smartphone size={20} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleAdmin(u)}
+                      className="pm-admin-ikon"
+                      aria-pressed={u.role === 'admin'}
+                      aria-label={u.role === 'admin' ? `Fjern ${adminDisplayName(u)} som admin` : `Gør ${adminDisplayName(u)} til admin`}
+                      title={u.role === 'admin' ? 'Fjern som admin' : 'Gør til admin'}
+                    >
+                      <ShieldCheck size={20} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteUser(u)}
+                      className="pm-admin-ikon pm-admin-ikon--roed"
+                      aria-label={`Slet ${adminDisplayName(u)}`}
+                      title="Slet spiller"
+                    >
+                      <Trash2 size={20} aria-hidden />
+                    </button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </>
       ) : activeSubTab === 'matches' ? (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <button
-              type="button"
-              onClick={() => { void refreshActiveAdminTab(); }}
-              disabled={loading || editMatchLoading}
-              className="pm-admin-refresh-btn"
-              style={btn(false)}
-              title="Hent seneste kampdata"
-            >
-              <RefreshCw size={14} style={{ marginRight: 4, opacity: loading || editMatchLoading ? 0.5 : 1 }} aria-hidden />
-              Opdater
-            </button>
+          <div className="pm-admin-top">
+            <h2>Kampe</h2>
+            <RefreshButton onClick={() => { void refreshActiveAdminTab(); }} busy={loading || editMatchLoading} />
           </div>
 
           {pendingConfirmCount > 0 ? (
             <button
               type="button"
-              className="pm-admin-attention-banner"
+              className="pm-admin-besked"
               onClick={() => {
                 setMatchSubTab('2v2');
                 setMatchStatusFilter('pending_confirm');
               }}
             >
-              <span className="pm-admin-attention-banner-icon" aria-hidden>
-                <AlertCircle size={18} />
+              <AlertCircle size={20} aria-hidden />
+              <span>
+                <b>{pendingConfirmCount} kampresultat{pendingConfirmCount > 1 ? 'er' : ''} venter på bekræftelse</b>
+                Tryk for at se kun de kampe.
               </span>
-              <span className="pm-admin-attention-banner-text">
-                <strong>
-                  {pendingConfirmCount} kampresultat{pendingConfirmCount > 1 ? 'er' : ''} afventer bekræftelse
-                </strong>
-                <span>Dette er hvad Kampe-badget tæller. Tryk for at se kun disse kampe.</span>
-              </span>
-              <ChevronRight size={18} aria-hidden style={{ flexShrink: 0, opacity: 0.6 }} />
+              <ChevronRight size={20} aria-hidden />
             </button>
           ) : null}
 
@@ -1690,217 +1623,101 @@ export function AdminTab({ initialSubTab = null }) {
               setMatchSubTab(id);
               setMatchStatusFilter('all');
             }}
-            ariaLabel="Kamp-type"
-            size="sm"
-            className="pm-admin-filter-tabs"
-            style={{ marginBottom: '10px' }}
+            ariaLabel="Slags kamp"
+            className="pm-pill-tabs--fill pm-admin-filter"
           />
 
           <PillTabs
             tabs={matchStatusPills}
             value={matchStatusFilter}
             onChange={setMatchStatusFilter}
-            ariaLabel="Kamp-status"
-            size="sm"
-            className="pm-admin-filter-tabs"
+            ariaLabel="Status"
+            className="pm-pill-tabs--fill pm-admin-filter"
           />
 
-          {/* ── Americano ── */}
-          {matchSubTab === 'americano' && (
-            <div className="pm-admin-list">
-              <h3 className="pm-admin-section-title">Americano/Mexicano</h3>
-              {americanoTournaments.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen Americano/Mexicano fundet.')}</div>}
-              {americanoTournaments.length > 0 && filteredAmericano.length === 0 && (
-                <div className="pm-admin-empty">Ingen Americano/Mexicano i denne kategori.</div>
-              )}
-              {filteredAmericano.map(t => {
-                const statusLabel = t.status === 'completed' ? 'Afsluttet' : t.status === 'playing' || t.status === 'active' ? 'I gang' : 'Åben';
-                const statusColor = t.status === 'completed' ? theme.accent : t.status === 'playing' || t.status === 'active' ? theme.green : theme.textMid;
-                const canEditResults = t.status === 'completed';
-                return (
-                  <div key={t.id} className="pm-ui-card pm-admin-row-card">
-                    <div className="pm-admin-row-card-body">
-                      <div className="pm-admin-row-card-title">{t.name}</div>
-                      <div className="pm-admin-row-card-meta">
-                        <span>{formatEloHistoryDate(t.tournament_date || t.created_at)}</span>
-                        <span className="pm-admin-status-pill" style={{ color: statusColor, background: `${statusColor}15` }}>{statusLabel}</span>
-                      </div>
-                    </div>
-                    <div className="pm-admin-row-actions">
-                      {canEditResults ? (
-                        <button
-                          type="button"
-                          onClick={() => setEditAmericanoTarget(t)}
-                          className="pm-admin-action-btn pm-admin-action-btn--edit"
-                          title="Ret resultater og genberegn Turnerings-ELO"
-                        >
-                          <Edit2 size={16} />
-                          Ret resultater
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => deleteAmericano(t.id, t.name)}
-                        className="pm-admin-action-btn pm-admin-action-btn--delete"
-                        title="Slet Americano/Mexicano"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* ── Liga ── */}
-          {matchSubTab === 'liga' && (
-            <div className="pm-admin-list">
-              <h3 className="pm-admin-section-title">Ligaer</h3>
-              {ligaLeagues.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen ligaer fundet.')}</div>}
-              {ligaLeagues.length > 0 && filteredLiga.length === 0 && (
-                <div className="pm-admin-empty">Ingen ligaer i denne kategori.</div>
-              )}
-              {filteredLiga.map(l => {
-                const statusLabel = l.status === 'completed' ? 'Afsluttet' : l.status === 'active' ? 'I gang' : 'Åben';
-                const statusColor = l.status === 'completed' ? theme.textMid : l.status === 'active' ? theme.green : theme.warm;
-                const canEditLigaResults = l.status === 'active' || l.status === 'completed';
-                return (
-                  <div key={l.id} className="pm-ui-card pm-admin-row-card">
-                    <div className="pm-admin-row-card-body">
-                      <div className="pm-admin-row-card-title">{l.name}</div>
-                      <div className="pm-admin-row-card-meta">
-                        <span className="pm-admin-status-pill" style={{ color: statusColor, background: `${statusColor}18` }}>{statusLabel}</span>
-                        <span>{l.team_count} hold</span>
-                        {l.status === 'active' && <span>Runde {l.current_round}{l.total_rounds ? `/${l.total_rounds}` : ''}</span>}
-                        <span>{formatEloHistoryDate(l.start_date)} – {formatEloHistoryDate(l.end_date)}</span>
-                      </div>
-                    </div>
-                    <div className="pm-admin-row-actions">
-                      {canEditLigaResults ? (
-                        <button
-                          type="button"
-                          onClick={() => setEditLigaTarget(l)}
-                          className="pm-admin-action-btn pm-admin-action-btn--edit"
-                          title="Ret rapporterede kampresultater"
-                        >
-                          <Edit2 size={16} />
-                          Ret resultater
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => deleteLiga(l.id, l.name)}
-                        className="pm-admin-action-btn pm-admin-action-btn--delete"
-                        title="Slet liga"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* ── 2v2 kampe ── */}
-          {matchSubTab === '2v2' && (
-            <div className="pm-admin-list">
-              <h3 className="pm-admin-section-title">Admin: Detaljeret Kamp-overblik</h3>
-              {matches.length === 0 && <div className="pm-admin-empty" role="status">{matchListEmptyText('Ingen kampe fundet.')}</div>}
-              {matches.length > 0 && filteredMatches.length === 0 && (
-                <div className="pm-admin-empty">Ingen kampe i denne kategori.</div>
-              )}
-              {filteredMatches.map((m) => {
-                const t1 = (m.match_players || []).filter((p) => p.team === 1);
-                const t2 = (m.match_players || []).filter((p) => p.team === 2);
-                const status = m.status;
-                const statusColor = status === 'completed' ? theme.accent : status === 'in_progress' ? theme.warm : theme.textMid;
-                const statusLabel = adminMatchStatusLabel(status);
-                const confirmedResult = (m.match_results || []).find((r) => r.confirmed) || null;
-                const pendingResult = (m.match_results || []).find((r) => !r.confirmed) || null;
-                const canEditResult = status === 'completed' && confirmedResult;
-
-                return (
-                  <div key={m.id} className="pm-ui-card pm-admin-match-card">
-                    <div className="pm-admin-match-card-head">
-                      <div>
-                        <div className="pm-admin-match-dates">
-                          <div>
-                            <strong>Oprettet:</strong> {formatEloHistoryDate(m.created_at)}
-                          </div>
-                          {m.completed_at ? (
-                            <div className="pm-admin-match-played">
-                              Spillet: {formatEloHistoryDate(m.completed_at)} • {m.court_name || 'Ukendt bane'}
-                            </div>
-                          ) : (
-                            <div style={{ marginTop: '2px' }}>{m.court_name || 'Ukendt bane'}</div>
-                          )}
-                        </div>
-                        <div className="pm-admin-match-score-row">
-                          <span className="pm-admin-status-pill" style={{ color: statusColor, background: `${statusColor}15` }}>
-                            {statusLabel}
-                          </span>
-                          {pendingResult ? (
-                            <span className="pm-admin-status-pill" style={{ color: theme.red, background: theme.redBg }}>
-                              Afventer bekræftelse
-                            </span>
-                          ) : null}
-                          <div className="pm-admin-match-score">
-                            {m.match_results?.[0]?.score_display || 'Ingen score'}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="pm-admin-row-actions">
-                        {canEditResult ? (
-                          <button
-                            type="button"
-                            onClick={() => { void openMatchResultEditor(m.id); }}
-                            disabled={editMatchLoading}
-                            className="pm-admin-action-btn pm-admin-action-btn--edit"
-                            title="Ret resultat og genberegn ELO"
-                          >
-                            <Edit2 size={16} />
-                            Ret resultat
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => deleteMatch(m.id)}
-                          className="pm-admin-action-btn pm-admin-action-btn--delete"
-                          title="Slet kamp"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className={`pm-admin-match-teams ${isMobile ? 'pm-admin-match-teams--stack' : ''}`}>
-                      <div className={`pm-admin-match-team ${isMobile ? 'pm-admin-match-team--center' : 'pm-admin-match-team--right'}`}>
-                        {t1.length > 0 ? (
-                          t1.map((p) => (
-                            <div key={p.id || p.user_id}>{p.is_guest ? `${p.user_name} (gæst)` : p.profiles?.full_name || 'Ukendt'}</div>
-                          ))
-                        ) : (
-                          <div className="pm-admin-match-empty-team">Ingen spillere</div>
-                        )}
-                      </div>
-                      <div className="pm-admin-match-vs">VS</div>
-                      <div className={`pm-admin-match-team ${isMobile ? 'pm-admin-match-team--center' : 'pm-admin-match-team--left'}`}>
-                        {t2.length > 0 ? (
-                          t2.map((p) => (
-                            <div key={p.id || p.user_id}>{p.is_guest ? `${p.user_name} (gæst)` : p.profiles?.full_name || 'Ukendt'}</div>
-                          ))
-                        ) : (
-                          <div className="pm-admin-match-empty-team">Ingen spillere</div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="pm-admin-liste">
+            {matchSubTab === 'americano' ? (
+              <ListState error={matchesError} loading={loading} count={filteredAmericano.length} empty="Der er ingen Americano/Mexicano her." onRetry={() => { void refreshActiveAdminTab(); }}>
+                {filteredAmericano.map((t) => {
+                  const done = t.status === 'completed';
+                  const playing = t.status === 'playing' || t.status === 'active';
+                  return (
+                    <AdminRow
+                      key={t.id}
+                      title={t.name}
+                      meta={[formatEloHistoryDate(t.tournament_date || t.created_at)]}
+                      status={<Status tone={playing ? 'groen' : done ? '' : 'blaa'}>{done ? 'Afsluttet' : playing ? 'I gang' : 'Åben'}</Status>}
+                      onEdit={done ? () => setEditAmericanoTarget(t) : null}
+                      editLabel="Ret resultater"
+                      onDelete={() => deleteAmericano(t.id, t.name)}
+                      deleteLabel={`Slet ${t.name}`}
+                    />
+                  );
+                })}
+              </ListState>
+            ) : matchSubTab === 'liga' ? (
+              <ListState error={matchesError} loading={loading} count={filteredLiga.length} empty="Der er ingen ligaer her." onRetry={() => { void refreshActiveAdminTab(); }}>
+                {filteredLiga.map((l) => {
+                  const done = l.status === 'completed';
+                  const playing = l.status === 'active';
+                  return (
+                    <AdminRow
+                      key={l.id}
+                      title={l.name}
+                      meta={[
+                        `${l.team_count} hold`,
+                        playing ? `Runde ${l.current_round}${l.total_rounds ? ` af ${l.total_rounds}` : ''}` : '',
+                        l.start_date ? `${formatEloHistoryDate(l.start_date)}${l.end_date ? ` til ${formatEloHistoryDate(l.end_date)}` : ''}` : '',
+                      ]}
+                      status={<Status tone={playing ? 'groen' : done ? '' : 'blaa'}>{done ? 'Afsluttet' : playing ? 'I gang' : 'Åben'}</Status>}
+                      onEdit={playing || done ? () => setEditLigaTarget(l) : null}
+                      editLabel="Ret resultater"
+                      onDelete={() => deleteLiga(l.id, l.name)}
+                      deleteLabel={`Slet ${l.name}`}
+                    />
+                  );
+                })}
+              </ListState>
+            ) : (
+              <ListState error={matchesError} loading={loading} count={filteredMatches.length} empty="Der er ingen kampe her." onRetry={() => { void refreshActiveAdminTab(); }}>
+                {filteredMatches.map((m) => {
+                  const players = m.match_players || [];
+                  const team1 = teamLine(players.filter((p) => p.team === 1));
+                  const team2 = teamLine(players.filter((p) => p.team === 2));
+                  const confirmedResult = (m.match_results || []).find((r) => r.confirmed) || null;
+                  const pendingResult = (m.match_results || []).find((r) => !r.confirmed) || null;
+                  const result = confirmedResult || pendingResult;
+                  const sets = result ? setsFromMatchResult(result) : [];
+                  return (
+                    <AdminRow
+                      key={m.id}
+                      title={m.date ? `${formatEloHistoryDate(m.date)}${m.time ? ` kl. ${String(m.time).slice(0, 5)}` : ''}` : 'Uden dato'}
+                      meta={[
+                        m.court_name || 'Ukendt bane',
+                        `oprettet ${formatEloHistoryDate(m.created_at)}`,
+                        sets.length === 0 && result?.score_display ? `resultat ${result.score_display}` : '',
+                      ]}
+                      status={pendingResult && !confirmedResult
+                        ? <Status tone="roed">Venter på bekræftelse</Status>
+                        : <Status tone={m.status === 'in_progress' ? 'groen' : m.status === 'open' ? 'blaa' : ''}>{adminMatchStatusLabel(m.status)}</Status>}
+                      onEdit={m.status === 'completed' && confirmedResult ? () => { void openMatchResultEditor(m.id); } : null}
+                      editLabel="Ret resultat"
+                      editBusy={editMatchLoading}
+                      onDelete={() => deleteMatch(m.id)}
+                      deleteLabel="Slet kampen"
+                    >
+                      <ResultatTavle
+                        team1={team1 || 'Ingen spillere endnu'}
+                        team2={team2 || 'Ingen spillere endnu'}
+                        sets={sets}
+                        winner={result?.match_winner}
+                      />
+                    </AdminRow>
+                  );
+                })}
+              </ListState>
+            )}
+          </div>
           {editMatchTarget ? (
             <AdminMatchResultEditor
               match={editMatchTarget.match}
@@ -1937,498 +1754,239 @@ export function AdminTab({ initialSubTab = null }) {
           ) : null}
         </div>
       ) : activeSubTab === 'reports' ? (
-        <div className="pm-admin-list">
-          <div className="pm-admin-toolbar">
-            <h3 className="pm-admin-section-title">Spilleranmeldelser</h3>
-            <div className="pm-admin-toolbar-actions">
-              <PillTabs
-                tabs={reportStatusPills}
-                value={reportStatusFilter}
-                onChange={setReportStatusFilter}
-                ariaLabel="Anmeldelsesstatus"
-                size="sm"
-                className="pm-admin-filter-tabs"
-              />
-              <button
-                type="button"
-                onClick={() => { void fetchUserReports(); }}
-                className="pm-admin-refresh-btn"
-                style={btn(false)}
-                disabled={reportsLoading}
-              >
-                <RefreshCw size={13} style={{ marginRight: 4, opacity: reportsLoading ? 0.6 : 1 }} />
-                Opdater
-              </button>
-            </div>
+        <div>
+          <div className="pm-admin-top">
+            <h2>Anmeldelser af spillere</h2>
+            <RefreshButton onClick={() => { void fetchUserReports(); }} busy={reportsLoading} />
           </div>
-
-          {reportsError ? <div className="pm-admin-error-msg">{reportsError}</div> : null}
-          {reportsLoading ? (
-            <div className="pm-admin-loading">Indlæser anmeldelser…</div>
-          ) : userReports.length === 0 ? (
-            <div className="pm-state-card pm-state-card--empty">Ingen anmeldelser i denne visning.</div>
-          ) : (
-            <div className="pm-admin-list">
-              {userReports.map((report) => {
-                const reporterName = adminDisplayName(report.reporter);
-                const reportedName = adminDisplayName(report.reported);
-                const statusColors =
-                  report.status === 'open'
-                    ? { text: theme.red, bg: theme.redBg }
-                    : report.status === 'reviewed'
-                      ? { text: theme.green, bg: theme.greenBg }
-                      : { text: theme.textMid, bg: theme.surfaceAlt };
-                return (
-                  <div key={report.id} className="pm-ui-card pm-admin-report-card">
-                    <div className="pm-admin-report-head">
-                      <div className="pm-admin-report-title">
-                        {reporterName} → {reportedName}
-                      </div>
-                      <span
-                        className="pm-admin-status-pill"
-                        style={{ color: statusColors.text, background: statusColors.bg, borderRadius: 999 }}
-                      >
-                        {report.status === 'open'
-                          ? 'Åben'
-                          : report.status === 'reviewed'
-                            ? 'Gennemgået'
-                            : 'Afvist'}
-                      </span>
+          <PillTabs tabs={reportStatusPills} value={reportStatusFilter} onChange={setReportStatusFilter} ariaLabel="Status" className="pm-pill-tabs--fill pm-admin-filter" />
+          <div className="pm-admin-liste">
+            <ListState error={reportsError} loading={reportsLoading} count={reportsLoading ? 0 : userReports.length} empty="Der er ingen anmeldelser her." onRetry={() => { void fetchUserReports(); }}>
+              {userReports.map((report) => (
+                <article key={report.id} className="pm-admin-kort">
+                  <div className="pm-admin-raekke">
+                    <div>
+                      <h3>{adminDisplayName(report.reported)}</h3>
+                      <p>{reportReasonLabel(report.reason)}{report.context && report.context !== 'dm' ? '' : ' i en besked'}</p>
                     </div>
-                    <div className="pm-admin-report-meta">
-                      {formatDateTimeDa(report.created_at)} · {reportReasonLabel(report.reason)} ·{' '}
-                      {report.context || 'dm'}
-                    </div>
-                    {report.details ? <div className="pm-admin-report-body">{report.details}</div> : null}
-                    <div className="pm-admin-report-actions">
-                      {report.status !== 'reviewed' && (
-                        <button
-                          type="button"
-                          disabled={reportBusyId === report.id}
-                          onClick={() => { void updateUserReportStatus(report, 'reviewed'); }}
-                          className="pm-admin-action-chip"
-                          style={btn(true)}
-                        >
-                          <CheckCircle2 size={13} style={{ marginRight: 4 }} />
-                          Marker gennemgået
-                        </button>
-                      )}
-                      {report.status !== 'dismissed' && (
-                        <button
-                          type="button"
-                          disabled={reportBusyId === report.id}
-                          onClick={() => { void updateUserReportStatus(report, 'dismissed'); }}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          Afvis
-                        </button>
-                      )}
-                      {report.status !== 'open' && (
-                        <button
-                          type="button"
-                          disabled={reportBusyId === report.id}
-                          onClick={() => { void updateUserReportStatus(report, 'open'); }}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          Genåbn
-                        </button>
-                      )}
-                      {(report.context === 'dm' || !report.context) && (
-                        <button
-                          type="button"
-                          onClick={() => setDmViewerReport(report)}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          <MessageCircle size={13} style={{ marginRight: 4 }} />
-                          Vis DM-samtale
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void openUserEditor({
-                            id: report.reported_id,
-                            full_name: report.reported?.full_name,
-                            name: report.reported?.name,
-                            email: report.reported?.email,
-                          });
-                        }}
-                        className="pm-admin-action-chip"
-                        style={btn(false)}
-                      >
-                        Åbn anmeldt profil
-                      </button>
-                    </div>
+                    <Status tone={report.status === 'open' ? 'roed' : report.status === 'reviewed' ? 'groen' : ''}>
+                      {report.status === 'open' ? 'Åben' : report.status === 'reviewed' ? 'Gennemgået' : 'Afvist'}
+                    </Status>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  {report.details ? <blockquote>{report.details}</blockquote> : null}
+                  <p className="pm-admin-stille">Anmeldt af {adminDisplayName(report.reporter)}, {formatDateTimeDa(report.created_at)}</p>
+                  <div className="pm-admin-knapper">
+                    {report.context === 'dm' || !report.context ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={() => setDmViewerReport(report)}>Se samtalen</button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="pm-knap pm-knap--kant pm-knap--lille"
+                      onClick={() => {
+                        void openUserEditor({
+                          id: report.reported_id,
+                          full_name: report.reported?.full_name,
+                          name: report.reported?.name,
+                          email: report.reported?.email,
+                        });
+                      }}
+                    >
+                      Åbn spilleren
+                    </button>
+                    {report.status !== 'reviewed' ? (
+                      <button type="button" className="pm-knap pm-knap--lille" disabled={reportBusyId === report.id} onClick={() => { void updateUserReportStatus(report, 'reviewed'); }}>Gennemgået</button>
+                    ) : null}
+                    {report.status !== 'dismissed' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={reportBusyId === report.id} onClick={() => { void updateUserReportStatus(report, 'dismissed'); }}>Afvis</button>
+                    ) : null}
+                    {report.status !== 'open' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={reportBusyId === report.id} onClick={() => { void updateUserReportStatus(report, 'open'); }}>Genåbn</button>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </ListState>
+          </div>
         </div>
       ) : activeSubTab === 'result_errors' ? (
-        <div className="pm-admin-list">
-          <div className="pm-admin-toolbar">
-            <h3 className="pm-admin-section-title">Fejl i resultater</h3>
-            <div className="pm-admin-toolbar-actions">
-              <PillTabs
-                tabs={resultErrorStatusPills}
-                value={resultErrorStatusFilter}
-                onChange={setResultErrorStatusFilter}
-                ariaLabel="Fejlindberetningsstatus"
-                size="sm"
-                className="pm-admin-filter-tabs"
-              />
-              <button
-                type="button"
-                onClick={() => { void fetchResultErrorReports(); }}
-                className="pm-admin-refresh-btn"
-                style={btn(false)}
-                disabled={resultErrorsLoading}
-              >
-                <RefreshCw size={13} style={{ marginRight: 4, opacity: resultErrorsLoading ? 0.6 : 1 }} />
-                Opdater
-              </button>
-            </div>
+        <div>
+          <div className="pm-admin-top">
+            <h2>Fejl i resultater</h2>
+            <RefreshButton onClick={() => { void fetchResultErrorReports(); }} busy={resultErrorsLoading} />
           </div>
-          <p className="pm-admin-help-copy">
-            Oprettere kan indberette fejl inden 24 timer efter afslutning. Gå til Kampe for at rette data.
+          <p className="pm-admin-stille">
+            Den, der oprettede kampen, kan melde en fejl i op til 24 timer. Du retter selve resultatet under Kampe.
           </p>
-          {resultErrorsError ? <div className="pm-admin-error-msg">{resultErrorsError}</div> : null}
-          {resultErrorsLoading ? (
-            <div className="pm-admin-loading">Indlæser fejlindberetninger…</div>
-          ) : resultErrorReports.length === 0 ? (
-            <div className="pm-state-card pm-state-card--empty">Ingen fejlindberetninger i denne visning.</div>
-          ) : (
-            <div className="pm-admin-list">
-              {resultErrorReports.map((report) => {
-                const reporterName = adminDisplayName(report.reporter);
-                const statusColors =
-                  report.status === 'open'
-                    ? { text: theme.red, bg: theme.redBg }
-                    : report.status === 'resolved'
-                      ? { text: theme.green, bg: theme.greenBg }
-                      : { text: theme.textMid, bg: theme.surfaceAlt };
-                return (
-                  <div key={report.id} className="pm-ui-card pm-admin-report-card">
-                    <div className="pm-admin-report-head">
-                      <div className="pm-admin-report-title">
-                        {reporterName} · {resultErrorSourceLabel(report.source_type)}
-                      </div>
-                      <span
-                        className="pm-admin-status-pill"
-                        style={{ color: statusColors.text, background: statusColors.bg, borderRadius: 999 }}
-                      >
-                        {report.status === 'open'
-                          ? 'Åben'
-                          : report.status === 'resolved'
-                            ? 'Løst'
-                            : 'Afvist'}
-                      </span>
+          <PillTabs tabs={resultErrorStatusPills} value={resultErrorStatusFilter} onChange={setResultErrorStatusFilter} ariaLabel="Status" className="pm-pill-tabs--fill pm-admin-filter" />
+          <div className="pm-admin-liste">
+            <ListState error={resultErrorsError} loading={resultErrorsLoading} count={resultErrorsLoading ? 0 : resultErrorReports.length} empty="Der er ingen meldte fejl her." onRetry={() => { void fetchResultErrorReports(); }}>
+              {resultErrorReports.map((report) => (
+                <article key={report.id} className="pm-admin-kort">
+                  <div className="pm-admin-raekke">
+                    <div>
+                      <h3>{report.entityLabel}</h3>
+                      <p>{resultErrorSourceLabel(report.source_type)} · {resultErrorReasonLabel(report.reason)}</p>
                     </div>
-                    <div className="pm-admin-report-meta">
-                      {formatDateTimeDa(report.created_at)} · {resultErrorReasonLabel(report.reason)}
-                    </div>
-                    <div className="pm-admin-report-entity">{report.entityLabel}</div>
-                    {report.details ? <div className="pm-admin-report-body">{report.details}</div> : null}
-                    <div className="pm-admin-report-foot">
-                      Afsluttet: {formatDateTimeDa(report.entity_completed_at)} · ID: {report.entity_id}
-                    </div>
-                    <div className="pm-admin-report-actions">
-                      {report.status !== 'resolved' ? (
-                        <button
-                          type="button"
-                          disabled={resultErrorBusyId === report.id}
-                          onClick={() => updateResultErrorReportStatus(report, 'resolved')}
-                          className="pm-admin-action-chip"
-                          style={btn(true)}
-                        >
-                          <CheckCircle2 size={13} style={{ marginRight: 4 }} />
-                          Marker løst
-                        </button>
-                      ) : null}
-                      {report.status !== 'dismissed' ? (
-                        <button
-                          type="button"
-                          disabled={resultErrorBusyId === report.id}
-                          onClick={() => updateResultErrorReportStatus(report, 'dismissed')}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          Afvis
-                        </button>
-                      ) : null}
-                      {report.status !== 'open' ? (
-                        <button
-                          type="button"
-                          disabled={resultErrorBusyId === report.id}
-                          onClick={() => updateResultErrorReportStatus(report, 'open')}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          Genåbn
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveSubTab('matches');
-                          if (report.source_type === 'match_2v2') setMatchSubTab('2v2');
-                          else if (report.source_type === 'americano') setMatchSubTab('americano');
-                          else setMatchSubTab('liga');
-                        }}
-                        className="pm-admin-action-chip"
-                        style={btn(false)}
-                      >
-                        Åbn i Kampe-værktøjer
-                      </button>
-                    </div>
+                    <Status tone={report.status === 'open' ? 'roed' : report.status === 'resolved' ? 'groen' : ''}>
+                      {report.status === 'open' ? 'Åben' : report.status === 'resolved' ? 'Løst' : 'Afvist'}
+                    </Status>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  {report.details ? <blockquote>{report.details}</blockquote> : null}
+                  <p className="pm-admin-stille">
+                    Meldt af {adminDisplayName(report.reporter)}, {formatDateTimeDa(report.created_at)}
+                    {report.entity_completed_at ? `. Spillet færdig ${formatDateTimeDa(report.entity_completed_at)}` : ''}
+                  </p>
+                  <div className="pm-admin-knapper">
+                    <button
+                      type="button"
+                      className="pm-knap pm-knap--kant pm-knap--lille"
+                      onClick={() => {
+                        setActiveSubTab('matches');
+                        if (report.source_type === 'match_2v2') setMatchSubTab('2v2');
+                        else if (report.source_type === 'americano') setMatchSubTab('americano');
+                        else setMatchSubTab('liga');
+                      }}
+                    >
+                      Gå til Kampe
+                    </button>
+                    {report.status !== 'resolved' ? (
+                      <button type="button" className="pm-knap pm-knap--lille" disabled={resultErrorBusyId === report.id} onClick={() => updateResultErrorReportStatus(report, 'resolved')}>Løst</button>
+                    ) : null}
+                    {report.status !== 'dismissed' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={resultErrorBusyId === report.id} onClick={() => updateResultErrorReportStatus(report, 'dismissed')}>Afvis</button>
+                    ) : null}
+                    {report.status !== 'open' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={resultErrorBusyId === report.id} onClick={() => updateResultErrorReportStatus(report, 'open')}>Genåbn</button>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </ListState>
+          </div>
         </div>
       ) : (
-        <div className="pm-admin-console-stack">
-          <div className="pm-admin-toolbar">
-            <h3 className="pm-admin-section-title">Admin-konsol</h3>
-            <button
-              type="button"
-              onClick={() => { void fetchAdminConsole(); }}
-              className="pm-admin-refresh-btn"
-              style={btn(false)}
-              disabled={consoleLoading}
-            >
-              <RefreshCw size={13} style={{ marginRight: '6px', opacity: consoleLoading ? 0.6 : 1 }} />
-              Opdater
-            </button>
+        <div className="pm-admin-overview">
+          <div className="pm-admin-top">
+            <h2>Admin-konsol</h2>
+            <RefreshButton onClick={() => { void fetchAdminConsole(); }} busy={consoleLoading} />
           </div>
 
-          <div className="pm-admin-stat-grid">
-            {[
-              { key: 'openFlags', label: 'Åbne flags', value: consoleStats.openFlags, color: theme.red },
-              { key: 'highFlags', label: 'Høje flags', value: consoleStats.highFlags, color: theme.warm },
-              { key: 'pendingResults', label: 'Afventer resultat', value: consoleStats.pendingResults, color: theme.accent },
-              { key: 'inProgressMatches', label: 'Kampe i gang', value: consoleStats.inProgressMatches, color: theme.text },
-              { key: 'bannedPlayers', label: 'Bannede spillere', value: consoleStats.bannedPlayers, color: theme.textMid },
-            ].map((card) => (
-              <div key={card.key} className="pm-ui-card pm-admin-stat-card">
-                <div className="pm-admin-stat-label">{card.label}</div>
-                <div className="pm-admin-stat-value" style={{ color: card.color }}>
-                  {card.value}
-                </div>
-              </div>
-            ))}
-          </div>
+          <section className="pm-admin-kort pm-admin-tal">
+            <header className="pm-admin-kort-top"><h2>Tal lige nu</h2></header>
+            <dl>
+              <div><dt>Spillere</dt><dd>{consoleStats.totalPlayers} i alt, {consoleStats.bannedPlayers} udelukket</dd></div>
+              <div><dt>2v2-kampe</dt><dd>{consoleStats.openMatches} åbne, {consoleStats.inProgressMatches} i gang, {consoleStats.completedMatches24h} spillet det sidste døgn</dd></div>
+              <div><dt>Americano/Mexicano</dt><dd>{consoleStats.americanoOpen} åbne, {consoleStats.americanoActive} i gang, {consoleStats.americanoCompleted7d} spillet den sidste uge</dd></div>
+              <div><dt>Resultater</dt><dd>{consoleStats.pendingResults} venter på bekræftelse</dd></div>
+              <div><dt>Åbne advarsler</dt><dd>{consoleStats.openFlags}, heraf {consoleStats.highFlags} med høj risiko</dd></div>
+            </dl>
+          </section>
 
-          <div className="pm-admin-info-grid">
-            <div className="pm-ui-card pm-admin-info-card">
-              <div className="pm-admin-info-label">Spillere</div>
-              <div className="pm-admin-info-value">
-                {consoleStats.totalPlayers} total, {consoleStats.bannedPlayers} bannet
-              </div>
-            </div>
-            <div className="pm-ui-card pm-admin-info-card">
-              <div className="pm-admin-info-label">2v2 matcher</div>
-              <div className="pm-admin-info-value">
-                {consoleStats.openMatches} åbne, {consoleStats.inProgressMatches} i gang, {consoleStats.completedMatches24h} afsluttet (24t)
-              </div>
-            </div>
-            <div className="pm-ui-card pm-admin-info-card">
-              <div className="pm-admin-info-label">Americano</div>
-              <div className="pm-admin-info-value">
-                {consoleStats.americanoOpen} åbne, {consoleStats.americanoActive} aktive, {consoleStats.americanoCompleted7d} afsluttet (7 dage)
-              </div>
-            </div>
-            <div className="pm-ui-card pm-admin-info-card">
-              <div className="pm-admin-info-label">Resultater</div>
-              <div className="pm-admin-info-value">{consoleStats.pendingResults} venter på bekræftelse</div>
-            </div>
-          </div>
+          <section className="pm-admin-kort">
+            <header className="pm-admin-kort-top">
+              <h2>ELO-advarsler</h2>
+              <span>{consoleLoading ? 'Henter…' : `${filteredFlags.length} af ${ratingFlags.length}`}</span>
+            </header>
+            <p className="pm-admin-stille">Kommer, når et resultat eller en ELO ser usædvanlig ud.</p>
 
-          <div className="pm-ui-card pm-admin-console-panel">
-            <div className="pm-admin-console-panel-head">
-              <div className="pm-admin-console-panel-title">ELO-/Americano-flags</div>
-              <div className="pm-admin-console-panel-meta">
-                {consoleLoading ? 'Indlæser...' : `${filteredFlags.length} vist / ${ratingFlags.length} i alt`}
-              </div>
-            </div>
-
-            <div className="pm-admin-flag-filters">
+            <div className="pm-admin-filtre">
               <input
-                type="text"
-                placeholder="Søg i årsag, data, kamp-id..."
+                type="search"
+                className="pm-vindue-field"
+                placeholder="Søg i årsag, data, kamp-id"
+                aria-label="Søg i advarslerne"
                 value={flagSearch}
                 onChange={(e) => setFlagSearch(e.target.value)}
-                style={inputStyle}
               />
-              <select value={flagStatusFilter} onChange={(e) => setFlagStatusFilter(e.target.value)} style={inputStyle}>
+              <select className="pm-vindue-field" aria-label="Status" value={flagStatusFilter} onChange={(e) => setFlagStatusFilter(e.target.value)}>
                 <option value="open">Kun åbne</option>
                 <option value="reviewed">Gennemgået</option>
                 <option value="closed">Lukket</option>
                 <option value="all">Alle status</option>
               </select>
-              <select value={flagSeverityFilter} onChange={(e) => setFlagSeverityFilter(e.target.value)} style={inputStyle}>
+              <select className="pm-vindue-field" aria-label="Alvorlighed" value={flagSeverityFilter} onChange={(e) => setFlagSeverityFilter(e.target.value)}>
                 <option value="all">Alle alvorlighedsgrader</option>
                 <option value="high">Høj</option>
                 <option value="medium">Mellem</option>
                 <option value="low">Lav</option>
               </select>
-              <select value={flagSourceFilter} onChange={(e) => setFlagSourceFilter(e.target.value)} style={inputStyle}>
-                <option value="all">Alle kilder</option>
+              <select className="pm-vindue-field" aria-label="Slags kamp" value={flagSourceFilter} onChange={(e) => setFlagSourceFilter(e.target.value)}>
+                <option value="all">Alle slags kampe</option>
                 <option value="2v2">2v2</option>
-                <option value="americano">Americano</option>
+                <option value="americano">Americano/Mexicano</option>
               </select>
             </div>
 
-            {consoleError ? <div className="pm-admin-alert-box">{consoleError}</div> : null}
-
+            {consoleError ? <p className="pm-vindue-error" role="alert">{consoleError}</p> : null}
             {!consoleError && filteredFlags.length === 0 ? (
-              <div className="pm-admin-empty">Ingen flags med nuværende filter.</div>
+              <p className="pm-admin-stille">Ingen advarsler med det filter.</p>
             ) : null}
 
-            {!consoleError &&
-              filteredFlags.map((flag) => {
-                const explanation = explainRatingAdminFlag(flag);
-                const statusBadge = flagStatusBadgeColor(flag.status);
-                const severityBadge = flagSeverityBadgeColor(flag.severity);
-                const expanded = !!expandedFlags[flag.id];
-                const hasReviewMeta = flag.reviewed_at || flag.reviewed_by || flag.review_note;
-                return (
-                  <div key={flag.id} className="pm-admin-flag-card">
-                    <div className="pm-admin-flag-card-head">
-                      <div>
-                        <div className="pm-admin-flag-title">{explanation.title || 'Ukendt årsag'}</div>
-                        <div className="pm-admin-flag-desc">{explanation.description}</div>
-                        <div className="pm-admin-flag-desc">
-                          {formatDateTimeDa(flag.created_at)} · {String(flag.source || '').toUpperCase()}
-                        </div>
-                      </div>
-                      <div className="pm-admin-flag-badges">
-                        <span
-                          className="pm-admin-status-pill"
-                          style={{ color: statusBadge.text, background: statusBadge.bg, borderRadius: 999 }}
-                        >
-                          {statusLabelDa(flag.status)}
-                        </span>
-                        <span
-                          className="pm-admin-status-pill"
-                          style={{ color: severityBadge.text, background: severityBadge.bg, borderRadius: 999 }}
-                        >
-                          {severityLabelDa(flag.severity)}
-                        </span>
-                      </div>
-                      <div className="pm-admin-flag-actions">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedFlags((prev) => ({ ...prev, [flag.id]: !prev[flag.id] }))}
-                          className="pm-admin-action-chip"
-                          style={btn(false)}
-                        >
-                          {expanded ? 'Skjul' : 'Detaljer'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { void updateFlag(flag, 'reviewed'); }}
-                          disabled={flagBusyId === flag.id}
-                          className="pm-admin-action-chip"
-                          style={btn(flag.status === 'reviewed')}
-                        >
-                          <CheckCircle2 size={12} style={{ marginRight: '4px' }} />
-                          Gennemgået
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { void updateFlag(flag, 'closed'); }}
-                          disabled={flagBusyId === flag.id}
-                          className="pm-admin-action-chip"
-                          style={btn(flag.status === 'closed')}
-                        >
-                          Luk
-                        </button>
-                      </div>
-                    </div>
-
-                    {expanded ? (
-                      <div className="pm-admin-flag-expand">
-                        <div className="pm-admin-panel-box pm-admin-panel-box--accent pm-admin-flag-suggestion">
-                          <div className="pm-admin-panel-title pm-admin-panel-title--accent">Forslag til handling</div>
-                          <div className="pm-admin-panel-copy">{explanation.suggestion}</div>
-                        </div>
-
-                        <div className="pm-admin-flag-detail-grid">
-                          <div className="pm-admin-flag-detail-copy">
-                            <div>
-                              <strong>Kamp:</strong> {flag.match_id || '-'}
-                            </div>
-                            <div style={{ marginTop: '4px' }}>
-                              <strong>Americano/Mexicano:</strong> {flag.tournament_id || '-'}
-                            </div>
-                            <div style={{ marginTop: '4px' }}>
-                              <strong>Teknisk kode:</strong> {explanation.technicalReason || '-'}
-                            </div>
-                          </div>
-                          <div className="pm-admin-flag-detail-copy">
-                            <div>
-                              <strong>Gennemgået af:</strong> {reviewerMap[flag.reviewed_by] || '-'}
-                            </div>
-                            <div style={{ marginTop: '4px' }}>
-                              <strong>Gennemgået tid:</strong> {formatDateTimeDa(flag.reviewed_at)}
-                            </div>
-                          </div>
-                        </div>
-
-                        <label style={{ ...labelStyle, marginBottom: '6px', display: 'block' }}>Adminnote</label>
-                        <textarea
-                          value={flagNotes[flag.id] ?? flag.review_note ?? ''}
-                          onChange={(e) => setFlagNotes((prev) => ({ ...prev, [flag.id]: e.target.value }))}
-                          placeholder="Skriv note om vurdering af flag..."
-                          style={{ ...inputStyle, minHeight: '54px', resize: 'vertical', marginBottom: '10px' }}
-                        />
-                        <div className="pm-admin-report-actions" style={{ marginBottom: '10px' }}>
-                          <button
-                            type="button"
-                            onClick={() => { void updateFlag(flag, flag.status || 'open'); }}
-                            disabled={flagBusyId === flag.id}
-                            className="pm-admin-action-chip"
-                            style={btn(true)}
-                          >
-                            Gem note
-                          </button>
-                          {flag.status !== 'open' ? (
-                            <button
-                              type="button"
-                              onClick={() => { void updateFlag(flag, 'open'); }}
-                              disabled={flagBusyId === flag.id}
-                              className="pm-admin-action-chip"
-                              style={btn(false)}
-                            >
-                              Genåbn
-                            </button>
-                          ) : null}
-                        </div>
-
-                        <div className="pm-admin-flag-detail-copy" style={{ marginBottom: '6px' }}>
-                          Datafelt
-                        </div>
-                        <pre className="pm-admin-flag-pre">{JSON.stringify(flag.payload || {}, null, 2)}</pre>
-                        {hasReviewMeta ? (
-                          <div className="pm-admin-flag-detail-copy" style={{ marginTop: '8px' }}>
-                            Seneste note: {flag.review_note || '(ingen)'}
-                          </div>
-                        ) : null}
-                      </div>
+            {!consoleError && filteredFlags.map((flag) => {
+              const explanation = explainRatingAdminFlag(flag);
+              const expanded = !!expandedFlags[flag.id];
+              const hasReviewMeta = flag.reviewed_at || flag.reviewed_by || flag.review_note;
+              return (
+                <article key={flag.id} className="pm-admin-advarsel">
+                  <h3>{explanation.title || 'Ukendt årsag'}</h3>
+                  <p>{explanation.description}</p>
+                  <p className="pm-admin-stille">
+                    {[formatDateTimeDa(flag.created_at), flag.source === '2v2' ? '2v2' : flag.source === 'americano' ? 'Americano/Mexicano' : ''].filter(Boolean).join(' · ')}
+                  </p>
+                  <div className="pm-admin-maerker">
+                    <Status tone={flag.status === 'open' ? 'roed' : flag.status === 'reviewed' ? 'groen' : ''}>{statusLabelDa(flag.status)}</Status>
+                    <Status tone={flag.severity === 'high' ? 'roed' : flag.severity === 'medium' ? 'gul' : ''}>{severityLabelDa(flag.severity)} risiko</Status>
+                  </div>
+                  <div className="pm-admin-knapper">
+                    <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" aria-expanded={expanded} onClick={() => setExpandedFlags((prev) => ({ ...prev, [flag.id]: !prev[flag.id] }))}>
+                      {expanded ? 'Skjul' : 'Detaljer'}
+                    </button>
+                    {flag.status !== 'reviewed' ? (
+                      <button type="button" className="pm-knap pm-knap--lille" disabled={flagBusyId === flag.id} onClick={() => { void updateFlag(flag, 'reviewed'); }}>Gennemgået</button>
+                    ) : null}
+                    {flag.status !== 'closed' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={flagBusyId === flag.id} onClick={() => { void updateFlag(flag, 'closed'); }}>Luk</button>
+                    ) : null}
+                    {flag.status !== 'open' ? (
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={flagBusyId === flag.id} onClick={() => { void updateFlag(flag, 'open'); }}>Genåbn</button>
                     ) : null}
                   </div>
-                );
-              })}
-          </div>
+
+                  {expanded ? (
+                    <div className="pm-admin-tal pm-admin-advarsel-mere">
+                      <p><strong>Forslag:</strong> {explanation.suggestion}</p>
+                      <dl>
+                        {flag.match_id ? <div><dt>Kamp:</dt><dd>{flag.match_id}</dd></div> : null}
+                        {flag.tournament_id ? <div><dt>Americano/Mexicano:</dt><dd>{flag.tournament_id}</dd></div> : null}
+                        <div><dt>Teknisk kode:</dt><dd>{explanation.technicalReason || '-'}</dd></div>
+                        {hasReviewMeta ? (
+                          <>
+                            <div><dt>Gennemgået af:</dt><dd>{reviewerMap[flag.reviewed_by] || '-'}</dd></div>
+                            <div><dt>Gennemgået tid:</dt><dd>{formatDateTimeDa(flag.reviewed_at)}</dd></div>
+                          </>
+                        ) : null}
+                      </dl>
+                      <label>
+                        <span className="pm-vindue-label">Note</span>
+                        <textarea
+                          className="pm-vindue-field"
+                          value={flagNotes[flag.id] ?? flag.review_note ?? ''}
+                          onChange={(e) => setFlagNotes((prev) => ({ ...prev, [flag.id]: e.target.value }))}
+                          placeholder="Hvad fandt du ud af?"
+                        />
+                      </label>
+                      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={flagBusyId === flag.id} onClick={() => { void updateFlag(flag, flag.status || 'open'); }}>Gem note</button>
+                      <span className="pm-vindue-label">Datafelt</span>
+                      <pre>{JSON.stringify(flag.payload || {}, null, 2)}</pre>
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </section>
 
           <AdminAuditLogPanel
-            title="Admin-log (seneste handlinger)"
+            title="Admin-log"
             emptyText="Ingen logposter endnu."
             loading={consoleLoading}
             error={auditLogError}
@@ -2457,56 +2015,34 @@ export function AdminTab({ initialSubTab = null }) {
       <AppModal
         open={deletePinOpen}
         onClose={closeDeletePinModal}
-        ariaLabel="Bekræft sletning med admin-kode"
+        title="Slet spiller"
+        showClose={!deletePinBusy}
         maxWidth="420px"
         zIndex={1001}
       >
-        <div className="pm-admin-modal-body">
-          <h3 style={{ ...heading('18px'), marginBottom: '8px' }}>Bekræft med admin-kode</h3>
-          <div className="pm-admin-panel-copy" style={{ marginBottom: '12px' }}>
-            Sletning af <strong style={{ color: theme.text }}>{adminDisplayName(deleteTargetUser)}</strong> kræver din 6-cifrede admin-kode.
-          </div>
-
-          <label style={{ ...labelStyle, marginBottom: '6px', display: 'block' }}>Admin-kode (6 tal)</label>
-          <input
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
+        <form className="pm-vindue" onSubmit={(event) => { event.preventDefault(); void confirmDeleteWithPin(); }}>
+          <p className="pm-vindue-lead">
+            <strong>{adminDisplayName(deleteTargetUser)}</strong> bliver slettet for altid. Skriv din admin-kode for at slette.
+          </p>
+          <AdminPinField
             value={deletePin}
-            onChange={(e) => {
-              setDeletePin(digitsOnly(e.target.value));
+            onChange={(next) => {
+              setDeletePin(next);
               if (deletePinError) setDeletePinError('');
             }}
-            style={{
-              ...inputStyle,
-              letterSpacing: '0.2em',
-              fontFamily: font,
-            }}
             disabled={deletePinBusy}
+            autoFocus
           />
-
-          {deletePinError ? <div className="pm-admin-error-msg" style={{ marginTop: '8px' }}>{deletePinError}</div> : null}
-
-          <div className="pm-admin-form-actions">
-            <button
-              type="button"
-              onClick={() => closeDeletePinModal()}
-              style={{ ...btn(false), flex: 1 }}
-              disabled={deletePinBusy}
-            >
+          {deletePinError ? <p className="pm-vindue-error" role="alert">{deletePinError}</p> : null}
+          <div className="pm-vindue-actions pm-vindue-actions--row">
+            <button type="button" className="pm-knap pm-knap--kant" onClick={() => closeDeletePinModal()} disabled={deletePinBusy}>
               Annuller
             </button>
-            <button
-              type="button"
-              onClick={() => { void confirmDeleteWithPin(); }}
-              style={{ ...btn(true), flex: 1, background: theme.redSolid, borderColor: theme.redSolid }}
-              disabled={deletePinBusy}
-            >
-              {deletePinBusy ? 'Sletter...' : 'Slet spiller'}
+            <button type="submit" className="pm-knap pm-knap--roed" disabled={deletePinBusy}>
+              {deletePinBusy ? 'Sletter…' : 'Slet spiller'}
             </button>
           </div>
-        </div>
+        </form>
       </AppModal>
     </div>
   );

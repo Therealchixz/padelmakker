@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { AppModal } from './AppModal';
+import { EmptyState, ErrorState } from './ScreenState';
 import { supabase } from '../lib/supabase';
 import { adminCorrectAmericanoTournament } from '../lib/adminCorrectAmericano';
 import { complementAmericanoScore, isValidAmericanoScore } from '../lib/americanoScore';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import '../styles/score-h.css';
+import '../styles/admin-vinduer.css';
 
 export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
   const ask = useConfirm();
@@ -18,10 +20,9 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
   const ppm = Number(tournament.points_per_match);
   const P = ppm === 16 || ppm === 24 || ppm === 32 ? ppm : 16;
 
-  const nameByPartId = useCallback(
-    (pid) => participants.find((p) => p.id === pid)?.display_name || '?',
-    [participants],
-  );
+  const pairName = (one, two) => [one, two]
+    .map((pid) => participants.find((p) => p.id === pid)?.display_name || 'Spiller')
+    .join(' & ');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,6 +84,23 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
     return { a, b };
   };
 
+  /** Skriver man det ene holds point, står det andet holds der med det samme. */
+  const typeScore = (matchId, side, raw) => {
+    const text = raw.replace(/\D/g, '').slice(0, 2);
+    const other = complementAmericanoScore(text, P);
+    const otherText = other == null ? '' : String(other);
+    setScores((prev) => ({
+      ...prev,
+      [matchId]: side === 'a' ? { a: text, b: otherText } : { a: otherText, b: text },
+    }));
+  };
+
+  const isChanged = (m) => {
+    const now = resolveScores(m.id);
+    return Boolean(now) && (now.a !== m.team_a_score || now.b !== m.team_b_score);
+  };
+  const changedCount = matches.filter(isChanged).length;
+
   const handleSave = async () => {
     if (loadError || matches.length === 0) return;
     const payload = [];
@@ -90,7 +108,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
       const resolved = resolveScores(m.id);
       if (!resolved) {
         await ask({
-          message: `Udfyld gyldige resultater for alle kampe (summen skal være ${P}).`,
+          message: `Runde ${m.round_number} mangler point. Skriv det ene holds point, så regner vi det andet ud.`,
           notice: true,
         });
         return;
@@ -104,8 +122,8 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
 
     const ok = await ask({
       message:
-        'Ret alle turneringsresultater og genberegn Turnerings-ELO for deltagerne? Dette kan ikke fortrydes automatisk.',
-      confirmLabel: 'Ja, ret og genberegn',
+        `${changedCount === 1 ? '1 resultat bliver' : `${changedCount} resultater bliver`} rettet, og turnerings-ELO bliver regnet om for alle deltagere. Er det rigtigt?`,
+      confirmLabel: 'Ja, gem',
       danger: true,
     });
     if (!ok) return;
@@ -114,117 +132,85 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
     try {
       const res = await adminCorrectAmericanoTournament(tournament.id, payload);
       await ask({
-        message: `Resultater opdateret. Turnerings-ELO genberegnet for ${res.elo?.players_updated ?? 'alle'} spillere.`,
+        message: `Resultaterne er rettet, og ELO er regnet om for ${res.elo?.players_updated ?? 'alle'} spillere.`,
         notice: true,
       });
       onSaved?.();
       onClose?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke gemme', notice: true });
+      await ask({ message: e?.message || 'Resultaterne blev ikke gemt. Prøv igen.', notice: true });
     } finally {
       setBusy(false);
     }
   };
 
+  const canSave = !loading && !loadError && matches.length > 0;
+
   return (
     <AppModal
       open
       onClose={onClose}
-      ariaLabel="Ret turneringsresultater (admin)"
-      maxWidth={560}
+      title="Ret resultater"
+      showClose={!busy}
+      maxWidth={520}
       zIndex={1100}
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
-      contentStyle={{ maxHeight: '92vh' }}
+      footer={canSave ? (
+        <div className="pm-vindue-actions pm-vindue-actions--row pm-admin-vindue-bund">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={onClose} disabled={busy}>Annuller</button>
+          <button type="button" className="pm-knap" onClick={() => void handleSave()} disabled={busy || changedCount === 0}>
+            {busy ? 'Gemmer…' : changedCount > 0 ? `Gem ${changedCount} ${changedCount === 1 ? 'rettelse' : 'rettelser'}` : 'Gem'}
+          </button>
+        </div>
+      ) : null}
     >
-      <div className="pm-modal-body pm-modal-body--compact" style={{ overflowY: 'auto', maxHeight: '92vh' }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 800, color: theme.text }}>
-          Ret turneringsresultater (admin)
-        </h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12, color: theme.textMid, lineHeight: 1.45 }}>
-          {tournament.name} · Format {P} point · Turnerings-ELO genberegnes for alle deltagere.
+      <div className="pm-vindue">
+        <p className="pm-vindue-lead">
+          {tournament.name}. Der spilles om {P} point. Ret det ene holds point, så regner vi det andet ud.
         </p>
 
         {loading ? (
-          <p style={{ fontSize: 13, color: theme.textMid, textAlign: 'center', padding: 24 }}>Henter kampe…</p>
+          <div className="pm-vindue-ghost" role="status" aria-label="Henter kampe" />
         ) : loadError ? (
-          <div role="alert" style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5 }}>
-            <p style={{ margin: '0 0 12px' }}>Kampene kunne ikke hentes, så der er ikke ændret noget.</p>
-            <button type="button" onClick={() => void load()} style={btn(true)}>Prøv igen</button>
-          </div>
+          <ErrorState title="Kampene kunne ikke hentes" copy="Der er ikke ændret noget. Tjek din forbindelse, og prøv igen." onRetry={() => void load()} />
         ) : matches.length === 0 ? (
-          <p style={{ fontSize: 13, color: theme.textMid }}>Der er ingen kampe i denne turnering.</p>
+          <EmptyState title="Ingen kampe" copy="Der er ingen kampe at rette i denne turnering." />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {matches.map((m) => {
-              const row = scores[m.id] || { a: '', b: '' };
-              const draft = resolveScores(m.id);
-              return (
-                <div
-                  key={m.id}
-                  style={{
-                    padding: 12,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    border: `1px solid ${theme.border}`,
-                    background: theme.surfaceAlt,
-                  }}
-                >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: theme.textMid, marginBottom: 8 }}>
-                    Runde {m.round_number} · Bane {m.court_index + 1}
-                  </div>
-                  <div style={{ fontSize: 12, color: theme.text, marginBottom: 8, lineHeight: 1.4 }}>
-                    {nameByPartId(m.team_a_p1)} / {nameByPartId(m.team_a_p2)}
-                    <span style={{ margin: '0 6px', color: theme.textLight }}>vs</span>
-                    {nameByPartId(m.team_b_p1)} / {nameByPartId(m.team_b_p2)}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          matches.map((m) => {
+            const row = scores[m.id] || { a: '', b: '' };
+            const draft = resolveScores(m.id);
+            const tooMany = [row.a, row.b].some((v) => Number(v) > P);
+            return (
+              <section key={m.id} className="pm-score-set pm-admin-point">
+                <header className="pm-score-set-head">
+                  <h3>Runde {m.round_number}</h3>
+                  <span>{isChanged(m) ? 'Rettet' : `Bane ${m.court_index + 1}`}</span>
+                </header>
+                {[['a', pairName(m.team_a_p1, m.team_a_p2)], ['b', pairName(m.team_b_p1, m.team_b_p2)]].map(([side, name]) => (
+                  <label key={side} className="pm-score-row">
+                    <span className="pm-score-team">{name}</span>
                     <input
-                      type="number"
-                      min={0}
-                      max={P}
-                      value={row.a}
-                      onChange={(e) =>
-                        setScores((prev) => ({
-                          ...prev,
-                          [m.id]: { ...row, a: e.target.value },
-                        }))
-                      }
-                      style={{ ...inputStyle, width: 56, textAlign: 'center', padding: '8px 6px' }}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      aria-label={`Point til ${name}, runde ${m.round_number}`}
+                      value={row[side]}
+                      onChange={(e) => typeScore(m.id, side, e.target.value)}
+                      onFocus={(e) => e.target.select()}
                       disabled={busy}
                     />
-                    <span style={{ fontSize: 12, color: theme.textMid }}>–</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={P}
-                      value={row.b}
-                      onChange={(e) =>
-                        setScores((prev) => ({
-                          ...prev,
-                          [m.id]: { ...row, b: e.target.value },
-                        }))
-                      }
-                      style={{ ...inputStyle, width: 56, textAlign: 'center', padding: '8px 6px' }}
-                      disabled={busy}
-                    />
-                    {draft ? (
-                      <span style={{ fontSize: 11, color: theme.green, fontWeight: 700 }}>OK</span>
-                    ) : (
-                      <span style={{ fontSize: 11, color: theme.red }}>Ugyldig</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-              <button type="button" onClick={() => void handleSave()} disabled={busy} style={{ ...btn(true), flex: 1 }}>
-                {busy ? 'Genberegner…' : 'Gem og genberegn ELO'}
-              </button>
-              <button type="button" onClick={onClose} disabled={busy} style={{ ...btn(false) }}>
-                Annuller
-              </button>
-            </div>
-          </div>
+                  </label>
+                ))}
+                {draft ? null : (
+                  <p className="pm-score-msg pm-score-msg--error">
+                    {tooMany ? `Der er kun ${P} point i en kamp.` : 'Resultatet mangler.'}
+                  </p>
+                )}
+              </section>
+            );
+          })
         )}
       </div>
     </AppModal>
