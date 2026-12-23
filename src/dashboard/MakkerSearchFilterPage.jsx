@@ -21,7 +21,9 @@ import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerW
 import { isProfileMakkerFeedVisible } from '../lib/seekingFeedTtl';
 import { RegionPickerRow } from '../components/RegionPickerRow';
 import { notifyReachLabel } from '../lib/appRegions';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
+import { useGoBack } from '../lib/useCloseOnBack';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { filterReturnFromState, filterReturnBackLabel } from '../lib/filterReturnNavigation';
 
@@ -62,6 +64,7 @@ function countMakkerFilterExtras(p) {
 
 export function MakkerSearchFilterPage({ user, showToast }) {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   const returnTo = filterReturnFromState(location.state);
   const returnLabel = filterReturnBackLabel(returnTo);
@@ -126,7 +129,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       } else {
         showToast('Dine valg er gemt');
       }
-      navigate(returnTo);
+      goBack(returnTo, { leavePage: true });
     } catch (err) {
       console.warn('save makker filter:', err?.message || err);
       showToast('Kunne ikke gemme. Prøv igen.');
@@ -141,14 +144,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
   return (
     <div style={{ fontFamily: font }}>
       <div className="pm-subpage-head">
-        <button
-          type="button"
-          className="pm-subpage-head-back"
-          onClick={() => navigate(returnTo)}
-          aria-label={`Tilbage til ${returnLabel}`}
-        >
-          <ChevronLeft size={20} aria-hidden />
-        </button>
+        <BackButton fallback={returnTo} label={`Tilbage til ${returnLabel}`} />
         <h1 className="pm-subpage-head-title">Besked om nye makkere</h1>
         <button
           type="button"

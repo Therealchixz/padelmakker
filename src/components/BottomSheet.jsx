@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 const CLOSE_DISTANCE = 110; // px traek nedad, der lukker arket
 const CLOSE_VELOCITY = 0.5; // px/ms: et hurtigt svirp lukker ogsaa
@@ -7,7 +8,7 @@ const EXIT_MS = 220;
 
 /**
  * Et ark, der glider op nedefra (telefon). Kan lukkes ved at traekke det ned,
- * trykke uden for det, trykke Escape eller paa en lukkeknap i indholdet.
+ * trykke uden for det, trykke Escape, gaa tilbage paa telefonen eller paa en lukkeknap i indholdet.
  * Traek virker fra toppen af arket, og fra listen naar den er rullet helt op.
  */
 export function BottomSheet({ open, onClose, ariaLabel, children, className = '' }) {
@@ -17,6 +18,7 @@ export function BottomSheet({ open, onClose, ariaLabel, children, className = ''
   const scrollRef = useRef(null);
   const openerRef = useRef(null);
   const closeTimerRef = useRef(0);
+  useCloseOnBack(open, onClose);
 
   useEffect(() => {
     if (open) {

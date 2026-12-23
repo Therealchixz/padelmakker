@@ -15,6 +15,7 @@ export function BanNoticeModal({ reason, onAcknowledge }) {
       zIndex={3000}
       closeOnBackdrop={false}
       closeOnEscape={false}
+      closeOnBack={false}
     >
       <div className="pm-modal-body pm-modal-body--compact">
         <p id="pm-ban-title" style={{ fontSize: '16px', fontWeight: 700, color: theme.text, marginBottom: '10px' }}>

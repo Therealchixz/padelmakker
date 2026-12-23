@@ -36,7 +36,7 @@ test('tekster henviser ikke til en plusknap, der ikke findes', () => {
   for (const f of ['src/dashboard/LigaTab.jsx', 'src/dashboard/LigaOverview.jsx', 'src/dashboard/KampeTab.jsx']) {
     assert.doesNotMatch(read(f), /Tryk på Spil i menuen|knappen Opret liga/, f);
   }
-  assert.match(read('src/features/americano/AmericanoTab.tsx'), /label: TOURNAMENT_EMPTY\.createButton, onClick: \(\) => setShowCreate\(true\)/);
+  assert.match(read('src/features/americano/AmericanoTab.tsx'), /label: TOURNAMENT_EMPTY\.createButton, onClick: \(\) => void setShowCreate\(true\)/);
 });
 
 test('guiden beder kun om push på iPhone, når det kan lade sig gøre', () => {

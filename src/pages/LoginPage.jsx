@@ -13,6 +13,7 @@ import { OAuthButtons, AuthDivider } from '../components/OAuthButtons';
 import { getTurnstileSiteKey, isTurnstileEnabled } from '../lib/turnstileConfig';
 import { readAuthReturnFromSearch, authReturnSignupUrl } from '../lib/authReturnPath';
 import { scrollToFieldById } from '../lib/formValidationScroll';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -35,6 +36,8 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const closeForgot = () => { setForgotMode(false); setForgotSent(false); setErr(""); };
+  useCloseOnBack(forgotMode, closeForgot, 'page');
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -92,7 +95,7 @@ export function LoginPage() {
     return (
       <main className="pm-root pm-brand" style={{ fontFamily: font, background: theme.bg, minHeight: "100dvh", color: theme.text, paddingBottom: "max(96px, env(safe-area-inset-bottom))" }}>
         <div className="pm-auth-narrow">
-          <button type="button" onClick={() => { setForgotMode(false); setForgotSent(false); setErr(""); }} aria-label="Tilbage til log ind" style={{ ...circleBtn, marginBottom: "28px" }}><ChevronLeft size={22} aria-hidden="true" /></button>
+          <button type="button" onClick={closeForgot} aria-label="Tilbage til log ind" style={{ ...circleBtn, marginBottom: "28px" }}><ChevronLeft size={22} aria-hidden="true" /></button>
           <h1 style={{ ...screenHeading, margin: "0 0 8px" }}>Glemt adgangskode</h1>
           {forgotSent ? (
             <div className="pm-auth-success-card">

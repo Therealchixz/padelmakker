@@ -94,16 +94,20 @@ test('fanerne og tilbage lander, hvor man slap; nye sider starter øverst', () =
 });
 
 test('bundmenuen beder om at lande, hvor man slap, og lyser op ved selve trykket', async () => {
-  assert.match(await src('src/dashboard/DashboardPage.jsx'), /setTab\(tabId, \{ state: \{ keepScroll: true \} \}\)/);
+  assert.match(await src('src/dashboard/DashboardPage.jsx'), /setTab\(tabId, \{ state: \{ keepScroll: true \}, /);
   const nav = await src('src/components/MobileBottomNav.jsx');
   assert.match(nav, /const litId = pressedId \?\? activeId;/);
   assert.match(nav, /setPressedId\(t\.id !== activeId \? t\.id : null\);/);
 });
 
 test('Tilbage fra en kamp, turnering eller liga lander samme sted i listen', async () => {
-  assert.match(await src('src/dashboard/KampeTab.jsx'), /navigate\(detailBackTo, \{ state: \{ keepScroll: true \} \}\)/);
-  assert.match(await src('src/dashboard/LigaTab.jsx'), /buildKampeListPath\(KAMPE_FORMAT_PADEL\), \{ state: \{ keepScroll: true \} \}/);
-  assert.match(await src('src/features/americano/AmericanoTab.tsx'), /buildKampeListPath\(KAMPE_FORMAT_PADEL\), \{ state: \{ keepScroll: true \} \}/);
+  // De går et skridt tilbage i historikken, og er der intet, husker listen stadig sit sted.
+  const goBack = await src('src/lib/useCloseOnBack.js');
+  assert.match(goBack, /navigate\(-steps\)/);
+  assert.match(goBack, /navigate\(fallback, \{ replace: true, state: \{ keepScroll: true \} \}\)/);
+  for (const f of ['src/dashboard/KampeTab.jsx', 'src/dashboard/LigaTab.jsx', 'src/features/americano/AmericanoTab.tsx']) {
+    assert.match(await src(f), /goBack\((?:detailBackTo \|\| )?buildKampeListPath\(/, f);
+  }
 });
 
 test('siderne hentes på forhånd også på telefonen', async () => {

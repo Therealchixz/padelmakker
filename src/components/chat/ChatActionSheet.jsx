@@ -1,6 +1,8 @@
 import { createPortal } from 'react-dom';
+import { useCloseOnBack } from '../../lib/useCloseOnBack';
 
 export function ChatActionSheet({ open, title, onClose, children }) {
+  useCloseOnBack(open, onClose);
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(

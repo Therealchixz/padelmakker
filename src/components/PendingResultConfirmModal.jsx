@@ -291,6 +291,7 @@ export function PendingResultConfirmModal({ user }) {
       zIndex={2900}
       closeOnBackdrop={false}
       closeOnEscape={false}
+      closeOnBack={false}
     >
       <div className="pm-modal-body pm-modal-body--compact">
         <p

@@ -37,7 +37,9 @@ test('guiden kan vises mens listen stadig hentes', () => {
     /\{kampeFormat === "padel" && showCreatePanel \? \(\s*<CreateMatchForm/,
     'opret-guiden er igen gated paa at kampene er hentet - et klik paa plusset ville vise ingenting',
   );
-  assert.match(kampe, /const showCreatePanel = !isOnKampeDetailPage && \(showCreate \|\| showAmericanoCreate \|\| showLigaCreate\);/);
+  // Formularen er sit eget skridt i historikken, så den kan ikke ligge oven på en kamp.
+  assert.match(kampe, /const showCreatePanel = showCreate \|\| showAmericanoCreate \|\| showLigaCreate;/);
+  assert.match(kampe, /const showCreate = screen === `opret-\$\{KAMPE_FORMAT_PADEL\}`;/);
 });
 
 test('skelettet viger for guiden', () => {

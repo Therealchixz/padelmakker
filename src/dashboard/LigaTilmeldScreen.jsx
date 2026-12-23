@@ -7,7 +7,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, Check, Info, Search } from 'lucide-react';
+import { Check, Info, Search } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 import { DateTime } from 'luxon';
 import { supabase } from '../lib/supabase';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
@@ -139,6 +141,8 @@ export function LigaTilmeldScreen({ league, user, teamName, setTeamName, selecte
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [onCancel]);
 
+  useCloseOnBack(true, busy ? undefined : onCancel, 'page');
+
   const myLvl = levelNum(user.level);
   const pLvl = levelNum(selectedPartner?.level);
   const avg = myLvl && pLvl ? (myLvl + pLvl) / 2 : null;
@@ -160,9 +164,7 @@ export function LigaTilmeldScreen({ league, user, teamName, setTeamName, selecte
   return createPortal(
     <div className="pm-lt" role="dialog" aria-modal="true" aria-labelledby="pm-lt-title">
       <header className="pm-lt-head">
-        <button type="button" className="pm-lt-back" onClick={onCancel} aria-label="Tilbage">
-          <ChevronLeft size={22} aria-hidden />
-        </button>
+        <BackButton onBack={onCancel} className="pm-lt-back" />
         <div>
           <h1 id="pm-lt-title">Tilmeld dit hold</h1>
           <span>{league.name}{start ? ` · starter ${start}` : ''}</span>

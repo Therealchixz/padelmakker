@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { MoreVertical, Flag, Ban, UserCheck } from 'lucide-react';
 import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 import {
   REPORT_REASONS,
   blockUser,
@@ -28,6 +29,8 @@ export function BeskedChatActions({
   const [reportReason, setReportReason] = useState('harassment');
   const [reportDetails, setReportDetails] = useState('');
   const [busy, setBusy] = useState(false);
+  useCloseOnBack(menuOpen, () => setMenuOpen(false));
+  useCloseOnBack(reportOpen, () => { if (!busy) setReportOpen(false); });
 
   const handleBlock = async () => {
     setMenuOpen(false);

@@ -48,6 +48,7 @@ import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { isValidCityPlace } from '../lib/dawaPlaceSearch';
 import { getTurnstileSiteKey, isTurnstileEnabled } from '../lib/turnstileConfig';
 import { LEGAL_INFO } from '../lib/legalInfo';
+import { leaveForm, useStepsOnBack } from '../lib/useCloseOnBack';
 import { ArrowRight, ChevronLeft, Check, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 
 /**
@@ -77,6 +78,8 @@ export function OnboardingPage() {
   const turnstileSiteKey = getTurnstileSiteKey();
   const turnstileEnabled = isTurnstileEnabled();
   const [step, setStep]           = useState(0);
+  // Telefonens tilbage går ét trin tilbage. Før forlod den oprettelsen, og alt var væk.
+  useStepsOnBack(step, (n) => { setErr(''); setStep(n); }, 0);
   const [submitting, setSubmitting] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetNonce, setCaptchaResetNonce] = useState(0);
@@ -168,7 +171,7 @@ export function OnboardingPage() {
         phoneExempt: phoneExempt || serverPhoneExempt === true,
       })
     ) {
-      navigate('/dashboard', { replace: true });
+      leaveForm(() => navigate('/dashboard', { replace: true }));
     }
   }, [user, profile, phoneExempt, phoneExemptResolved, serverPhoneExempt, navigate]);
 
@@ -381,7 +384,7 @@ export function OnboardingPage() {
         console.warn('annuller oprettelse, log ud:', e?.message || e);
       }
     }
-    navigate("/");
+    leaveForm(() => navigate("/"));
   };
 
   const finish = async () => {
@@ -478,7 +481,7 @@ export function OnboardingPage() {
           });
           if (metaErr) throw metaErr;
           if (avatarPreviewUrl && avatarPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(avatarPreviewUrl);
-          navigate('/dashboard', { replace: true });
+          leaveForm(() => navigate('/dashboard', { replace: true }));
           return;
         }
         const { error: phoneErr } = await supabase.auth.updateUser({
@@ -494,10 +497,10 @@ export function OnboardingPage() {
         });
         if (phoneErr) throw phoneErr;
         if (avatarPreviewUrl && avatarPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(avatarPreviewUrl);
-        navigate('/opret/bekraeft-telefon', {
+        leaveForm(() => navigate('/opret/bekraeft-telefon', {
           replace: true,
           state: { phone: normalizedPhone, email: user?.email || form.email.trim() },
-        });
+        }));
         return;
       }
 
@@ -539,10 +542,10 @@ export function OnboardingPage() {
       );
 
       if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-      navigate('/opret/bekraeft-telefon', {
+      leaveForm(() => navigate('/opret/bekraeft-telefon', {
         replace: true,
         state: { phone: normalizedPhone, email: form.email.trim() },
-      });
+      }));
     } catch (e) {
       const raw = String(e?.message || '');
       const authMapped = mapAuthErrorMessage(raw, 'signup');

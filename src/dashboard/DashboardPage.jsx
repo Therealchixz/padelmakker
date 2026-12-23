@@ -20,7 +20,8 @@ import { MereTab } from './MereTab';
 import { SpilChooser } from '../components/SpilChooser';
 import { QuickMatchModal } from '../components/QuickMatchModal';
 import { openQuickMatch } from '../lib/quickMatchOpen.js';
-import { isOnOverlayHistoryEntry } from '../lib/useCloseOnBack';
+import { backStack } from '../lib/backStack';
+import { isOnOverlayHistoryEntry, useGoBack } from '../lib/useCloseOnBack';
 import '../styles/mere.css';
 import { useUnreadMessageCount } from '../lib/chatUtils';
 import { useDarkMode } from '../lib/useDarkMode';
@@ -702,6 +703,7 @@ const accountMenuRowBtnStyle = ({ isDanger = false, isLast = false } = {}) => ({
 
 // Konstant - uden for komponenten, saa listen ikke genskabes ved hver
 // rendering og kan staa i rute-effektens afhaengigheder.
+const MAIN_SCREENS = ["/dashboard/hjem", "/dashboard/kampe", "/dashboard/makkere", "/dashboard/mere"];
 const VALID_TABS = ["hjem", "makkere", "baner", "kampe", "ranking", "liga", "beskeder", "profil", "mere", "kamp-filter", "makker-filter", "admin", "notifikationer"];
 
 export function DashboardPage({ user, onLogout, showToast }) {
@@ -710,6 +712,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const displayName = resolveDisplayName(user, authUser);
   const navigate = useNavigate();
   const location = useLocation();
+  const goBack = useGoBack();
   const isAdmin = user?.role === 'admin';
   const { adminPinVerified } = useAdminPinSession(isAdmin);
   const adminCanConfirmResults = isAdmin && adminPinVerified;
@@ -1336,13 +1339,20 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
   const handleTabPress = useCallback((tabId) => {
     const isCurrentTab = tab === tabId;
-    if (isMobileView && isCurrentTab && shouldScrollDashboardToTopOnTabReselect()) {
+    if (isMobileView && isCurrentTab && !location.state?.skaerm && shouldScrollDashboardToTopOnTabReselect()) {
       scrollDashboardToTop('smooth');
       return;
     }
+    // Fra en hovedside til en anden lægges der ikke et nyt skridt: tilbage fører altid til Hjem og
+    // derefter ud af appen, ikke gennem alle de faner, man har trykket på (Androids retningslinje).
+    const fromMainScreen = MAIN_SCREENS.includes(location.pathname) && location.pathname !== '/dashboard/hjem';
+    if (fromMainScreen && tabId === 'hjem' && backStack().previousPath() === '/dashboard/hjem') {
+      goBack('/dashboard/hjem');
+      return;
+    }
     // Som i andre apps: fanen åbner der, hvor man slap den. Et tryk til går til toppen.
-    setTab(tabId, { state: { keepScroll: true } });
-  }, [tab, isMobileView, setTab]);
+    setTab(tabId, { state: { keepScroll: true }, ...(fromMainScreen || isCurrentTab ? { replace: true } : {}) });
+  }, [tab, isMobileView, setTab, location.pathname, location.state, goBack]);
 
   const hideMobileBottomNavForKampeDetail = isMobileView && isKampeDetailRoute(location.pathname);
   const hideMobileBottomNavForKampeCreate = isMobileView && tab === "kampe" && kampeCreatePanelOpen;
@@ -1645,7 +1655,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 setTab={setTab}
               />
             )}
-            {tab === "profil"   && <ProfilTabLazy user={user} showToast={showToast} setTab={setTab} />}
+            {tab === "profil"   && <ProfilTabLazy user={user} showToast={showToast} />}
             {tab === "kamp-filter" && <MatchSearchFilterPageLazy user={user} showToast={showToast} />}
             {tab === "makker-filter" && <MakkerSearchFilterPageLazy user={user} showToast={showToast} />}
             {tab === "admin"    && isAdmin && adminPinUnlocked && (
@@ -1666,7 +1676,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
               </div>
             )}
             {tab === "notifikationer" && (
-              <NotifikationerPageLazy onBack={() => setTab("hjem")} />
+              <NotifikationerPageLazy />
             )}
           </Suspense>
         </MessagesShortcutContext.Provider>

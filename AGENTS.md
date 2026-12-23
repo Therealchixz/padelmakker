@@ -141,6 +141,16 @@ The app requires two environment variables for full functionality:
 
 Without these, the app loads the UI with placeholder Supabase credentials and data operations will fail. The UI itself renders fully without a Supabase connection.
 
+### Navigation: "tilbage" (dec. 2026)
+
+Telefonens tilbage, et træk mod højre, browserens pil og sidens egen pil skal føre samme sted hen. Alt går gennem `src/lib/backStack.js`:
+
+- Tilbage-pil på en underside: brug `BackButton` (den giver også træk med fingeren). `fallback` er siden, man lander på, når der ikke er en forrige. Åbn aldrig listen med `navigate(...)` fra en tilbage-pil; så bliver den et nyt skridt frem.
+- Vinduer og ark: `AppModal` og `BottomSheet` kender tilbage. Et hjemmelavet vindue skal kalde `useCloseOnBack(open, onClose)`. Skal man svare, før vinduet må lukkes: `closeOnBack={false}`.
+- Formular i flere trin: `useStepsOnBack(step, goTo)`. Formular, der kan gå tabt: `useLeaveGuard`. Lyt aldrig i `onInputCapture`; så forsvinder det første bogstav.
+- Skærme på samme adresse (opret-formularen, "Kampe i gang") er deres eget skridt via `location.state.skaerm`.
+- Vandrette træk, der betyder noget andet (grafer, kort): `data-no-swipe-back`.
+
 ### Key directories
 
 - `src/padelmakker-platform.jsx` — App shell: auth loading, toast, routes

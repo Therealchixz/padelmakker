@@ -15,11 +15,13 @@ import { formatMatchDateDa, matchTimeLabel } from '../../lib/matchDisplayUtils';
 import { SITE_ORIGIN } from '../../lib/siteMeta';
 import { shareMatchUrl } from '../../lib/matchShareText.js';
 import { AvatarCircle } from '../AvatarCircle';
+import { useCloseOnBack } from '../../lib/useCloseOnBack';
 
 export function CreatedMatchReceipt({ match, user, showToast, onClose, onAddToCalendar, onShare }) {
   // "Kopieret!"-kvitteringen hoerer kun til denne boks; den laa foer som
   // tilstand i hele KampeTab.
   const [receiptUrlCopied, setReceiptUrlCopied] = useState(false);
+  useCloseOnBack(Boolean(match), onClose);
   if (!match) return null;
   const m = match;
   const matchPrefs = parseMatchLevelRange(m.level_range);

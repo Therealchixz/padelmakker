@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
@@ -23,7 +23,7 @@ import { NotificationSettingsDisclosure } from '../components/NotificationSettin
 import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
 import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifications } from '../lib/notificationAge';
 
-export function NotifikationerPage({ onBack }) {
+export function NotifikationerPage() {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -131,14 +131,6 @@ export function NotifikationerPage({ onBack }) {
     return rows;
   }, [notifs]);
 
-  const goBack = useCallback(() => {
-    if (typeof onBack === 'function') {
-      onBack();
-      return;
-    }
-    navigate('/dashboard/hjem', { replace: true });
-  }, [navigate, onBack]);
-
   const markAllRead = async () => {
     if (!userId || unreadTotal === 0 || markingAll) return;
     setMarkingAll(true);
@@ -224,14 +216,7 @@ export function NotifikationerPage({ onBack }) {
   return (
     <div className="pm-notifikationer-page" style={{ background: theme.bg, fontFamily: font }}>
       <div className="pm-subpage-head">
-        <button
-          type="button"
-          className="pm-subpage-head-back"
-          onClick={goBack}
-          aria-label="Tilbage til Hjem"
-        >
-          <ChevronLeft size={20} aria-hidden />
-        </button>
+        <BackButton />
         <h1 className="pm-subpage-head-title">Notifikationer</h1>
         {unreadTotal > 0 ? (
           <button

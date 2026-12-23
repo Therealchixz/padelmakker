@@ -8,6 +8,7 @@ import {
 } from '../../lib/kampeListFilterCore';
 import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose';
 import { useDialogFocus } from '../../lib/useDialogFocus';
+import { useCloseOnBack } from '../../lib/useCloseOnBack';
 import { formatPlaytomicLevel } from '../../lib/padelLevelUtils';
 
 import { COURT_FACILITY_CATALOG } from '../../lib/courtFacilities.jsx';
@@ -83,6 +84,8 @@ export function KampeFilterSheet({
     onListFilterChange?.(def);
     if (searchQuery) onSearchChange?.('');
   };
+
+  useCloseOnBack(open, onClose);
 
   if (!open) return null;
 

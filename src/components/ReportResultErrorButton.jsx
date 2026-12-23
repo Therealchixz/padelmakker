@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 import {
   RESULT_ERROR_REASONS,
   fetchEntityCompletedAtMs,
@@ -33,6 +34,7 @@ export function ReportResultErrorButton({
   const [reason, setReason] = useState('elo');
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
+  useCloseOnBack(modalOpen, () => { if (!busy) setModalOpen(false); });
   const [resolvedCompletedMs, setResolvedCompletedMs] = useState(completedAtMs ?? null);
 
   useEffect(() => {

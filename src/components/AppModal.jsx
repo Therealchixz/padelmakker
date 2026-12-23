@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { theme, resolveModalMaxWidth } from '../lib/platformTheme';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -12,6 +13,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/**
+ * Fælles vindue. Telefonens tilbage lukker det (ligesom Escape og et tryk udenfor). Vinduer, man
+ * skal svare på, har `closeOnBack={false}`; et vindue, der hører til adressen, har det også.
+ */
 export function AppModal({
   open,
   onClose,
@@ -22,6 +27,7 @@ export function AppModal({
   zIndex = 1000,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  closeOnBack = true,
   lockBodyScroll = true,
   contentStyle = {},
   backdropStyle = {},
@@ -30,6 +36,8 @@ export function AppModal({
 }) {
   const contentRef = useRef(null);
   const openerRef = useRef(null);
+  // Er lukning slået fra lige nu (fx mens der gemmes), bliver vinduet stående.
+  useCloseOnBack(open && closeOnBack, closeOnEscape ? onClose : undefined);
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;

@@ -1,0 +1,37 @@
+/* Træk mod højre for at gå tilbage: en cirkel med en pil følger fingeren ind fra venstre kant og
+   bliver blå, når man kan slippe. `--p` går fra 0 til 1 (useSwipeBack.js). */
+.pm-swipe-back {
+  --p: 0;
+  position: fixed;
+  left: 0;
+  z-index: 1190;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  box-shadow: 0 4px 16px rgba(11, 27, 51, 0.22);
+  opacity: calc(0.3 + var(--p) * 0.7);
+  transform: translate3d(calc(-54px + var(--p) * 68px), 0, 0) scale(calc(0.8 + var(--p) * 0.2));
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+  pointer-events: none;
+}
+.pm-swipe-back svg { margin-left: -2px; }
+.pm-swipe-back.is-ready { background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+.pm-swipe-back.is-leaving {
+  opacity: 0;
+  transform: translate3d(-54px, 0, 0) scale(0.8);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease-out;
+}
+.pm-swipe-back.is-going {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-swipe-back { transform: translate3d(14px, 0, 0); opacity: var(--p); }
+  .pm-swipe-back.is-leaving { transform: translate3d(14px, 0, 0); }
+  .pm-mobile-chat-overlay.is-settling { transition: none; }
+}

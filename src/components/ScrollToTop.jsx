@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { jumpToScroll, rememberScroll, scrollTopFor } from '../lib/scrollMemory.js';
+import { backStack } from '../lib/backStack.js';
 
 /**
  * Sætter siden det rigtige sted ved navigation (SPA bevarer ellers rulningen mellem sider):
@@ -13,9 +14,17 @@ import { jumpToScroll, rememberScroll, scrollTopFor } from '../lib/scrollMemory.
 export function ScrollToTop() {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const { key, pathname } = location;
+  const { key } = location;
+  // Opret-formularen, "Kampe i gang" og "Rediger profil" deler adresse med en anden side, men er
+  // deres egen skærm.
+  const screen = location.state?.skaerm || (location.state?.edit ? 'rediger' : '');
+  const pathname = screen ? `${location.pathname}#${screen}` : location.pathname;
   const keepScroll = location.state?.keepScroll === true;
   const hereRef = useRef({ key, pathname });
+
+  useEffect(() => {
+    backStack().noteLocation(location.pathname, navigationType);
+  }, [location, navigationType]);
 
   useEffect(() => {
     // Browserens egen gæt på rulning kommer for tidligt i en app og giver et ekstra hop.

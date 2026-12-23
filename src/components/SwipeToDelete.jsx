@@ -63,7 +63,8 @@ export function SwipeToDelete({ children, onDelete, label = 'Slet' }) {
       const my = e.touches[0].clientY - sy;
       if (!dir) {
         if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-        dir = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+        // Mod højre på en lukket række er der intet at gøre her: dér er det "tilbage", man trækker.
+        dir = Math.abs(mx) > Math.abs(my) && (mx < 0 || openRef.current) ? 'x' : 'y';
       }
       if (dir !== 'x') return;
       e.preventDefault();

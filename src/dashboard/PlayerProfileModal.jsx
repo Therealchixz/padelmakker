@@ -33,7 +33,7 @@ import { kampeCount } from '../lib/danishCount';
 
 export function PlayerProfileModal({ player, onClose, onMessage = undefined, onInviteMatch = undefined, closeOnEscape = true }) {
   const open = !!player;
-  useCloseOnBack(open, onClose, 'spiller');
+  useCloseOnBack(open, onClose);
   const { profile: currentProfile } = useAuth();
   const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
     onClose,

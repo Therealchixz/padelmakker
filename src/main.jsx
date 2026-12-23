@@ -16,6 +16,8 @@ import { reloadOnceForStaleChunk } from './lib/staleChunkReload.js'
 import { isOnlyPreloadingQuietly } from './lib/quietPreload.js'
 import { startWebAnalytics } from './lib/webAnalytics.js'
 import { startIosAppViewport } from './lib/iosAppViewport.js'
+import { isInStandalone } from './lib/iosInstallPrompt.js'
+import { seedBackStack } from './lib/backStack.js'
 
 initSentry()
 
@@ -50,6 +52,14 @@ try {
   startIosAppViewport()
 } catch {
   /* appen virker uden */
+}
+
+// Appen er åbnet direkte på en underside (en notifikation): læg listen og Hjem bag den, så
+// telefonens tilbage ikke lukker appen.
+try {
+  if (isInStandalone()) seedBackStack(window)
+} catch {
+  /* så lukker tilbage bare appen som før */
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
