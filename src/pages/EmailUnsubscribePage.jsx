@@ -10,20 +10,9 @@
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { font, theme, btn } from '../lib/platformTheme';
+import { AuthShell } from '../components/AuthShell';
+import { btnGhost, btnNavy } from '../lib/onboardingStyles';
 import { isValidUnsubscribeToken, normalizeUnsubscribeKind, postEmailUnsubscribe } from '../lib/emailUnsubscribe.js';
-
-const cardStyle = {
-  background: theme.surface,
-  border: `1px solid ${theme.border}`,
-  borderRadius: 'var(--pm-radius-sm)',
-  padding: '28px 24px',
-  maxWidth: 460,
-  width: '100%',
-};
-const titleStyle = { fontSize: 20, margin: '0 0 12px', letterSpacing: '-0.3px', color: theme.text };
-const textStyle = { fontSize: 15, lineHeight: 1.55, color: theme.textMid, margin: '0 0 14px' };
-const linkStyle = { display: 'block', textAlign: 'center', marginTop: 16, fontSize: 14, color: theme.accent };
 
 export function EmailUnsubscribePage() {
   const [params] = useSearchParams();
@@ -38,78 +27,55 @@ export function EmailUnsubscribePage() {
     setState(await postEmailUnsubscribe(token, { kind }));
   };
 
-  let body;
   if (state === 'done') {
-    body = (
-      <>
-        <h1 style={titleStyle}>Du er afmeldt</h1>
-        <p style={textStyle}>
+    return (
+      <AuthShell title="Du er afmeldt">
+        <p className="pm-auth-afmeld">
           {omKampe
             ? 'Du får ikke flere mails om dine egne kampe og beskeder. Husk selv at kigge i appen, når du er med i en kamp.'
             : 'Du får ikke flere mails fra os om nye kampe og makkere. Der kan nå at være én undervejs, som allerede var sendt.'}
         </p>
-        <p style={textStyle}>Fortrudt? Du kan slå det til igen under Notifikationer i appen.</p>
-        <a href="/" style={linkStyle}>Tilbage til PadelMakker</a>
-      </>
+        <p className="pm-auth-afmeld">Fortrudt? Du kan slå det til igen under Notifikationer i appen.</p>
+        <a href="/" style={{ ...btnNavy, boxSizing: 'border-box', marginTop: 24, textDecoration: 'none' }}>Til PadelMakker</a>
+      </AuthShell>
     );
-  } else if (state === 'invalid') {
-    body = (
-      <>
-        <h1 style={titleStyle}>Linket virker ikke</h1>
-        <p style={textStyle}>
+  }
+  if (state === 'invalid') {
+    return (
+      <AuthShell title="Linket virker ikke">
+        <p className="pm-auth-afmeld">
           Linket er ufuldstændigt eller hører ikke til en konto. Prøv at åbne det fra mailen igen — nogle
           mailprogrammer klipper lange links over.
         </p>
-        <p style={textStyle}>
+        <p className="pm-auth-afmeld">
           Du kan også slå mails fra under Notifikationer i appen, eller skrive til{' '}
-          <a href="mailto:kontakt@padelmakker.dk" style={{ color: theme.accent }}>kontakt@padelmakker.dk</a>.
+          <a href="mailto:kontakt@padelmakker.dk">kontakt@padelmakker.dk</a>.
         </p>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <h1 style={titleStyle}>Vil du afmelde?</h1>
-        <p style={textStyle}>
-          {omKampe
-            ? 'Så får du ikke mail, når en af dine kampe bliver aflyst eller ændret, dagen før du skal spille, eller når en spiller inviterer dig eller skriver til dig for første gang. Du kan altid slå det til igen inde i PadelMakker.'
-            : 'Så holder vi op med at sende dig mail om nye kampe og makkere i dit område. Du kan stadig bruge appen som før, og du kan altid slå det til igen inde i PadelMakker.'}
-        </p>
-        {state === 'error' ? (
-          <p role="alert" style={{ ...textStyle, color: theme.red }}>
-            Vi kunne ikke afmelde dig lige nu. Prøv igen om lidt, eller skriv til kontakt@padelmakker.dk, så gør vi
-            det manuelt.
-          </p>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => { void unsubscribe(); }}
-          disabled={state === 'busy'}
-          style={{ ...btn(true), width: '100%', minHeight: 48, justifyContent: 'center', fontSize: 15, opacity: state === 'busy' ? 0.6 : 1 }}
-        >
-          {state === 'busy' ? 'Afmelder…' : 'Ja, afmeld mig'}
-        </button>
-        <a href="/" style={linkStyle}>Nej, tag mig tilbage til PadelMakker</a>
-      </>
+      </AuthShell>
     );
   }
-
   return (
-    <div
-      style={{
-        fontFamily: font,
-        minHeight: '100dvh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-        background: theme.bg,
-      }}
-    >
-      <div style={cardStyle}>
-        <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 18px', fontWeight: 600 }}>PadelMakker</p>
-        {body}
-      </div>
-    </div>
+    <AuthShell title="Vil du afmelde?">
+      <p className="pm-auth-afmeld">
+        {omKampe
+          ? 'Så får du ikke mail, når en af dine kampe bliver aflyst eller ændret, dagen før du skal spille, eller når en spiller inviterer dig eller skriver til dig for første gang. Du kan altid slå det til igen inde i PadelMakker.'
+          : 'Så holder vi op med at sende dig mail om nye kampe og makkere i dit område. Du kan stadig bruge appen som før, og du kan altid slå det til igen inde i PadelMakker.'}
+      </p>
+      {state === 'error' ? (
+        <p role="alert" className="pm-auth-fejl">
+          Vi kunne ikke afmelde dig lige nu. Prøv igen om lidt, eller skriv til kontakt@padelmakker.dk, så gør vi
+          det manuelt.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => { void unsubscribe(); }}
+        disabled={state === 'busy'}
+        style={{ ...btnNavy, marginTop: 24, opacity: state === 'busy' ? 0.6 : 1 }}
+      >
+        {state === 'busy' ? 'Afmelder…' : 'Ja, afmeld mig'}
+      </button>
+      <a href="/" style={{ ...btnGhost, boxSizing: 'border-box', marginTop: 10, textDecoration: 'none' }}>Nej, behold mails</a>
+      </AuthShell>
   );
 }

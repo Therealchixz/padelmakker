@@ -20,7 +20,7 @@ test('Hjem: de samme dele i begge udgaver, kun i en anden rækkefølge', async (
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /const homeTwoColumns = useMediaQuery\(DESKTOP_TWO_COLUMN_QUERY\);/);
   const start = s.indexOf('{homeWaiting || (homeTwoColumns ? (');
-  const end = s.indexOf('{/* Modals */}', start);
+  const end = s.indexOf('{viewPlayer && (', start);
   assert.ok(start > 0 && end > start);
   const block = s.slice(start, end);
   const parts = ['homeUpcoming', 'homeMakkere', 'homeStats', 'homeRanking', 'homeOpenMatchesSection', 'homeFeed'];

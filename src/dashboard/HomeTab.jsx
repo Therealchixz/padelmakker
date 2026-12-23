@@ -1,17 +1,16 @@
 import { Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { DateTime } from 'luxon';
 import { useAuth } from '../lib/AuthContext';
-import { theme, btn, font } from '../lib/platformTheme';
+import { theme, font } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { supabase } from '../lib/supabase';
 import { fetchCourtsCached } from '../lib/courtsCache';
-import { Swords, CalendarPlus, ChevronRight, X, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus, Smartphone } from 'lucide-react';
+import { Swords, CalendarPlus, ChevronRight, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus, Smartphone } from 'lucide-react';
 import '../styles/home.css';
 
 import { AvatarCircle } from '../components/AvatarCircle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
-import { AppModal } from '../components/AppModal';
 
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
@@ -25,7 +24,6 @@ import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
 import { createNotification } from '../lib/notifications';
-import { addMatchToCalendar } from '../lib/calendarExport';
 import { playerChatSearch, playerChatState } from '../lib/playerChat';
 import { shouldShowIosInstallHint, dismissIosInstallHint } from '../lib/iosInstallPrompt';
 import { SEEK_FEED_QUERY_TTL_MS, expandProfilesToSeekingFeedRows } from '../lib/seekingFeedTtl';
@@ -301,29 +299,6 @@ async function fetchHomeRegionRanking({ userId, area, myElo, ranked }) {
   return { rows: above ? [above, me, ...below.slice(0, 1)] : [me, ...below.slice(0, 2)], ranked: true };
 }
 
-/** Data til kampvisningen for en aaben 2v2-kamp (bruges af "Aabne kampe" og aktiviteten). */
-function openMatchViewPayload(row) {
-  return {
-    kind: "open",
-    matchId: row.matchId,
-    title: `${row.creatorName} søger spillere`,
-    createdAt: row.created_at,
-    date: row.date,
-    time: row.time,
-    timeEnd: row.timeEnd,
-    court: row.court,
-    booked: row.booked,
-    eloMin: row.eloMin,
-    eloMax: row.eloMax,
-    description: row.description,
-    creatorName: row.creatorName,
-    creatorAvatar: row.creatorAvatar,
-    creatorArea: row.creatorArea,
-    players: row.players,
-    playerCount: row.playerCount,
-  };
-}
-
 export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = false, deferOnboardingPrompt = false }) {
   const { user: authUser } = useAuth();
   // Computer: to kolonner (dine kampe og aktivitet til venstre, overblik til højre).
@@ -351,7 +326,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       });
     return () => { cancelled = true; };
   }, [user?.id, homeArea, homeMyElo, homeMyGames, homeBundleLoading, setHomeRank]);
-  const [viewTournament, setViewTournament] = useState(null);
   const [viewPlayer, setViewPlayer] = useState(null);
   const displayName = resolveDisplayName(user, authUser);
   const firstName = String(displayName || '').trim().split(/\s+/)[0] || '';
@@ -488,15 +462,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // iOS: Web Push kræver en installeret PWA → vis et synligt banner på hjem-skærmen.
   // Afgøres med det samme, så banneret ikke skubber siden ned, efter den er vist.
   const [showIosInstallHint, setShowIosInstallHint] = useState(shouldShowIosInstallHint);
-  const [viewLeague, setViewLeague] = useState(null);
-  const [viewMatch, setViewMatch] = useState(null);
-  const closeViewTournament = useCallback(() => setViewTournament(null), []);
-  const closeViewMatch = useCallback(() => setViewMatch(null), []);
-  const closeViewLeague = useCallback(() => setViewLeague(null), []);
-  const openMatchInKampe = useCallback((matchId) => {
-    setViewMatch(null);
-    setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
-  }, [setTab]);
+  // Aktiviteten åbner den rigtige side for kampen, turneringen eller ligaen.
+  const openMatchInKampe = (matchId) => setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
+  const openAmericanoInKampe = (id) => setTab('kampe', { search: `format=americano&focus=${encodeURIComponent(String(id))}` });
+  const openLigaInKampe = (id) => setTab('kampe', { search: `format=liga&focus=${encodeURIComponent(String(id))}` });
 
   // Tre ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10, så 5).
   const FEED_INITIAL_COUNT = 3;
@@ -576,7 +545,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .select('id, name, updated_at, points_win, points_draw, points_loss, match_system').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('matches')
-          .select('id, creator_id, date, time, time_end, court_name, level_range, description, created_at').eq('status', 'open')
+          .select('id, creator_id, date, time, time_end, court_name, level_range, created_at').eq('status', 'open')
           .gte('date', today).order('created_at', { ascending: false }).limit(5),
         supabase.from('americano_tournaments')
           .select('id, name, tournament_date, time_slot, player_slots, court_id, court_name, creator_id, created_at, format').eq('status', 'registration')
@@ -630,16 +599,16 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         courtsRes,
       ] = await Promise.allSettled([
         matchIds.length       ? supabase.from('match_results').select('match_id, score_display, match_winner').in('match_id', matchIds)                                                                                                       : Promise.resolve({ data: [] }),
-        matchIds.length       ? supabase.from('matches').select('id, court_name, description').in('id', matchIds)                                                                                                                                : Promise.resolve({ data: [] }),
+        matchIds.length       ? supabase.from('matches').select('id, court_name').in('id', matchIds)                                                                                                                                             : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_participants').select('id, tournament_id, user_id, display_name').in('tournament_id', completedAmIds)                                                                                   : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
-        completedAmIds.length ? supabase.from('americano_elo_history').select('tournament_id, user_id, old_rating, new_rating, change').in('tournament_id', completedAmIds)                                                                     : Promise.resolve({ data: [] }),
+        completedAmIds.length ? supabase.from('americano_elo_history').select('tournament_id, user_id, change').in('tournament_id', completedAmIds)                                                                                             : Promise.resolve({ data: [] }),
         completedLgIds.length ? supabase.from('league_teams').select('id, league_id, name, player1_id, player1_name, player1_avatar, player2_id, player2_name, player2_avatar, elo_combined').eq('status', 'ready').in('league_id', completedLgIds)            : Promise.resolve({ data: [] }),
         completedLgIds.length ? supabase.from('league_matches').select('league_id, round_number, team1_id, team2_id, winner_id, score_text, status').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
         creatorIds.length     ? supabase.from('profiles').select('id, full_name, name, avatar, area').in('id', creatorIds)                                                                                                                       : Promise.resolve({ data: [] }),
         regAmIds.length       ? supabase.from('americano_participants').select('tournament_id').in('tournament_id', regAmIds)                                                                                                                     : Promise.resolve({ data: [] }),
         newLigaIds.length     ? supabase.from('league_teams').select('league_id').in('league_id', newLigaIds).eq('status', 'ready')                                                                                                              : Promise.resolve({ data: [] }),
-        openMatchIds.length   ? supabase.from('match_players').select('match_id, user_id, user_name, user_emoji, team').in('match_id', openMatchIds)                                                                                            : Promise.resolve({ data: [] }),
+        openMatchIds.length   ? supabase.from('match_players').select('match_id, user_id').in('match_id', openMatchIds)                                                                                                                         : Promise.resolve({ data: [] }),
         fetchCourtsCached(),
       ]);
       const round2Results = {
@@ -649,24 +618,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         if (result.status === 'rejected') console.warn('[home-feed] Round2 query fejlede:', key, result.reason);
       }
 
-      // Round 3: Americano avatar-opslag (afhænger af participants fra Round 2)
       const amParts = amPartsRes.value?.data || [];
-      const amEloRows = amEloRes.value?.data || [];
       const amEloByTournamentUser = {};
-      amEloRows.forEach((r) => {
-        if (!r?.tournament_id || !r?.user_id) return;
-        amEloByTournamentUser[`${r.tournament_id}:${r.user_id}`] = {
-          old_rating: r.old_rating,
-          new_rating: r.new_rating,
-          change: r.change,
-        };
+      (amEloRes.value?.data || []).forEach((r) => {
+        if (r?.tournament_id && r?.user_id) amEloByTournamentUser[`${r.tournament_id}:${r.user_id}`] = Number(r.change);
       });
-      const amUserIds = [...new Set(amParts.map(p => p.user_id).filter(Boolean))];
-      let amAvatarMap = {};
-      if (amUserIds.length) {
-        const { data: amProfiles } = await supabase.from('profiles').select('id, avatar').in('id', amUserIds);
-        (amProfiles || []).forEach(p => { amAvatarMap[String(p.id)] = p.avatar; });
-      }
 
       // --- Byg alle feed-items ---
 
@@ -694,7 +650,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           type: 'match_group', match_id: row.match_id, created_at: row.created_at,
           players: sameMatch.map(r => ({ id: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'Spiller', avatar: r.profiles?.avatar || '🎾', change: Number(r.change), win: r.result === 'win' })),
           score: mInfo?.results?.score_display || '—', winner: mInfo?.results?.match_winner,
-          court: mInfo?.details?.court_name || 'Bane', description: mInfo?.details?.description,
+          court: mInfo?.details?.court_name || 'Bane',
         });
       });
 
@@ -714,32 +670,14 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         let bestPart = null, bestPts = -1;
         tParts.forEach(p => { const pts = totals[p.id] || 0; if (pts > bestPts) { bestPts = pts; bestPart = p; } });
         if (!bestPart) return null;
-        const leaderboard = tParts
-          .map((p) => {
-            const eloRow = amEloByTournamentUser[`${t.id}:${p.user_id}`];
-            return {
-              name: p.display_name,
-              points: totals[p.id] || 0,
-              userId: p.user_id,
-              avatar: amAvatarMap[String(p.user_id)] || '🎾',
-              eloChange: eloRow ? Number(eloRow.change) : null,
-              oldRating: eloRow?.old_rating ?? null,
-              newRating: eloRow?.new_rating ?? null,
-            };
-          })
-          .sort((a, b) => b.points - a.points);
-        const winnerRow = leaderboard[0] || null;
         return {
           type: 'americano_winner',
           format: t.format || 'americano',
           userId: bestPart.user_id,
           name: bestPart.display_name,
-          points: bestPts,
           tournamentName: t.name,
           tournamentId: t.id,
-          leaderboard,
-          winnerEloChange: winnerRow?.eloChange ?? null,
-          avatar: amAvatarMap[String(bestPart.user_id)] || '🏆',
+          winnerEloChange: amEloByTournamentUser[`${t.id}:${bestPart.user_id}`] ?? null,
           created_at: t.updated_at || t.tournament_date,
         };
       }).filter(Boolean);
@@ -753,7 +691,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         // Samme regler som ligaens egen tabel, så forsiden ikke kårer en anden vinder.
         const standings = leagueRanking(l, lTeams, lMs);
         if (!standings.length) return null;
-        return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, champion: standings[0], standings, created_at: l.updated_at };
+        return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, champion: standings[0], created_at: l.updated_at };
       }).filter(Boolean);
 
       // Åbne kampe
@@ -767,12 +705,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const openMatchFeed_ = openMatches.map(m => {
         const p = pMap[m.creator_id] || {};
         const { min: eloMin, max: eloMax, booked } = parseMatchLevelRange(m.level_range);
-        const players = (openPlayersByMatch[m.id] || []).map((pl) => ({
-          userId: pl.user_id,
-          name: pl.user_name || 'Spiller',
-          avatar: pl.user_emoji || '🎾',
-          team: pl.team,
-        }));
+        const players = (openPlayersByMatch[m.id] || []).map((pl) => ({ userId: pl.user_id }));
         const courtRaw = String(m.court_name || '').trim();
         const court =
           courtRaw && courtRaw.toLowerCase() !== 'bane ikke valgt'
@@ -784,7 +717,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           type: 'open_match',
           matchId: m.id,
           creatorName: p.full_name || p.name || 'En spiller',
-          creatorAvatar: p.avatar || '🎾',
           creatorArea: p.area || '',
           creatorId: m.creator_id,
           date: m.date,
@@ -794,7 +726,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           booked,
           eloMin,
           eloMax,
-          description: m.description || '',
           players,
           playerCount: players.length,
           created_at: m.created_at,
@@ -1531,7 +1462,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 const player = { id: row.userId, name: row.name };
                 const formatLabel = getTournamentFormatLabel(row.format);
                 const winnerEloChange = Number(row.winnerEloChange);
-                const hasWinnerElo = Number.isFinite(winnerEloChange);
+                const hasWinnerElo = row.winnerEloChange != null && Number.isFinite(winnerEloChange);
                 const winnerEloTone =
                   winnerEloChange > 0 ? theme.green : winnerEloChange < 0 ? theme.loss : theme.textMid;
                 return renderActivityRowCard({
@@ -1555,7 +1486,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                       {winnerEloChange > 0 ? '+' : ''}{winnerEloChange} ELO
                     </span>
                   ) : undefined,
-                  open: { label: `Se resultatet: ${row.name} vandt en ${formatLabel}`, run: () => setViewTournament(row) },
+                  open: { label: `Se resultatet: ${row.name} vandt en ${formatLabel}`, run: () => openAmericanoInKampe(row.tournamentId) },
                 });
               }
 
@@ -1574,7 +1505,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   meta: formatTimeAgo(row.created_at),
                   title: <><span style={{ fontWeight: 700 }}>{c.name}</span> vandt ligaen</>,
                   subtitle: row.leagueName ? `"${row.leagueName}"` : null,
-                  open: { label: `Se stillingen: ${c.name} vandt ligaen`, run: () => setViewLeague(row) },
+                  open: { label: `Se stillingen: ${c.name} vandt ligaen`, run: () => openLigaInKampe(row.leagueId) },
                 });
               }
 
@@ -1599,7 +1530,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   subtitle: subtitleParts.join(' · ') || 'Åben kamp',
                   open: {
                     label: `Se kampen: ${row.creatorName} søger spillere til 2v2${dateStr ? `, ${dateStr}` : ''}`,
-                    run: () => setViewMatch(openMatchViewPayload(row)),
+                    run: () => openMatchInKampe(row.matchId),
                   },
                 });
               }
@@ -1627,11 +1558,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   subtitle: subtitleParts.join(' · '),
                   open: {
                     label: `Se og tilmeld: ${row.name}`,
-                    run: () => {
-                      setTab('kampe', {
-                        search: `format=americano&focus=${encodeURIComponent(String(row.tournamentId))}`,
-                      });
-                    },
+                    run: () => openAmericanoInKampe(row.tournamentId),
                   },
                 });
               }
@@ -1703,9 +1630,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   subtitle: `${isReg ? "Tilmelding åben" : "I gang"} · ${row.teamCount} hold`,
                   open: {
                     label: `${isReg ? 'Se og tilmeld' : 'Se ligaen'}: ${row.leagueName}`,
-                    run: () => {
-                      setTab('kampe', { search: 'format=liga' });
-                    },
+                    run: () => openLigaInKampe(row.leagueId),
                   },
                 });
               }
@@ -1727,17 +1652,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   subtitle: [row.score, row.court, formatTimeAgo(row.created_at)].filter(Boolean).join(' · '),
                   open: {
                     label: `Se kampen: ${winnerNames} slog ${loserNames}`,
-                    run: () =>
-                      setViewMatch({
-                        kind: "result",
-                        title: `${winnerNames} slog ${loserNames}`,
-                        createdAt: row.created_at,
-                        court: row.court,
-                        score: row.score,
-                        description: row.description,
-                        winners,
-                        losers,
-                      }),
+                    run: () => openMatchInKampe(row.match_id),
                   },
                 });
               }
@@ -1936,272 +1851,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         </>
       ))}
 
-      {/* Modals */}
-      <AppModal
-        open={Boolean(viewTournament)}
-        ariaLabel={viewTournament ? `${getTournamentFormatLabel(viewTournament.format)} resultat` : 'Americano/Mexicano resultat'}
-        onClose={closeViewTournament}
-        maxWidth="400px"
-        zIndex={1000}
-      >
-        {viewTournament ? (
-          <>
-            <div style={{ padding: "20px", borderBottom: "1px solid " + theme.border, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div>
-                <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "4px" }}>
-                  {getTournamentFormatLabel(viewTournament.format)} resultat
-                </div>
-                <h3 style={{ fontSize: "18px", fontWeight: 800, color: theme.text, margin: 0 }}>{viewTournament.tournamentName}</h3>
-              </div>
-              <button type="button" aria-label="Luk Americano/Mexicano-detaljer" onClick={closeViewTournament} style={{ border: "none", background: "none", cursor: "pointer", color: theme.textLight }}><X size={20} aria-hidden="true" /></button>
-            </div>
-            
-            <div style={{ padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px" }}>
-              {viewTournament.leaderboard.map((p, idx) => {
-                const rank = idx + 1;
-                const isWinner = rank === 1;
-                const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
-                
-                return (
-                  <div key={idx} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", background: isWinner ? theme.warmBg : theme.surface, borderRadius: 'var(--pm-radius-sm)', border: "1px solid " + (isWinner ? theme.warm : theme.border) }}>
-                    <div style={{ width: "24px", fontSize: "14px", fontWeight: 800, color: isWinner ? theme.warm : theme.textLight, textAlign: "center" }}>
-                      {rankIcon || rank}
-                    </div>
-                    <AvatarCircle avatar={p.avatar} name={p.name} size={36} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px", minWidth: "78px" }}>
-                      <div style={{ fontSize: "15px", fontWeight: 800, color: isWinner ? theme.warm : theme.text }}>
-                        {p.points} <span style={{ fontSize: "11px", fontWeight: 600, opacity: 0.6 }}>PTS</span>
-                      </div>
-                      {Number.isFinite(Number(p.eloChange)) ? (
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            color:
-                              Number(p.eloChange) > 0
-                                ? theme.green
-                                : Number(p.eloChange) < 0
-                                  ? theme.loss
-                                  : theme.textMid,
-                          }}
-                        >
-                          {Number(p.eloChange) > 0 ? "+" : ""}
-                          {Number(p.eloChange)} ELO
-                        </div>
-                      ) : (
-                        <div style={{ fontSize: "11px", color: theme.textLight }}>ELO -</div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            
-            <div style={{ padding: "16px 20px", borderTop: "1px solid " + theme.border }}>
-              <button type="button" onClick={closeViewTournament} style={{ ...btn(true), width: "100%", justifyContent: "center" }}>Luk</button>
-            </div>
-          </>
-        ) : null}
-      </AppModal>
-
-      <AppModal
-        open={Boolean(viewMatch)}
-        ariaLabel="Kampdetaljer"
-        onClose={closeViewMatch}
-        maxWidth="460px"
-        zIndex={1000}
-      >
-        {viewMatch ? (
-          <>
-            <div style={{ padding: "20px", borderBottom: "1px solid " + theme.border, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "4px" }}>
-                  {viewMatch.kind === "result" ? "Kampresultat" : "Åben kamp"}
-                </div>
-                <h3 style={{ fontSize: "18px", fontWeight: 800, color: theme.text, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {viewMatch.title}
-                </h3>
-              </div>
-              <button type="button" aria-label="Luk kampdetaljer" onClick={closeViewMatch} style={{ border: "none", background: "none", cursor: "pointer", color: theme.textLight }}><X size={20} aria-hidden="true" /></button>
-            </div>
-
-            <div style={{ padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                {viewMatch.kind === "open" ? (
-                  (() => {
-                    const loc = openMatchLocationChipLabel(viewMatch.court, viewMatch.creatorArea);
-                    return loc ? (
-                      <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.textMid, background: theme.surfaceAlt }}>
-                        {loc}
-                      </span>
-                    ) : null;
-                  })()
-                ) : viewMatch.court ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.textMid, background: theme.surfaceAlt }}>
-                    {viewMatch.court}
-                  </span>
-                ) : null}
-                {viewMatch.score ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.text, background: theme.surfaceMuted }}>
-                    Resultat: {viewMatch.score}
-                  </span>
-                ) : null}
-                {viewMatch.date ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.textMid, background: theme.surfaceAlt }}>
-                    {DateTime.fromISO(viewMatch.date).setLocale("da").toFormat("EEE d. MMM")}
-                  </span>
-                ) : null}
-                {viewMatch.time ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.textMid, background: theme.surfaceAlt }}>
-                    {matchTimeLabel({ time: viewMatch.time, time_end: viewMatch.timeEnd })}
-                  </span>
-                ) : null}
-                {viewMatch.eloMin != null && viewMatch.eloMax != null ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + `color-mix(in srgb, ${theme.green} 20%, transparent)`, borderRadius: "999px", padding: "4px 10px", color: theme.green, background: theme.greenBg || theme.surfaceAlt }}>
-                    {formatMatchLevelRangeLabel(viewMatch.eloMin, viewMatch.eloMax)}
-                  </span>
-                ) : null}
-                {viewMatch.kind === "open" && viewMatch.booked != null ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: viewMatch.booked ? theme.green : theme.warm, background: theme.surfaceAlt }}>
-                    {viewMatch.booked ? 'Bane booket' : 'Bane ikke booket'}
-                  </span>
-                ) : null}
-                {viewMatch.createdAt ? (
-                  <span style={{ fontSize: "11px", border: "1px solid " + theme.border, borderRadius: "999px", padding: "4px 10px", color: theme.textMid, background: theme.surfaceAlt }}>
-                    {formatTimeAgo(viewMatch.createdAt)}
-                  </span>
-                ) : null}
-              </div>
-
-              {viewMatch.kind === "result" ? (
-                <>
-                  <div className="pm-ui-card" style={{ padding: "12px" }}>
-                    <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "8px" }}>Vindere</div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                      {(viewMatch.winners || []).map((p, idx) => (
-                        <div key={`w-${idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
-                          <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                          <div style={{ fontSize: "12px", fontWeight: 700, color: Number(p.change) >= 0 ? theme.green : theme.loss }}>
-                            {Number(p.change) >= 0 ? "+" : ""}{Number(p.change) || 0} ELO
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pm-ui-card" style={{ padding: "12px" }}>
-                    <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "8px" }}>Tabere</div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                      {(viewMatch.losers || []).map((p, idx) => (
-                        <div key={`l-${idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
-                          <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                          <div style={{ fontSize: "12px", fontWeight: 700, color: Number(p.change) >= 0 ? theme.green : theme.loss }}>
-                            {Number(p.change) >= 0 ? "+" : ""}{Number(p.change) || 0} ELO
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {viewMatch.description ? (
-                    <div style={{ fontSize: "13px", color: theme.textMid, lineHeight: 1.45 }}>
-                      {viewMatch.description}
-                    </div>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <div className="pm-ui-card" style={{ padding: "12px", display: "flex", alignItems: "center", gap: "10px" }}>
-                    <AvatarCircle avatar={viewMatch.creatorAvatar || "🎾"} name={viewMatch.creatorName} size={34} emojiSize="18px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {viewMatch.creatorName || "Spiller"}
-                      </div>
-                      <div style={{ fontSize: "12px", color: theme.textMid }}>
-                        Opretter · søger spillere til en åben 2v2 kamp
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pm-ui-card" style={{ padding: "12px" }}>
-                    <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "8px" }}>
-                      Spillere ({viewMatch.playerCount ?? 0}/4)
-                    </div>
-                    {(viewMatch.players || []).length > 0 ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        {(viewMatch.players || []).map((p, idx) => (
-                          <div key={`${p.userId || idx}`} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                            <AvatarCircle avatar={p.avatar} name={p.name} size={30} emojiSize="15px" style={{ background: theme.surfaceAlt, border: "1px solid " + theme.border }} />
-                            <div style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 600, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {p.name}
-                            </div>
-                            {p.team != null ? (
-                              <span style={{ fontSize: "11px", color: theme.textLight, fontWeight: 600 }}>
-                                Hold {p.team}
-                              </span>
-                            ) : null}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: "12px", color: theme.textMid, lineHeight: 1.45 }}>
-                        Ingen tilmeldt endnu — bliv den første!
-                      </div>
-                    )}
-                  </div>
-
-                  {viewMatch.description ? (
-                    <div className="pm-ui-card" style={{ padding: "12px" }}>
-                      <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "6px" }}>
-                        Beskrivelse
-                      </div>
-                      <div style={{ fontSize: "13px", color: theme.textMid, lineHeight: 1.45 }}>
-                        {viewMatch.description}
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-
-            <div style={{ padding: "16px 20px", borderTop: "1px solid " + theme.border, display: "flex", flexDirection: "column", gap: "8px" }}>
-              {viewMatch.kind === "open" && viewMatch.matchId ? (
-                <button
-                  type="button"
-                  onClick={() => openMatchInKampe(viewMatch.matchId)}
-                  style={{ ...btn(true), width: "100%", justifyContent: "center" }}
-                >
-                  Se kampen
-                </button>
-              ) : null}
-              {viewMatch.kind === "open" && viewMatch.date ? (
-                <button
-                  type="button"
-                  onClick={() => addMatchToCalendar({
-                    id: viewMatch.matchId,
-                    title: viewMatch.title || `Padelkamp${viewMatch.court ? ` · ${viewMatch.court}` : ''}`,
-                    date: viewMatch.date,
-                    time: viewMatch.time,
-                    timeEnd: viewMatch.timeEnd,
-                    court: viewMatch.court,
-                    description: viewMatch.description,
-                  })}
-                  style={{ ...btn(false), width: "100%", justifyContent: "center", display: "inline-flex", alignItems: "center", gap: "6px" }}
-                >
-                  <CalendarPlus size={16} /> Tilføj til kalender
-                </button>
-              ) : null}
-              <button type="button" onClick={closeViewMatch} style={{ ...btn(viewMatch.kind !== "open"), width: "100%", justifyContent: "center" }}>Luk</button>
-            </div>
-          </>
-        ) : null}
-      </AppModal>
-
       {viewPlayer && (
         <PlayerProfileModal
           player={viewPlayer}
@@ -2212,54 +1861,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           }}
         />
       )}
-
-      <AppModal
-        open={Boolean(viewLeague)}
-        ariaLabel="Ligastilling detaljer"
-        onClose={closeViewLeague}
-        maxWidth="400px"
-        zIndex={1000}
-      >
-        {viewLeague ? (
-          <>
-            <div style={{ padding: "20px", borderBottom: "1px solid " + theme.border, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div>
-                <div style={{ fontSize: "11px", color: theme.textLight, fontWeight: 700, marginBottom: "4px" }}>Ligaresultat</div>
-                <h3 style={{ fontSize: "18px", fontWeight: 800, color: theme.text, margin: 0 }}>{viewLeague.leagueName}</h3>
-              </div>
-              <button type="button" aria-label="Luk ligastilling detaljer" onClick={closeViewLeague} style={{ border: "none", background: "none", cursor: "pointer", color: theme.textLight }}><X size={20} aria-hidden="true" /></button>
-            </div>
-            <div style={{ padding: "20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px" }}>
-              {viewLeague.standings.map((t, idx) => {
-                const rankIcon = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : null;
-                const isChamp = idx === 0;
-                return (
-                  <div key={t.id} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", background: isChamp ? theme.greenBg : theme.surface, borderRadius: 'var(--pm-radius-sm)', border: "1px solid " + (isChamp ? `color-mix(in srgb, ${theme.green} 40%, ${theme.border})` : theme.border) }}>
-                    <div style={{ width: "24px", fontSize: "14px", fontWeight: 800, color: isChamp ? theme.green : theme.textLight, textAlign: "center", flexShrink: 0 }}>
-                      {rankIcon || idx + 1}
-                    </div>
-                    <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-                      <AvatarCircle avatar={t.player1_avatar} name={t.player1_name} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
-                      <AvatarCircle avatar={t.player2_avatar} name={t.player2_name} size={28} emojiSize="13px" style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border }} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: "14px", fontWeight: 700, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-                      <div style={{ fontSize: "11px", color: theme.textLight }}>{t.player1_name} & {t.player2_name}</div>
-                    </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontSize: "15px", fontWeight: 800, color: isChamp ? theme.green : theme.text }}>{t.points} <span style={{ fontSize: "11px", fontWeight: 600, opacity: 0.6 }}>PTS</span></div>
-                      <div style={{ fontSize: "11px", color: theme.textLight }}>{t.wins}W · {t.losses}L</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ padding: "16px 20px", borderTop: "1px solid " + theme.border }}>
-              <button type="button" onClick={closeViewLeague} style={{ ...btn(true), width: "100%", justifyContent: "center" }}>Luk</button>
-            </div>
-          </>
-        ) : null}
-      </AppModal>
     </div>
   );
 }

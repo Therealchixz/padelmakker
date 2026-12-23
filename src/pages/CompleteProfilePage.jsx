@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useDarkMode } from '../lib/useDarkMode';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
-import { font, theme, btn, inputStyle, labelStyle, heading } from '../lib/platformTheme';
-import { PublicLegalFooter } from '../components/PublicLegalFooter';
+import { theme } from '../lib/platformTheme';
+import { btnNavy, fieldHint, obInput, obLabel } from '../lib/onboardingStyles';
+import { AuthShell } from '../components/AuthShell';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import {
   isValidCityPlace,
@@ -31,9 +31,6 @@ export function CompleteProfilePage() {
     [user, profile, phoneExempt],
   );
 
-  // Samme moerke logo som forsiden og dashboardet bruger. Uden dette staar
-  // det moerkeblaa logo paa moerkeblaa baggrund og forsvinder naesten.
-  const [dark] = useDarkMode();
   const [email, setEmail] = useState('');
   const [emailConfirm, setEmailConfirm] = useState('');
   const [phone, setPhone] = useState('');
@@ -137,139 +134,103 @@ export function CompleteProfilePage() {
   };
 
   return (
-    <div
-      className="pm-root pm-brand"
-      style={{
-        fontFamily: font,
-        background: theme.bg,
-        minHeight: '100dvh',
-        color: theme.text,
-        paddingBottom: 'max(96px, env(safe-area-inset-bottom))',
-      }}
-    >
-      <div className="pm-auth-narrow">
-        <div style={{ textAlign: 'center', marginBottom: 22 }}>
-          <picture>
-            <source srcSet={dark ? "/logo-brand-dark-nav.webp" : "/logo-brand-nav.webp"} type="image/webp" />
-            <img src={dark ? "/logo-brand-dark.png" : "/logo-brand.png"} alt="PadelMakker" style={{ height: 38, display: 'inline-block' }} />
-          </picture>
-          <h1 style={{ ...heading('22px'), letterSpacing: '-0.3px', marginTop: 22, marginBottom: 0 }}>
-            Færdiggør din profil
-          </h1>
-          <p style={{ color: theme.textMid, fontSize: 13, marginTop: 6, marginBottom: 0, lineHeight: 1.5 }}>
-            Vi mangler et par oplysninger, før du kan fortsætte. Det tager kun et øjeblik.
-          </p>
+    <AuthShell title="Færdiggør din profil" text="Vi mangler lige lidt, før du kan fortsætte. Det tager kun et øjeblik.">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
+      >
+        {gaps.email ? (
+          <>
+            <label htmlFor="complete-email" style={obLabel}>E-mail</label>
+            <input
+              id="complete-email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setErr(''); }}
+              placeholder="din@email.dk"
+              style={{ ...obInput, marginBottom: 16 }}
+            />
+            <label htmlFor="complete-email-confirm" style={obLabel}>Bekræft e-mail</label>
+            <input
+              id="complete-email-confirm"
+              autoComplete="email"
+              inputMode="email"
+              value={emailConfirm}
+              onChange={(e) => { setEmailConfirm(e.target.value); setErr(''); }}
+              placeholder="din@email.dk"
+              style={{ ...obInput, marginBottom: 16 }}
+            />
+          </>
+        ) : null}
+
+        {gaps.phone ? (
+          <>
+            <label htmlFor="complete-phone" style={obLabel}>Telefonnummer</label>
+            <input
+              id="complete-phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => { setPhone(e.target.value); setErr(''); }}
+              placeholder="Fx 20112233"
+              style={{ ...obInput, marginBottom: 6 }}
+            />
+            <p style={{ ...fieldHint, margin: '0 0 16px' }}>
+              Vi sender en SMS-kode på næste side, så nummeret er bekræftet.
+            </p>
+          </>
+        ) : null}
+
+        {gaps.city ? (
+          <div id="complete-city" style={{ marginBottom: 16 }}>
+            <label htmlFor="complete-city-input" style={obLabel}>
+              By
+            </label>
+            <p style={{ ...fieldHint, margin: '0 0 8px' }}>
+              {incompleteCity
+                ? `Du har angivet "${profile.city}", men vi mangler præcis placering. Bekræft byen eller vælg den fra listen.`
+                : 'Så kan andre se, cirka hvor langt væk du er. Vi følger dig ikke med GPS.'}
+            </p>
+            <CityPlaceSearchField
+              id="complete-city-input"
+              required
+              value={place}
+              onChange={setPlace}
+              seedQuery={profile?.city || ''}
+              inputStyle={obInput}
+              placeholder="Søg efter by eller postnummer…"
+            />
+          </div>
+        ) : null}
+
+        <div role="alert">
+          {err ? (
+            <p style={{ color: theme.red, fontSize: 14, fontWeight: 600, marginBottom: 14, lineHeight: 1.45 }}>{err}</p>
+          ) : null}
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSubmit();
-          }}
-        >
-          {gaps.email ? (
-            <>
-              <label htmlFor="complete-email" style={labelStyle}>E-mail</label>
-              <input
-                id="complete-email"
-                autoComplete="email"
-                inputMode="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setErr(''); }}
-                placeholder="din@email.dk"
-                style={{ ...inputStyle, marginBottom: 13 }}
-              />
-              <label htmlFor="complete-email-confirm" style={labelStyle}>Bekræft e-mail</label>
-              <input
-                id="complete-email-confirm"
-                autoComplete="email"
-                inputMode="email"
-                value={emailConfirm}
-                onChange={(e) => { setEmailConfirm(e.target.value); setErr(''); }}
-                placeholder="din@email.dk"
-                style={{ ...inputStyle, marginBottom: 13 }}
-              />
-            </>
-          ) : null}
-
-          {gaps.phone ? (
-            <>
-              <label htmlFor="complete-phone" style={labelStyle}>Telefonnummer</label>
-              <input
-                id="complete-phone"
-                type="tel"
-                autoComplete="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); setErr(''); }}
-                placeholder="Fx 20112233"
-                style={{ ...inputStyle, marginBottom: 6 }}
-              />
-              <p style={{ color: theme.textMid, fontSize: 12, lineHeight: 1.45, margin: '0 0 13px' }}>
-                Vi sender en SMS-kode på næste side, så nummeret er bekræftet.
-              </p>
-            </>
-          ) : null}
-
-          {gaps.city ? (
-            <div id="complete-city" style={{ marginBottom: 16 }}>
-              <label htmlFor="complete-city-input" style={labelStyle}>
-                By <span style={{ color: theme.red }}>*</span>
-              </label>
-              <p style={{ color: theme.textMid, fontSize: 12, lineHeight: 1.45, margin: '0 0 8px' }}>
-                {incompleteCity
-                  ? `Du har angivet "${profile.city}", men vi mangler præcis placering. Bekræft byen eller vælg den fra listen.`
-                  : 'Vælg din by, så andre kan se ca. afstand til dig. Vi følger dig ikke med GPS.'}
-              </p>
-              <CityPlaceSearchField
-                id="complete-city-input"
-                required
-                value={place}
-                onChange={setPlace}
-                seedQuery={profile?.city || ''}
-                inputStyle={{ ...inputStyle, marginBottom: 0 }}
-                placeholder="Søg efter by eller postnummer…"
-              />
-            </div>
-          ) : null}
-
-          <div role="alert">
-            {err ? (
-              <p style={{ color: theme.red, fontSize: 14, fontWeight: 600, marginBottom: 14, lineHeight: 1.45 }}>{err}</p>
-            ) : null}
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving || !canSubmit}
-            style={{ ...btn(true), width: '100%', justifyContent: 'center', opacity: saving || !canSubmit ? 0.55 : 1 }}
-          >
-            {saving ? 'Gemmer…' : 'Gem og fortsæt'}
-          </button>
-        </form>
-
         <button
-          type="button"
-          onClick={async () => {
-            try { await signOut(); } catch { /* ignore */ }
-            navigate('/login', { replace: true });
-          }}
-          style={{
-            marginTop: 18,
-            border: 'none',
-            background: 'transparent',
-            color: theme.textLight,
-            fontSize: 12,
-            fontWeight: 700,
-            cursor: 'pointer',
-            width: '100%',
-            fontFamily: font,
-          }}
+          type="submit"
+          disabled={saving || !canSubmit}
+          style={{ ...btnNavy, opacity: saving || !canSubmit ? 0.55 : 1 }}
         >
-          Log ud
+          {saving ? 'Gemmer…' : 'Gem og fortsæt'}
         </button>
-        <PublicLegalFooter />
-      </div>
-    </div>
+      </form>
+      <button
+        type="button"
+        className="pm-auth-link"
+        onClick={async () => {
+          try { await signOut(); } catch { /* ignore */ }
+          navigate('/login', { replace: true });
+        }}
+      >
+        Log ud
+      </button>
+    </AuthShell>
   );
 }

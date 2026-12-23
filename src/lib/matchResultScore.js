@@ -49,3 +49,27 @@ export function formatMatchResultScore(result) {
 
   return parts.join(', ') || result?.score_display || '—';
 }
+
+/** Sættene fra et gemt resultat: [{ team1, team2, tb1, tb2 }] (kun dem, der er spillet). */
+export function setsFromMatchResult(result) {
+  return [1, 2, 3]
+    .map((n) => ({
+      team1: toFiniteNumber(result?.[`set${n}_team1`]),
+      team2: toFiniteNumber(result?.[`set${n}_team2`]),
+      tb1: toFiniteNumber(result?.[`set${n}_tb1`]),
+      tb2: toFiniteNumber(result?.[`set${n}_tb2`]),
+    }))
+    .filter((s) => hasPlayedSet(s.team1, s.team2));
+}
+
+/** Samme form ud fra det, man lige har tastet ind (PadelMatchResultInput). */
+export function setsFromSubmitted(sets) {
+  return (sets || [])
+    .map((s) => ({
+      team1: toFiniteNumber(s?.gamesTeam1),
+      team2: toFiniteNumber(s?.gamesTeam2),
+      tb1: toFiniteNumber(s?.tiebreakTeam1),
+      tb2: toFiniteNumber(s?.tiebreakTeam2),
+    }))
+    .filter((s) => hasPlayedSet(s.team1, s.team2));
+}

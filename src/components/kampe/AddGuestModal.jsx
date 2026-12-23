@@ -4,7 +4,6 @@
  */
 import { useState } from 'react';
 import { AppModal } from '../AppModal';
-import { btn, inputStyle, labelStyle, theme } from '../../lib/platformTheme';
 import { GUEST_NAME_MAX, cleanGuestName } from '../../lib/matchGuests';
 import { splitPlayersByTeam } from '../../lib/matchTeams';
 
@@ -26,17 +25,17 @@ export function AddGuestModal({ players, myTeam = null, saving = false, onSave, 
   };
 
   return (
-    <AppModal open onClose={saving ? undefined : onClose} ariaLabel="Sæt en gæst på" maxWidthPreset="sm">
-      <form onSubmit={save} style={{ padding: '18px 18px 16px' }} noValidate>
-        <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 4px', color: theme.text }}>Sæt en gæst på</h2>
-        <p style={{ fontSize: 14, color: theme.textMid, margin: '0 0 16px', lineHeight: 1.45 }}>
+    <AppModal open onClose={saving ? undefined : onClose} title="Sæt en gæst på" maxWidthPreset="sm">
+      <form onSubmit={save} className="pm-vindue" noValidate>
+        <p className="pm-vindue-lead">
           Til en ven, der ikke er på PadelMakker. Kampen tæller så ikke i ELO for nogen af jer.
         </p>
 
-        <label htmlFor="pm-guest-name" style={labelStyle}>Gæstens navn</label>
+        <label htmlFor="pm-guest-name" className="pm-vindue-label">Gæstens navn</label>
         <input
           id="pm-guest-name"
           type="text"
+          className="pm-vindue-field"
           value={name}
           onChange={(e) => { setName(e.target.value.slice(0, GUEST_NAME_MAX)); setError(''); }}
           placeholder="Fx Thomas"
@@ -46,29 +45,15 @@ export function AddGuestModal({ players, myTeam = null, saving = false, onSave, 
           autoFocus
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'pm-guest-error' : undefined}
-          style={{ ...inputStyle, fontSize: '16px' }}
         />
-        {error ? (
-          <div id="pm-guest-error" role="alert" style={{ color: theme.red, fontSize: 13, margin: '6px 0 0' }}>{error}</div>
-        ) : null}
+        {error ? <p id="pm-guest-error" role="alert" className="pm-vindue-error">{error}</p> : null}
 
         {freeTeams.length === 2 ? (
-          <fieldset style={{ border: 0, padding: 0, margin: '14px 0 0' }}>
-            <legend style={{ ...labelStyle, padding: 0 }}>Hold</legend>
-            <div style={{ display: 'flex', gap: 8 }}>
+          <fieldset className="pm-vindue-choices">
+            <legend className="pm-vindue-label">Hold</legend>
+            <div className="pm-vindue-pills">
               {[1, 2].map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  aria-pressed={team === num}
-                  onClick={() => setTeam(num)}
-                  style={{
-                    ...btn(false),
-                    flex: 1,
-                    justifyContent: 'center',
-                    ...(team === num ? { borderColor: theme.accent, background: theme.accentBg, color: theme.accent } : null),
-                  }}
-                >
+                <button key={num} type="button" aria-pressed={team === num} onClick={() => setTeam(num)}>
                   {num === myTeam ? 'Mit hold' : myTeam ? 'De andre' : `Hold ${num}`}
                 </button>
               ))}
@@ -76,13 +61,9 @@ export function AddGuestModal({ players, myTeam = null, saving = false, onSave, 
           </fieldset>
         ) : null}
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-          <button type="button" onClick={onClose} disabled={saving} style={{ ...btn(false), flex: 1, justifyContent: 'center' }}>
-            Fortryd
-          </button>
-          <button type="submit" disabled={saving} style={{ ...btn(true), flex: 1, justifyContent: 'center' }}>
-            {saving ? 'Gemmer…' : 'Sæt på'}
-          </button>
+        <div className="pm-vindue-actions pm-vindue-actions--row">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={onClose} disabled={saving}>Fortryd</button>
+          <button type="submit" className="pm-knap" disabled={saving}>{saving ? 'Gemmer…' : 'Sæt på'}</button>
         </div>
       </form>
     </AppModal>

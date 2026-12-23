@@ -130,3 +130,34 @@
   .pm-kvit-mark path { animation: none; }
   .pm-kvit-share { transition: none; }
 }
+
+/* ── Velkommen: samme opbygning, men sin egen fulde skærm uden kort fra Kampe ── */
+.pm-velkommen { position: fixed; inset: 0; z-index: 1300; background: var(--pm-bg); font-family: var(--pm-font); }
+.pm-velkommen > * { box-sizing: border-box; width: 100%; }
+.pm-velkommen .pm-kvit-top { padding: calc(env(safe-area-inset-top, 0px) + 30px) max(20px, calc(50% - 230px)) 64px; }
+.pm-velkommen .pm-kvit-body,
+.pm-velkommen .pm-kvit-foot { max-width: 492px; margin-inline: auto; }
+/* Cookie-baren ligger øverst i stakken; plads til den holder "Gå til appen" fri. */
+.pm-velkommen .pm-kvit-foot { padding-bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + var(--pm-cookie-bar-h, 0px)); }
+.pm-velkommen-card { border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); overflow: hidden; }
+.pm-velkommen-card button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 80px;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-velkommen-card button + button { border-top: 1px solid var(--pm-border); }
+.pm-velkommen-card button:active { background: var(--pm-surface-muted); }
+.pm-velkommen-card button > svg { flex-shrink: 0; color: var(--pm-text-light); }
+.pm-velkommen-ic { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--pm-accent-bg); color: var(--pm-accent); }
+.pm-velkommen-copy { flex: 1; min-width: 0; }
+.pm-velkommen-copy b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.pm-velkommen-copy small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--pm-text-mid); }

@@ -26,8 +26,9 @@ test('aktiv-søgning-vinduet siger tydeligt, at man bliver synlig', async () => 
 test('cookie-baren dækker ikke velkomstskærmens knap', async () => {
   const bar = await read('src/components/CookieNoticeBar.jsx');
   assert.match(bar, /--pm-cookie-bar-h/);
-  const welcome = await read('src/components/WelcomeScreen.jsx');
-  assert.match(welcome, /var\(--pm-cookie-bar-h, 0px\)/);
+  assert.match(await read('src/components/WelcomeScreen.jsx'), /className="pm-velkommen pm-kvit"/);
+  const css = await read('src/styles/opret-kvittering.css');
+  assert.match(css, /\.pm-velkommen \.pm-kvit-foot \{[^}]*var\(--pm-cookie-bar-h, 0px\)/);
 });
 
 // ELO-forklaringen er fjernet fra Hjem (ejeren 16. dec. 2026; den står under Profil →

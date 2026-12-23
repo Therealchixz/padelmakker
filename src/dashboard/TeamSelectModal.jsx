@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { theme, btn } from '../lib/platformTheme';
+import { ChevronRight } from 'lucide-react';
 import { AppModal } from '../components/AppModal';
 import { courtSideLabel, freeMatchCourtSides, teamPlayerNameWithSide } from '../lib/matchPlayerCourtSide';
 
@@ -7,41 +7,20 @@ function teamRoster(matchPlayers, teamNum) {
   return (matchPlayers || []).filter((p) => Number(p.team) === teamNum);
 }
 
-function TeamPlayersHint({ players }) {
-  if (!players.length) return null;
-  return (
-    <div style={{ fontSize: '12px', fontWeight: 400, marginTop: '6px', lineHeight: 1.45 }}>
-      {players.map((p) => (
-        <div key={p.id || p.user_id || p.user_name}>{teamPlayerNameWithSide(p)}</div>
-      ))}
-    </div>
-  );
+/** "Fuldt" · "Mads · Venstre" · "Ingen endnu, to ledige pladser" */
+function teamNote(players) {
+  const names = players.map((p) => teamPlayerNameWithSide(p)).join(', ');
+  if (players.length >= 2) return `Fuldt: ${names}`;
+  if (players.length === 1) return `Sammen med ${names}`;
+  return 'Ingen endnu';
 }
 
 export function TeamSelectModal({ matchPlayers, onSelect, onClose }) {
   const [pickedTeam, setPickedTeam] = useState(null);
-  const team1 = teamRoster(matchPlayers, 1);
-  const team2 = teamRoster(matchPlayers, 2);
-  const team1Full = team1.length >= 2;
-  const team2Full = team2.length >= 2;
-
-  const teamBtnStyle = (full) => ({
-    width: '100%',
-    padding: '16px',
-    marginBottom: '10px',
-    borderRadius: 'var(--pm-radius-sm)',
-    border: '2px solid ' + theme.accent,
-    background: full ? theme.surfaceAlt : theme.accentBg,
-    color: full ? theme.textLight : theme.accent,
-    fontSize: '15px',
-    fontWeight: 700,
-    cursor: full ? 'not-allowed' : 'pointer',
-    opacity: full ? 0.5 : 1,
-    fontFamily: 'inherit',
-  });
+  const rosters = { 1: teamRoster(matchPlayers, 1), 2: teamRoster(matchPlayers, 2) };
 
   const pickTeam = (teamNum) => {
-    const roster = teamNum === 1 ? team1 : team2;
+    const roster = rosters[teamNum];
     if (roster.length >= 2) return;
     const free = freeMatchCourtSides(roster);
     if (free.length === 2) {
@@ -53,60 +32,43 @@ export function TeamSelectModal({ matchPlayers, onSelect, onClose }) {
 
   if (pickedTeam) {
     return (
-      <AppModal open onClose={onClose} ariaLabel="Vælg side" maxWidthPreset="sm">
-        <div className="pm-modal-body">
-          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px', letterSpacing: '-0.02em', color: theme.text }}>
-            Vælg side
-          </h3>
-          <p style={{ fontSize: '13px', color: theme.textLight, marginBottom: '20px', lineHeight: 1.5 }}>
-            Begge sider er ledige på hold {pickedTeam}. Hvor vil du stå?
-          </p>
-
-          <button type="button" onClick={() => onSelect(pickedTeam, 'left')} style={teamBtnStyle(false)}>
-            {courtSideLabel('left')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelect(pickedTeam, 'right')}
-            style={{ ...teamBtnStyle(false), marginBottom: '16px' }}
-          >
-            {courtSideLabel('right')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPickedTeam(null)}
-            style={{ ...btn(false), width: '100%', justifyContent: 'center', marginBottom: '10px' }}
-          >
-            Tilbage
-          </button>
-          <button type="button" onClick={onClose} style={{ ...btn(false), width: '100%', justifyContent: 'center' }}>
-            Annullér
-          </button>
+      <AppModal open onClose={onClose} title="Vælg side" maxWidthPreset="sm" showClose>
+        <div className="pm-vindue">
+          <p className="pm-vindue-lead">Begge sider er ledige på hold {pickedTeam}. Hvor vil du stå?</p>
+          <div className="pm-vindue-choices">
+            {['left', 'right'].map((side) => (
+              <button key={side} type="button" className="pm-vindue-choice" onClick={() => onSelect(pickedTeam, side)}>
+                <span><b>{courtSideLabel(side)}</b></span>
+                <ChevronRight size={20} aria-hidden />
+              </button>
+            ))}
+          </div>
+          <div className="pm-vindue-actions">
+            <button type="button" className="pm-knap pm-knap--kant" onClick={() => setPickedTeam(null)}>Tilbage til hold</button>
+          </div>
         </div>
       </AppModal>
     );
   }
 
   return (
-    <AppModal open onClose={onClose} ariaLabel="Vælg hold" maxWidthPreset="sm">
-      <div className="pm-modal-body">
-        <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px', letterSpacing: '-0.02em', color: theme.text }}>Vælg hold</h3>
-        <p style={{ fontSize: '13px', color: theme.textLight, marginBottom: '20px', lineHeight: 1.5 }}>Hvilket hold vil du spille på?</p>
-
-        <button type="button" onClick={() => pickTeam(1)} disabled={team1Full} style={teamBtnStyle(team1Full)}>
-          Hold 1 ({team1.length}/2)
-          <TeamPlayersHint players={team1} />
-        </button>
-
-        <button type="button" onClick={() => pickTeam(2)} disabled={team2Full} style={{ ...teamBtnStyle(team2Full), marginBottom: '16px' }}>
-          Hold 2 ({team2.length}/2)
-          <TeamPlayersHint players={team2} />
-        </button>
-
-        <button type="button" onClick={onClose} style={{ ...btn(false), width: '100%', justifyContent: 'center' }}>
-          Annullér
-        </button>
+    <AppModal open onClose={onClose} title="Vælg hold" maxWidthPreset="sm" showClose>
+      <div className="pm-vindue">
+        <p className="pm-vindue-lead">Hvilket hold vil du spille på?</p>
+        <div className="pm-vindue-choices">
+          {[1, 2].map((num) => {
+            const full = rosters[num].length >= 2;
+            return (
+              <button key={num} type="button" className="pm-vindue-choice" disabled={full} onClick={() => pickTeam(num)}>
+                <span>
+                  <b>Hold {num}</b>
+                  <small>{teamNote(rosters[num])}</small>
+                </span>
+                {full ? null : <ChevronRight size={20} aria-hidden />}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </AppModal>
   );

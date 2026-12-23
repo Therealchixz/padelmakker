@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import { AppModal } from './AppModal';
-import { font } from '../lib/platformTheme';
 import { LEGAL_INFO } from '../lib/legalInfo';
 import { DELETE_CONFIRM_WORD, isDeleteConfirmed } from '../lib/deleteAccountConfirm';
 
@@ -40,26 +39,24 @@ export function DeleteAccountDialog({ open, onClose, onConfirm }) {
     <AppModal
       open={open}
       onClose={close}
-      ariaLabel="Slet din konto?"
+      title="Slet din konto?"
       maxWidthPreset="sm"
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
-      contentStyle={{ borderRadius: 'var(--pm-radius-lg)', padding: '22px 20px 20px', fontFamily: font }}
     >
-      <form onSubmit={submit}>
-        <h2 className="pm-delete-title">Slet din konto?</h2>
-        <ul className="pm-delete-list">
+      <form onSubmit={submit} className="pm-vindue">
+        <ul className="pm-vindue-list" style={{ marginBottom: 0 }}>
           <li>Din profil, ELO og statistik forsvinder.</li>
           <li>Kampe, du har oprettet eller spillet i, slettes, også for dine medspillere.</li>
           <li>Beskeder, notifikationer og dine billeder slettes.</li>
           <li><strong>Det kan ikke fortrydes.</strong></li>
         </ul>
-        <label htmlFor={inputId} className="pm-delete-label">
+        <label htmlFor={inputId} className="pm-vindue-label">
           Skriv {DELETE_CONFIRM_WORD} for at bekræfte
         </label>
         <input
           id={inputId}
-          className="pm-delete-input"
+          className="pm-vindue-field"
           value={text}
           onChange={(e) => setText(e.target.value)}
           autoComplete="off"
@@ -68,10 +65,10 @@ export function DeleteAccountDialog({ open, onClose, onConfirm }) {
           disabled={busy}
           placeholder={DELETE_CONFIRM_WORD}
         />
-        {error ? <p className="pm-delete-error" role="alert">{error}</p> : null}
-        <div className="pm-delete-actions">
-          <button type="button" className="pm-delete-cancel" onClick={close} disabled={busy}>Fortryd</button>
-          <button type="submit" className="pm-delete-confirm" disabled={!confirmed || busy}>
+        {error ? <p className="pm-vindue-error" role="alert">{error}</p> : null}
+        <div className="pm-vindue-actions pm-vindue-actions--row">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={close} disabled={busy}>Fortryd</button>
+          <button type="submit" className="pm-knap pm-knap--roed" disabled={!confirmed || busy}>
             {busy ? 'Sletter…' : 'Slet konto'}
           </button>
         </div>

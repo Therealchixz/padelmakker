@@ -20,6 +20,16 @@ const listStyle = {
   overflowY: 'auto',
 };
 
+// I et vindue ville en svævende liste blive skåret af ved kanten; her skubber den i stedet
+// indholdet under sig ned.
+const inlineListStyle = {
+  ...listStyle,
+  position: 'static',
+  marginTop: 8,
+  boxShadow: 'none',
+  maxHeight: 'min(240px, 38dvh)',
+};
+
 const itemBtnStyle = {
   display: 'block',
   width: '100%',
@@ -27,15 +37,18 @@ const itemBtnStyle = {
   border: 'none',
   background: 'transparent',
   fontFamily: font,
-  fontSize: 13,
+  fontSize: 15,
   fontWeight: 500,
+  lineHeight: 1.3,
   color: theme.text,
+  minHeight: 44,
   padding: '10px 14px',
   cursor: 'pointer',
 };
 
 /**
  * Bysøgning i appens egen liste over danske byer og postnumre (DAWA lukkede okt. 2026). value = { city, latitude, longitude, label } | null.
+ * `inline` lægger forslagene ind på siden i stedet for oven på den (til vinduer).
  */
 export function CityPlaceSearchField({
   id,
@@ -48,6 +61,7 @@ export function CityPlaceSearchField({
   hint = '',
   disabled = false,
   seedQuery = '',
+  inline = false,
 }) {
   const listId = useId();
   const wrapRef = useRef(null);
@@ -173,24 +187,24 @@ export function CityPlaceSearchField({
         }}
       />
       {loading ? (
-        <div style={{ fontSize: 11, color: theme.textLight, marginTop: 6 }}>Søger…</div>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: theme.textMid, marginTop: 6 }}>Søger…</div>
       ) : null}
       {open && noResults && !loading && !searchError ? (
-        <div style={{ fontSize: 11, color: theme.textLight, marginTop: 6 }}>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: theme.textMid, marginTop: 6 }}>
           Ingen by fundet. Prøv en større by i nærheden eller dit postnummer.
         </div>
       ) : null}
       {searchError ? (
-        <div style={{ fontSize: 11, color: theme.red, marginTop: 6 }} role="alert">{searchError}</div>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: theme.red, marginTop: 6 }} role="alert">{searchError}</div>
       ) : null}
       {showError ? (
-        <div style={{ fontSize: 11, color: theme.red, marginTop: 6 }} role="alert">{error}</div>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: theme.red, marginTop: 6 }} role="alert">{error}</div>
       ) : null}
       {!showError && hint ? (
-        <div style={{ fontSize: 11, color: theme.textLight, marginTop: 6 }}>{hint}</div>
+        <div style={{ fontSize: 13, lineHeight: 1.4, color: theme.textMid, marginTop: 6 }}>{hint}</div>
       ) : null}
       {open && suggestions.length > 0 ? (
-        <ul id={listId} role="listbox" style={listStyle}>
+        <ul id={listId} role="listbox" style={inline ? inlineListStyle : listStyle}>
           {suggestions.map((place) => (
             <li key={place.id} role="option">
               <button type="button" style={itemBtnStyle} onMouseDown={(e) => e.preventDefault()} onClick={() => selectPlace(place)}>
@@ -198,7 +212,7 @@ export function CityPlaceSearchField({
               </button>
             </li>
           ))}
-          <li role="presentation" style={{ fontSize: 11, color: theme.textLight, padding: '6px 14px 2px' }}>
+          <li role="presentation" style={{ fontSize: 12, color: theme.textLight, padding: '6px 14px 2px' }}>
             Bydata © OpenStreetMap-bidragydere
           </li>
         </ul>

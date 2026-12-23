@@ -10,7 +10,7 @@ import { fetchProfilesByIdMap, MATCH_PLAYERS_SAFE_SELECT } from '../lib/profileQ
 import { supabase } from '../lib/supabase';
 import { readKampeSessionPrefs, mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
-import { matchPlayerTeam, splitPlayersByTeam, teamMoveErrorMessage } from '../lib/matchTeams';
+import { matchPlayerTeam, splitPlayersByTeam, teamFirstNames, teamMoveErrorMessage } from '../lib/matchTeams';
 import { PADEL_RULES } from '../lib/padelRules';
 const AmericanoTab = preloadable(() => import('../features/americano/AmericanoTab'), (m) => m.AmericanoTab);
 const LigaTabLazyEmbed = preloadable(() => import('./LigaTab'), (m) => m.LigaTab);
@@ -3513,8 +3513,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const mp = matchPlayers[resultMatch] || [];
         const t1 = mp.filter(p => matchPlayerTeam(p) === 1);
         const t2 = mp.filter(p => matchPlayerTeam(p) === 2);
-        const t1Names = t1.map(p => (p.user_name || "?").split(" ")[0]).join(" & ") || "Hold 1";
-        const t2Names = t2.map(p => (p.user_name || "?").split(" ")[0]).join(" & ") || "Hold 2";
+        const t1Names = teamFirstNames(t1, 'Hold 1');
+        const t2Names = teamFirstNames(t2, 'Hold 2');
         return (
           <ResultModal
             team1Names={t1Names}
@@ -3533,8 +3533,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const mp = matchPlayers[confirmModalMatchId] || [];
         const t1 = mp.filter(p => matchPlayerTeam(p) === 1);
         const t2 = mp.filter(p => matchPlayerTeam(p) === 2);
-        const t1Names = t1.map(p => (p.user_name || "?").split(" ")[0]).join(" & ") || "Hold 1";
-        const t2Names = t2.map(p => (p.user_name || "?").split(" ")[0]).join(" & ") || "Hold 2";
+        const t1Names = teamFirstNames(t1, 'Hold 1');
+        const t2Names = teamFirstNames(t2, 'Hold 2');
         const submitter = mr?.submitted_by ? profilesById[String(mr.submitted_by)] : null;
         const submitterName = submitter?.name?.split(" ")[0] || null;
         return (
@@ -3546,6 +3546,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             team1Names={t1Names}
             team2Names={t2Names}
             submitterName={submitterName}
+            guestMatch={hasGuest(mp)}
             busy={busyId === confirmModalMatchId}
             onConfirm={() => { void confirmResult(confirmModalMatchId).then(() => setConfirmModalMatchId(null)); }}
             onReject={() => { void rejectResult(confirmModalMatchId).then(() => setConfirmModalMatchId(null)); }}

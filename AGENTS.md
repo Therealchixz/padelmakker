@@ -147,6 +147,7 @@ Telefonens tilbage, et træk mod højre, browserens pil og sidens egen pil skal 
 
 - Tilbage-pil på en underside: brug `BackButton` (den giver også træk med fingeren). `fallback` er siden, man lander på, når der ikke er en forrige. Åbn aldrig listen med `navigate(...)` fra en tilbage-pil; så bliver den et nyt skridt frem.
 - Vinduer og ark: `AppModal` og `BottomSheet` kender tilbage. Et hjemmelavet vindue skal kalde `useCloseOnBack(open, onClose)`. Skal man svare, før vinduet må lukkes: `closeOnBack={false}`.
+- Et vindue ser ens ud overalt: `AppModal` med `title`, og indholdet i `.pm-vindue` med `.pm-knap` (`src/styles/vindue.css`). Ja/nej er `ConfirmDialog`, anmeld/indberet er `ReasonDialog`, resultater er `ResultatTavle`. Sider omkring log ind bruger `AuthShell`, delte links bruger `DeltSide`.
 - Formular i flere trin: `useStepsOnBack(step, goTo)`. Opret-formularerne (2v2, Americano/Mexicano, Liga) deler `useOpretTrin` og `<OpretTrin>` i `src/components/opret/`; felterne ligger i `OpretDele.jsx` samme sted. Formular, der kan gå tabt: `useLeaveGuard`. Lyt aldrig i `onInputCapture`; så forsvinder det første bogstav.
 - Skærme på samme adresse (opret-formularen, "Kampe i gang") er deres eget skridt via `location.state.skaerm`.
 - Vandrette træk, der betyder noget andet (grafer, kort): `data-no-swipe-back`.

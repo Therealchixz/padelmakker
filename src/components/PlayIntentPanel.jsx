@@ -1,8 +1,8 @@
 import '../styles/screen-state.css';
+import '../styles/vindue.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Clock, X, Users } from 'lucide-react';
-import { theme, btn, font } from '../lib/platformTheme';
+import { Clock, X } from 'lucide-react';
 import { useScreenState } from '../lib/screenCache';
 import { backStack } from '../lib/backStack.js';
 import { useGoBack } from '../lib/useCloseOnBack.js';
@@ -46,149 +46,51 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
   const acceptedCount = members.filter((m) => m?.response === 'accepted').length;
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: members.length ? 12 : 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-            <Users size={15} color={expired ? theme.textLight : theme.textMid} />
-            <strong style={{ fontSize: 14, color: theme.text }}>
-              {waiting ? 'Du er med — venter på de andre' : 'I er 4 — bekræft jeres kamp'}
-            </strong>
-          </div>
-          <div style={{ fontSize: 13, color: theme.textMid }}>
-            {dayLabel(proposal.play_date)} kl. {shortTime(proposal.start_time)}–{shortTime(proposal.end_time)}
-            {proposal.region ? ` · ${proposal.region}` : ''}
-          </div>
-        </div>
-        {members.length > 0 && (
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: expired ? theme.textLight : theme.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
-              {acceptedCount}/{members.length}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: theme.textLight, marginTop: 2 }}>har sagt ja</div>
-          </div>
-        )}
-      </div>
-      {members.length > 0 && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 8,
-            marginBottom: 10,
-          }}
-        >
+      <h2>{waiting ? 'Du er med. Venter på de andre' : 'I er 4: bekræft jeres kamp'}</h2>
+      <p>
+        {dayLabel(proposal.play_date)} kl. {shortTime(proposal.start_time)}–{shortTime(proposal.end_time)}
+        {proposal.region ? ` · ${proposal.region}` : ''}
+      </p>
+      {members.length > 0 ? (
+        <ul className="pm-forslag-list" aria-label={`${acceptedCount} af ${members.length} har sagt ja`}>
           {members.map((m) => {
             const accepted = m.response === 'accepted';
             const level = m.level != null && m.level !== '' ? formatPlaytomicLevel(m.level) : '';
             const first = proposalFirstName(m.name);
             const canOpen = Boolean(m.id && onPlayerClick);
-            const label = m.is_me ? `${first} (dig)` : first;
             return (
-              <button
-                key={m.id || m.name}
-                type="button"
-                disabled={!canOpen}
-                onClick={() => canOpen && onPlayerClick(m)}
-                aria-label={canOpen ? `Åbn profil for ${m.name || first}` : undefined}
-                style={{
-                  padding: 10,
-                  borderRadius: 999,
-                  border: `1px solid ${accepted ? 'var(--pm-success-border)' : theme.border}`,
-                  background: accepted ? 'var(--pm-green-bg)' : 'var(--pm-surface)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  minWidth: 0,
-                  fontFamily: 'inherit',
-                  textAlign: 'left',
-                  cursor: canOpen ? 'pointer' : 'default',
-                  appearance: 'none',
-                  WebkitAppearance: 'none',
-                  color: 'inherit',
-                }}
-              >
-                <AvatarCircle avatar={m.avatar} name={m.name} size={32} emojiSize="15px" alt="" clickable={canOpen} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: theme.text,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {label}
-                  </div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: accepted ? 'var(--pm-green)' : theme.textLight }}>
-                    {accepted ? 'Ja' : 'Venter'}
-                  </div>
-                  {level ? (
-                    <div style={{ fontSize: 11, color: theme.textMid }}>Niveau {level}</div>
-                  ) : null}
-                </div>
-              </button>
+              <li key={m.id || m.name}>
+                <button
+                  type="button"
+                  disabled={!canOpen}
+                  onClick={() => canOpen && onPlayerClick(m)}
+                  aria-label={canOpen ? `Åbn profil for ${m.name || first}` : undefined}
+                >
+                  <AvatarCircle avatar={m.avatar} name={m.name} size={38} emojiSize="17px" alt="" style={{ background: 'var(--pm-surface-muted)', flexShrink: 0 }} clickable={canOpen} />
+                  <span>
+                    <b>{m.is_me ? `${first} (dig)` : first}</b>
+                    {level ? <small>Niveau {level}</small> : null}
+                  </span>
+                  <em className={accepted ? 'pm-forslag-ja' : undefined}>{accepted ? 'Er med' : 'Venter'}</em>
+                </button>
+              </li>
             );
           })}
-        </div>
-      )}
-      {deadline && (
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            marginBottom: 12,
-            padding: '3px 9px',
-            borderRadius: 999,
-            fontSize: 12,
-            fontWeight: 700,
-            color: deadline.urgent ? theme.red : theme.textMid,
-            background: 'transparent',
-            border: `1px solid ${deadline.urgent ? theme.red : theme.border}`,
-          }}
-        >
-          <Clock size={12} /> {deadline.label}
-        </div>
-      )}
-      {waiting ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onDecline}
-          style={{ ...btn(false), width: '100%' }}
-        >
-          Kan alligevel ikke
+        </ul>
+      ) : null}
+      {deadline ? (
+        <p className={deadline.urgent ? 'pm-forslag-frist pm-forslag-frist--snart' : 'pm-forslag-frist'}>
+          <Clock size={16} aria-hidden /> {deadline.label}
+        </p>
+      ) : null}
+      <div className="pm-spoerg-actions pm-spoerg-actions--ens">
+        {waiting ? null : (
+          <button type="button" className="pm-knap" disabled={busy || expired} onClick={onAccept}>Jeg er med</button>
+        )}
+        <button type="button" className="pm-knap pm-knap--kant" disabled={busy} onClick={onDecline}>
+          {waiting ? 'Kan alligevel ikke' : 'Kan ikke'}
         </button>
-      ) : (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            disabled={busy || expired}
-            onClick={onAccept}
-            style={{
-              ...btn(true),
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              opacity: expired ? 0.5 : 1,
-            }}
-          >
-            <Check size={15} /> Jeg er med
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onDecline}
-            style={{ ...btn(false), flex: 1 }}
-          >
-            Kan ikke
-          </button>
-        </div>
-      )}
+      </div>
     </>
   );
 }
@@ -323,18 +225,8 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
     <div style={{ margin: '0 0 18px', ...style }}>
       {proposals.map((p) => {
         if (focusedProposal && String(p.id) === String(focusedProposal.id)) return null;
-        const expired = Boolean(deadlineInfo(p.expires_at, now)?.expired);
         return (
-          <div
-            key={p.id}
-            style={{
-              border: `1.5px solid ${expired ? theme.border : theme.accent}`,
-              borderRadius: 'var(--pm-radius-sm)',
-              padding: '14px 16px',
-              marginBottom: 10,
-              background: 'var(--pm-surface-muted)',
-            }}
-          >
+          <div key={p.id} className="pm-spoerg" style={{ marginBottom: 12 }}>
             <ProposalConfirmCard
               proposal={p}
               now={now}
@@ -356,7 +248,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
         maxWidthPreset="sm"
         showClose
       >
-        <div className="pm-modal-body pm-modal-body--compact" style={{ fontFamily: font }}>
+        <div className="pm-vindue pm-spoerg pm-spoerg--vindue">
           <ProposalConfirmCard
             proposal={focusedProposal || {}}
             now={now}

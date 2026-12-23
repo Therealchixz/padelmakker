@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { pendingAccountEmail } from '../lib/loginIdentifier.js';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
-import { font, theme, btn } from '../lib/platformTheme';
-import { PublicLegalFooter } from '../components/PublicLegalFooter';
+import { theme } from '../lib/platformTheme';
+import { btnGhost, btnNavy } from '../lib/onboardingStyles';
+import { AuthShell } from '../components/AuthShell';
 import { useAuth } from '../lib/AuthContext';
 import { shouldRequireEmailVerification } from '../lib/phoneVerification';
 import { supabase } from '../lib/supabase';
@@ -100,161 +100,24 @@ export function SignupEmailSentPage() {
     }
   };
 
-  const steps = [
-    'Åbn den e-mail, vi har sendt dig',
-    'Klik på bekræftelseslinket',
-    'Åbn helst linket i samme browser som du oprettede profilen i',
-    'Når e-mailen er bekræftet, kan du logge ind',
-    phone
-      ? `Dit telefonnummer (${phone}) er allerede bekræftet med SMS`
-      : 'Dit telefonnummer er bekræftet med SMS',
-  ];
-
   return (
-    <div
-      className="pm-root pm-brand"
-      style={{
-        fontFamily: font,
-        background: theme.bg,
-        minHeight: '100dvh',
-        color: theme.text,
-        padding: 'max(60px, env(safe-area-inset-top)) 20px max(96px, env(safe-area-inset-bottom))',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-      }}
+    <AuthShell
+      title="Tjek din e-mail"
+      text={<>Vi har sendt et link til <strong style={{ color: theme.text, overflowWrap: 'anywhere' }}>{email}</strong>. Klik på det for at bekræfte din e-mail.</>}
     >
-      <div className="pm-auth-panel pm-auth-panel--centered pm-auth-panel--stack">
-        <div className="pm-auth-check-icon" aria-hidden>
-          <Check size={30} strokeWidth={2.5} />
-        </div>
+      <ul className="pm-auth-list">
+        <li>Åbn helst linket i samme browser, som du oprettede profilen i.</li>
+        <li>Når e-mailen er bekræftet, kan du logge ind.</li>
+        <li>Linket virker i 24 timer. Kan du ikke finde mailen, så kig i spam.</li>
+      </ul>
 
-        <p style={{ fontSize: '12px', fontWeight: 700, color: theme.accent, margin: '0 0 10px', letterSpacing: 0 }}>
-          Trin 3 af 3 · Bekræft email
-        </p>
-        <h1
-          style={{
-            fontSize: '24px',
-            fontWeight: 700,
-            letterSpacing: '-0.02em',
-            margin: '0 0 12px',
-            lineHeight: 1.2,
-            color: theme.text,
-          }}
-        >
-          Tjek din e-mail
-        </h1>
+      {resendInfo ? <p role="status" className="pm-auth-ok">{resendInfo}</p> : null}
+      {resendErr ? <p role="alert" className="pm-auth-fejl">{resendErr}</p> : null}
 
-        <p
-          style={{
-            fontSize: '15px',
-            lineHeight: 1.55,
-            color: theme.textMid,
-            margin: '0 0 24px',
-          }}
-        >
-          Vi har sendt et bekræftelseslink til{' '}
-          <strong style={{ color: theme.text, fontWeight: 600 }}>{email}</strong>
-        </p>
-
-        <div
-          style={{
-            background: theme.surfaceMuted,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '16px 18px',
-            textAlign: 'left',
-            border: '1px solid ' + `color-mix(in srgb, ${theme.accent} 19%, transparent)`,
-            marginBottom: '20px',
-          }}
-        >
-          <p
-            style={{
-              fontSize: '13px',
-              fontWeight: 600,
-              color: theme.accent,
-              margin: '0 0 10px',
-            }}
-          >
-            For at fuldføre din oprettelse:
-          </p>
-          <ol
-            style={{
-              margin: 0,
-              paddingLeft: '20px',
-              color: theme.textMid,
-              fontSize: '13px',
-              lineHeight: 1.65,
-            }}
-          >
-            {steps.map((line) => (
-              <li key={line} style={{ marginBottom: '5px' }}>
-                {line}
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <p style={{ fontSize: '13px', color: theme.textLight, margin: '0 0 8px', lineHeight: 1.5 }}>
-          Bekræftelseslinket udløber om 24 timer. Du kan genåbne denne side senere — vi husker din e-mail i denne browser.
-        </p>
-
-        <p style={{ fontSize: '13px', color: theme.textLight, margin: '0 0 16px', lineHeight: 1.5 }}>
-          Modtog du ikke e-mailen? Tjek spam, og send den igen herunder.
-        </p>
-
-        {resendInfo ? (
-          <p role="status" style={{ fontSize: '13px', color: theme.accent, margin: '0 0 12px', fontWeight: 600 }}>
-            {resendInfo}
-          </p>
-        ) : null}
-        {resendErr ? (
-          <p role="alert" style={{ fontSize: '13px', color: theme.red, margin: '0 0 12px', fontWeight: 600 }}>
-            {resendErr}
-          </p>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => void handleResend()}
-          disabled={!canResend}
-          style={{
-            ...btn(false),
-            width: '100%',
-            justifyContent: 'center',
-            marginBottom: '12px',
-            opacity: canResend ? 1 : 0.65,
-            cursor: canResend ? 'pointer' : 'default',
-          }}
-        >
-          {resendBusy ? 'Sender…' : canResend ? 'Send bekræftelsesmail igen' : `Send igen om ${resendSeconds}s`}
-        </button>
-
-        <Link
-          to="/login"
-          replace
-          style={{
-            ...btn(true),
-            width: '100%',
-            justifyContent: 'center',
-            padding: '12px 20px',
-            textDecoration: 'none',
-            display: 'flex',
-          }}
-        >
-          Gå til login
-        </Link>
-      </div>
-
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          marginTop: '24px',
-        }}
-      >
-        <PublicLegalFooter />
-      </div>
-    </div>
+      <Link to="/login" replace style={{ ...btnNavy, textDecoration: 'none', boxSizing: 'border-box' }}>Gå til log ind</Link>
+      <button type="button" onClick={() => void handleResend()} disabled={!canResend} style={{ ...btnGhost, marginTop: 10 }}>
+        {resendBusy ? 'Sender…' : canResend ? 'Send mailen igen' : `Send igen om ${resendSeconds} s`}
+      </button>
+    </AuthShell>
   );
 }

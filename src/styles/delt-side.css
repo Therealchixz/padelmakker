@@ -1,0 +1,20 @@
+/* En delt kamp eller turnering (/kamp/… og /turnering/…): det, en ven ser, når der trykkes på et link. */
+.pm-delt { max-width: 560px; padding-top: clamp(24px, 6vw, 56px); }
+.pm-delt-hvem { margin: 0 0 6px; font-size: 16px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-delt h1 { margin: 0 0 20px; font-family: var(--pm-font-brand); font-size: clamp(32px, 9.5vw, 48px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; color: var(--pm-text); text-wrap: balance; overflow-wrap: anywhere; }
+.pm-delt-kort { padding: 18px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-delt-tid b { display: block; font-family: var(--pm-font-brand); font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.pm-delt-tid span { display: block; margin-top: 6px; font-size: 16px; font-weight: 600; }
+.pm-delt-sted { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.pm-delt-sted svg { flex-shrink: 0; margin-top: 1px; color: var(--pm-text-light); }
+.pm-delt-maerker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.pm-delt-maerker span { padding: 5px 12px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); font-size: 14px; font-weight: 700; }
+.pm-delt-tekst { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: var(--pm-text-mid); overflow-wrap: anywhere; white-space: pre-line; }
+.pm-delt-pladser { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--pm-border); font-size: 15px; font-weight: 700; }
+.pm-delt-pladser i { display: flex; gap: 5px; }
+.pm-delt-pladser i span { box-sizing: border-box; width: 20px; height: 20px; border: 1.5px dashed var(--pm-text-light); border-radius: 50%; }
+.pm-delt-pladser i .er-taget { border: 0; background: var(--pm-text); }
+.pm-delt-knapper { display: grid; gap: 10px; margin-top: 18px; }
+.pm-delt-note { margin: 20px 0 0; font-size: 15px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-delt-note a { color: var(--pm-accent); font-weight: 600; }
+.pm-delt-venter { height: 260px; border-radius: var(--pm-radius-lg); background: var(--pm-surface-muted); }

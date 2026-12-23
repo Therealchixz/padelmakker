@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { AppModal } from '../../components/AppModal'
 import { DateInputField } from '../../components/DateInputField'
 import { VenueRegionPicker } from '../../components/VenueRegionPicker'
-import { btn, inputStyle, labelStyle, theme } from '../../lib/platformTheme'
+import { inputStyle, labelStyle } from '../../lib/platformTheme'
 import { TIME_OPTIONS } from '../../lib/timeSlotOptions'
 import {
   CUSTOM_COURT_NAME_MAX,
@@ -16,6 +16,8 @@ import {
 } from '../../lib/matchVenueOptions'
 import { buildTournamentEditPatch, initialTournamentEditForm } from '../../lib/americanoEdit.js'
 import { copenhagenTodayYmd } from '../../lib/matchDisplayUtils';
+
+const fieldStyle = { ...inputStyle, fontSize: '16px', minHeight: 50 }
 
 export function EditAmericanoModal({ tournament, venueOptions, saving = false, onSave, onClose }) {
   const [form, setForm] = useState(() => initialTournamentEditForm(tournament, venueOptions))
@@ -42,12 +44,9 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
   }
 
   return (
-    <AppModal open onClose={saving ? undefined : onClose} ariaLabel="Ret turnering" maxWidthPreset="md" showClose>
-      <div style={{ padding: '18px 18px 16px' }}>
-        <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 4px', color: theme.text }}>Ret bane, dato og tid</h2>
-        <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 16px', lineHeight: 1.45 }}>
-          De tilmeldte spillere får besked om ændringen.
-        </p>
+    <AppModal open onClose={saving ? undefined : onClose} title="Ret bane, dato og tid" maxWidthPreset="md" showClose>
+      <div className="pm-vindue">
+        <p className="pm-vindue-lead">De tilmeldte spillere får besked om ændringen.</p>
 
         <label style={labelStyle}>Hvor skal I spille?</label>
         <VenueRegionPicker
@@ -66,7 +65,7 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
             aria-label="Banens navn"
             maxLength={CUSTOM_COURT_NAME_MAX}
             autoFocus
-            style={{ ...inputStyle, fontSize: '13px', marginTop: 8 }}
+            style={{ ...fieldStyle, marginTop: 8 }}
           />
         ) : null}
 
@@ -78,18 +77,18 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
               value={form.date}
               min={copenhagenTodayYmd()}
               onChange={(e) => set({ date: e.target.value })}
-              inputStyle={{ ...inputStyle, fontSize: '13px', marginBottom: 0 }}
+              inputStyle={{ ...fieldStyle, marginBottom: 0 }}
             />
           </div>
           <div>
             <label style={labelStyle}>Starttid</label>
-            <select value={form.time} onChange={(e) => set({ time: e.target.value })} style={{ ...inputStyle, fontSize: '13px' }}>
+            <select value={form.time} onChange={(e) => set({ time: e.target.value })} style={fieldStyle}>
               {timeOptions.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={labelStyle}>Varighed</label>
-            <select value={form.duration} onChange={(e) => set({ duration: e.target.value })} style={{ ...inputStyle, fontSize: '13px' }}>
+            <select value={form.duration} onChange={(e) => set({ duration: e.target.value })} style={fieldStyle}>
               <option value="60">1 time</option>
               <option value="90">1½ time</option>
               <option value="120">2 timer</option>
@@ -99,15 +98,11 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
           </div>
         </div>
 
-        {error ? <div role="alert" style={{ color: theme.red, fontSize: 13, margin: '4px 0 10px' }}>{error}</div> : null}
+        {error ? <p role="alert" className="pm-vindue-error">{error}</p> : null}
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <button type="button" onClick={onClose} disabled={saving} style={{ ...btn(false), flex: 1, justifyContent: 'center' }}>
-            Fortryd
-          </button>
-          <button type="button" onClick={save} disabled={saving} style={{ ...btn(true), flex: 1, justifyContent: 'center' }}>
-            {saving ? 'Gemmer…' : 'Gem ændringer'}
-          </button>
+        <div className="pm-vindue-actions pm-vindue-actions--row">
+          <button type="button" className="pm-knap pm-knap--kant" onClick={onClose} disabled={saving}>Fortryd</button>
+          <button type="button" className="pm-knap" onClick={save} disabled={saving}>{saving ? 'Gemmer…' : 'Gem'}</button>
         </div>
       </div>
     </AppModal>

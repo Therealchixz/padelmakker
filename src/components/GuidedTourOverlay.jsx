@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { font, theme } from '../lib/platformTheme';
+import { theme } from '../lib/platformTheme';
+import '../styles/vindue.css';
 
 const OVERLAY_Z_INDEX = 10040;
 const TARGET_PADDING = 8;
-const TOOLTIP_WIDTH = 320;
+const TOOLTIP_WIDTH = 330;
 const MOBILE_BOTTOM_NAV_RESERVE = 72;
-const TOOLTIP_RESERVE = 200;
+const TOOLTIP_RESERVE = 226;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -132,8 +133,8 @@ export function GuidedTourOverlay({
         ? false
         : targetRect.top < window.innerHeight * 0.55;
     const top = placeBelow
-      ? Math.min(window.innerHeight - 210, targetRect.top + targetRect.height + 14)
-      : Math.max(14, targetRect.top - 198);
+      ? Math.min(window.innerHeight - 226, targetRect.top + targetRect.height + 14)
+      : Math.max(14, targetRect.top - 222);
 
     return { left, top };
   }, [targetRect, step?.tooltipPlacement]);
@@ -191,82 +192,22 @@ export function GuidedTourOverlay({
           width: `min(${TOOLTIP_WIDTH}px, calc(100vw - 24px))`,
           pointerEvents: 'auto',
           background: theme.surface,
-          border: '1px solid ' + theme.border,
-          borderRadius: 'var(--pm-radius-sm)',
+          borderRadius: 'var(--pm-radius-lg)',
           boxShadow: '0 18px 40px rgba(2, 6, 23, 0.32)',
-          padding: '14px 14px 12px',
-          color: theme.text,
-          fontFamily: font,
         }}
+        className="pm-guide"
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em' }}>{step.title}</div>
-          <div style={{ fontSize: 11, color: theme.textLight, fontWeight: 700 }}>
-            {stepIndex + 1}/{steps.length}
-          </div>
+        <div className="pm-guide-top">
+          <h2>{step.title}</h2>
+          <span>{stepIndex + 1} af {steps.length}</span>
         </div>
-
-        <div style={{ marginTop: 8, fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
-          {step.description}
-        </div>
-
-        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          <button
-            type="button"
-            onClick={onSkip}
-            style={{
-              border: 'none',
-              background: 'transparent',
-              color: theme.textLight,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-              fontFamily: font,
-              padding: '6px 2px',
-            }}
-          >
-            Spring over
-          </button>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              onClick={onBack}
-              disabled={stepIndex === 0}
-              style={{
-                border: '1px solid ' + theme.border,
-                background: theme.surface,
-                color: theme.textMid,
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: stepIndex === 0 ? 'not-allowed' : 'pointer',
-                opacity: stepIndex === 0 ? 0.45 : 1,
-                fontFamily: font,
-                padding: '7px 11px',
-              }}
-            >
-              Tilbage
-            </button>
-
-            <button
-              type="button"
-              onClick={isLast ? onFinish : onNext}
-              style={{
-                border: 'none',
-                background: theme.accent,
-                color: theme.onAccent,
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 800,
-                cursor: 'pointer',
-                fontFamily: font,
-                padding: '7px 12px',
-              }}
-            >
-              {isLast ? 'Færdig' : 'Næste'}
-            </button>
-          </div>
+        <p>{step.description}</p>
+        <div className="pm-guide-actions">
+          <button type="button" className="pm-knap pm-knap--tekst pm-knap--lille" onClick={onSkip}>Spring over</button>
+          {stepIndex > 0 ? (
+            <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={onBack}>Tilbage</button>
+          ) : null}
+          <button type="button" className="pm-knap pm-knap--lille" onClick={isLast ? onFinish : onNext}>{isLast ? 'Færdig' : 'Næste'}</button>
         </div>
       </div>
     </div>,

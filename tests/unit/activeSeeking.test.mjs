@@ -53,8 +53,8 @@ test('onboarding-prompt tilbyder kun makker (kampe klares af Opret kamp)', () =>
   assert.doesNotMatch(onboarding, /'kamp'/);
 });
 
-test('onboarding-prompt bruger modal-body med ordentlig padding', () => {
-  assert.match(onboarding, /pm-modal-body pm-modal-body--compact pm-active-seeking-onboarding/);
+test('onboarding-prompt bruger det fælles vindue med ordentlig padding', () => {
+  assert.match(onboarding, /className="pm-vindue"/);
   assert.doesNotMatch(onboarding, /padding: '4px 2px 8px'/);
 });
 

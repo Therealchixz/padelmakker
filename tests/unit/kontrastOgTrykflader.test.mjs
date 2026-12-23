@@ -122,7 +122,7 @@ test('udfyldte flader bruger knapfarven, ikke link-accenten', () => {
 test('logoet skifter i moerk tilstand paa alle sider der viser det', () => {
   for (const fil of [
     'src/pages/LoginPage.jsx',
-    'src/pages/CompleteProfilePage.jsx',
+    'src/components/AuthShell.jsx',
     'src/pages/LandingPage.jsx',
     'src/dashboard/DashboardPage.jsx',
   ]) {

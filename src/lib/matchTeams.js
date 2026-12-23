@@ -30,6 +30,14 @@ export function splitPlayersByTeam(players) {
   return { t1, t2 };
 }
 
+/** Fornavnene paa et hold: "Mads & Sofie" (eller `fallback`, naar holdet er tomt). */
+export function teamFirstNames(players, fallback = '') {
+  return (players || [])
+    .map((p) => String(p?.user_name || '').trim().split(/\s+/)[0])
+    .filter(Boolean)
+    .join(' & ') || fallback;
+}
+
 /** Oversaetter fejlkoder fra set_match_player_team til dansk. */
 export function teamMoveErrorMessage(data, fallbackTeam) {
   const code = data?.error;

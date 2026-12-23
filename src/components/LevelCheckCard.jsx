@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
-import { font, theme } from '../lib/platformTheme';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { levelCheckSuggestion, shouldShowLevelCheck } from '../lib/levelCheck.js';
+import '../styles/vindue.css';
 
 /** "Passede niveauet?" på Hjem efter de første 1–3 kampe (se levelCheck.js). */
 export function LevelCheckCard({ user, showToast }) {
@@ -43,59 +43,38 @@ export function LevelCheckCard({ user, showToast }) {
     setAnswer(a);
   };
 
-  const btn = (primary) => ({
-    flex: 1,
-    minWidth: 0,
-    padding: '11px 8px',
-    borderRadius: 999,
-    border: primary ? 'none' : `1.5px solid ${theme.border}`,
-    background: primary ? theme.navy : theme.surface,
-    color: primary ? 'var(--pm-on-accent)' : theme.text,
-    fontSize: 14,
-    fontWeight: 700,
-    cursor: busy ? 'default' : 'pointer',
-    fontFamily: font,
-    opacity: busy ? 0.6 : 1,
-  });
-
   return (
-    <div className="pm-ui-card" style={{ margin: '4px 18px 12px', padding: '14px 16px', fontFamily: font }}>
+    <section className="pm-spoerg" style={{ margin: '4px 18px 12px' }}>
       {!answer ? (
         <>
-          <div style={{ fontSize: 15, fontWeight: 700, color: theme.text }}>
-            Passede niveauet i {games === 1 ? 'din første kamp' : 'dine første kampe'}?
-          </div>
-          <div style={{ fontSize: 13, color: theme.textMid, margin: '3px 0 12px' }}>
-            Du står som niveau {formatPlaytomicLevel(level)}. Så matcher vi dig bedre.
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" disabled={busy} style={btn(false)} onClick={() => pick('for_let')}>For let</button>
-            <button type="button" disabled={busy} style={btn(true)} onClick={() => pick('passede')}>Passede</button>
-            <button type="button" disabled={busy} style={btn(false)} onClick={() => pick('for_svaert')}>For svært</button>
+          <h2>Passede niveauet i {games === 1 ? 'din første kamp' : 'dine første kampe'}?</h2>
+          <p>Du står som niveau {formatPlaytomicLevel(level)}. Så matcher vi dig bedre.</p>
+          <div className="pm-spoerg-actions pm-spoerg-actions--ens">
+            <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={busy} onClick={() => pick('for_let')}>For let</button>
+            <button type="button" className="pm-knap pm-knap--lille" disabled={busy} onClick={() => pick('passede')}>Passede</button>
+            <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={busy} onClick={() => pick('for_svaert')}>For svært</button>
           </div>
         </>
       ) : (
         <>
-          <div style={{ fontSize: 15, fontWeight: 700, color: theme.text }}>
-            {answer === 'for_let' ? 'Skal vi hæve dit niveau?' : 'Skal vi sænke dit niveau?'}
-          </div>
-          <div style={{ fontSize: 13, color: theme.textMid, margin: '3px 0 12px' }}>
+          <h2>{answer === 'for_let' ? 'Skal vi hæve dit niveau?' : 'Skal vi sænke dit niveau?'}</h2>
+          <p>
             {suggestion != null
               ? `Fra ${formatPlaytomicLevel(level)} til ${formatPlaytomicLevel(suggestion)}. Du kan altid rette det under Profil.`
               : 'Du kan rette dit niveau under Profil.'}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          </p>
+          <div className="pm-spoerg-actions pm-spoerg-actions--ens">
             {suggestion != null ? (
-              <button type="button" disabled={busy} style={btn(true)} onClick={() => void finish(answer, suggestion)}>
+              <button type="button" className="pm-knap pm-knap--lille" disabled={busy} onClick={() => void finish(answer, suggestion)}>
                 Ja, sæt {formatPlaytomicLevel(suggestion)}
               </button>
             ) : null}
-            <button type="button" disabled={busy} style={btn(false)} onClick={() => void finish(answer, null)}>
+            <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" disabled={busy} onClick={() => void finish(answer, null)}>
               Nej, behold {formatPlaytomicLevel(level)}
             </button>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
