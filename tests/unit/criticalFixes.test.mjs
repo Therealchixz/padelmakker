@@ -65,7 +65,7 @@ test('Americano list hydrates current tab roster before paint', async () => {
   const americano = await readFile(new URL('../../src/features/americano/AmericanoTab.tsx', import.meta.url), 'utf8');
 
   assert.match(americano, /hydrateAmericanoViewRoster/);
-  assert.match(americano, /americanoViewRef/);
+  assert.match(americano, /\.\.\.loadedRosterIdsRef\.current/);
   assert.match(americano, /rosterLoading/);
   assert.match(americano, /fetchRowsInChunks/);
   assert.match(americano, /\.eq\('status', 'registration'\)/);

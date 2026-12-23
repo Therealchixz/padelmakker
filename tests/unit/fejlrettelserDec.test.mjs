@@ -30,11 +30,12 @@ test('en begynder får ikke "på dit niveau" om en spiller på 5,0', () => {
 });
 
 test('tekster henviser ikke til en plusknap, der ikke findes', () => {
-  for (const f of ['src/lib/tournamentCopy.js', 'src/lib/kampeCreateHint.js']) {
-    assert.doesNotMatch(read(f), /\+ øverst til højre/);
+  assert.doesNotMatch(read('src/lib/tournamentCopy.js'), /\+ øverst til højre/);
+  // En tom liste har sin egen knap i stedet for en henvisning til menuen.
+  assert.match(read('src/dashboard/LigaOverview.jsx'), /primary=\{\{ label: 'Opret liga', onClick: onCreate \}\}/);
+  for (const f of ['src/dashboard/LigaTab.jsx', 'src/dashboard/LigaOverview.jsx', 'src/dashboard/KampeTab.jsx']) {
+    assert.doesNotMatch(read(f), /Tryk på Spil i menuen|knappen Opret liga/, f);
   }
-  assert.match(read('src/lib/kampeCreateHint.js'), /Spil i menuen/);
-  // En tom Americano-liste har sin egen knap i stedet for en henvisning til menuen.
   assert.match(read('src/features/americano/AmericanoTab.tsx'), /label: TOURNAMENT_EMPTY\.createButton, onClick: \(\) => setShowCreate\(true\)/);
 });
 

@@ -1032,11 +1032,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     };
   }, [matchChatOpenById, matchChatById, matchChatLoadingById, scrollMatchChatToBottom]);
 
-  const persistAmericanoSubTab = useCallback(
-    (v) => mergeKampeSessionPrefs(user.id, { americanoView: v }),
-    [user.id]
-  );
-
   const createMatch = async () => {
     if (newMatch.court_booked && (!newMatch.court_id || isMatchVenueTbd(newMatch.court_id))) {
       setPadelCreateStep(1);
@@ -3710,14 +3705,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             searchQuery={searchQuery}
             listRegionFilter={kampeListFilter.regionId}
             onFilteredCountChange={setAmericanoFilteredCount}
-          initialSubTab={(() => {
-            const s = readKampeSessionPrefs(user.id);
-            if (s?.americanoView === "open" || s?.americanoView === "playing" || s?.americanoView === "completed") {
-              return s.americanoView;
-            }
-            return undefined;
-          })()}
-          onAmericanoSubTabChange={persistAmericanoSubTab}
         />
         </Suspense>
       )}

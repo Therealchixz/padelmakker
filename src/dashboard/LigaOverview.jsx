@@ -105,12 +105,12 @@ function CompletedLeagueCard({ item, onOpen, onSchedule }) {
 /**
  * @param {{
  *   open: any[], active: any[], completed: any[],
- *   isAdmin: boolean, emptyAdminHint?: string, listHead?: { filterCount?: number }, onFilterReset?: () => void,
+ *   isAdmin: boolean, onCreate?: () => void, listHead?: { filterCount?: number }, onFilterReset?: () => void,
  *   onSignUp: (id: string) => void, onOpen: (id: string) => void,
  *   onSchedule: (id: string) => void, onContact: () => void,
  * }} props
  */
-export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint, listHead = {}, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
+export function LigaOverview({ open, active, completed, isAdmin, onCreate = undefined, listHead = {}, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
   const filtered = open.length === 0 && (listHead.filterCount ?? 0) > 0 && !!onFilterReset;
   return (
     <div className="pm-lh pm-kl-grid--solo">
@@ -131,8 +131,11 @@ export function LigaOverview({ open, active, completed, isAdmin, emptyAdminHint,
         </div>
       ) : filtered ? (
         <KampeFilterEmpty onReset={onFilterReset} />
-      ) : isAdmin ? (
-        <KampeEmpty copy={emptyAdminHint} />
+      ) : isAdmin && onCreate ? (
+        <KampeEmpty
+          copy="Opret den første, så hold kan tilmelde sig."
+          primary={{ label: 'Opret liga', onClick: onCreate }}
+        />
       ) : (
         <KampeEmpty
           copy="Ligaer oprettes af PadelMakker. Skriv til os, hvis I vil have en liga i jeres område."

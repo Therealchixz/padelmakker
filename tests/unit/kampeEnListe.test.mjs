@@ -51,3 +51,15 @@ test('"Mine kampe" viser kun Mine kampe-visningen, med resultater, der skal bekr
   assert.match(mine, /pm-mine-banner--wait/);
   assert.match(mine, /className="pm-sr-only">Mine kampe</);
 });
+
+// Ejeren 23. dec. 2026: Americano/Mexicano åbnede på "Spillede turneringer", fordi appen huskede,
+// at man engang havde set dem. Overskriften om de åbne skal altid stå øverst, som på 2v2 og Liga.
+test('Americano/Mexicano starter altid med de åbne; de spillede står nedenunder', () => {
+  const src = read('src/features/americano/AmericanoTab.tsx');
+  assert.match(src, /TOURNAMENT_EMPTY\.noneOpen/);
+  assert.match(read('src/lib/tournamentCopy.js'), /noneOpen: 'Ingen åbne turneringer'/);
+  assert.ok(src.indexOf('<KampeSection title="Spillede turneringer">') > src.indexOf('TOURNAMENT_EMPTY.noneOpen'));
+  for (const f of ['src/features/americano/AmericanoTab.tsx', 'src/dashboard/KampeTab.jsx', 'src/dashboard/HomeTab.jsx']) {
+    assert.doesNotMatch(read(f), /americanoView\b|initialSubTab=|onAmericanoSubTabChange/, f);
+  }
+});
