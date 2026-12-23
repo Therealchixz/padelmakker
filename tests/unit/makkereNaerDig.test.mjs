@@ -87,7 +87,7 @@ test('Hjem venter, til delene er klar, og gentager ikke de åbne kampe i aktivit
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /if \(!homeReady && !feedLoading && !upcomingLoading\) setHomeReady\(true\);/);
   assert.match(s, /!\(r\.type === 'open_match' && shown\.has\(String\(r\.matchId\)\)\)/);
-  assert.match(s, /const homeUpcoming = nothingPlanned \? null :/);
+  assert.match(s, /const homeUpcoming = nothingPlanned \|\| upcomingFailed \? null :/);
 });
 
 test('kampsiden: en ledig plads er en vej ind, og hovedknappen er altid synlig', async () => {

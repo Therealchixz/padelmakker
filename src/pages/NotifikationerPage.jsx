@@ -1,14 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, AlertTriangle } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
-import { theme, font, btn } from '../lib/platformTheme';
+import { theme, font } from '../lib/platformTheme';
 import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
 import { notificationCtaLabel } from '../lib/notificationCta';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EmptyState, ErrorState } from '../components/ScreenState';
+import { SkeletonRows } from '../components/ScreenSkeleton';
 import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import {
   deleteNotificationsForUser,
@@ -94,7 +96,8 @@ export function NotifikationerPage({ onBack }) {
       setNotifs([]);
       setUnreadTotal(0);
       setMatchMetaById({});
-      setLoadError(err?.message || 'Kunne ikke hente notifikationer.');
+      console.warn('notifikationer:', err?.message || err);
+      setLoadError(true);
     } finally { setLoading(false); }
   }, [userId, cacheKey, setNotifs, setUnreadTotal, setMatchMetaById]);
 
@@ -230,19 +233,17 @@ export function NotifikationerPage({ onBack }) {
           <ChevronLeft size={20} aria-hidden />
         </button>
         <h1 className="pm-subpage-head-title">Notifikationer</h1>
-        <button
-          type="button"
-          className="pm-subpage-head-action pm-notifikationer-mark-all"
-          onClick={() => void markAllRead()}
-          disabled={unreadTotal === 0 || markingAll}
-          aria-label="Markér alle notifikationer som læst"
-          style={{
-            opacity: unreadTotal === 0 || markingAll ? 0.45 : 1,
-            cursor: unreadTotal === 0 || markingAll ? 'default' : 'pointer',
-          }}
-        >
-          {markingAll ? 'Markerer…' : 'Læs alle'}
-        </button>
+        {unreadTotal > 0 ? (
+          <button
+            type="button"
+            className="pm-subpage-head-action"
+            onClick={() => void markAllRead()}
+            disabled={markingAll}
+            aria-label="Markér alle notifikationer som læst"
+          >
+            {markingAll ? 'Markerer…' : 'Læs alle'}
+          </button>
+        ) : null}
       </div>
 
       <NotificationPushControls
@@ -260,23 +261,14 @@ export function NotifikationerPage({ onBack }) {
           der en skraldespand og "Tryk for at …" på hver. */}
       <div className="pm-notifikationer-list pm-notif-v4 pm-notif-v4--page">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '32px 16px', color: theme.textLight, fontSize: 13 }}>Indlæser…</div>
+          <SkeletonRows label="Henter notifikationer" rows={5} low />
         ) : loadError ? (
-          <div className="pm-state-card pm-state-card--error">
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Kunne ikke hente notifikationer</div>
-            <div className="pm-state-copy">{loadError}</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={() => void load()} style={{ ...btn(true), fontSize: '13px' }}>
-                Prøv igen
-              </button>
-            </div>
-          </div>
+          <ErrorState title="Kunne ikke hente notifikationerne" onRetry={() => void load()} />
         ) : displayNotifs.length === 0 ? (
-          <div className="pm-notif-v4-empty">
-            <Bell size={22} aria-hidden="true" />
-            <span><b>Ingen notifikationer</b><br />Du er helt à jour.</span>
-          </div>
+          <EmptyState
+            title="Ingen notifikationer endnu"
+            copy="Her får du besked, når nogen skriver til dig, melder sig til din kamp eller inviterer dig med."
+          />
         ) : (
           <>
             <div className="pm-notif-v4-list">

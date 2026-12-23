@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Bell, BellOff, Smartphone } from 'lucide-react';
 import { font, theme } from '../lib/platformTheme';
 import {
   isPushSupported,
@@ -182,7 +183,7 @@ export function NotificationPushControls({
     minHeight: isPage ? 44 : undefined,
   });
 
-  const hintBox = (emoji, children, onDismiss) => (
+  const hintBox = (icon, children, onDismiss) => (
     <div
       className="pm-push-controls-hint"
       style={{
@@ -194,7 +195,7 @@ export function NotificationPushControls({
         gap: 10,
       }}
     >
-      <span style={{ fontSize: 16 }} aria-hidden>{emoji}</span>
+      <span style={{ display: 'inline-flex', color: theme.textMid }} aria-hidden>{icon}</span>
       <span style={{ flex: 1, fontSize: isPage ? 13 : 12, color: theme.textMid, lineHeight: 1.45 }}>
         {children}
       </span>
@@ -214,7 +215,7 @@ export function NotificationPushControls({
   return (
     <div className={`pm-push-controls pm-push-controls--${variant}`}>
       {showIosInstallHint && hintBox(
-        '📲',
+        <Smartphone size={18} />,
         <>
           Vil du have notifikationer på iPhone? Tryk på <strong>Del</strong>-ikonet
           nederst og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter
@@ -225,7 +226,7 @@ export function NotificationPushControls({
       )}
 
       {pushBlocked && hintBox(
-        '🔕',
+        <BellOff size={18} />,
         <>
           Push er blokeret i denne browser.{' '}
           <button
@@ -239,7 +240,7 @@ export function NotificationPushControls({
       )}
 
       {pushSupported && !pushBlocked && permission === 'denied' && hintBox(
-        '🔕',
+        <BellOff size={18} />,
         <>
           Notifikationer er slået fra i telefonens indstillinger. Åbn{' '}
           <strong>Indstillinger → PadelMakker → Notifikationer</strong> og slå dem til.
@@ -259,7 +260,7 @@ export function NotificationPushControls({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 16 }} aria-hidden>{pushSubscribed ? '🔔' : '🔕'}</span>
+            <span style={{ display: 'inline-flex', color: pushSubscribed ? theme.green : theme.textMid }} aria-hidden>{pushSubscribed ? <Bell size={18} /> : <BellOff size={18} />}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: isPage ? 13 : 12, fontWeight: 700, color: theme.text, lineHeight: 1.35 }}>
                 {pushSubscribed ? 'Notifikationer er slået til på telefonen' : 'Få notifikationer på telefonen'}

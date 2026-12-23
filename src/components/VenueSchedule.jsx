@@ -99,7 +99,12 @@ export function VenueSchedule({ venue, initialDate = null, showBookingLink = tru
       ) : (
         <div aria-live="polite" aria-busy={loading}>
           {loading && !data ? <p className="pm-venue-message">Henter tider…</p> : null}
-          {error ? <p className="pm-venue-message">{error}</p> : null}
+          {error ? (
+            <div className="pm-venue-message">
+              {error}
+              <button type="button" className="pm-venue-retry" onClick={() => void load(date, { force: true })}>Prøv igen</button>
+            </div>
+          ) : null}
           {data && !error ? (
             courtsWithTimes.length > 0 ? (
               <div className={`pm-venue-courts${loading ? ' pm-venue-courts--loading' : ''}`}>

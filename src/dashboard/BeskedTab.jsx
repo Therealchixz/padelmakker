@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { theme, btn } from '../lib/platformTheme';
+import { theme } from '../lib/platformTheme';
 import { levelAndEloLabel } from '../lib/padelLevelUtils';
 import { AvatarCircle } from '../components/AvatarCircle';
-import { MessageCircle, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import {
   fetchConversations,
   sendMessage,
@@ -32,6 +32,7 @@ import { fetchDmHiddenUserIds, fetchUsersIBlocked } from '../lib/userModeration'
 import { BeskedChatActions } from '../components/BeskedChatActions';
 import { ChatInbox, ChatComposeButton } from '../components/chat/ChatInbox';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { EmptyState } from '../components/ScreenState';
 import { PushNudge } from '../components/PushNudge';
 import { chatStarters } from '../lib/chatStarters';
 import { ChatThreadHeader } from '../components/chat/ChatThreadHeader';
@@ -107,7 +108,7 @@ export function BeskedTab({ user, showToast, setTab }) {
   const [timeDraft, setTimeDraft] = useState({ date: '', time: '18:00' });
   const [joiningInviteId, setJoiningInviteId] = useState(null);
   const [loadingConvos, setLoadingConvos] = useState(!knownInbox);
-  const [convoLoadError, setConvoLoadError] = useState(null);
+  const [convoLoadError, setConvoLoadError] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeQuery, setComposeQuery] = useState('');
   const [composeResults, setComposeResults] = useState([]);
@@ -290,7 +291,7 @@ export function BeskedTab({ user, showToast, setTab }) {
       setLoadingConvos(false);
       return;
     }
-    setConvoLoadError(null);
+    setConvoLoadError(false);
     try {
       const [convos, teamConvos] = await Promise.all([
         fetchConversations(user.id),
@@ -331,7 +332,7 @@ export function BeskedTab({ user, showToast, setTab }) {
       console.warn('load conversations:', e);
       // Står listen der allerede, er en fejlet opdatering i baggrunden ikke noget at forstyrre med.
       if (!CONVO_CACHE_BY_USER.get(cacheKey)?.ok) {
-        setConvoLoadError('Kunne ikke hente samtaler. Tjek din forbindelse og prøv igen.');
+        setConvoLoadError(true);
       }
     } finally {
       setLoadingConvos(false);
@@ -1178,7 +1179,8 @@ export function BeskedTab({ user, showToast, setTab }) {
       <ChatInbox
         items={inboxItems}
         loading={loadingConvos}
-        error={convoLoadError}
+        failed={convoLoadError}
+        onRetry={() => { setLoadingConvos(true); void loadConversations({ force: true }); }}
         searchQuery={inboxSearch}
         onSearchChange={setInboxSearch}
         composeOpen={composeOpen}
@@ -1251,26 +1253,14 @@ export function BeskedTab({ user, showToast, setTab }) {
           </div>
         )}
         emptySlot={(
-          <div className="pm-state-card pm-state-card--empty" style={{ border: 'none', boxShadow: 'none' }}>
-            <MessageCircle size={48} color={theme.border} style={{ display: 'block', margin: '0 auto 14px' }} aria-hidden />
-            <div className="pm-state-title">Ingen samtaler endnu</div>
-            <div className="pm-state-copy">Find en spiller på dit niveau, og spørg, om I skal spille.</div>
-            {setTab ? (
-              <div className="pm-state-actions">
-                <button type="button" onClick={() => setTab('makkere')} style={btn(true)}>Find makker</button>
-              </div>
-            ) : null}
-          </div>
+          <EmptyState
+            title="Ingen samtaler endnu"
+            copy="Find en spiller på dit niveau, og spørg, om I skal spille."
+            primary={setTab ? { label: 'Find makker', onClick: () => setTab('makkere') } : null}
+          />
         )}
       />
       {inboxItems.length > 0 ? <PushNudge userId={user?.id} title="Få besked, når du får svar" /> : null}
-      {convoLoadError ? (
-        <div className="pm-state-actions" style={{ marginTop: 12 }}>
-          <button type="button" onClick={() => { setLoadingConvos(true); void loadConversations({ force: true }); }} style={{ ...btn(true), fontSize: '13px' }}>
-            Prøv igen
-          </button>
-        </div>
-      ) : null}
       {mobileChatActive ? renderThread() : null}
     </div>
   );

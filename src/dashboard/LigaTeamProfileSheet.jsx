@@ -1,3 +1,4 @@
+import { countLabel } from '../lib/danishCount';
 import { ChevronLeft } from 'lucide-react';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
@@ -23,7 +24,9 @@ function computeStreak(matches, teamId) {
       break;
     }
   }
-  return kind ? `${kind}${streak}` : null;
+  if (!kind) return null;
+  const won = kind === 'W';
+  return { won, text: won ? countLabel(streak, 'sejr', 'sejre') : countLabel(streak, 'tabt', 'tabte') };
 }
 
 export function LigaTeamProfileSheet({
@@ -56,7 +59,7 @@ export function LigaTeamProfileSheet({
   }).length;
   const winRate = wins + losses > 0 ? Math.round((wins / (wins + losses)) * 100) : 0;
   const streak = computeStreak(matches, team.id);
-  const streakIsWin = streak?.startsWith('W');
+  const streakIsWin = Boolean(streak?.won);
 
   const players = [
     { id: team.player1_id, name: team.player1_name, avatar: team.player1_avatar, role: 'Holdkaptajn' },
@@ -83,14 +86,14 @@ export function LigaTeamProfileSheet({
             <div className="pm-liga-v2-team-stat-lbl">Sejre</div>
           </div>
           <div className="pm-liga-v2-team-stat">
-            <div className="pm-liga-v2-team-stat-val pm-liga-v2-team-stat-val--green">{winRate}%</div>
-            <div className="pm-liga-v2-team-stat-lbl">Win-rate</div>
+            <div className="pm-liga-v2-team-stat-val pm-liga-v2-team-stat-val--green">{wins + losses > 0 ? `${winRate}%` : '—'}</div>
+            <div className="pm-liga-v2-team-stat-lbl">Vundet</div>
           </div>
           <div className="pm-liga-v2-team-stat">
             <div className={`pm-liga-v2-team-stat-val${streakIsWin ? ' pm-liga-v2-team-stat-val--green' : streak ? ' pm-liga-v2-team-stat-val--red' : ''}`}>
-              {streak || '—'}
+              {streak?.text || '—'}
             </div>
-            <div className="pm-liga-v2-team-stat-lbl">Stime</div>
+            <div className="pm-liga-v2-team-stat-lbl">I træk</div>
           </div>
         </div>
 

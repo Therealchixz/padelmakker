@@ -43,6 +43,6 @@ test('guiden kan vises mens listen stadig hentes', () => {
 test('skelettet viger for guiden', () => {
   // Skelettet hoerer til listen, og listen vises ikke, mens guiden er aaben.
   assert.match(kampe, /const showPadelList = kampeFormat === "padel" && !isMine && !isOnKampeDetailPage && !showCreatePanel;/);
-  assert.match(kampe, /\{showPadelList && !loadError && !showLiveList \? \(/);
+  assert.match(kampe, /\{showPadelList && !listFailed && !showLiveList \? \(/);
 });
 

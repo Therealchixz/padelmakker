@@ -309,7 +309,7 @@ button.pm-notif-v4-item { cursor: pointer; }
 /* Siden Notifikationer: samme rækker som klokken, i et hvidt kort (ejeren 16. dec. 2026). */
 .pm-notif-v4--page {
   flex: 1;
-  padding: 12px 16px 0;
+  padding: 4px clamp(12px, 3vw, 16px) 0;
   background: none;
 }
 .pm-notif-v4--page .pm-notif-v4-list {
@@ -321,8 +321,6 @@ button.pm-notif-v4-item { cursor: pointer; }
 }
 .pm-notif-v4--page .pm-swipe-slide { background: var(--pm-surface); }
 .pm-notif-v4--page .pm-swipe-row:last-child { border-bottom: 0; }
-.pm-notif-v4--page .pm-notif-v4-empty { text-align: center; padding: 40px 0; }
-.pm-notif-v4--page .pm-notif-v4-empty b { color: var(--pm-text); font-size: 16px; }
 .pm-notif-v4-cta.is-muted { color: var(--pm-text-light); }
 .pm-notif-v4-foot { align-items: center; }
 .pm-notif-v4-hint {

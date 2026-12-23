@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 test('Find makker viser enten kortet med forslag eller én samlet liste', () => {
   const src = read('src/dashboard/MakkereTab.jsx');
   assert.match(src, /const makkerListMode = showAllSuggestions \|\| !hasSuggestionSheet;/);
-  assert.match(src, /\{makkerListMode \? \(/);
+  assert.match(src, /\{makkerListMode && !loadError \? \(/);
   // Ingen faner (Forslag / Alle spillere / Favoritter) og ingen store forslagskort længere:
   // én liste, og Favoritter er et filter på den.
   assert.doesNotMatch(src, />Foreslåede makkere</);

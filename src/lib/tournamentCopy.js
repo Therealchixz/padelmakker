@@ -7,6 +7,8 @@
  * - TOURNAMENT_ELO_LABEL = "Turnerings-ELO" (Americano + Mexicano)
  */
 
+import { countLabel } from './danishCount.js';
+
 /** Almindelig 2v2-kamp-rating */
 export const TWO_V_TWO_ELO_LABEL = '2v2-ELO';
 
@@ -25,11 +27,20 @@ export const TOURNAMENT_EMPTY = {
   createButton: 'Opret Americano/Mexicano',
 };
 
-export const TOURNAMENT_LOADING = 'Indlæser Americano/Mexicano…';
-export const TOURNAMENT_LOAD_ERROR_TITLE = 'Kunne ikke hente Americano/Mexicano';
-export const TOURNAMENT_LOAD_ERROR_TOAST =
-  'Kunne ikke hente Americano/Mexicano. Tjek din forbindelse og prøv igen.';
-export const TOURNAMENT_LOGIN_REQUIRED = 'Log ind for at bruge Americano/Mexicano-modulet.';
+export const TOURNAMENT_LOADING = 'Henter turneringer';
+export const TOURNAMENT_LOAD_ERROR_TITLE = 'Kunne ikke hente turneringerne';
+export const TOURNAMENT_LOGIN_REQUIRED = 'Log ind for at se turneringer og melde dig til.';
+
+/** "Sådan fungerer Americano & Mexicano" under listen. */
+export const AMERICANO_RULES = [
+  'Americano er til hurtigt og hyggeligt spil med mange korte kampe.',
+  'Du har ikke en fast makker. I spiller 2 mod 2, og du får nye makkere og modstandere fra runde til runde.',
+  'En kamp spilles til et fast antal point (fx 16, 24 eller 32). Hvert point tæller med.',
+  'Alle spiller for sig selv: dine point fra kampene lægges sammen, og den med flest point vinder.',
+  'Americano: hele planen laves, når turneringen starter, så alle kampe er kendt på forhånd.',
+  'Mexicano: efter hver runde sættes I sammen ud fra stillingen (nr. 1 og 4 mod nr. 2 og 3), så kampene bliver jævne.',
+  'Der er 4 spillere på hver bane. Er I flere, sidder nogen over i hver runde.',
+];
 
 export const TOURNAMENT_ELO_GRAPH_LABEL = 'Turnerings-ELO';
 export const TOURNAMENT_ELO_GRAPH_EMPTY =
@@ -39,7 +50,7 @@ export const TOURNAMENT_DATA_SOURCE = 'Datakilde: Americano og Mexicano';
 export const TOURNAMENT_RANKING_ALL_TIME = 'Samlet Turnerings-ELO';
 export const TOURNAMENT_RANKING_EMPTY_WEEK = 'Ingen Americano/Mexicano denne uge endnu';
 export const TOURNAMENT_RANKING_EMPTY_MONTH = 'Ingen Americano/Mexicano denne måned endnu';
-export const TOURNAMENT_RANKING_CTA = 'Afslut en Americano/Mexicano for at komme på ranglisten!';
+export const TOURNAMENT_RANKING_CTA = 'Spil en Americano eller Mexicano til ende, så kommer du på listen.';
 
 export const TOURNAMENT_FORM_HINT =
   'Vælg Americano (færdig rundeplan ved start) eller Mexicano (parring efter stilling).';
@@ -48,4 +59,19 @@ export const TOURNAMENT_FORM_HINT =
 export function tournamentDefaultName(tournament) {
   const name = String(tournament?.name || '').trim();
   return name || 'Americano/Mexicano';
+}
+
+/**
+ * Teksten over hovedknappen på en turnering, som på en 2v2-kamp (matchNextStepNote): hvad sker
+ * der nu?
+ *
+ * @param {{ status?: string | null, joined?: boolean, canStart?: boolean, left: number, slots: number }} p
+ */
+export function tournamentNextStepNote({ status, joined = false, canStart = false, left, slots }) {
+  if (status !== 'registration') return '';
+  if (left > 0) {
+    return joined || canStart ? `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, så I bliver ${slots}.` : '';
+  }
+  if (canStart) return `I er ${slots}. Start turneringen, når I er klar.`;
+  return joined ? `I er ${slots}. Den, der har oprettet turneringen, starter den.` : 'Alle pladser er taget.';
 }

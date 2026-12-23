@@ -41,6 +41,6 @@ test('2v2 i gang: ingen "2880 min spillet", når en kamp aldrig blev afsluttet',
 test('Americano: forklaringen står under listen, som på 2v2', async () => {
   const s = await src('src/features/americano/AmericanoTab.tsx');
   const list = s.indexOf('<KampeDayList items={openAmericanos}');
-  const help = s.indexOf('<div className="pm-help-box"');
+  const help = s.indexOf('<HelpBox title="Sådan fungerer Americano');
   assert.ok(list > 0 && help > list, 'forklaringen står før listen');
 });

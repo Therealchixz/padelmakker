@@ -66,7 +66,8 @@ type Props = {
   playedDurationMinutes?: number | null
   description?: string | null
   actions?: ReactNode
-  joinedNote?: ReactNode
+  /** Hvad sker der nu? Linjen over hovedknappen. */
+  nextStep?: string
   extras?: ReactNode
   resultsPanel?: ReactNode
   completedTournament?: {
@@ -181,7 +182,7 @@ export function AmericanoDetailSheet({
   playedDurationMinutes = null,
   description,
   actions,
-  joinedNote,
+  nextStep = '',
   extras,
   resultsPanel,
   completedTournament,
@@ -348,7 +349,7 @@ export function AmericanoDetailSheet({
           </div>
         ) : null}
 
-        {joinedNote}
+        {nextStep ? <p className="pm-kd-next-step">{nextStep}</p> : null}
         {actions}
 
         {isPlaying && resultsPanel ? (

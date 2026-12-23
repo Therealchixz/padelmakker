@@ -480,6 +480,9 @@ a {
   animation: pm-skeleton-in 0.2s ease-out 0.12s forwards, pm-skeleton-pulse 1.6s ease-in-out 0.4s infinite;
 }
 .pm-screen-skeleton-row.is-tall { height: 190px; }
+.pm-screen-skeleton.is-low { gap: 8px; }
+.pm-screen-skeleton.is-low .pm-screen-skeleton-row { height: 60px; border-radius: var(--pm-radius-sm); }
+.pm-screen-skeleton.is-on-card .pm-screen-skeleton-row { background: var(--pm-surface-muted); }
 @keyframes pm-skeleton-in { to { opacity: 1; } }
 @keyframes pm-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {

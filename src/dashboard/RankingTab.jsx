@@ -1,11 +1,14 @@
 ﻿import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, readScreenValue, useScreenState, writeScreenValue } from '../lib/screenCache';
 import { theme, btn } from '../lib/platformTheme';
 import { canonicalAppRegion } from '../lib/appRegions';
 import { REGIONS } from '../lib/platformConstants';
-import { ChevronDown, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
+import { ChevronDown, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { EmptyState, ErrorState } from '../components/ScreenState';
+import { SkeletonRows } from '../components/ScreenSkeleton';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import {
   statsFromEloHistoryRows,
@@ -54,14 +57,6 @@ function periodCutoffDate(period) {
   return d;
 }
 
-function readStoredChoice(key, fallback) {
-  try {
-    return localStorage.getItem(key) || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function readRegionFromUrl() {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get('region');
@@ -76,10 +71,14 @@ function rankingCacheKey(userId, { period, mode = '', area = '' }) {
   return period === 'all' ? `ranking:${userId}:all:${mode}:${area}` : `ranking:${userId}:${period}`;
 }
 
-/** Startvalgene og det, ranglisten viste sidst med netop de valg (eller intet). */
+/**
+ * Startvalgene og det, ranglisten viste sidst med netop de valg (eller intet). Ranglisten starter
+ * altid på 2v2 og Alle tider: før blev det sidste valg husket for altid, så den kunne åbne på
+ * "Ingen kampe denne uge" (ejeren 22. dec. 2026).
+ */
 function readKnownRanking(userId) {
-  const mode = readStoredChoice('pm-rank-mode', '2v2');
-  const period = readStoredChoice('pm-rank-period', 'all');
+  const mode = '2v2';
+  const period = 'all';
   const area = readRegionFromUrl();
   const key = rankingCacheKey(userId, { period, mode, area });
   const saved = isScreenLoaded(key) ? readScreenValue(key, null) : null;
@@ -87,6 +86,7 @@ function readKnownRanking(userId) {
 }
 
 export function RankingTab({ user }) {
+  const navigate = useNavigate();
   // Ranglisten, som den stod sidst (samme visning og landsdel): vises straks, mens der hentes nyt.
   const [known] = useState(() => readKnownRanking(user.id));
   const [players, setPlayers] = useState(known.list?.players || []);
@@ -97,7 +97,7 @@ export function RankingTab({ user }) {
   const [historyPeriod, setHistoryPeriod] = useState(known.history ? known.period : '');
   const [initialLoading, setInitialLoading] = useState(!(known.list || known.history));
   const [refreshing, setRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(known.list?.hasMore || false);
   const [visibleCount, setVisibleCount] = useState(RANKING_PAGE_SIZE);
@@ -154,22 +154,6 @@ export function RankingTab({ user }) {
   const orderColumn = isAmericano ? 'americano_elo_rating' : 'elo_rating';
   const gamesColumn = isAmericano ? 'americano_played' : 'games_played';
   const myPlayed = isAmericano ? myAllTimeAmericanoPlayed > 0 : myAllTimeGames > 0;
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pm-rank-period', period);
-    } catch {
-      /* ignore */
-    }
-  }, [period]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('pm-rank-mode', rankMode);
-    } catch {
-      /* ignore */
-    }
-  }, [rankMode]);
 
   const fetchMyAllTimeRank = useCallback(async () => {
     if (!myId || period !== 'all') return;
@@ -286,7 +270,7 @@ export function RankingTab({ user }) {
       const gen = profileFetchGenRef.current;
       setLoadingMore(false);
       if (!silent) setHasMore(false);
-      setLoadError(null);
+      setLoadError(false);
       if (silent) {
         /* listen fra sidst bliver stående, som den er, til de nye tal er her */
       } else if (!background) {
@@ -302,7 +286,7 @@ export function RankingTab({ user }) {
       } catch (e) {
         console.error(e);
         if (gen === profileFetchGenRef.current) {
-          setLoadError('Kunne ikke hente ranking. Tjek din forbindelse og prøv igen.');
+          setLoadError(true);
         }
       } finally {
         if (gen === profileFetchGenRef.current) {
@@ -326,7 +310,7 @@ export function RankingTab({ user }) {
       if (!force && periodHistoryLoadedRef.current === activePeriod) return;
       profileFetchGenRef.current += 1;
       const gen = profileFetchGenRef.current;
-      setLoadError(null);
+      setLoadError(false);
       if (silent) { /* tallene fra sidst bliver stående */ } else if (!background) setInitialLoading(true);
       else setRefreshing(true);
       try {
@@ -343,7 +327,7 @@ export function RankingTab({ user }) {
       } catch (e) {
         console.error(e);
         if (gen === profileFetchGenRef.current) {
-          setLoadError('Kunne ikke hente ranking. Tjek din forbindelse og prøv igen.');
+          setLoadError(true);
         }
       } finally {
         if (gen === profileFetchGenRef.current) {
@@ -363,7 +347,7 @@ export function RankingTab({ user }) {
     setProfileById({});
     profileCursorRef.current = RANKING_START_CURSOR;
     setMyRankInfo(null);
-    setLoadError(null);
+    setLoadError(false);
     periodHistoryLoadedRef.current = '';
     setEloHistory([]);
     setAmericanoHistory([]);
@@ -733,6 +717,7 @@ export function RankingTab({ user }) {
         : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
     </div>
   );
+  const loadFailed = loadError && sorted.length === 0;
   // Podiet kræver tre, der har spillet; de står øverst i listen.
   const hasPodium = period === 'all' && !showInitialLoader && areaRankedCount >= 3;
 
@@ -792,45 +777,11 @@ export function RankingTab({ user }) {
           vaelges nu nede ved perioden, saa titlen ikke bliver afkortet (ejeren 16. dec. 2026). */}
       <ScreenHeader title="Rangliste" back="mobile" />
 
-      {loadError && sorted.length === 0 ? (
-        <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '16px' }}>
-          <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-          <div className="pm-state-title">Kunne ikke hente ranking</div>
-          <div className="pm-state-copy">{loadError}</div>
-          <div className="pm-state-actions">
-            <button type="button" onClick={() => void resetAndLoad()} style={{ ...btn(true), fontSize: '13px' }}>
-              Prøv igen
-            </button>
-          </div>
-        </div>
-      ) : loadError ? (
-        <div
-          className="pm-ui-card"
-          style={{
-            padding: '12px 14px',
-            marginBottom: '14px',
-            border: `1px solid ${theme.warm}`,
-            background: theme.warmBg,
-            fontSize: '12px',
-            color: theme.textMid,
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <span>{loadError}</span>
-          <button type="button" onClick={() => void resetAndLoad()} style={{ ...btn(false), padding: '6px 12px', fontSize: '12px' }}>
-            Prøv igen
-          </button>
-        </div>
-      ) : null}
-
       <TabbedFilterCard
         tabs={rankModeTabs}
         value={rankMode}
         onTabChange={setRankMode}
-        tabAriaLabel="Ranking-type"
+        tabAriaLabel="Slags rangliste"
         cardClassName="pm-ui-card pm-kampe-controls pm-filter-card"
         tabsClassName="pm-kampe-segment pm-filter-card-tabs"
         cardStyle={{ marginBottom: '10px' }}
@@ -841,7 +792,7 @@ export function RankingTab({ user }) {
           tabs={periodTabs}
           value={period}
           onChange={setPeriod}
-          ariaLabel="Ranking-periode"
+          ariaLabel="Periode"
           size="sm"
           className="pm-rank-period"
         />
@@ -872,7 +823,10 @@ export function RankingTab({ user }) {
           pointerEvents: refreshing ? 'none' : undefined,
         }}
       >
-      {!hasPodium && (
+      {loadFailed ? (
+        <ErrorState title="Kunne ikke hente ranglisten" onRetry={() => void resetAndLoad()} />
+      ) : null}
+      {!hasPodium && !loadFailed && (
       <div className="pm-rank-hero">
         <div className="pm-rank-hero-kicker">
           Din placering · {rankModeLabel} · {periodLabels[period]}
@@ -955,35 +909,26 @@ export function RankingTab({ user }) {
       )}
 
       {showInitialLoader ? (
-        <div className="pm-state-card" style={{ textAlign: 'center', padding: '32px 20px' }}>
-          <div className="pm-state-copy" style={{ color: theme.textLight, fontSize: '14px' }}>
-            Indlæser ranking...
-          </div>
-        </div>
-      ) : loadError && displaySorted.length === 0 ? null : displaySorted.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
-          <div style={{ fontSize: '32px', marginBottom: '12px' }}>📊</div>
-          <div style={{ fontSize: '15px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
-            {filterArea !== 'all'
-              ? `Ingen spillere i ${filterArea} endnu`
-              : period === 'week'
-                ? isAmericano
-                  ? TOURNAMENT_RANKING_EMPTY_WEEK
-                  : 'Ingen kampe denne uge endnu'
-                : period === 'month'
-                  ? isAmericano
-                    ? TOURNAMENT_RANKING_EMPTY_MONTH
-                    : 'Ingen kampe denne måned endnu'
-                  : 'Ingen spillere fundet'}
-          </div>
-          <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
-            {filterArea !== 'all'
-              ? 'Prøv en anden region, eller vælg "Hele landet".'
-              : isAmericano
-                ? TOURNAMENT_RANKING_CTA
-                : 'Spil en kamp for at komme på ranglisten!'}
-          </div>
-        </div>
+        <div style={{ marginTop: 12 }}><SkeletonRows label="Henter ranglisten" rows={6} low /></div>
+      ) : loadFailed ? null : displaySorted.length === 0 ? (
+        filterArea !== 'all' ? (
+          <EmptyState
+            title={`Ingen spillere i ${filterArea} endnu`}
+            copy="Prøv en anden region, eller se hele landet."
+            secondary={{ label: 'Se hele landet', onClick: () => setFilterArea('all') }}
+          />
+        ) : (
+          <EmptyState
+            title={period === 'week'
+              ? isAmericano ? TOURNAMENT_RANKING_EMPTY_WEEK : 'Ingen kampe denne uge endnu'
+              : period === 'month'
+                ? isAmericano ? TOURNAMENT_RANKING_EMPTY_MONTH : 'Ingen kampe denne måned endnu'
+                : 'Ingen på ranglisten endnu'}
+            copy={isAmericano ? TOURNAMENT_RANKING_CTA : 'Spil en kamp, og skriv resultatet ind, så kommer du på listen.'}
+            primary={{ label: 'Find en kamp', onClick: () => navigate(isAmericano ? '/dashboard/kampe?format=americano' : '/dashboard/kampe?scope=alle') }}
+            secondary={period === 'all' ? null : { label: 'Se alle tider', onClick: () => setPeriod('all') }}
+          />
+        )
       ) : (() => {
         const listPlayers = hasPodium ? displaySorted.slice(3) : displaySorted;
         if (listPlayers.length === 0) return null;
@@ -1107,7 +1052,7 @@ export function RankingTab({ user }) {
             fontWeight: 700,
           }}
         >
-          {loadingMore ? 'Indlæser…' : `Indlæs ${RANKING_PAGE_SIZE} flere`}
+          {loadingMore ? 'Henter…' : `Vis ${RANKING_PAGE_SIZE} flere`}
         </button>
       )}
 

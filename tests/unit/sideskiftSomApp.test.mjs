@@ -55,10 +55,10 @@ test('alle hukommelses-nøgler for egne data indeholder brugeren', async () => {
   for (const file of files) {
     const s = await src(file);
     for (const [, key] of s.matchAll(/useScreenState(?:<[^(]*>)?\(\s*([^,]+),/g)) {
-      assert.match(key, /cacheKey|americanoKey|ligaKey|user\??\.id|userId/, `${file}: ${key}`);
+      assert.match(key, /cacheKey|mineOtherKey|americanoKey|ligaKey|user\??\.id|userId/, `${file}: ${key}`);
     }
-    for (const [, value] of s.matchAll(/const (?:cacheKey|americanoKey|ligaKey) = ([^\n]+)/g)) {
-      assert.match(value, /user\??\.id|userId|profileId/, `${file}: ${value}`);
+    for (const [, value] of s.matchAll(/const (?:cacheKey|mineOtherKey|americanoKey|ligaKey) = ([^\n]+)/g)) {
+      assert.match(value, /cacheKey|user\??\.id|userId|profileId/, `${file}: ${value}`);
     }
   }
 });

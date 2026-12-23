@@ -8,6 +8,19 @@ import {
   UserMinus,
 } from 'lucide-react';
 
+/**
+ * Kortet nederst på en 2v2-kamp og en Americano/Mexicano: chat, "Du er tilmeldt" med del og
+ * kalender, og afmeld. Det samme kort begge steder (ejeren 22. dec. 2026).
+ *
+ * @param {{
+ *   canUseMatchChat?: boolean, chatOpen?: boolean, onToggleChat?: () => void,
+ *   unreadChatCount?: number, totalChatCount?: number, chatPanel?: import('react').ReactNode,
+ *   joined?: boolean, status?: string | null,
+ *   showShare?: boolean, shareLabel?: string, onShare?: (() => void) | null, onAddToCalendar?: (() => void) | null,
+ *   showLeave?: boolean, onLeave?: (() => void) | null, leaveLabel?: string, leaveBusy?: boolean,
+ *   onNotPlayed?: (() => void) | null, extraAction?: import('react').ReactNode,
+ * }} props
+ */
 export function MatchDetailActionCard({
   canUseMatchChat = false,
   chatOpen = false,
@@ -18,6 +31,7 @@ export function MatchDetailActionCard({
   joined = false,
   status = null,
   showShare = false,
+  shareLabel = 'Del kamp',
   onShare,
   onAddToCalendar,
   showLeave = false,
@@ -74,7 +88,7 @@ export function MatchDetailActionCard({
               {showShareBtn ? (
                 <button type="button" className="pm-kd-action-btn" onClick={onShare}>
                   <Share2 size={15} aria-hidden />
-                  Del kamp
+                  {shareLabel}
                 </button>
               ) : null}
               {showCalendar ? (

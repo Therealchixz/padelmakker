@@ -334,43 +334,6 @@
 .pm-kl-links-count { font-size: 15px; font-weight: 700; color: var(--pm-text-light); }
 .pm-kl-links svg { flex-shrink: 0; color: var(--pm-text-light); }
 
-.pm-kl-empty {
-  margin-top: 12px;
-  padding: 18px 16px 16px;
-  border-radius: var(--pm-radius-lg);
-  background: var(--pm-surface);
-  box-shadow: var(--pm-shadow);
-}
-.pm-kl-empty h3 {
-  margin: 0 0 6px;
-  font-family: var(--pm-font-brand);
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--pm-text);
-  text-wrap: balance;
-}
-.pm-kl-empty p { margin: 0 0 14px; max-width: 46ch; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
-.pm-kl-empty p:last-child { margin-bottom: 2px; }
-.pm-kl-empty button {
-  display: block;
-  width: 100%;
-  max-width: 420px;
-  min-height: 50px;
-  border: 0;
-  border-radius: var(--pm-radius-pill);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 120ms ease-out;
-}
-.pm-kl-empty button:active { transform: scale(0.98); }
-.pm-kl-empty-main { background: var(--pm-lime); color: var(--pm-on-lime); }
-.pm-kl-empty-more { background: transparent; color: var(--pm-text); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
-.pm-kl-empty-main + .pm-kl-empty-more { margin-top: 8px; }
-
 /* ── Det, der er i gang eller spillet, under de åbne ── */
 .pm-kl-rest { margin-top: 26px; }
 .pm-kl-rest > :first-child { margin-top: 0; }
@@ -402,8 +365,8 @@
   .pm-kl-links > button:hover b { color: var(--pm-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pm-kc, .pm-kc-cta, .pm-kl-empty button { transition: none; }
-  .pm-kc:has(> .pm-kc-open:active), .pm-kc-cta:active, .pm-kl-empty button:active { transform: none; }
+  .pm-kc, .pm-kc-cta { transition: none; }
+  .pm-kc:has(> .pm-kc-open:active), .pm-kc-cta:active { transform: none; }
   .pm-kl-ghost-line, .pm-kl-ghost-card { animation: none; }
 }
 

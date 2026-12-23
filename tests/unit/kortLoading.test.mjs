@@ -12,7 +12,7 @@ test('Kampe viser pladsholdere, mens listen hentes, og ikke "ingen kampe"', () =
   const list = src.slice(src.indexOf('<KampeListHead title={listTitle}'));
   const loadingAt = list.indexOf('{listLoading ? (');
   const daysAt = list.indexOf('<KampeDayList items={openItems}');
-  const emptyAt = list.indexOf('<KampeEmpty');
+  const emptyAt = list.indexOf('<EmptyState');
   assert.ok(loadingAt > 0 && loadingAt < daysAt && daysAt < emptyAt);
   // Kan turneringerne ikke hentes, vises kampene alligevel.
   assert.match(src, /\.finally\(\(\) => \{ if \(!cancelled\) setEventsSettled\(true\); \}\)/);

@@ -5,9 +5,11 @@
 import { supabase } from './supabase';
 import { buildMineOtherItems } from './mineKampeItems.js';
 
+export const EMPTY_MINE_OTHER = { upcoming: [], played: [] };
+
 /** Henter dine turneringer og ligakampe til Mine kampe. */
 export async function fetchMineOtherItems(userId) {
-  if (!userId) return { upcoming: [], played: [] };
+  if (!userId) return EMPTY_MINE_OTHER;
   const [amRes, ltRes] = await Promise.all([
     supabase.from('americano_participants')
       .select('americano_tournaments!inner(id, name, tournament_date, time_slot, status, format, completed_at)')

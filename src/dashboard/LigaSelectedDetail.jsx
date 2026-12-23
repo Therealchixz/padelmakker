@@ -17,6 +17,7 @@ import { validatePadelScore } from '../lib/ligaStandings';
 import { LigaDivisionStandings } from './LigaDetailSheet';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
 import { CreatorTag } from '../components/kampe/CreatorTag';
+import { HelpBox } from '../components/ScreenState';
 import { teamInitials } from '../lib/teamInitials';
 
 function ligaPlayerLabel(name, userId, creatorUserId, currentUserId) {
@@ -31,120 +32,37 @@ function ligaPlayerLabel(name, userId, creatorUserId, currentUserId) {
 }
 
 const SWISS_RULES = [
-  { icon: '🎾', text: 'Hvert hold spiller én kamp per runde — ingen eliminering, alle spiller videre.' },
-  { icon: '📊', text: 'Hold parres mod andre med samme pointtal. Jo flere runder, jo mere præcis ranglisten bliver.' },
-  { icon: '🔁', text: 'To hold mødes aldrig hinanden mere end én gang i samme turnering.' },
-  { icon: '🏆', text: 'Point: Sejr = 3 · Tab i tiebreak (7-6) = 1 · Klart tab = 0.' },
-  { icon: '📏', text: 'Ved pointlighed afgøres placeringen af spilsforskel (antal games vundet minus tabt).' },
-  { icon: '🔢', text: 'Antal runder sættes automatisk som et loft (ca. log2 af holdantal) — ligaen kan afsluttes tidligere hvis alle modstandere er mødt.' },
-  { icon: '🎯', text: 'Score er obligatorisk ved indberetning — gyldige: 6-0 til 6-4, 7-5 eller 7-6.' },
-  { icon: '⏸️', text: 'Næste runde genereres først når alle kampe i indeværende runde er indberettet.' },
-  { icon: '👥', text: 'Ulige antal hold? Ét hold får fri runde og tæller automatisk som sejr (3 point).' },
-  { icon: '📋', text: 'W = Wins (sejre) · L = Losses (nederlag) · Diff = spilsforskel (games vundet minus games tabt).' },
+  'Alle hold spiller én kamp i hver runde. Ingen ryger ud.',
+  'I møder hold, der har klaret sig nogenlunde lige så godt som jer. Jo flere runder, jo mere præcis bliver stillingen.',
+  'To hold møder aldrig hinanden mere end én gang.',
+  'En sejr giver 3 point. Taber I i tiebreak (7-6), får I 1 point. Et klart nederlag giver 0.',
+  'Står to hold lige, afgør forskellen i vundne og tabte partier.',
+  'Antallet af runder sættes, når ligaen starter. Den kan slutte før, hvis alle har mødt hinanden.',
+  'Skriv altid scoren: 6-0 til 6-4, 7-5 eller 7-6.',
+  'Næste runde kommer, når alle kampe i runden har et resultat.',
+  'Er I et ulige antal hold, sidder ét hold over. Det tæller som en sejr (3 point).',
 ];
 
 const RR_RULES = [
-  { icon: '📅', text: 'Alle-mod-alle: hvert hold møder alle andre hold præcis én gang.' },
-  { icon: '🗂️', text: 'Hele kampprogrammet genereres ved start — “Næste runde” aktiverer blot næste planlagte runde.' },
-  { icon: '👥', text: 'Ulige antal hold? Ét hold har fri (bye) i hver runde.' },
-  { icon: '🏆', text: 'Stillingen opdateres med point efter hvert resultat (sejr / tiebreak-tab / tab).' },
-  { icon: '⏸️', text: 'Næste runde kan først aktiveres når alle kampe i indeværende runde er indberettet.' },
+  'Hvert hold møder alle andre hold én gang.',
+  'Hele kampplanen er klar fra start.',
+  'Er I et ulige antal hold, sidder ét hold over i hver runde.',
+  'Stillingen opdateres efter hvert resultat.',
+  'Næste runde åbner, når alle kampe i runden har et resultat.',
 ];
 
 const KO_RULES = [
-  { icon: '⚔️', text: 'Knockout: tab = færdig. Kun vindere går videre til næste runde.' },
-  { icon: '🌱', text: 'Seedning efter kombineret hold-ELO (stærkest først). Top seeds kan få bye i runde 1.' },
-  { icon: '🏁', text: 'Turneringen slutter når der er én vinder (finalen er spillet).' },
-  { icon: '⏸️', text: 'Næste runde genereres først når alle kampe i indeværende runde er indberettet.' },
+  'Taber I, er I ude. Kun vinderne går videre til næste runde.',
+  'De stærkeste hold sættes først og kan gå direkte videre fra runde 1.',
+  'Turneringen slutter, når finalen er spillet.',
+  'Næste runde kommer, når alle kampe i runden har et resultat.',
 ];
 
-function LigaRulesBox({ title, rules, collapsible = false, storageKey = '' }) {
-  const [open, setOpen] = useState(() => {
-    if (!collapsible) return true;
-    if (!storageKey) return false;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved === null) return false;
-      return saved === '1' || saved.toLowerCase() === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    if (!collapsible || !storageKey) return;
-    try {
-      localStorage.setItem(storageKey, open ? '1' : '0');
-    } catch {
-      // ignore storage issues
-    }
-  }, [collapsible, storageKey, open]);
-
-  return (
-    <div className="pm-help-box" style={{ marginBottom: 16 }}>
-      <div className="pm-help-box-header">
-        <button
-          type="button"
-          onClick={() => collapsible && setOpen((o) => !o)}
-          className="pm-help-box-toggle pm-hit-44"
-          style={{ cursor: collapsible ? 'pointer' : 'default' }}
-        >
-          <span className="pm-help-box-title">{title}</span>
-          {collapsible && (
-            <span className="pm-help-box-chevron">
-              {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            </span>
-          )}
-        </button>
-      </div>
-      {open && (
-        <div className="pm-help-box-content">
-          {rules.map((r, i) => (
-            <div key={i} className="pm-help-box-item">
-              <span style={{ flexShrink: 0 }}>{r.icon}</span>
-              <span>{r.text}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function SwissRulesBox(props) {
-  return (
-    <LigaRulesBox
-      title="Sådan fungerer Swiss-ligaen"
-      rules={SWISS_RULES}
-      {...props}
-    />
-  );
-}
-
-export function LigaMatchSystemRulesBox({ league, collapsible = true }) {
-  if (ligaIsKnockout(league)) {
-    return (
-      <LigaRulesBox
-        title="Sådan fungerer knockout"
-        rules={KO_RULES}
-        collapsible={collapsible}
-        storageKey="pm-liga-ko-rules"
-      />
-    );
-  }
-  if (ligaIsRoundRobin(league)) {
-    return (
-      <LigaRulesBox
-        title="Sådan fungerer alle-mod-alle"
-        rules={RR_RULES}
-        collapsible={collapsible}
-        storageKey="pm-liga-rr-rules"
-      />
-    );
-  }
-  if (ligaIsSwiss(league)) {
-    return <SwissRulesBox collapsible={collapsible} storageKey="pm-liga-swiss-rules" />;
-  }
+/** Reglerne for ligaens kampsystem, foldet sammen som de andre "Sådan fungerer …". */
+export function LigaMatchSystemRulesBox({ league }) {
+  if (ligaIsKnockout(league)) return <HelpBox title="Sådan fungerer knockout" steps={KO_RULES} />;
+  if (ligaIsRoundRobin(league)) return <HelpBox title="Sådan fungerer alle mod alle" steps={RR_RULES} />;
+  if (ligaIsSwiss(league)) return <HelpBox title="Sådan fungerer ligaen" steps={SWISS_RULES} />;
   return null;
 }
 
@@ -459,19 +377,21 @@ function RegistrationDetail({
         </p>
       ) : null}
 
-      <LigaMatchSystemRulesBox league={league} collapsible />
+      <div style={{ marginBottom: 12 }}>
+        <LigaMatchSystemRulesBox league={league} />
+      </div>
 
       {myTeam ? (
         <div
           className={`pm-card-subpanel ${myTeam.status === 'pending' ? '' : 'pm-card-subpanel--green'}`.trim()}
           style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}
         >
-          <div style={{ fontSize: 12, color: myTeam.status === 'pending' ? theme.warm : theme.green, fontWeight: 700 }}>
+          <div style={{ fontSize: 14, color: myTeam.status === 'pending' ? theme.warm : theme.green, fontWeight: 700 }}>
             {myTeam.status === 'pending'
-              ? `⏳ Afventer godkendelse fra ${myTeam.player2_name}`
+              ? `Afventer godkendelse fra ${myTeam.player2_name}`
               : `Du er tilmeldt som ${myTeam.name}`}
           </div>
-          <button onClick={onLeaveLeague} disabled={busy} style={{ ...btn(false), padding: '6px 12px', fontSize: 12 }}>
+          <button onClick={onLeaveLeague} disabled={busy} style={{ ...btn(false), minHeight: 40, padding: '8px 14px', fontSize: 14 }}>
             Afmeld hold
           </button>
         </div>
@@ -585,7 +505,9 @@ function ActiveDetail({
 
   return (
     <>
-      <LigaMatchSystemRulesBox league={league} collapsible />
+      <div style={{ marginBottom: 16 }}>
+        <LigaMatchSystemRulesBox league={league} />
+      </div>
 
       {teams.length > 0 ? (
         <>
