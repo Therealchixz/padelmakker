@@ -491,7 +491,7 @@ export function AdminTab({ initialSubTab = null }) {
     try {
       const { data: leagues, error } = await supabase
         .from('leagues')
-        .select('id, name, status, season_type, start_date, end_date, current_round, total_rounds, created_at, updated_at')
+        .select('id, name, status, match_system, season_type, start_date, end_date, current_round, total_rounds, created_at, updated_at')
         .order('updated_at', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
         .limit(100);

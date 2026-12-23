@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 187 |
-| ...med en identisk fil i `supabase/sql/` | 141 |
+| Funktioner i migrations (= i drift) | 188 |
+| ...med en identisk fil i `supabase/sql/` | 142 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -31,6 +31,7 @@ kan efterprøves direkte mod den kørende database.
 | `_growth_user_qualified` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
 | `_insert_system_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_league_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
+| `_league_score_error` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | — |
 | `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
 | `_result_error_entity_completed_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | 2 |
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
@@ -42,7 +43,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_audit_log_recent` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `admin_clear_pin_session` | `00000000000000_baseline_schema.sql` | `admin_pin_guard.sql` | — |
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `admin_correct_league_match` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_security_phase3_deploy.sql` | 1 |
+| `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 3 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_delete_match` | `00000000000000_baseline_schema.sql` | `admin_delete_match.sql` | — |
 | `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 5 |
@@ -237,7 +238,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` |
 | `_skip_duplicate_match_notification` | `00000000000000_baseline_schema.sql` |
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` |
-| `admin_correct_league_match` | `00000000000000_baseline_schema.sql` |
+| `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` |
 | `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` |

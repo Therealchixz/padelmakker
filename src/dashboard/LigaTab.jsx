@@ -1326,7 +1326,6 @@ export function LigaTab({
           onCreate={() => setCreateOpen(true)}
           onSignUp={(id) => setTeamFormLeagueId(id)}
           onOpen={(id) => (embedInKampe ? openLigaDetail(id) : setSelectedLeagueId(id))}
-          onSchedule={(id) => openLigaSchedule(id)}
           onContact={openAdminChat}
         />
       )}

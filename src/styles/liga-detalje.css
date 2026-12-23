@@ -1,6 +1,7 @@
 /* ── Liga-, hold- og kampplansiden ──────────────────────────────────────────
    Bygger på de samme dele som 2v2 og Americano (kampdetalje.css). Her er kun
-   det, en liga har for sig selv: hold, stilling og runder (ejeren 23. dec. 2026). */
+   det, en liga har for sig selv: hold, stilling og runder (ejeren 23. dec. 2026).
+   Stillingen og resultattavlen bruges også af Americano/Mexicano. */
 
 /* To profilbilleder, der overlapper så lidt, at forbogstaverne ("MH") stadig kan læses. */
 .pm-ld-avs { display: inline-flex; flex-shrink: 0; }
@@ -32,8 +33,8 @@
 .pm-ld-about-more { margin-top: 8px !important; }
 .pm-ld-next-step { margin-top: 18px; }
 .pm-kd-vs-row + .pm-ld-next-step, .pm-ld-match-card + .pm-ld-next-step { margin-top: 12px; }
-.pm-ld .pm-kd-btn-ghost { min-height: 50px; color: var(--pm-text); font-size: 16px; font-weight: 700; transition: transform 120ms ease-out; }
-.pm-ld .pm-kd-btn-ghost:active { transform: scale(0.98); }
+.pm-ld .pm-kd-btn-ghost, .pm-kd-btn-ghost.pm-ld-plan-btn { min-height: 50px; color: var(--pm-text); font-size: 16px; font-weight: 700; transition: transform 120ms ease-out; }
+.pm-ld .pm-kd-btn-ghost:active, .pm-kd-btn-ghost.pm-ld-plan-btn:active { transform: scale(0.98); }
 .pm-ld-write { margin-top: 10px; }
 .pm-ld-write svg { flex-shrink: 0; }
 .pm-ld-plan-btn { margin-top: 14px; }
@@ -90,14 +91,15 @@
 .pm-ld-caption { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--pm-text-mid); }
 
 /* ── Kampene som på en resultattavle ── */
-.pm-ld-list { padding: 0 14px; overflow: hidden; }
-.pm-ld-list-head { padding-top: 12px; }
+.pm-ld-list { padding: 0; overflow: hidden; }
+.pm-ld-list-head { padding: 12px 14px 0; }
 .pm-ld-list > div + div { border-top: 1px solid var(--pm-kd-card-border); }
-.pm-ld-list > div > .pm-ld-match + .pm-ld-match { border-top: 1px solid var(--pm-kd-card-border); }
-.pm-ld-match { padding: 11px 0; }
-.pm-ld-list-head + .pm-ld-match { padding-top: 6px; }
-.pm-ld-list-head + .pm-ld-match--mine { margin-top: 8px; padding-top: 9px; }
-.pm-ld-match--mine { margin: 0 -14px; padding-left: 14px; padding-right: 14px; background: var(--pm-accent-bg); }
+.pm-ld-list > div > :is(.pm-ld-match, .pm-ld-edit-row) + :is(.pm-ld-match, .pm-ld-edit-row) { border-top: 1px solid var(--pm-kd-card-border); }
+.pm-ld-match { padding: 11px 14px; }
+.pm-ld-list-head + .pm-ld-match, .pm-ld-list-head + .pm-ld-edit-row > .pm-ld-match { padding-top: 6px; }
+.pm-ld-list-head + .pm-ld-match--mine, .pm-ld-list-head + .pm-ld-edit-row:has(> .pm-ld-match--mine) { margin-top: 8px; }
+.pm-ld-list-head + .pm-ld-match--mine, .pm-ld-list-head + .pm-ld-edit-row > .pm-ld-match--mine { padding-top: 9px; }
+.pm-ld-match--mine { background: var(--pm-accent-bg); }
 .pm-ld-match-line { display: flex; align-items: baseline; gap: 6px; min-height: 26px; font-size: 16px; line-height: 1.3; color: var(--pm-text); }
 .pm-ld-match-line > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pm-ld-match-line--won > span { font-weight: 700; }
@@ -150,6 +152,29 @@
 .pm-ld-tools-note { margin: 0 2px; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
 
 @media (prefers-reduced-motion: reduce) {
-  .pm-ld button { transition: none; }
-  .pm-ld button:active { transform: none; }
+  .pm-ld button, .pm-ld-plan-btn { transition: none; }
+  .pm-ld button:active, .pm-kd-btn-ghost.pm-ld-plan-btn:active { transform: none; }
 }
+
+/* ── En kamp med en knap til at indtaste eller rette resultatet ── */
+.pm-ld-edit-row { display: flex; align-items: center; padding-right: 14px; }
+.pm-ld-edit-row > .pm-ld-match { flex: 1; min-width: 0; }
+.pm-ld-edit-row:has(> .pm-ld-match--mine) { background: var(--pm-accent-bg); }
+.pm-ld-edit-btn {
+  flex-shrink: 0; min-width: 58px; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface); box-shadow: inset 0 0 0 1.5px var(--pm-border); color: var(--pm-accent);
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+
+/* Helt små telefoner: holdnavnene skal kunne stå uden at blive delt midt i et ord. */
+@media (max-width: 360px) {
+  .pm-ld-edit-row { padding-right: 10px; }
+  .pm-ld-edit-row > .pm-ld-match { padding-left: 10px; padding-right: 8px; }
+  .pm-ld-edit-row .pm-ld-match-line { gap: 2px; font-size: 15px; }
+  .pm-ld-edit-btn { min-width: 50px; padding: 0 11px; }
+}
+
+/* ── Admin: ret liga-resultater ── */
+.pm-ld-edit-form { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pm-ld-edit-lead { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-ld-edit-round { margin: 18px 2px 8px; font-size: 15px; font-weight: 700; color: var(--pm-text-mid); }

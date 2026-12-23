@@ -1,7 +1,7 @@
 import { KampeCard, seatsLabel } from '../../components/kampe/KampeCard'
 import { listDateParts } from '../../components/kampe/listDateParts.js'
 import { formatTimeSlotDa } from '../../lib/matchDisplayUtils'
-import { getAmericanoTournamentMeta, getTournamentFormatLabel } from './americanoDisplayUtils'
+import { shownTotalRounds, getAmericanoTournamentMeta, getTournamentFormatLabel } from './americanoDisplayUtils'
 import type { AmericanoTournament } from './types'
 import { countLabel } from '../../lib/danishCount'
 
@@ -68,7 +68,7 @@ export function AmericanoListCard({
   onClick,
 }: Props) {
   const { maxPlayers, totalRounds: metaTotalRounds } = getAmericanoTournamentMeta(tournament)
-  const totalRounds = roundProgress?.totalRounds ?? metaTotalRounds
+  const totalRounds = shownTotalRounds(tournament.format, metaTotalRounds, roundProgress)
   const activeRound = roundProgress?.liveRound ?? liveRound
   const filled = participants.length
   const isCompleted = status === 'completed'

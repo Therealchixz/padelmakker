@@ -4,6 +4,9 @@
  *
  * Stedet findes via banens navn (samme navne som i bane-oversigten). Kender vi ikke
  * banen, returnerer `venueCoordsByName` (lib/venueCoords.js) null, og toppen viser banen set oppefra i stedet.
+ *
+ * En liga spilles ikke på én bestemt bane. Der er `area` sat, og kortet viser landsdelen med
+ * navnet midt på, uden nål og afstand, fordi det ikke er et præcist sted.
  */
 import { useEffect, useRef } from 'react';
 import { haversineKm, parseGeoCoords, formatApproxKm } from '../../lib/geoDistance';
@@ -14,11 +17,11 @@ function escapeHtml(s) {
 }
 
 /**
- * @param {{ venue: string, coords: { latitude: number, longitude: number }, me?: { latitude?: unknown, longitude?: unknown } | null }} props
+ * @param {{ venue: string, coords: { latitude: number, longitude: number }, me?: { latitude?: unknown, longitude?: unknown } | null, zoom?: number, area?: boolean }} props
  */
-export function VenueHeroMap({ venue, coords, me = null }) {
+export function VenueHeroMap({ venue, coords, me = null, zoom = 14, area = false }) {
   const containerRef = useRef(null);
-  const myCoords = parseGeoCoords(me?.latitude, me?.longitude);
+  const myCoords = area ? null : parseGeoCoords(me?.latitude, me?.longitude);
   const km = myCoords ? haversineKm(myCoords.latitude, myCoords.longitude, coords.latitude, coords.longitude) : null;
   const kmLabel = km != null ? formatApproxKm(km) : null;
   const { latitude, longitude } = coords;
@@ -36,7 +39,7 @@ export function VenueHeroMap({ venue, coords, me = null }) {
       // (det ville tage fat i siden, når man ruller). "Vis på kort" åbner det rigtige kort.
       map = L.map(containerRef.current, {
         center: [latitude, longitude],
-        zoom: 14,
+        zoom,
         zoomControl: false,
         attributionControl: true,
         dragging: false,
@@ -55,9 +58,9 @@ export function VenueHeroMap({ venue, coords, me = null }) {
       L.marker([latitude, longitude], {
         icon: L.divIcon({
           className: 'pm-kd-map-pin',
-          html: `<span class="pm-kd-map-pin-head">${escapeHtml(label)}</span><span class="pm-kd-map-pin-stem"></span><span class="pm-kd-map-pin-dot"></span>`,
-          iconSize: [w, 56],
-          iconAnchor: [w / 2, 56],
+          html: `<span class="pm-kd-map-pin-head">${escapeHtml(label)}</span>${area ? '' : '<span class="pm-kd-map-pin-stem"></span><span class="pm-kd-map-pin-dot"></span>'}`,
+          iconSize: [w, area ? 36 : 56],
+          iconAnchor: [w / 2, area ? 18 : 56],
         }),
         interactive: false,
         keyboard: false,
@@ -67,8 +70,8 @@ export function VenueHeroMap({ venue, coords, me = null }) {
         if (cancelled || !map) return;
         map.invalidateSize({ pan: false });
         const h = containerRef.current?.clientHeight || 0;
-        const target = map.project([latitude, longitude], 14).subtract([0, h * 0.2]);
-        map.setView(map.unproject(target, 14), 14, { animate: false });
+        const target = map.project([latitude, longitude], zoom).subtract([0, area ? 0 : h * 0.2]);
+        map.setView(map.unproject(target, zoom), zoom, { animate: false });
       };
       if (typeof ResizeObserver !== 'undefined') {
         ro = new ResizeObserver(place);
@@ -81,7 +84,7 @@ export function VenueHeroMap({ venue, coords, me = null }) {
       ro?.disconnect();
       map?.remove();
     };
-  }, [latitude, longitude, venue]);
+  }, [latitude, longitude, venue, zoom, area]);
 
   return (
     <>

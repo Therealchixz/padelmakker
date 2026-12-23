@@ -1,3 +1,4 @@
+import { isAmericanoMatchDone } from '../../lib/americanoStandings.js'
 import type { AmericanoTournament } from './types'
 import { formatAmericanoDurationLabel } from '../../lib/americanoPlayedDuration.js'
 
@@ -126,14 +127,6 @@ function benchLabel(bench: number) {
   return bench === 1 ? '1 spiller sidder over' : `${bench} spillere sidder over`
 }
 
-/** Kompakt tekst til listekort-pill. */
-export function formatCourtsBenchCompact(courts: number, bench: number) {
-  const courtsPart = courtsLabel(courts)
-  const benchPart = benchLabel(bench)
-  if (!benchPart) return `${courtsPart} pr. runde`
-  return `${courtsPart} pr. runde · ${benchPart}`
-}
-
 /** Detail-sheet: tydelig hovedlinje + undertekst for bænk. */
 export function formatCourtsBenchDetail(courts: number, bench: number) {
   const benchPart = benchLabel(bench)
@@ -211,11 +204,6 @@ type MatchRow = {
   results_locked?: boolean | null
 }
 
-export function isAmericanoMatchLocked(m: MatchRow): boolean {
-  const hasScores = m.team_a_score != null && m.team_b_score != null
-  return hasScores && m.results_locked !== false
-}
-
 /** Antal planlagte runder + gennemførte runder ud fra faktiske kampe i DB. */
 export function getAmericanoRoundProgressFromMatches(matches: MatchRow[]) {
   if (!matches.length) return null
@@ -231,7 +219,7 @@ export function getAmericanoRoundProgressFromMatches(matches: MatchRow[]) {
   const totalRounds = Math.max(...byRound.keys())
   let completedRounds = 0
   for (const roundMatches of byRound.values()) {
-    if (roundMatches.length > 0 && roundMatches.every(isAmericanoMatchLocked)) {
+    if (roundMatches.length > 0 && roundMatches.every((m) => isAmericanoMatchDone(m))) {
       completedRounds += 1
     }
   }
@@ -240,6 +228,19 @@ export function getAmericanoRoundProgressFromMatches(matches: MatchRow[]) {
     completedRounds,
     liveRound: computeAmericanoActiveRound(matches),
   }
+}
+
+/**
+ * Hvor mange runder turneringen har. Americano lægger alle runder fra start, men Mexicano
+ * laver én ad gangen, så dér er antallet af runder i databasen ikke det planlagte.
+ */
+export function shownTotalRounds(
+  format: AmericanoTournament['format'],
+  plannedRounds: number,
+  progress: { totalRounds: number } | null | undefined,
+): number {
+  if (!progress) return plannedRounds
+  return format === 'mexicano' ? Math.max(plannedRounds, progress.totalRounds) : progress.totalRounds
 }
 
 /** Kompakt live-badge (undgår overlap med statusbar på små skærme). */
@@ -272,7 +273,7 @@ export function computeAmericanoActiveRound(matches: MatchRow[]) {
     return 0
   })
   for (const m of sorted) {
-    if (!isAmericanoMatchLocked(m)) return m.round_number
+    if (!isAmericanoMatchDone(m)) return m.round_number
   }
   if (sorted.length === 0) return null
   return sorted[sorted.length - 1]?.round_number ?? null

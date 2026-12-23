@@ -1,24 +1,35 @@
-import { useCallback, useEffect, useState } from 'react';
-import { theme, btn, inputStyle } from '../lib/platformTheme';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppModal } from './AppModal';
+import PadelMatchResultInput from './PadelMatchResultInput';
+import { EmptyState, ErrorState } from './ScreenState';
 import { supabase } from '../lib/supabase';
 import { adminCorrectLeagueMatch } from '../lib/adminCorrectLeagueMatch';
-import { validatePadelScore } from '../lib/ligaScore';
+import { resolveLigaMatchSystem } from '../lib/ligaSchedule';
+import { leagueMatchToPadelResult, parseLeagueSets } from '../lib/ligaStandings';
+import { formatSubmittedPadelScore } from '../lib/matchResultScore';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { LigaMatchRow } from '../dashboard/LigaParts';
 
+const turnSet = (set) => ({
+  ...set,
+  gamesTeam1: set.gamesTeam2,
+  gamesTeam2: set.gamesTeam1,
+  tiebreakTeam1: set.tiebreakTeam2,
+  tiebreakTeam2: set.tiebreakTeam1,
+});
+
+/** Admin retter et liga-resultat. Sættene tastes ind som hos spillerne (ejeren 23. dec. 2026). */
 export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
   const ask = useConfirm();
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [teams, setTeams] = useState([]);
   const [matches, setMatches] = useState([]);
-  const [drafts, setDrafts] = useState({});
+  const [editing, setEditing] = useState(null);
 
-  const teamName = useCallback(
-    (id) => teams.find((t) => t.id === id)?.name || 'Hold',
-    [teams],
-  );
+  const teamsById = useMemo(() => Object.fromEntries(teams.map((t) => [t.id, t])), [teams]);
+  const teamName = (id) => teamsById[id]?.name || 'Hold';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -30,23 +41,12 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
           .from('league_matches')
           .select('*')
           .eq('league_id', league.id)
-          .eq('status', 'reported')
           .order('round_number', { ascending: true }),
       ]);
       if (tRes.error) throw tRes.error;
       if (mRes.error) throw mRes.error;
-      const teamRows = tRes.data || [];
-      const matchRows = mRes.data || [];
-      setTeams(teamRows);
-      setMatches(matchRows);
-      const d = {};
-      matchRows.forEach((m) => {
-        d[m.id] = {
-          winnerId: m.winner_id || m.team1_id,
-          score: m.score_text || '',
-        };
-      });
-      setDrafts(d);
+      setTeams(tRes.data || []);
+      setMatches(mRes.data || []);
     } catch (e) {
       console.warn('AdminLeagueResultEditor load:', e);
       setLoadError(true);
@@ -59,35 +59,43 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
     void load();
   }, [load]);
 
-  const saveMatch = async (match) => {
-    const draft = drafts[match.id];
-    if (!draft?.winnerId) {
-      await ask({ message: 'Vælg vinder.', notice: true });
-      return;
-    }
-    const scoreErr = validatePadelScore(draft.score);
-    if (scoreErr) {
-      await ask({ message: scoreErr, notice: true });
-      return;
-    }
+  // En runde, hvor holdet sidder over, har intet resultat at rette.
+  const played = matches.filter((m) => m.status === 'reported' && m.team2_id);
+  const rounds = [...new Set(played.map((m) => m.round_number))];
 
+  /** I knockout er vinderen allerede sat ind i næste runde, og den kamp følger ikke med. */
+  const nextRoundWarning = (match, winnerId) => {
+    if (winnerId === match.winner_id || resolveLigaMatchSystem(league) !== 'knockout') return '';
+    const next = matches.find((m) => Number(m.round_number) > Number(match.round_number)
+      && [m.team1_id, m.team2_id].includes(match.winner_id));
+    return next
+      ? ` Bemærk: ${teamName(match.winner_id)} er allerede sat ind i runde ${next.round_number}. Den kamp bliver ikke ændret.`
+      : '';
+  };
+
+  const save = async (match, result) => {
+    const oneWon = result.winner === 'team1';
+    const winnerId = oneWon ? match.team1_id : match.team2_id;
+    // Skrives med vinderens tal først, så teksten kan læses højt.
+    const score = formatSubmittedPadelScore(oneWon ? result.sets : result.sets.map(turnSet));
     const ok = await ask({
-      message: `Ret resultatet for ${teamName(match.team1_id)} vs ${teamName(match.team2_id)}? Stillingen i ligaen opdateres.`,
+      message: `${teamName(winnerId)} vandt ${score}. Stillingen bliver regnet om. Er det rigtigt?${nextRoundWarning(match, winnerId)}`,
       confirmLabel: 'Ja, gem',
       danger: true,
     });
     if (!ok) return;
 
-    setBusyId(match.id);
+    setBusy(true);
     try {
-      await adminCorrectLeagueMatch(match.id, draft.winnerId, draft.score.trim());
-      await ask({ message: 'Kampresultat opdateret.', notice: true });
+      await adminCorrectLeagueMatch(match.id, winnerId, score);
+      setEditing(null);
       await load();
       onSaved?.();
+      await ask({ message: 'Resultatet er rettet, og stillingen er regnet om.', notice: true });
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke gemme', notice: true });
+      await ask({ message: e?.message || 'Resultatet blev ikke gemt. Prøv igen.', notice: true });
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
@@ -95,114 +103,64 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
     <AppModal
       open
       onClose={onClose}
-      ariaLabel="Ret liga-resultater (admin)"
+      ariaLabel="Ret liga-resultater"
       maxWidth={520}
       zIndex={1100}
-      closeOnBackdrop={!busyId}
-      closeOnEscape={!busyId}
+      closeOnBackdrop={!busy}
+      closeOnEscape={!busy}
+      showClose={!busy}
       contentStyle={{ maxHeight: '92vh' }}
     >
       <div className="pm-modal-body pm-modal-body--compact" style={{ overflowY: 'auto', maxHeight: '92vh' }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 800, color: theme.text }}>
-          Ret liga-resultater (admin)
-        </h3>
-        <p style={{ margin: '0 0 14px', fontSize: 12, color: theme.textMid, lineHeight: 1.45 }}>
-          {league.name} · Kun rapporterede kampe · Ingen ELO — stillingen genberegnes i appen.
-        </p>
-
-        {loading ? (
-          <p style={{ fontSize: 13, color: theme.textMid, textAlign: 'center', padding: 24 }}>Henter kampe…</p>
-        ) : loadError ? (
-          <div role="alert" style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5 }}>
-            <p style={{ margin: '0 0 12px' }}>Kampene kunne ikke hentes. Prøv igen om lidt.</p>
-            <button type="button" onClick={() => void load()} style={btn(true)}>Prøv igen</button>
-          </div>
-        ) : matches.length === 0 ? (
-          <p style={{ fontSize: 13, color: theme.textMid }}>Ingen rapporterede kampe i denne liga.</p>
+        {editing ? (
+          <fieldset className="pm-ld-edit-form" disabled={busy}>
+            <PadelMatchResultInput
+              key={editing.id}
+              playersEditable={false}
+              // De første ligaer blev spillet med ét sæt. Ellers er en ligakamp bedst af tre.
+              allowOneSet={parseLeagueSets(editing.score_text).length <= 1}
+              title="Ret resultat"
+              submitLabel={busy ? 'Gemmer…' : 'Gem'}
+              note={`${league.name}, runde ${editing.round_number}. Stillingen bliver regnet om med det samme.`}
+              initialData={leagueMatchToPadelResult(editing, teamName(editing.team1_id), teamName(editing.team2_id))}
+              onSubmit={(result) => { void save(editing, result); }}
+              onCancel={() => setEditing(null)}
+            />
+          </fieldset>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {matches.map((m) => {
-              const draft = drafts[m.id] || { winnerId: m.winner_id, score: m.score_text || '' };
-              const isBusy = busyId === m.id;
-              return (
-                <div
-                  key={m.id}
-                  style={{
-                    padding: 12,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    border: `1px solid ${theme.border}`,
-                    background: theme.surfaceAlt,
-                  }}
-                >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: theme.textMid, marginBottom: 8 }}>
-                    Runde {m.round_number}
-                  </div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: theme.text, marginBottom: 10 }}>
-                    {teamName(m.team1_id)}
-                    {m.team2_id ? ` vs ${teamName(m.team2_id)}` : ' (fri runde)'}
-                  </div>
-                  {m.team2_id ? (
-                    <>
-                      <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                        {[m.team1_id, m.team2_id].map((tid) => (
-                          <button
-                            key={tid}
-                            type="button"
-                            disabled={!!busyId}
-                            onClick={() =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [m.id]: { ...draft, winnerId: tid },
-                              }))
-                            }
-                            style={{
-                              ...btn(draft.winnerId === tid),
-                              padding: '6px 10px',
-                              fontSize: 12,
-                            }}
-                          >
-                            {teamName(tid)} vandt
-                          </button>
-                        ))}
+          <>
+            <h2 className="pm-score-title">Ret liga-resultater</h2>
+            <p className="pm-ld-edit-lead">{league.name}. Vælg den kamp, der skal rettes.</p>
+            {loading ? (
+              <p className="pm-ld-edit-lead" role="status">Henter kampe…</p>
+            ) : loadError ? (
+              <ErrorState title="Kampene kunne ikke hentes" onRetry={() => void load()} />
+            ) : played.length === 0 ? (
+              <EmptyState title="Ingen resultater endnu" copy="Der er ingen spillede kampe at rette i denne liga." />
+            ) : (
+              rounds.map((round) => (
+                <section key={round}>
+                  <h3 className="pm-ld-edit-round">Runde {round}</h3>
+                  <div className="pm-kd-card pm-ld-list">
+                    {played.filter((m) => m.round_number === round).map((m) => (
+                      <div key={m.id} className="pm-ld-edit-row">
+                        <LigaMatchRow match={m} teamsById={teamsById} />
+                        <button
+                          type="button"
+                          className="pm-ld-edit-btn"
+                          aria-label={`Ret ${teamName(m.team1_id)} mod ${teamName(m.team2_id)}`}
+                          onClick={() => setEditing(m)}
+                        >
+                          Ret
+                        </button>
                       </div>
-                      <input
-                        type="text"
-                        placeholder="6-4"
-                        value={draft.score}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [m.id]: { ...draft, score: e.target.value },
-                          }))
-                        }
-                        style={{ ...inputStyle, width: '100%', marginBottom: 8 }}
-                        disabled={!!busyId}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void saveMatch(m)}
-                        disabled={!!busyId}
-                        style={{ ...btn(true), width: '100%', fontSize: 13 }}
-                      >
-                        {isBusy ? 'Gemmer…' : 'Gem kamp'}
-                      </button>
-                    </>
-                  ) : (
-                    <p style={{ fontSize: 12, color: theme.textMid, margin: 0 }}>Fri runde — intet at rette.</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    ))}
+                  </div>
+                </section>
+              ))
+            )}
+          </>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={!!busyId}
-          style={{ ...btn(false), width: '100%', marginTop: 14 }}
-        >
-          Luk
-        </button>
       </div>
     </AppModal>
   );

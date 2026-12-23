@@ -1,0 +1,35 @@
+/* ── Americano/Mexicano: stilling, kampe og "Indtast resultat" ──────────────
+   Tabellen og resultattavlen kommer fra liga-detalje.css. Her er kun det, en
+   turnering med enkeltspillere har for sig selv (ejeren 23. dec. 2026). */
+
+/* To klasser, så kolonnerne vinder over ligaens, uanset hvilken fil der hentes sidst. */
+.pm-ld-table.pm-ar-table { --pm-ld-cols: 22px minmax(0, 1fr) 52px 44px; }
+.pm-ar-who { display: flex; align-items: center; gap: 8px; }
+.pm-ar-who > span:last-child { min-width: 0; }
+.pm-ar-table .pm-ar-quiet { color: var(--pm-text-mid); font-weight: 500; }
+.pm-ar-elo { display: block; font-weight: 700; }
+.pm-ar-elo--up { color: var(--pm-green); }
+.pm-ar-elo--down { color: var(--pm-loss); }
+
+.pm-ar-round { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.pm-ar-court { margin: 0 0 2px; }
+.pm-ar-vs-side { cursor: default; }
+.pm-ar-block { margin-top: 18px; }
+.pm-ar-block:empty { margin: 0; }
+.pm-ar-seg.pm-kampe-seg { margin-bottom: 10px; }
+.pm-ar-wait { margin-top: 0 !important; }
+
+.pm-score .pm-ar-score-lead { margin-bottom: 14px; }
+.pm-ar-score .pm-score-row { min-height: 72px; cursor: text; }
+.pm-ar-score-team { white-space: normal; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.pm-ar-score input {
+  width: 84px; height: 56px; flex-shrink: 0; box-sizing: border-box; padding: 0; text-align: center;
+  border: 1.5px solid var(--pm-border); border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface); color: var(--pm-text);
+  font-family: var(--pm-font-display); font-size: 28px; font-weight: 800; letter-spacing: -0.02em;
+}
+/* Felter på telefoner er ellers låst til 16px, så iPhone ikke zoomer ind. Større tal zoomer heller ikke. */
+.pm-score .pm-score-set.pm-ar-score .pm-score-row input { font-size: 28px !important; }
+.pm-ar-score input:focus-visible { outline: none; border-color: var(--pm-accent-solid); box-shadow: 0 0 0 3px var(--pm-accent-bg); }
+.pm-ar-score .pm-score-row--won input { background: var(--pm-lime); border-color: var(--pm-lime); color: var(--pm-on-lime); }
+.pm-ar-score-actions { margin-top: 14px; }

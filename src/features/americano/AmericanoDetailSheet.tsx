@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import '../../styles/kampdetalje.css'
 import { resolveCourtNameDirectionsQuery } from '../../lib/kampeListFilterCore'
@@ -10,6 +9,7 @@ import { CreatorTag } from '../../components/kampe/CreatorTag'
 import { EventDetailHero } from '../../components/kampe/EventDetailHero'
 import { formatMatchDateHeadlineDa } from '../../lib/matchDisplayUtils'
 import {
+  shownTotalRounds,
   formatAmericanoLiveRoundLabel,
   formatCourtsBenchDetail,
   getAmericanoTournamentMeta,
@@ -19,16 +19,7 @@ import {
   resolveAmericanoCourtName,
   tournamentTimeLabel,
 } from './americanoDisplayUtils'
-import { AmericanoCompletedCard } from './AmericanoCompletedCard'
 import type { AmericanoTournament } from './types'
-
-type CompletedParticipant = {
-  id: string
-  user_id: string
-  display_name: string
-  avatar?: string | null
-  full_name?: string | null
-}
 
 export type AmericanoDetailPlayer = {
   id: string
@@ -69,13 +60,8 @@ type Props = {
   /** Hvad sker der nu? Linjen over hovedknappen. */
   nextStep?: string
   extras?: ReactNode
-  resultsPanel?: ReactNode
-  completedTournament?: {
-    participants: CompletedParticipant[]
-    currentUserId: string
-    isCreator: boolean
-    onParticipantView: (userId: string, name: string) => void
-  } | null
+  /** Din kamp, stilling og kampe (i gang), eller vinder og slutstilling (spillet). */
+  results?: ReactNode
 }
 
 function badgeToneClass(tone: string) {
@@ -184,37 +170,33 @@ export function AmericanoDetailSheet({
   actions,
   nextStep = '',
   extras,
-  resultsPanel,
-  completedTournament,
+  results = null,
   me = null,
 }: Props) {
   const isPage = presentation === 'page'
-  const [resultsExpanded, setResultsExpanded] = useState(false)
   const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
     onClose,
     enabled: open && !isPage,
   })
 
-  useEffect(() => {
-    if (!open) setResultsExpanded(false)
-  }, [open])
-
   if (!open || !tournament) return null
 
   const courtName = resolveAmericanoCourtName(tournament.court_id, courts, tournament.court_name)
   const directionsQuery = resolveCourtNameDirectionsQuery(courtName)
+  const isCompleted = status === 'completed'
   const { maxPlayers, totalRounds: metaTotalRounds, estMinutes, courts: courtsPerRound, bench } =
     getAmericanoTournamentMeta(tournament)
-  const totalRounds = roundProgress?.totalRounds ?? metaTotalRounds
+  // En afsluttet turnering har det antal runder, der blev spillet.
+  const totalRounds = isCompleted
+    ? roundProgress?.totalRounds ?? metaTotalRounds
+    : shownTotalRounds(tournament.format, metaTotalRounds, roundProgress)
   const activeLiveRound = roundProgress?.liveRound ?? liveRound
   const courtsBenchDetail = formatCourtsBenchDetail(courtsPerRound, bench)
   const durationLabel = getAmericanoDurationLabel(status, playedDurationMinutes, estMinutes)
   const filled = participants.length
   const emptySlots = Math.max(0, maxPlayers - filled)
   const fillPct = maxPlayers > 0 ? Math.min(100, Math.round((filled / maxPlayers) * 100)) : 0
-  const isCompleted = status === 'completed'
   const isPlaying = status === 'playing'
-  const isFullBar = isPlaying || isCompleted || tournamentFull
 
   let badgeLabel = 'Åben'
   let badgeTone = 'open'
@@ -231,8 +213,6 @@ export function AmericanoDetailSheet({
     badgeLabel = 'Fuld'
     badgeTone = 'full'
   }
-
-  const gridCols = maxPlayers <= 4 ? 2 : 2
 
   // Pris — vises i samme ikon-info-kort som på 2v2-detaljen
   const priceNum = Number(tournament.price_per_person)
@@ -302,6 +282,10 @@ export function AmericanoDetailSheet({
           </div>
         </div>
 
+        {/* Når der spilles, står kampen og stillingen først. Spillerne står i stillingen. */}
+        {results}
+        {isCompleted ? <div className="pm-ar-block">{actions}</div> : null}
+
         {description ? (
           <>
             <div className="pm-kd-section-h"><h3>Om turneringen</h3></div>
@@ -309,78 +293,44 @@ export function AmericanoDetailSheet({
           </>
         ) : null}
 
-        <div className="pm-americano-v2-detail-fill">
-          <div className="pm-kd-section-h">
-            <h3>Spillere ({filled}/{maxPlayers})</h3>
-            {!isCompleted && !isPlaying && !tournamentFull && emptySlots > 0 ? (
-              <span className="pm-kd-tag pm-kd-tag--amber">
-                {emptySlots} plads{emptySlots === 1 ? '' : 'er'} tilbage
-              </span>
-            ) : null}
-          </div>
-          <div className="pm-americano-v2-detail-progress-row">
-            <div
-              className={`pm-americano-v2-detail-progress${isFullBar ? ' pm-americano-v2-detail-progress--full' : ''}`}
-            >
-              <div
-                className="pm-americano-v2-detail-progress-fill"
-                style={{ width: `${isFullBar ? 100 : fillPct}%` }}
-              />
+        {!isPlaying && !isCompleted ? (
+          <>
+            <div className="pm-americano-v2-detail-fill">
+              <div className="pm-kd-section-h">
+                <h3>Spillere ({filled}/{maxPlayers})</h3>
+                {!tournamentFull && emptySlots > 0 ? (
+                  <span className="pm-kd-tag pm-kd-tag--amber">
+                    {emptySlots} plads{emptySlots === 1 ? '' : 'er'} tilbage
+                  </span>
+                ) : null}
+              </div>
+              <div className="pm-americano-v2-detail-progress-row">
+                <div
+                  className={`pm-americano-v2-detail-progress${tournamentFull ? ' pm-americano-v2-detail-progress--full' : ''}`}
+                >
+                  <div
+                    className="pm-americano-v2-detail-progress-fill"
+                    style={{ width: `${tournamentFull ? 100 : fillPct}%` }}
+                  />
+                </div>
+                <span className={`pm-americano-v2-detail-progress-count${tournamentFull ? ' pm-americano-v2-detail-progress-count--full' : ''}`}>
+                  {filled}/{maxPlayers}
+                </span>
+              </div>
             </div>
-            <span className={`pm-americano-v2-detail-progress-count${isFullBar ? ' pm-americano-v2-detail-progress-count--full' : ''}`}>
-              {filled}/{maxPlayers}
-            </span>
-          </div>
-        </div>
-
-        {!isCompleted ? (
-          <div className="pm-americano-v2-detail-players-section">
-            <div
-              className="pm-americano-v2-detail-players-grid"
-              style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
-            >
-              {participants.map((p) => (
-                <PlayerTile key={p.id} player={p} />
-              ))}
-              {Array.from({ length: emptySlots }).map((_, i) => (
-                <PlayerTile key={`empty-${i}`} empty />
-              ))}
+            <div className="pm-americano-v2-detail-players-section">
+              <div className="pm-americano-v2-detail-players-grid">
+                {participants.map((p) => (
+                  <PlayerTile key={p.id} player={p} />
+                ))}
+                {Array.from({ length: emptySlots }).map((_, i) => (
+                  <PlayerTile key={`empty-${i}`} empty />
+                ))}
+              </div>
             </div>
-          </div>
-        ) : null}
-
-        {nextStep ? <p className="pm-kd-next-step">{nextStep}</p> : null}
-        {actions}
-
-        {isPlaying && resultsPanel ? (
-          <div className="pm-americano-v2-detail-results">{resultsPanel}</div>
-        ) : null}
-
-        {isCompleted && completedTournament ? (
-          <div className="pm-americano-v2-detail-completed">
-            <AmericanoCompletedCard
-              tournament={tournament}
-              dateLabel={dateLabel}
-              participants={completedTournament.participants}
-              currentUserId={completedTournament.currentUserId}
-              summaryOpen={false}
-              onSummaryToggle={() => {}}
-              onParticipantView={completedTournament.onParticipantView}
-              isCreator={completedTournament.isCreator}
-              embedInSheet
-              sheetSplitView
-              matchesExpanded={resultsExpanded}
-            />
-            {!resultsExpanded ? (
-              <button
-                type="button"
-                className="pm-americano-v2-detail-result-btn"
-                onClick={() => setResultsExpanded(true)}
-              >
-                Se resultat
-              </button>
-            ) : null}
-          </div>
+            {nextStep ? <p className="pm-kd-next-step">{nextStep}</p> : null}
+            {actions}
+          </>
         ) : null}
 
         {extras}

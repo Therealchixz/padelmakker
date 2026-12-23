@@ -76,7 +76,9 @@ export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
   );
 }
 
-function ActiveLeagueCard({ item, onOpen, onSchedule }) {
+/* Knappen på en liga i gang eller en spillet liga åbner ligaen selv, ligesom resten af
+   kortet. Kampene ligger derinde bag "Se alle kampe" (ejeren 23. dec. 2026). */
+function ActiveLeagueCard({ item, onOpen }) {
   const { league, teamCount, regionLabel, totalRounds, myTeamRank } = item;
   const round = league.current_round && totalRounds ? `Runde ${league.current_round} af ${totalRounds}` : '';
   return (
@@ -85,20 +87,20 @@ function ActiveLeagueCard({ item, onOpen, onSchedule }) {
       date={league.start_date}
       meta={joinMeta([round, countLabel(teamCount, 'hold', 'hold'), regionLabel])}
       tags={[{ label: 'I gang', tone: 'live' }, ...(myTeamRank ? [{ label: `I er nr. ${myTeamRank}`, tone: 'mine' }] : [])]}
-      action={{ label: 'Se stillingen', secondary: true, onClick: onSchedule }}
+      action={{ label: 'Se stillingen', secondary: true }}
       onOpen={onOpen}
     />
   );
 }
 
-function CompletedLeagueCard({ item, onOpen, onSchedule }) {
+function CompletedLeagueCard({ item, onOpen }) {
   const { league, regionLabel } = item;
   return (
     <LeagueCard
       league={league}
       date={league.end_date || league.start_date}
       meta={joinMeta([league.end_date ? `Sluttede ${fmtShort(league.end_date)}` : 'Afsluttet', regionLabel])}
-      action={{ label: 'Se resultater', secondary: true, onClick: onSchedule }}
+      action={{ label: 'Se resultater', secondary: true }}
       onOpen={onOpen}
     />
   );
@@ -109,10 +111,10 @@ function CompletedLeagueCard({ item, onOpen, onSchedule }) {
  *   open: any[], active: any[], completed: any[],
  *   isAdmin: boolean, onCreate?: () => void, listHead?: { filterCount?: number }, filterHides?: boolean, onFilterReset?: () => void,
  *   onSignUp: (id: string) => void, onOpen: (id: string) => void,
- *   onSchedule: (id: string) => void, onContact: () => void,
+ *   onContact: () => void,
  * }} props
  */
-export function LigaOverview({ open, active, completed, isAdmin, onCreate = undefined, listHead = {}, filterHides = false, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
+export function LigaOverview({ open, active, completed, isAdmin, onCreate = undefined, listHead = {}, filterHides = false, onFilterReset = undefined, onSignUp, onOpen, onContact }) {
   const filtered = open.length === 0 && filterHides && !!onFilterReset;
   return (
     <div className="pm-lh pm-kl-grid--solo">
@@ -154,7 +156,6 @@ export function LigaOverview({ open, active, completed, isAdmin, onCreate = unde
               key={item.league.id}
               item={item}
               onOpen={() => onOpen(item.league.id)}
-              onSchedule={() => onSchedule(item.league.id)}
             />
           ))}
         </KampeSection>
@@ -167,7 +168,6 @@ export function LigaOverview({ open, active, completed, isAdmin, onCreate = unde
               key={item.league.id}
               item={item}
               onOpen={() => onOpen(item.league.id)}
-              onSchedule={() => onSchedule(item.league.id)}
             />
           ))}
         </KampeSection>

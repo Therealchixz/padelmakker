@@ -80,6 +80,7 @@ export function LigaDetailSheet({ onClose, league, regionLabel = '', teams = [],
           status={heroStatus({ league, teamCount: teams.length, rounds: planned?.rounds })}
           dateHeadline={league.name}
           venue={[regionLabel, season].filter(Boolean).join(' · ')}
+          region={regionLabel}
           tags={[
             { label: 'Gratis', tone: 'green' },
             ...(divisions > 1 ? [{ label: `${divisions} divisioner` }] : []),

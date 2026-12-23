@@ -24,7 +24,8 @@ test('alle steder med spillere giver navnet med, så forbogstaverne kan vises', 
     'src/dashboard/RankingTab.jsx', 'src/dashboard/MakkereTab.jsx', 'src/dashboard/HomeTab.jsx',
     'src/dashboard/LigaParts.jsx', 'src/dashboard/LigaTeamProfileSheet.jsx', 'src/dashboard/KampeTab.jsx',
     'src/components/kampe/KampeCard.jsx', 'src/components/kampe/MatchCourtView.jsx',
-    'src/components/kampe/MatchCompletedDetail.jsx', 'src/features/americano/AmericanoResultsPanel.tsx',
+    'src/components/kampe/MatchCompletedDetail.jsx', 'src/features/americano/AmericanoScoreParts.tsx',
+    'src/features/americano/AmericanoFinalResults.tsx',
     'src/dashboard/PlayerProfileModal.jsx', 'src/dashboard/MereTab.jsx', 'src/dashboard/InviteToMatchModal.jsx',
   ];
   for (const f of files) {
