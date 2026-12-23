@@ -1,0 +1,32 @@
+/* ── Billeder fra en spillet kamp (ejeren 23. dec. 2026) ──
+   Kvadratiske felter på kampens side, og et stort billede i det fælles vindue. */
+.pm-fotos { margin-bottom: 14px; }
+.pm-fotos-kort { padding: 14px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-fotos-net { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.pm-fotos-net:last-child { margin-bottom: 0; }
+.pm-fotos-net button { position: relative; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); cursor: pointer; transition: transform 120ms ease-out; }
+.pm-fotos-net button:active { transform: scale(0.97); }
+.pm-fotos-net button:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: 2px; }
+.pm-fotos-net img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-touch-callout: none; }
+.pm-fotos-tekst { margin: 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-fotos-tekst + .pm-fotos-tekst { margin-top: 8px; }
+.pm-fotos-kort > .pm-knap { width: 100%; margin-top: 12px; }
+
+/* Stort billede: sporet ruller vandret og stopper på ét billede ad gangen. */
+.pm-vindue.pm-fotovis { padding: 2px 14px 16px; }
+.pm-fotovis-spor { display: flex; overflow-x: auto; overflow-y: hidden; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pm-fotovis-spor::-webkit-scrollbar { display: none; }
+.pm-fotovis-spor > div { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; height: min(60dvh, 520px); scroll-snap-align: center; scroll-snap-stop: always; }
+.pm-fotovis-spor img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; -webkit-user-select: none; user-select: none; }
+.pm-fotovis-bund { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 12px; }
+.pm-fotovis-bund p { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--pm-text-mid); text-align: center; overflow-wrap: anywhere; }
+.pm-fotovis-pil { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--pm-surface-muted); color: var(--pm-text); cursor: pointer; transition: transform 120ms ease-out; }
+.pm-fotovis-pil:active:not(:disabled) { transform: scale(0.95); }
+.pm-fotovis-pil:disabled { color: var(--pm-text-light); opacity: 0.45; cursor: default; }
+.pm-fotovis-slet { width: 100%; margin-top: 12px; }
+@media (min-width: 700px) {
+  .pm-fotos-net { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-fotos-net button, .pm-fotovis-pil { transition: none; }
+}

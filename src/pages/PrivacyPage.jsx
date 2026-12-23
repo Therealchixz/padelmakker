@@ -44,6 +44,12 @@ export function PrivacyPage() {
           det navn, du skriver. Brug gerne kun fornavnet. Du kan fjerne gæsten igen, så længe kampen ikke er gået i gang.
         </li>
         <li style={li}>
+          <strong style={{ color: theme.text }}>Billeder fra kampe:</strong> spillerne i en 2v2-kamp kan lægge billeder op,
+          når kampen er spillet. Kun kampens spillere, den, der oprettede kampen, og vores administratorer kan se dem. Vi
+          fjerner oplysninger om sted og telefon fra billedet, før det sendes. Du kan altid slette dine egne billeder, og er
+          du med på et billede, du ikke vil have liggende, så skriv til os, og vi fjerner det.
+        </li>
+        <li style={li}>
           <strong style={{ color: theme.text }}>Push-notifikationer:</strong> hvis du tilmelder dig browser-push,
           gemmer vi et teknisk abonnement (endpoint og nøgler) så vi kan sende relevante beskeder — du kan til enhver tid
           framelde dig i appen eller i browseren.

@@ -9,6 +9,7 @@ import { MatchResultStrip } from '../MatchResultStrip';
 import { MatchCompletedDetail } from './MatchCompletedDetail';
 import { MatchCourtView } from './MatchCourtView';
 import { EventDetailHero } from './EventDetailHero';
+import { MatchPhotosSection } from './MatchPhotosSection';
 import { teamSlotsBySide } from '../../lib/matchPlayerCourtSide';
 import { isGuestPlayer } from '../../lib/matchGuests';
 import { KampeCreateHeader } from './KampeRedesignToolbar';
@@ -65,6 +66,8 @@ export function KampeMatchDetailSheet({
 
   // En spillet kamp skal ikke stå med "Bane ikke booket".
   const isFinished = status === 'completed' || winnerTeam != null;
+  // Billeder kan lægges op, så snart nogen har skrevet et resultat, også før det er bekræftet.
+  const isPlayed = isFinished || matchResult != null;
   const venue =
     !isFinished && matchPrefs?.booked === false && !String(match.court_name || '').trim()
       ? 'Bane ikke booket endnu'
@@ -170,6 +173,16 @@ export function KampeMatchDetailSheet({
             myTeam === 1 ? 'team1' : myTeam === 2 ? 'team2' : null
           }
           eloChange={myEloChange}
+        />
+      ) : null}
+
+      {isPlayed && (joined || isCreator || isAdmin) ? (
+        <MatchPhotosSection
+          matchId={matchId}
+          currentUserId={currentUserId}
+          canUpload={joined}
+          isAdmin={isAdmin}
+          profilesById={profilesById}
         />
       ) : null}
 

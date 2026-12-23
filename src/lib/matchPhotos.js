@@ -1,60 +1,131 @@
+/**
+ * Billeder fra en spillet 2v2-kamp.
+ *
+ * Lageret "match-photos" er lukket: databasen giver kun rækker og links til kampens spillere,
+ * opretteren og admin (supabase/sql/kampbilleder_private.sql). Et link virker i en time.
+ */
 import { supabase } from './supabase';
+import { IMAGE_TYPES, imageToJpegFile, loadImageFromFile } from './imageFile.js';
+import { createLinkCache } from './linkCache.js';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_BYTES = 6 * 1024 * 1024; // 6 MB
 const BUCKET = 'match-photos';
+const FIELDS = 'id, match_id, user_id, storage_path, created_at';
 
-/** Hent alle billeder for en kamp, nyeste først. */
-export async function fetchMatchPhotos(matchId) {
+/** Skarpt på en telefon i fuld bredde, og omkring en tiendedel af det, et mobilfoto fylder. */
+const PHOTO_MAX_PX = 1600;
+const LINK_SECONDS = 60 * 60;
+
+/** Så mange billeder kan hver spiller lægge op fra én kamp. */
+export const MAX_PHOTOS_PER_PLAYER = 10;
+
+const links = createLinkCache(LINK_SECONDS * 1000);
+
+/** Sætter et link på hvert billede. Findes filen ikke længere, udelades billedet. */
+async function withLinks(rows) {
+  const missing = rows.map((r) => r.storage_path).filter((path) => !links.get(path));
+  if (missing.length) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(missing, LINK_SECONDS);
+    if (error) throw error;
+    for (const item of data || []) {
+      if (item?.path && item.signedUrl && !item.error) links.set(item.path, item.signedUrl);
+    }
+  }
+  return rows
+    .map((row) => ({ ...row, url: links.get(row.storage_path) }))
+    .filter((row) => row.url);
+}
+
+/** Alle billeder fra en kamp, de nyeste først. `fresh` henter nye links (fx når et er udløbet). */
+export async function fetchMatchPhotos(matchId, { fresh = false } = {}) {
   if (!matchId) return [];
   const { data, error } = await supabase
     .from('match_photos')
-    .select('id, match_id, user_id, storage_path, url, created_at')
+    .select(FIELDS)
     .eq('match_id', matchId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return data || [];
+  const rows = data || [];
+  if (!rows.length) return [];
+  if (fresh) rows.forEach((row) => links.drop(row.storage_path));
+  return withLinks(rows);
 }
 
-/** Upload ét billede til en kamp og opret rækken i match_photos. */
+/**
+ * Tegner altid billedet om, før det sendes. Et mobilfoto kan have stedet, det er taget, gemt i
+ * filen, og det må de andre spillere ikke få med. Kan det ikke tegnes om, sendes det derfor ikke.
+ */
+async function toPhotoFile(file) {
+  if (!IMAGE_TYPES.includes(file?.type)) throw new Error('Billedet skal være et almindeligt foto (JPG, PNG eller WebP).');
+  const img = await loadImageFromFile(file).catch(() => null);
+  const photo = img && (await imageToJpegFile(img, { maxPx: PHOTO_MAX_PX, quality: 0.82, name: 'kampbillede.jpg' }));
+  if (!photo) throw new Error('Billedet kunne ikke læses. Prøv med et andet.');
+  return photo;
+}
+
+/** Lægger ét billede op og giver rækken tilbage, klar til at blive vist. */
 export async function uploadMatchPhoto(matchId, userId, file) {
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    throw new Error('Kun JPG, PNG og WebP billeder er tilladt.');
-  }
-  if (file.size > MAX_BYTES) {
-    throw new Error('Billedet er for stort — maks 6 MB.');
-  }
-  const rawExt = file.name.includes('.') ? file.name.split('.').pop() : 'jpg';
-  const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  const path = `${userId}/${matchId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-  const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type,
-  });
+  const photo = await toPhotoFile(file);
+  const path = `${userId}/${matchId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, photo, { contentType: photo.type });
   if (upErr) throw upErr;
-
-  const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  const url = pub.publicUrl;
 
   const { data: row, error: insErr } = await supabase
     .from('match_photos')
-    .insert({ match_id: matchId, user_id: userId, storage_path: path, url })
-    .select('id, match_id, user_id, storage_path, url, created_at')
+    .insert({ match_id: matchId, user_id: userId, storage_path: path })
+    .select(FIELDS)
     .single();
   if (insErr) {
-    // Ryd op i storage hvis DB-insert fejler
+    // Filen må ikke blive liggende uden en kamp.
     await supabase.storage.from(BUCKET).remove([path]).catch(() => {});
     throw insErr;
   }
-  return row;
+  const [ready] = await withLinks([row]).catch(() => []);
+  return ready || null;
 }
 
-/** Slet et billede (kun ejeren — håndhæves af RLS). */
+/**
+ * Sletter et billede (ens eget, eller admin). Filen først: databasen lader os kun røre filen,
+ * så længe rækken findes.
+ */
 export async function deleteMatchPhoto(photo) {
   if (!photo?.id) return;
+  const { error: fileErr } = await supabase.storage.from(BUCKET).remove([photo.storage_path]);
+  if (fileErr) throw fileErr;
+  links.drop(photo.storage_path);
   const { error } = await supabase.from('match_photos').delete().eq('id', photo.id);
   if (error) throw error;
-  if (photo.storage_path) {
-    await supabase.storage.from(BUCKET).remove([photo.storage_path]).catch(() => {});
-  }
+}
+
+async function filePaths(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).map((row) => row.storage_path);
+}
+
+/** Alle filer fra én kamp. Bruges, før admin sletter kampen. */
+export async function listMatchPhotoFiles(matchId) {
+  if (!matchId) return [];
+  return filePaths(supabase.from('match_photos').select('storage_path').eq('match_id', matchId));
+}
+
+/**
+ * Alle filer, der forsvinder sammen med en spiller: spillerens egne og dem fra kampe, spilleren
+ * var med i eller oprettede (de kampe slettes også). Bruges, før admin sletter spilleren.
+ */
+export async function listPlayerPhotoFiles(userId) {
+  if (!userId) return [];
+  const table = () => supabase.from('match_photos');
+  const paths = await Promise.all([
+    filePaths(table().select('storage_path').eq('user_id', userId)),
+    filePaths(table().select('storage_path, matches!inner(creator_id)').eq('matches.creator_id', userId)),
+    filePaths(table().select('storage_path, matches!inner(match_players!inner(user_id))').eq('matches.match_players.user_id', userId)),
+  ]);
+  return [...new Set(paths.flat())];
+}
+
+/** Fjerner filerne fra lageret. Rækkerne forsvinder af sig selv sammen med kampen eller spilleren. */
+export async function removeMatchPhotoFiles(paths) {
+  if (!paths?.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) throw error;
 }
