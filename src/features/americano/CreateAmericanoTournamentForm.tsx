@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { ChevronDown } from 'lucide-react';
 import { useScrollToFieldOnError } from '../../lib/formValidationScroll'
+import { useStepsOnBack } from '../../lib/useCloseOnBack'
+import { mapUserFacingError } from '../../lib/userFacingErrors'
 import { nearestHalfHour, TIME_OPTIONS } from '../../lib/timeSlotOptions.js'
 import { benchCountPerRound } from '../../lib/americanoRoundRobinSchedule'
 import {
@@ -54,7 +56,7 @@ type Props = {
   userId: string
   displayName: string
   courts: CourtOption[]
-  onCreated?: (info: CreatedTournamentInfo) => void
+  onCreated?: (info: CreatedTournamentInfo) => Promise<void> | void
   onCancel?: () => void
 }
 
@@ -144,6 +146,7 @@ export function CreateAmericanoTournamentForm({
   onCancel,
 }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
+  useStepsOnBack(step, (n: number) => setStep(n as 1 | 2 | 3))
   // Navnet er det eneste, der skal skrives, så den række er åben fra start.
   const [open, setOpen] = useState<string | null>('navn')
   const toggle = (id: string) => setOpen((cur) => (cur === id ? null : id))
@@ -291,15 +294,15 @@ export function CreateAmericanoTournamentForm({
         display_name: displayName.trim() || 'Spiller',
       })
 
-      onCreated?.({
+      await onCreated?.({
         id: row.id, name: n, format: tournamentFormat,
         tournament_date: date, time_slot: timeSlot,
         player_slots: playerSlots, points_per_match: pointsPerMatch,
         court_name: chosenCourtName || null,
       })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg.includes('americano') ? msg : `${msg} — Har du kørt americano_schema.sql i Supabase?`)
+      console.error('opret americano/mexicano:', err)
+      setError(mapUserFacingError(err, 'Kunne ikke oprette turneringen. Prøv igen.'))
     } finally {
       setSubmitting(false)
     }

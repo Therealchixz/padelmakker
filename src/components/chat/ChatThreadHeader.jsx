@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from '../BackButton';
 import { ChatInitialsAvatar } from './ChatInitialsAvatar';
 import { tag, theme } from '../../lib/platformTheme';
 
@@ -15,9 +15,7 @@ export function ChatThreadHeader({
 }) {
   return (
     <div className="pm-chat-v2-thread-header">
-      <button type="button" className="pm-subpage-head-back pm-chat-v2-thread-back" onClick={onBack} aria-label="Tilbage">
-        <ChevronLeft size={20} aria-hidden />
-      </button>
+      <BackButton onBack={onBack} className="pm-subpage-head-back pm-chat-v2-thread-back" />
       <ChatInitialsAvatar
         id={avatarId}
         name={avatarName || title}

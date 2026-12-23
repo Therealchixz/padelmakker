@@ -918,6 +918,14 @@ button,
     pointer-events: none;
   }
 
+  /* Samtalen følger fingeren mod højre (useSwipeBack); indbakken ligger nedenunder. */
+  .pm-mobile-chat-overlay.is-dragging {
+    animation: none;
+    box-shadow: -10px 0 30px rgba(11, 27, 51, 0.12);
+  }
+  .pm-mobile-chat-overlay.is-settling { transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .pm-mobile-chat-overlay.is-dragging.is-leaving { animation: pm-chat-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+
   @keyframes pm-chat-in { from { transform: translateX(100%); } }
   @keyframes pm-chat-out { to { transform: translateX(100%); } }
 

@@ -43,6 +43,7 @@ import { formatMatchDateDa } from '../lib/matchDisplayUtils';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
 import { buildAdminChatPath } from '../lib/adminContactUtils';
 import { shareLeague, shareResultToastMessage } from '../lib/shareUtils';
+import { useCloseOnBack, useGoBack, useStepsOnBack } from '../lib/useCloseOnBack';
 import {
   parseKampeDetailRoute,
   buildKampeLigaDetailPath,
@@ -122,10 +123,16 @@ export function LigaTab({
   const embedTeamId = embedLigaSub && typeof embedLigaSub === 'object' && embedLigaSub.team
     ? String(embedLigaSub.team)
     : null;
+  const goBack = useGoBack();
+  // Pilen: samme sted hen som telefonens tilbage. Åbnet direkte: listen, og Kampe husker selv,
+  // om det var "Alle" eller Liga.
   const closeLigaDetail = useCallback(() => {
-    // Tilbage til den liste, man kom fra: Kampe husker selv, om det var "Alle" eller Liga.
-    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } });
-  }, [navigate]);
+    goBack(buildKampeListPath(KAMPE_FORMAT_PADEL));
+  }, [goBack]);
+  /** Ligaen er slettet eller lukket: forlad siden. */
+  const leaveLigaDetail = useCallback(() => {
+    goBack(buildKampeListPath(KAMPE_FORMAT_PADEL), { leavePage: true });
+  }, [goBack]);
   const openLigaDetail = useCallback((leagueId) => {
     navigate(buildKampeLigaDetailPath(leagueId));
   }, [navigate]);
@@ -134,9 +141,9 @@ export function LigaTab({
     else setScheduleLeagueId(leagueId);
   }, [embedInKampe, navigate]);
   const closeLigaSchedule = useCallback((leagueId) => {
-    if (embedInKampe) navigate(buildKampeLigaDetailPath(leagueId));
+    if (embedInKampe) goBack(buildKampeLigaDetailPath(leagueId));
     else setScheduleLeagueId(null);
-  }, [embedInKampe, navigate]);
+  }, [embedInKampe, goBack]);
   const openLigaTeamProfile = useCallback((leagueId, team) => {
     if (embedInKampe) navigate(buildKampeLigaTeamPath(leagueId, team.id));
     else {
@@ -145,12 +152,12 @@ export function LigaTab({
     }
   }, [embedInKampe, navigate]);
   const closeLigaTeamProfile = useCallback((leagueId) => {
-    if (embedInKampe) navigate(buildKampeLigaDetailPath(leagueId));
+    if (embedInKampe) goBack(buildKampeLigaDetailPath(leagueId));
     else {
       setProfileTeam(null);
       setProfileTeamLeagueId(null);
     }
-  }, [embedInKampe, navigate]);
+  }, [embedInKampe, goBack]);
   const openAdminChat = async () => {
     try {
       const path = await buildAdminChatPath(supabase, {
@@ -203,6 +210,7 @@ export function LigaTab({
   const [createForm, setCreateForm] = useState({ name: '', region: '', num_divisions: 1, registration_deadline: '', start_date: '', description: '', season_type: 'monthly', end_date: '', max_teams: '', match_system: 'round_robin', points_win: 3, points_draw: 1, points_loss: 0, promotion_spots: 2, relegation_spots: 2, rules_notes: '' });
   const [createStep, setCreateStep] = useState(1);
   const [createFieldError, setCreateFieldError] = useState(null);
+  useStepsOnBack(createOpen ? createStep : 1, (step) => { setCreateStep(step); setCreateFieldError(null); });
   const ligaCreateNameFieldRef = useRef(null);
   const ligaCreateStartDateFieldRef = useRef(null);
   const ligaCreateEndDateFieldRef = useRef(null);
@@ -224,6 +232,7 @@ export function LigaTab({
   const [profileTeam, setProfileTeam] = useState(null);
   const [profileTeamLeagueId, setProfileTeamLeagueId] = useState(null);
   const [createdLeagueReceipt, setCreatedLeagueReceipt] = useState(null);
+  useCloseOnBack(Boolean(createdLeagueReceipt), () => setCreatedLeagueReceipt(null));
   const [ligaReceiptUrlCopied, setLigaReceiptUrlCopied] = useState(false);
 
   const load = useCallback(async () => {
@@ -679,9 +688,9 @@ export function LigaTab({
         created_by: user.id,
       }).select('id').single();
       if (error) throw error;
-      setCreateOpen(false);
       setCreateStep(1);
       setCreateFieldError(null);
+      await setCreateOpen(false, { created: true });
       setCreatedLeagueReceipt({ id: created?.id, name: createForm.name.trim(), start_date: createForm.start_date, end_date: endDate, max_teams: maxT, num_divisions: createForm.num_divisions || 1, match_system: createForm.match_system, region: createForm.region, registration_deadline: createForm.registration_deadline, points_win: createForm.points_win, points_draw: createForm.points_draw, points_loss: createForm.points_loss });
       setCreateForm({ name: '', region: '', num_divisions: 1, registration_deadline: '', start_date: '', description: '', season_type: 'monthly', end_date: '', max_teams: '', match_system: 'round_robin', points_win: 3, points_draw: 1, points_loss: 0, promotion_spots: 2, relegation_spots: 2, rules_notes: '' });
       await load();
@@ -845,21 +854,21 @@ export function LigaTab({
       await notifyLeagueCancelled(league, user.id, playerIds);
       const { error } = await supabase.from('leagues').delete().eq('id', league.id);
       if (error) throw error;
-      closeDetailSheet();
+      closeDetailSheet({ deleted: true });
       showToast('Ligaen er slettet.');
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
   };
 
-  const closeDetailSheet = () => {
+  const closeDetailSheet = ({ deleted = false } = {}) => {
     const openId = embedInKampe ? embedDetailLeagueId : selectedLeagueId;
     if (teamFormLeagueId === openId) {
       setTeamFormLeagueId(null);
       setTeamName('');
       setSelectedPartner(null);
     }
-    if (embedInKampe) closeLigaDetail();
+    if (embedInKampe) (deleted ? leaveLigaDetail : closeLigaDetail)();
     else setSelectedLeagueId(null);
   };
 
@@ -1260,7 +1269,7 @@ export function LigaTab({
                 ← Tilbage
               </button>
             ) : (
-              <button type="button" onClick={() => { setCreateOpen(false); setCreateStep(1); setCreateFieldError(null); }} style={{ ...btn(false, { size: 'md', fontWeight: 600 }), flex: 1 }}>
+              <button type="button" onClick={() => { void setCreateOpen(false); setCreateFieldError(null); }} style={{ ...btn(false, { size: 'md', fontWeight: 600 }), flex: 1 }}>
                 Annullér
               </button>
             )}
@@ -1358,7 +1367,7 @@ export function LigaTab({
 
         return (
           <LigaDetailSheet
-            onClose={closeDetailSheet}
+            onClose={() => closeDetailSheet()}
             league={selectedLeague}
             regionLabel={leagueRegion(selectedLeague)}
             teams={shownTeams}

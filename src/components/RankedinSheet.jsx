@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, ExternalLink, X } from 'lucide-react';
 import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 import { RANKEDIN_TABS, rankedinProfileUrl } from '../lib/rankedin.js';
 
 /*
@@ -43,6 +44,8 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [open, onClose]);
+
+  useCloseOnBack(open, onClose);
 
   if (!open || typeof document === 'undefined') return null;
 

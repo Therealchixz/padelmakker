@@ -186,7 +186,7 @@ export function EloGraph({
   }
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative', paddingBottom: '44px' }}>
+    <div ref={wrapRef} data-no-swipe-back style={{ position: 'relative', paddingBottom: '44px' }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}

@@ -18,8 +18,9 @@ import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory,
 import { useAmericanoPartnerOpponentStats } from '../lib/americanoRelationStats';
 import { americanoOutcomeColors } from '../features/americano/americanoOutcomeColors';
 import { EloGraph } from '../components/EloGraph';
-import { Settings, Save, X, TrendingUp, TrendingDown } from 'lucide-react';
+import { Settings, Save, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { useGoBack, useLeaveGuard } from '../lib/useCloseOnBack';
 import { SkeletonRows } from '../components/ScreenSkeleton';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { profileFormState } from './profileTabHelpers';
@@ -130,7 +131,7 @@ function RelationRow({ emoji, name, subtitle, statValue, statColor, statLabel, a
   );
 }
 
-export function ProfilTab({ user, showToast, setTab }) {
+export function ProfilTab({ user, showToast }) {
   const { updateProfile, signOut, user: authUser } = useAuth();
   const navigate = useNavigate();
   // Slet konto (ejeren 16. dec. 2026): man sletter selv, i stedet for at skrive til os.
@@ -146,13 +147,19 @@ export function ProfilTab({ user, showToast, setTab }) {
     navigate('/', { replace: true });
   };
   const displayName = resolveDisplayName(user, authUser);
-  // "Rediger" paa Profil aabner formularen direkte; naar den lukkes, gaar man tilbage til Profil.
-  const openedForEdit = useLocation().state?.edit === true;
-  const [editing, setEditingRaw] = useState(openedForEdit);
-  const setEditing = (next) => {
-    if (!next && openedForEdit && setTab) setTab('mere', { replace: true });
-    else setEditingRaw(next);
+  // "Rediger profil" er en side for sig (ogsaa i historikken): tilbage foerer derhen, man kom fra.
+  const editing = useLocation().state?.edit === true;
+  const openEdit = () => {
+    setForm(profileFormState(user, authUser?.user_metadata));
+    navigate('/dashboard/profil', { state: { edit: true } });
   };
+  const goBack = useGoBack();
+  const { guardProps: editGuardProps, leaveNow: leaveEdit } = useLeaveGuard(() => {
+    setPendingAvatarFile(null);
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+    setAvatarPreviewUrl(null);
+    goBack('/dashboard/mere', { leavePage: true });
+  }, { on: editing });
   const [saving, setSaving] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState(/** @type {{ id: string, name: string }[]} */ ([]));
   const [blockedLoading, setBlockedLoading] = useState(false);
@@ -611,10 +618,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         ...(form.birth_month ? { birth_month: parseInt(form.birth_month, 10) } : {}),
         ...(form.birth_day ? { birth_day: parseInt(form.birth_day, 10) } : {}),
       });
-      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-      setPendingAvatarFile(null);
-      setAvatarPreviewUrl(null);
-      setEditing(false);
+      leaveEdit();
       showToast('Profil opdateret!', 'success');
     } catch (e) {
       console.error(e);
@@ -764,7 +768,7 @@ export function ProfilTab({ user, showToast, setTab }) {
           {/* Edit button floating in top-right corner */}
           <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 1 }}>
             <button
-              onClick={() => { setForm(profileFormState(user, authUser?.user_metadata)); setEditing(true); }}
+              onClick={openEdit}
               style={{ ...btn(false), padding: "5px 10px", fontSize: "12px", color: theme.textMid, background: theme.surfaceAlt, borderColor: theme.border }}
             >
               <Settings size={12} /> Rediger
@@ -828,7 +832,7 @@ export function ProfilTab({ user, showToast, setTab }) {
               </p>
               <button
                 type="button"
-                onClick={() => { setForm(profileFormState(user, authUser?.user_metadata)); setEditing(true); }}
+                onClick={openEdit}
                 style={{ ...btn(true), padding: '8px 14px', fontSize: '12px' }}
               >
                 Vælg region under Rediger
@@ -1348,13 +1352,8 @@ export function ProfilTab({ user, showToast, setTab }) {
         </div>
       </div>
       ) : (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <h2 className="pm-subpage-head-title">Rediger profil</h2>
-        <button onClick={() => { setForm(profileFormState(user, authUser?.user_metadata)); setPendingAvatarFile(null); if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl); setAvatarPreviewUrl(null); setEditing(false); }} style={{ ...btn(false), padding: "6px 12px", fontSize: "12px" }}>
-          <X size={14} /> Annullér
-        </button>
-      </div>
+    <div {...editGuardProps}>
+      <ScreenHeader title="Rediger profil" back showBell={false} showMessages={false} />
 
       <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "24px", boxShadow: theme.shadow, border: "1px solid " + theme.border }}>
         {/* Avatar */}

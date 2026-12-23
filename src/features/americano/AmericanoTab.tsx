@@ -4,6 +4,7 @@ import { CalendarDays, ChevronDown, ChevronUp, Trash2, Check, Copy, Share2, Arro
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
+import { useCloseOnBack, useGoBack } from '../../lib/useCloseOnBack'
 import { fetchCourtsCached } from '../../lib/courtsCache'
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../../lib/screenCache.js'
 import { fetchProfilesByIdMap } from '../../lib/profileQueries'
@@ -106,7 +107,7 @@ type Props = {
   tabActive?: boolean
   /** Styret opret-formular (sammen med onCreateOpenChange) */
   createOpen?: boolean
-  onCreateOpenChange?: (open: boolean) => void
+  onCreateOpenChange?: (open: boolean, options?: { created?: boolean }) => Promise<void> | void
   /** Filtrering fra overordnet Kampe-fane */
   scope?: 'mine' | 'alle'
   searchQuery?: string
@@ -374,10 +375,16 @@ export function AmericanoTab({
   const embedDetailId = embedDetailRoute?.kind === 'americano' ? embedDetailRoute.id : null
   const embedDetailIdRef = useRef(embedDetailId)
   embedDetailIdRef.current = embedDetailId
+  const goBack = useGoBack()
+  // Pilen: samme sted hen som telefonens tilbage. Åbnet direkte: listen, og Kampe husker selv,
+  // om det var "Alle" eller Americano.
   const closeAmericanoDetail = useCallback(() => {
-    // Tilbage til den liste, man kom fra: Kampe husker selv, om det var "Alle" eller Americano.
-    navigate(buildKampeListPath(KAMPE_FORMAT_PADEL), { state: { keepScroll: true } })
-  }, [navigate])
+    goBack(buildKampeListPath(KAMPE_FORMAT_PADEL))
+  }, [goBack])
+  /** Turneringen er slettet eller lukket: forlad siden. */
+  const leaveAmericanoDetail = useCallback(() => {
+    goBack(buildKampeListPath(KAMPE_FORMAT_PADEL), { leavePage: true })
+  }, [goBack])
   const openAmericanoDetail = useCallback((id: string) => {
     navigate(buildKampeAmericanoDetailPath(id))
   }, [navigate])
@@ -407,9 +414,9 @@ export function AmericanoTab({
   const [createOpenInternal, setCreateOpenInternal] = useState(false)
   const createControlled = typeof createOpen === 'boolean'
   const showCreate = createControlled ? createOpen : createOpenInternal
-  const setShowCreate = (open: boolean) => {
-    onCreateOpenChange?.(open)
+  const setShowCreate = async (open: boolean, options?: { created?: boolean }) => {
     if (!createControlled) setCreateOpenInternal(open)
+    await onCreateOpenChange?.(open, options)
   }
   const createFormRef = useRef<HTMLDivElement>(null)
 
@@ -460,6 +467,7 @@ export function AmericanoTab({
     })
   }, [participantSnippets])
   const [createdTournamentReceipt, setCreatedTournamentReceipt] = useState<CreatedTournamentInfo | null>(null)
+  useCloseOnBack(Boolean(createdTournamentReceipt), () => setCreatedTournamentReceipt(null))
   const [editTournament, setEditTournament] = useState<AmericanoTournament | null>(null)
   const [savingTournamentEdit, setSavingTournamentEdit] = useState(false)
   const editVenueOptions = useMemo(() => getMatchVenueOptions(courts), [courts])
@@ -1227,7 +1235,7 @@ export function AmericanoTab({
       const { error } = await supabase.from('americano_tournaments').delete().eq('id', t.id)
       if (error) throw error
       showToast('Americano/Mexicano slettet.')
-      if (embedInKampe) closeAmericanoDetail()
+      if (embedInKampe) leaveAmericanoDetail()
       else setDetailTournamentId(null)
       await load()
     } catch (e: unknown) {
@@ -1360,7 +1368,7 @@ export function AmericanoTab({
           </h2>
           <button
             type="button"
-            onClick={() => setShowCreate(!showCreate)}
+            onClick={() => void setShowCreate(!showCreate)}
             style={{
               ...btn(true),
               fontSize: 14,
@@ -1378,11 +1386,11 @@ export function AmericanoTab({
             displayName={displayName}
             courts={courts}
             onCreated={async (info) => {
-              setShowCreate(false)
+              await setShowCreate(false, { created: true })
               setCreatedTournamentReceipt(info)
               await load()
             }}
-            onCancel={() => setShowCreate(false)}
+            onCancel={() => void setShowCreate(false)}
           />
         </div>
       ) : !embedDetailId ? (
@@ -1410,13 +1418,13 @@ export function AmericanoTab({
             ) : (
               <EmptyState
                 copy={TOURNAMENT_EMPTY.createPrompt}
-                primary={{ label: TOURNAMENT_EMPTY.createButton, onClick: () => setShowCreate(true) }}
+                primary={{ label: TOURNAMENT_EMPTY.createButton, onClick: () => void setShowCreate(true) }}
               />
             )}
           </div>
           <div className="pm-kl-aside">
             {!rosterLoading && (openAmericanos.length > 0 || filterHides) ? (
-              <KampeOwn copy={openAmericanos.length > 0 ? 'Passer ingen af dem?' : 'Eller lav en turnering selv'} label="Opret din egen" onClick={() => setShowCreate(true)} />
+              <KampeOwn copy={openAmericanos.length > 0 ? 'Passer ingen af dem?' : 'Eller lav en turnering selv'} label="Opret din egen" onClick={() => void setShowCreate(true)} />
             ) : null}
             {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
             <HelpBox title="Sådan fungerer Americano & Mexicano" steps={AMERICANO_RULES} />

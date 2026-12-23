@@ -1,4 +1,5 @@
-import { MapPin, ChevronLeft, Info } from 'lucide-react';
+import { MapPin, Info } from 'lucide-react';
+import { BackButton } from '../BackButton';
 import '../../styles/kampe-v4.css';
 import '../../styles/kampe-liste.css';
 import { ScreenHeader } from '../ScreenHeader';
@@ -68,9 +69,7 @@ export function KampeRedesignToolbar({
 export function KampeCreateHeader({ title, onBack, onInfo = undefined }) {
   return (
     <div className="pm-kampe-v2-create-head">
-      <button type="button" className="pm-subpage-head-back" onClick={onBack} aria-label="Tilbage">
-        <ChevronLeft size={20} aria-hidden />
-      </button>
+      <BackButton onBack={onBack} />
       <h1 className="pm-subpage-head-title">{title}</h1>
       {onInfo ? (
         <button type="button" className="pm-subpage-head-back" onClick={onInfo} aria-label="Information">

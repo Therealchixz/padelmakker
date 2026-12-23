@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { theme, btn, font } from '../lib/platformTheme';
 import { resolveSharedAvailability, slotsForFilter } from '../lib/sharedAvailability';
@@ -21,7 +21,8 @@ import {
 import { LevelRangeSlider } from '../components/LevelRangeSlider';
 import { RegionPickerRow } from '../components/RegionPickerRow';
 import { notifyReachLabel } from '../lib/appRegions';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
+import { useGoBack } from '../lib/useCloseOnBack';
 import { filterReturnFromState, filterReturnBackLabel } from '../lib/filterReturnNavigation';
 
 const labelStyle = {
@@ -34,7 +35,7 @@ const labelStyle = {
 };
 
 export function MatchSearchFilterPage({ user, showToast }) {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   const returnTo = filterReturnFromState(location.state);
   const returnLabel = filterReturnBackLabel(returnTo);
@@ -81,7 +82,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
       );
       await updateProfile(patch);
       showToast('Dine valg er gemt');
-      navigate(returnTo);
+      goBack(returnTo, { leavePage: true });
     } catch (err) {
       console.warn('save match filter:', err?.message || err);
       showToast('Kunne ikke gemme. Prøv igen.');
@@ -93,14 +94,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
   return (
     <div style={{ fontFamily: font }}>
       <div className="pm-subpage-head">
-        <button
-          type="button"
-          className="pm-subpage-head-back"
-          onClick={() => navigate(returnTo)}
-          aria-label={`Tilbage til ${returnLabel}`}
-        >
-          <ChevronLeft size={20} aria-hidden />
-        </button>
+        <BackButton fallback={returnTo} label={`Tilbage til ${returnLabel}`} />
         <h1 className="pm-subpage-head-title">Besked om nye kampe</h1>
       </div>
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>

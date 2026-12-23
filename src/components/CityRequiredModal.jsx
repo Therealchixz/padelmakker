@@ -68,6 +68,7 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
       onClose={() => {}}
       closeOnBackdrop={false}
       closeOnEscape={false}
+      closeOnBack={false}
       ariaLabel={incomplete ? 'Bekræft din by' : 'Tilføj din by'}
       maxWidthPreset="sm"
       zIndex={1400}

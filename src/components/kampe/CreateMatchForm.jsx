@@ -106,7 +106,7 @@ export function CreateMatchForm({
   matchTypeTabs,
   padelCreateFieldError,
   setPadelCreateFieldError,
-  setShowCreate,
+  onCancel,
   padelCreateFormRef,
   padelCreateDateFieldRef,
   padelCreateTimeFieldRef,
@@ -190,11 +190,6 @@ export function CreateMatchForm({
       return { ...m, court_booked: booked, court_id: nextCourtId };
     });
     if (booked) setOpen('bane');
-  };
-
-  const close = () => {
-    setShowCreate(false);
-    setPadelCreateFieldError(null);
   };
 
   const cannotCreate = creating || venueOptions.length === 0;
@@ -487,7 +482,7 @@ export function CreateMatchForm({
           {ctaLabel}
         </button>
         <p className="pm-opret-foot">Du kan rette eller slette kampen bagefter.</p>
-        <button type="button" className="pm-opret-cancel" onClick={close} disabled={creating}>
+        <button type="button" className="pm-opret-cancel" onClick={onCancel} disabled={creating}>
           Annullér
         </button>
       </div>

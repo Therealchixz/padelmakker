@@ -5,6 +5,8 @@ import { Check, Clock, X, Users } from 'lucide-react';
 import { theme, btn, font } from '../lib/platformTheme';
 import { useScreenState } from '../lib/screenCache';
 import { openQuickMatch } from '../lib/quickMatchOpen.js';
+import { backStack } from '../lib/backStack.js';
+import { useGoBack } from '../lib/useCloseOnBack.js';
 import { AppModal } from './AppModal';
 import { AvatarCircle } from './AvatarCircle';
 import { PlayerProfileModal } from '../dashboard/PlayerProfileModal';
@@ -195,6 +197,7 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
 export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, startCopy = '', showStart = true }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const userId = user?.id;
   // Huskes, så dine spilletider og forslag står der med det samme, når man kommer tilbage.
   const [intents, setIntents] = useScreenState(`play-intents:${userId}`, []);
@@ -232,8 +235,10 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
 
   const clearProposalFocus = useCallback(() => {
     if (!parseProposalFocusId(location.search)) return;
-    navigate('/dashboard/hjem', { replace: true });
-  }, [location.search, navigate]);
+    // Åbnet fra klokken på Hjem: et skridt tilbage, så Hjem ikke ligger der to gange.
+    if (backStack().previousPath() === '/dashboard/hjem') goBack('/dashboard/hjem', { leavePage: true });
+    else navigate('/dashboard/hjem', { replace: true });
+  }, [location.search, navigate, goBack]);
 
   useEffect(() => {
     if (!focusId || !proposalsLoaded) return;
@@ -346,6 +351,8 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
       <AppModal
         open={Boolean(focusedProposal)}
         onClose={clearProposalFocus}
+        // Vinduet hører til adressen (?forslag=), så tilbage lukker det af sig selv.
+        closeOnBack={false}
         ariaLabel="Bekræft jeres kamp"
         maxWidthPreset="sm"
         showClose

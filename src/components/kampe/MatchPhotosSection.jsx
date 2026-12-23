@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { fetchMatchPhotos, uploadMatchPhoto, deleteMatchPhoto } from '../../lib/matchPhotos';
 import { theme } from '../../lib/platformTheme';
+import { useCloseOnBack } from '../../lib/useCloseOnBack';
 
 /**
  * "Kampbilleder" — viser uploadede billeder for en afsluttet kamp.
@@ -13,6 +14,7 @@ export function MatchPhotosSection({ matchId, currentUserId, canUpload = false }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [lightbox, setLightbox] = useState(null);
+  useCloseOnBack(Boolean(lightbox), () => setLightbox(null));
   const fileRef = useRef(null);
 
   useEffect(() => {

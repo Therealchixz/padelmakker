@@ -3,7 +3,8 @@
  * overskrift med Filter · kampene delt op efter dag · stille genveje nederst. Tom- og
  * fejlvisningen er appens fælles (ScreenState).
  */
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { BackButton } from '../BackButton';
 import { groupByDay } from '../../lib/kampeDayGroups.js';
 import { EmptyState } from '../ScreenState';
 import '../../styles/kampe-liste.css';
@@ -24,9 +25,7 @@ export function KampeListHead({ title, onBack = undefined, onFilterOpen = undefi
     <div className="pm-kl-head">
       <div className="pm-kl-head-row">
         {onBack ? (
-          <button type="button" className="pm-kl-back" onClick={onBack} aria-label="Tilbage til de åbne kampe">
-            <ChevronLeft size={20} aria-hidden />
-          </button>
+          <BackButton onBack={onBack} label="Tilbage til de åbne kampe" className="pm-kl-back" />
         ) : null}
         <h2>{title}</h2>
         {onFilterOpen ? (

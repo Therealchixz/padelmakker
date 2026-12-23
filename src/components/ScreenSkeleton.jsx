@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from './BackButton';
 import { ScreenHeader } from './ScreenHeader';
 import '../styles/screen-state.css';
 
@@ -31,7 +31,7 @@ export function ScreenSkeleton({ title = '', back = false, backTo = undefined, s
     return (
       <div aria-busy="true">
         <div className="pm-subpage-head">
-          <span className="pm-subpage-head-back" aria-hidden><ChevronLeft size={20} /></span>
+          <BackButton />
           <h1 className="pm-subpage-head-title">{title}</h1>
         </div>
         <div className="pm-detail-state"><SkeletonRows rows={rows} /></div>

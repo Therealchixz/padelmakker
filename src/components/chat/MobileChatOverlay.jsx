@@ -66,6 +66,7 @@ export function MobileChatOverlay({ header, footer, children, onClose = undefine
       role="dialog"
       aria-modal="true"
       aria-label="Beskedtråd"
+      data-swipe-page
     >
       <div className="pm-mobile-chat-screen">
         <header className="pm-mobile-chat-header">{header}</header>

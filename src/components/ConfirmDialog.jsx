@@ -1,4 +1,5 @@
 import { theme } from '../lib/platformTheme';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 const DangerIcon = () => (
   <svg style={{ width: 24, height: 24 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -27,9 +28,14 @@ export function ConfirmDialog({
   const iconBorder = danger ? theme.dangerBorder : theme.amberBorder;
 
   const hasStructuredContent = title || description;
+  // Telefonens tilbage er det samme som Fortryd (eller OK, når der kun er den knap).
+  useCloseOnBack(true, notice ? onConfirm : onCancel);
 
   return (
     <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={title || message}
       style={{ position: 'fixed', inset: 0, background: theme.overlay, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}
       onClick={notice ? undefined : onCancel}
     >
