@@ -36,5 +36,7 @@ test('cookie-baren dækker ikke velkomstskærmens knap', async () => {
 test('Hjem viser kun én hjælpeboks ad gangen', async () => {
   const home = await read('src/dashboard/HomeTab.jsx');
   assert.doesNotMatch(home, /showNiveauEloHint/);
-  assert.match(home, /\{showIosInstallHint && \(/);
+  // iPhone-boksen stod før øverst, over kampene. Nu er det samme rolige tilbud som på Android.
+  assert.doesNotMatch(home, /showIosInstallHint/);
+  assert.equal(home.match(/<PushNudge /g)?.length, 1);
 });

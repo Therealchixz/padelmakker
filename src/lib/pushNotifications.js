@@ -24,6 +24,15 @@ export function getPushPermission() {
   return Notification.permission;
 }
 
+/** Giver fejlen 'timeout', hvis browseren ikke svarer inden for fristen. */
+function withTimeout(promise, ms) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Tilmeld denne browser til push-notifikationer.
  * Returnerer 'granted' | 'denied' | 'blocked' | 'unsupported' | 'error' | 'timeout'.
@@ -32,27 +41,18 @@ export function getPushPermission() {
 export async function subscribeToPush(userId) {
   if (!isPushSupported()) return 'unsupported';
 
-  // 15 sek. timeout — forhindrer at ready og requestPermission hænger (Brave/Firefox)
-  let timeoutId;
-  const timeoutPromise = new Promise((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error('timeout')), 15000);
-  });
-
   try {
+    // Spørg først: iPhone viser kun spørgsmålet lige efter et tryk, så intet må vente foran.
+    // Folk skal have tid til at læse det. Fristen er kun til browsere, der aldrig svarer (Brave).
+    const permission = await withTimeout(Notification.requestPermission(), 60000);
+    if (permission !== 'granted') return permission; // 'denied' eller 'default'
+
     // iOS PWA: SW skal være registreret og controlling før subscribe virker.
     if (typeof navigator.serviceWorker.register === 'function') {
       await navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
     // `ready` svarer aldrig, hvis registreringen fejlede. Uden fristen stod knappen på "Vent…".
-    const registration = await Promise.race([navigator.serviceWorker.ready, timeoutPromise]);
-
-    const permission = await Promise.race([
-      Notification.requestPermission(),
-      timeoutPromise,
-    ]);
-    clearTimeout(timeoutId);
-
-    if (permission !== 'granted') return permission; // 'denied' eller 'default'
+    const registration = await withTimeout(navigator.serviceWorker.ready, 15000);
 
     // Brave/Firefox kan blokere subscribe() selv efter permission er 'granted'
     let subscription;
@@ -77,7 +77,6 @@ export async function subscribeToPush(userId) {
 
     return 'granted';
   } catch (e) {
-    clearTimeout(timeoutId);
     if (e.message === 'timeout') return 'timeout';
     console.warn('[push] subscribeToPush fejl:', e);
     return 'error';

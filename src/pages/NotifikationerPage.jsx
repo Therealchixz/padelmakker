@@ -21,6 +21,8 @@ import {
 import { NotificationPushControls } from '../components/NotificationPushControls';
 import { NotificationSettingsDisclosure } from '../components/NotificationSettingsPanel';
 import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
+import { saveNotificationsRead } from '../lib/notificationNews';
+import { useSeenNews } from '../lib/useSeenNews';
 import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifications } from '../lib/notificationAge';
 
 export function NotifikationerPage() {
@@ -184,14 +186,19 @@ export function NotifikationerPage() {
     }
   };
 
+  const setReadLocally = useCallback((ids) => {
+    const idSet = new Set(ids);
+    setNotifs((prev) => prev.map((x) => (idSet.has(x.id) ? { ...x, read: true } : x)));
+  }, [setNotifs]);
+
+  // Antallet i "Læs alle" hentes igen, når noget er markeret (NOTIFICATIONS_SYNC_EVENT).
+  const seenNow = useSeenNews({ userId, open: !loading, rows: notifs, onSeen: setReadLocally });
+
   const markNotifRead = async (n) => {
     const ids = Array.isArray(n?.notifIds) ? n.notifIds : [n?.id].filter(Boolean);
     if (!ids.length || !userId || n.read) return;
-    const idSet = new Set(ids);
-    const unreadMarked = notifs.filter((x) => idSet.has(x.id) && !x.read).length;
-    await supabase.from('notifications').update({ read: true }).in('id', ids).eq('user_id', userId);
-    setNotifs((prev) => prev.map((x) => (idSet.has(x.id) ? { ...x, read: true } : x)));
-    if (unreadMarked > 0) setUnreadTotal((prev) => Math.max(0, prev - unreadMarked));
+    if (!(await saveNotificationsRead(supabase, userId, ids))) return;
+    setReadLocally(ids);
     emitNotificationsSync();
   };
 
@@ -269,11 +276,12 @@ export function NotifikationerPage() {
                 const clickTarget = resolveNotificationClickTarget(n, { isAdmin: profile?.role === 'admin' });
                 const kampeTarget = notificationKampeTarget(n);
                 const isExpired = isExpiredActionNotification(n);
+                const isNew = !n.read || seenNow.has(n.id);
                 const content = (
                   <>
-                    <span className={'pm-notif-v4-dot' + (n.read ? '' : ' is-unread')} aria-hidden />
+                    <span className={'pm-notif-v4-dot' + (isNew ? ' is-unread' : '')} aria-hidden />
                     <span className="pm-notif-v4-main">
-                      <span className="pm-notif-v4-t">{!n.read ? <span className="pm-sr-only">Ulæst: </span> : null}{title}</span>
+                      <span className="pm-notif-v4-t">{isNew ? <span className="pm-sr-only">Ny: </span> : null}{title}</span>
                       {body ? <span className="pm-notif-v4-b">{body}</span> : null}
                       {isExpired ? (
                         <span className="pm-notif-v4-cta is-muted">Udløbet</span>

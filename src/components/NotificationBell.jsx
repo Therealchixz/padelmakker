@@ -15,6 +15,8 @@ import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
 import { formatNotificationAge, settleExpiredNotifications } from '../lib/notificationAge';
 import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
 import { notificationCtaLabel } from '../lib/notificationCta';
+import { saveNotificationsRead } from '../lib/notificationNews';
+import { useSeenNews } from '../lib/useSeenNews';
 import {
   deleteNotificationsForUser,
   emitNotificationsSync,
@@ -307,17 +309,22 @@ export function NotificationBell({ tourForceOpen = false }) {
     }
   };
 
+  const setReadLocally = useCallback((ids) => {
+    const idSet = new Set(ids);
+    setNotifs((prev) => prev.map((x) => (idSet.has(x.id) ? { ...x, read: true } : x)));
+  }, [setNotifs]);
+
+  // Rundvisningen åbner klokken for at vise den frem. Det tæller ikke som set.
+  const seenNow = useSeenNews({ userId, open: (open || sheetOpen) && !tourForceOpen, rows: notifs, onSeen: setReadLocally });
+
   const markNotifRead = async (n) => {
     const ids = Array.isArray(n?.notifIds)
       ? n.notifIds.filter((id) => typeof id === "string")
       : [n?.id].filter((id) => typeof id === "string");
     if (!ids.length || !userId) return;
-    try {
-      await supabase.from("notifications").update({ read: true }).in("id", ids).eq("user_id", userId);
-      const idSet = new Set(ids);
-      setNotifs((prev) => prev.map((x) => (idSet.has(x.id) ? { ...x, read: true } : x)));
-      emitNotificationsSync();
-    } catch { /* ignore */ }
+    if (!(await saveNotificationsRead(supabase, userId, ids))) return;
+    setReadLocally(ids);
+    emitNotificationsSync();
   };
 
   const openNotificationTarget = async (n) => {
@@ -372,6 +379,7 @@ export function NotificationBell({ tourForceOpen = false }) {
           const kampeTarget = notificationKampeTarget(n);
           const isMatchChatGroup = n.type === "match_chat_group";
           const count = n.unreadCount > 0 ? n.unreadCount : n.totalCount;
+          const isNew = !n.read || seenNow.has(n.id);
           const itemTitle = isMatchChatGroup
             ? (n.unreadCount > 0 ? "Nye beskeder i kamp-chat" : "Beskeder i kamp-chat")
             : n.title;
@@ -380,9 +388,9 @@ export function NotificationBell({ tourForceOpen = false }) {
             : n.body;
           const body = (
             <>
-              <span className={'pm-notif-v4-dot' + (n.read ? '' : ' is-unread')} aria-hidden />
+              <span className={'pm-notif-v4-dot' + (isNew ? ' is-unread' : '')} aria-hidden />
               <span className="pm-notif-v4-main">
-                <span className="pm-notif-v4-t">{!n.read ? <span className="pm-sr-only">Ulæst: </span> : null}{itemTitle}</span>
+                <span className="pm-notif-v4-t">{isNew ? <span className="pm-sr-only">Ny: </span> : null}{itemTitle}</span>
                 {itemBody ? <span className="pm-notif-v4-b">{itemBody}</span> : null}
                 {clickTarget ? <span className="pm-notif-v4-cta">{ctaLabel(n, clickTarget, kampeTarget)}</span> : null}
               </span>
@@ -393,6 +401,9 @@ export function NotificationBell({ tourForceOpen = false }) {
             <SwipeToDelete key={n.id} onDelete={() => void deleteNotificationItem(n)} label={`Slet notifikation: ${itemTitle}`}>
               {clickTarget ? (
                 <button type="button" className="pm-notif-v4-item" onClick={() => { void openNotificationTarget(n); }}>{body}</button>
+              ) : !n.read ? (
+                // Uden noget at åbne markerer et tryk den som læst, ligesom på siden Notifikationer.
+                <button type="button" className="pm-notif-v4-item" onClick={() => { void markNotifRead(n); }} aria-label={`${itemTitle}. Markér som læst`}>{body}</button>
               ) : (
                 <div className="pm-notif-v4-item">{body}</div>
               )}

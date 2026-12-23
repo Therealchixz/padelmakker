@@ -42,7 +42,8 @@ test('tekster henviser ikke til en plusknap, der ikke findes', () => {
 test('guiden beder kun om push på iPhone, når det kan lade sig gøre', () => {
   const page = read('src/dashboard/DashboardPage.jsx');
   assert.match(page, /shouldExplainIosPushRequiresHomeScreen\(\)/);
-  assert.match(page, /Føj til hjemmeskærm/);
+  assert.match(page, /IOS_HOME_SCREEN_STEPS/);
+  assert.match(read('src/lib/iosInstallPrompt.js'), /IOS_HOME_SCREEN_STEPS = '[^\n]*Føj til hjemmeskærm/);
 });
 
 test('forsidens foto hentes kun på forsiden', () => {
