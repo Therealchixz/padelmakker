@@ -339,7 +339,18 @@
 }
 
 /* ── Padelbaner ── */
-.pm-trin-courts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Banens egne farver: en blå bane er blå både i lyst og mørkt udseende. */
+.pm-trin-courts {
+  --bane-kant: #D3E3F8;
+  --bane-bag: #2E6BC4;
+  --bane-midt: #3478D2;
+  --bane-glas: #7DB9F2;
+  --bane-streg: #FFFFFF;
+  --bane-moerk: #0B1B33;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
 .pm-trin-courts > svg { display: block; width: 100%; height: auto; }
 .pm-trin-bench {
   display: flex;

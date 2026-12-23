@@ -363,12 +363,12 @@ export function Forhaandsvisning({ children }) {
 
 const PLAYER_SPOTS = [[65, 25], [65, 75], [135, 25], [135, 75]];
 
-function Person({ x = 0, y = 0, fill = '#fff' }) {
+function Person({ x = 0, y = 0 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r="14" fill={fill} />
-      <circle cy="-4" r="4.6" fill="#0B1B33" />
-      <path d="M-8 8.5a8 7 0 0 1 16 0Z" fill="#0B1B33" />
+      <circle r="14" fill="var(--bane-streg)" />
+      <circle cy="-4" r="4.6" fill="var(--bane-moerk)" />
+      <path d="M-8 8.5a8 7 0 0 1 16 0Z" fill="var(--bane-moerk)" />
     </g>
   );
 }
@@ -377,13 +377,13 @@ function Person({ x = 0, y = 0, fill = '#fff' }) {
 function PadelBane() {
   return (
     <svg viewBox="-10 -10 220 120" aria-hidden>
-      <rect x="-10" y="-10" width="220" height="120" rx="12" fill="#D3E3F8" />
-      <rect width="200" height="100" fill="#2E6BC4" />
-      <rect x="30.5" width="139" height="100" fill="#3478D2" />
-      <path d="M0 0H200V100H0ZM30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeWidth="1.8" />
-      <path d="M40 0H0V100H40M160 0H200V100H160" fill="none" stroke="#7DB9F2" strokeWidth="4" strokeLinecap="round" />
-      <path d="M100 -5V105" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-      <path d="M100 -5V105" stroke="#0B1B33" strokeWidth="1.4" strokeDasharray="2 2.5" />
+      <rect x="-10" y="-10" width="220" height="120" rx="12" fill="var(--bane-kant)" />
+      <rect width="200" height="100" fill="var(--bane-bag)" />
+      <rect x="30.5" width="139" height="100" fill="var(--bane-midt)" />
+      <path d="M0 0H200V100H0ZM30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="var(--bane-streg)" strokeWidth="1.8" />
+      <path d="M40 0H0V100H40M160 0H200V100H160" fill="none" stroke="var(--bane-glas)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M100 -5V105" stroke="var(--bane-streg)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M100 -5V105" stroke="var(--bane-moerk)" strokeWidth="1.4" strokeDasharray="2 2.5" />
       {PLAYER_SPOTS.map(([x, y]) => <Person key={`${x}-${y}`} x={x} y={y} />)}
     </svg>
   );
@@ -398,7 +398,7 @@ export function PadelBaner({ courts, bench, label }) {
         <span className="pm-trin-bench">
           <span>
             {Array.from({ length: bench }, (_, i) => (
-              <svg key={i} width="24" height="24" viewBox="-14 -14 28 28" aria-hidden><Person fill="#fff" /></svg>
+              <svg key={i} width="24" height="24" viewBox="-14 -14 28 28" aria-hidden><Person /></svg>
             ))}
           </span>
           {bench === 1 ? 'sidder over' : 'sidder over på skift'}
