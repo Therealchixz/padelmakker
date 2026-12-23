@@ -24,7 +24,8 @@ import { AdminMatchResultEditor } from '../components/AdminMatchResultEditor';
 import { AdminAmericanoResultEditor } from '../components/AdminAmericanoResultEditor';
 import { AdminLeagueResultEditor } from '../components/AdminLeagueResultEditor';
 import { AdminPinField } from '../components/AdminPinField';
-import { digitsOnly } from '../lib/adminPinConfig';
+import { ADMIN_PIN_SESSION_MINUTES, digitsOnly } from '../lib/adminPinConfig';
+import { listMatchPhotoFiles, listPlayerPhotoFiles, removeMatchPhotoFiles } from '../lib/matchPhotos';
 import { AdminUserEditModal } from './AdminUserEditModal';
 import { AdminMailReturnsCard } from '../components/AdminMailReturnsCard';
 import { fetchEloStatsBatchByUserIds, formatEloHistoryDate } from '../lib/eloHistoryUtils';
@@ -1096,6 +1097,24 @@ export function AdminTab({ initialSubTab = null }) {
     setDeletePinBusy(true);
     setDeletePinError('');
     try {
+      // Spillerens kampbilleder skal væk, før kontoen slettes; bagefter kan vi ikke nå filerne.
+      // Koden prøves først, så en forkert kode ikke koster nogen deres billeder. En admin kan
+      // ikke slettes, så dér røres billederne ikke.
+      const photoFiles = deleteTargetUser.role === 'admin'
+        ? []
+        : await listPlayerPhotoFiles(deleteTargetUser.id).catch(() => []);
+      if (photoFiles.length) {
+        const { data: pinCheck, error: pinErr } = await supabase.rpc('admin_verify_pin', {
+          p_pin: pin,
+          p_remember_minutes: ADMIN_PIN_SESSION_MINUTES,
+        });
+        if (pinErr || !pinCheck?.ok) {
+          setDeletePinError(pinCheck?.reason === 'locked' ? 'For mange forkerte forsøg. Vent lidt, og prøv igen.' : pinErr ? 'Koden kunne ikke tjekkes. Prøv igen.' : 'Forkert kode. Prøv igen.');
+          return;
+        }
+        await removeMatchPhotoFiles(photoFiles).catch((err) => console.warn('Kampbilleder blev ikke slettet:', err?.message || err));
+      }
+
       const { data, error } = await supabase.rpc('admin_delete_user', {
         p_user_id: deleteTargetUser.id,
         p_pin: pin,
@@ -1134,6 +1153,10 @@ export function AdminTab({ initialSubTab = null }) {
       danger: true,
     });
     if (!ok) return;
+
+    await listMatchPhotoFiles(matchId)
+      .then(removeMatchPhotoFiles)
+      .catch((err) => console.warn('Kampbilleder blev ikke slettet:', err?.message || err));
 
     const { error } = await supabase
       .from('matches')

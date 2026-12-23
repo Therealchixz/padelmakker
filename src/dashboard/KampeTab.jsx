@@ -110,6 +110,7 @@ import { KampeRedesignToolbar } from '../components/kampe/KampeRedesignToolbar';
 import { KampeFilterSheet } from '../components/kampe/KampeFilterSheet';
 import { KampeMatchListCard } from '../components/kampe/KampeMatchListCard';
 import { KampeMatchDetailSheet } from '../components/kampe/KampeMatchDetailSheet';
+import { listMatchPhotoFiles, removeMatchPhotoFiles } from '../lib/matchPhotos';
 import {
   KampeDayList,
   KampeFilterEmpty,
@@ -1500,6 +1501,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           isAdmin ? "En admin har aflyst kampen." : `${myDisplayName} har aflyst kampen.`,
           matchId,
         );
+      }
+      if (adminCanAct) {
+        // Kampen slettes helt, så dens billeder skal også væk fra lageret.
+        await listMatchPhotoFiles(matchId)
+          .then(removeMatchPhotoFiles)
+          .catch((err) => console.warn("Kampbilleder blev ikke slettet:", err?.message || err));
       }
       if (adminCanAct && !isCreator) {
         const { data, error } = await supabase.rpc("admin_delete_match", { p_match_id: matchId });

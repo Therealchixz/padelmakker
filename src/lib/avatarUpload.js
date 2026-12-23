@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
+import { IMAGE_TYPES, imageToJpegFile, loadImageFromFile } from './imageFile.js';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 
 /** Et profilbillede vises højst ca. 160 px stort, så 512 px er skarpt på alle skærme. */
@@ -11,41 +11,19 @@ const PENDING_KEY = 'pm_pending_avatar';
 /** Tæller op, når brugeren vælger om, så et billede, der stadig læses, ikke gemmes bagefter. */
 let pendingAvatarSeq = 0;
 
-function loadImageFromFile(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
-    img.src = url;
-  });
-}
-
 /**
  * Gør et stort billede mindre, før det sendes. Et almindeligt mobilfoto fylder 3-8 MB og
  * blev før afvist (under oprettelsen helt uden besked). Kan browseren ikke læse billedet,
  * returneres det uændret, og de almindelige tjek afgør resten.
  */
 export async function shrinkAvatarFile(file) {
-  if (!file || !ALLOWED_TYPES.includes(file.type)) return file;
+  if (!file || !IMAGE_TYPES.includes(file.type)) return file;
   try {
     const img = await loadImageFromFile(file);
     const longest = Math.max(img.naturalWidth, img.naturalHeight);
     if (!longest) return file;
     if (longest <= AVATAR_MAX_PX && file.size <= MAX_BYTES) return file;
-    const scale = Math.min(1, AVATAR_MAX_PX / longest);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-    // JPEG kan ikke være gennemsigtig; uden hvid bund bliver gennemsigtige felter sorte.
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.88); });
-    if (!blob) return file;
-    return new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+    return (await imageToJpegFile(img, { maxPx: AVATAR_MAX_PX, quality: 0.88, name: 'avatar.jpg' })) || file;
   } catch (e) {
     console.warn('Profilbillede kunne ikke gøres mindre:', e?.message || e);
     return file;
@@ -83,7 +61,7 @@ function blobFromDataUrl(dataUrl, fallbackMime = 'image/jpeg') {
 }
 
 export async function uploadAvatar(userId, originalFile) {
-  if (!ALLOWED_TYPES.includes(originalFile.type)) {
+  if (!IMAGE_TYPES.includes(originalFile.type)) {
     throw new Error('Kun JPG, PNG og WebP billeder er tilladt.');
   }
   const file = await shrinkAvatarFile(originalFile);

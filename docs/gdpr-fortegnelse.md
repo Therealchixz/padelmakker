@@ -47,6 +47,17 @@ fra en skabelon. Når noget ændres i appen, skal det ændres her.
 | **Hvor** | `matches`, `match_participants`, `elo_history`, `americano_*`, `leagues`, `league_teams`, `play_intents` |
 | **Modtagere** | Andre deltagere i den pågældende kamp/turnering |
 
+### Billeder fra kampe (2v2)
+
+| | |
+|---|---|
+| **Formål** | Lade spillerne dele billeder fra en spillet kamp med hinanden |
+| **Retsgrundlag** | Art. 6, stk. 1, litra b for den, der lægger billedet op; litra f for andre personer på billedet |
+| **Personoplysninger** | Billedet, hvem der lagde det op, og hvornår. Sted og telefonoplysninger fjernes i browseren, før billedet sendes |
+| **Hvor** | `match_photos` og det lukkede lager `match-photos` |
+| **Modtagere** | Kampens spillere, opretteren og admin. Links til billederne virker i en time |
+| **Sletning** | Spilleren kan slette sine egne, admin alle. Når en konto slettes, slettes spillerens egne filer. Slettes en kamp sammen med en konto, kan en medspillers fil blive liggende i lageret; den kan kun åbnes af medspilleren selv og slettes med medspillerens konto |
+
 ## 4. Beskeder i appen og push
 
 | | |

@@ -1,153 +1,186 @@
-import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, X } from 'lucide-react';
-import { fetchMatchPhotos, uploadMatchPhoto, deleteMatchPhoto } from '../../lib/matchPhotos';
-import { theme } from '../../lib/platformTheme';
-import { useCloseOnBack } from '../../lib/useCloseOnBack';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
+import {
+  MAX_PHOTOS_PER_PLAYER,
+  deleteMatchPhoto,
+  fetchMatchPhotos,
+  uploadMatchPhoto,
+} from '../../lib/matchPhotos';
+import { IMAGE_TYPES } from '../../lib/imageFile';
+import { useConfirm } from '../../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../../lib/userFacingErrors';
+import { MatchPhotoViewer } from './MatchPhotoViewer';
+import '../../styles/kampfotos.css';
+
+const firstName = (prof) => String(prof?.full_name || prof?.name || '').trim().split(/\s+/)[0] || '';
 
 /**
- * "Kampbilleder" — viser uploadede billeder for en afsluttet kamp.
- * Deltagere kan tilføje/slette egne billeder.
+ * "Billeder" på en spillet 2v2-kamp. De, der var med, kan lægge billeder op og slette deres egne.
+ * Opretteren og admin kan se dem, hvis der er nogen; admin kan også slette.
  */
-export function MatchPhotosSection({ matchId, currentUserId, canUpload = false }) {
-  const [photos, setPhotos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [lightbox, setLightbox] = useState(null);
-  useCloseOnBack(Boolean(lightbox), () => setLightbox(null));
+export function MatchPhotosSection({ matchId, currentUserId, canUpload = false, isAdmin = false, profilesById = {} }) {
+  const ask = useConfirm();
   const fileRef = useRef(null);
+  const [photos, setPhotos] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const [message, setMessage] = useState('');
+  const [openIndex, setOpenIndex] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const relinkedRef = useRef(false);
+  // Skifter man kamp, mens der hentes eller lægges op, må svaret ikke lande på den nye kamp.
+  const currentRef = useRef(matchId);
+  currentRef.current = matchId;
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetchMatchPhotos(matchId)
-      .then((rows) => { if (!cancelled) setPhotos(rows); })
-      .catch((e) => { if (!cancelled) setError(e?.message || 'Kunne ikke hente billeder.'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+  const load = useCallback(async (options) => {
+    try {
+      const rows = await fetchMatchPhotos(matchId, options);
+      if (currentRef.current !== matchId) return;
+      setPhotos(rows);
+      setLoadFailed(false);
+    } catch (err) {
+      console.warn('Kampbilleder kunne ikke hentes:', err?.message || err);
+      if (currentRef.current === matchId) setLoadFailed(true);
+    }
   }, [matchId]);
 
-  const onPick = () => fileRef.current?.click();
+  useEffect(() => {
+    setPhotos(null);
+    setMessage('');
+    setOpenIndex(null);
+    relinkedRef.current = false;
+    void load();
+  }, [load]);
 
-  const onFiles = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length === 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      for (const file of files) {
-        const row = await uploadMatchPhoto(matchId, currentUserId, file);
-        setPhotos((prev) => [row, ...prev]);
+  const isMine = (photo) => String(photo.user_id) === String(currentUserId);
+  const ownerLabel = (photo) => {
+    if (isMine(photo)) return 'Lagt op af dig';
+    const name = firstName(profilesById[String(photo.user_id)]);
+    return name ? `Lagt op af ${name}` : 'Lagt op af en af spillerne';
+  };
+
+  // Har kampen stået åben i over en time, virker linket ikke længere. Så hentes der nye én gang.
+  const onImageError = () => {
+    if (relinkedRef.current) return;
+    relinkedRef.current = true;
+    void load({ fresh: true });
+  };
+
+  const list = photos || [];
+  const room = Math.max(0, MAX_PHOTOS_PER_PLAYER - list.filter(isMine).length);
+
+  const onFiles = async (event) => {
+    const picked = Array.from(event.target.files || []);
+    event.target.value = '';
+    const files = picked.slice(0, room);
+    if (!files.length) return;
+    setMessage('');
+    let failed = 0;
+    let lastError = null;
+    for (let i = 0; i < files.length; i += 1) {
+      setProgress({ now: i + 1, total: files.length });
+      try {
+        const row = await uploadMatchPhoto(matchId, currentUserId, files[i]);
+        if (currentRef.current === matchId && row) setPhotos((prev) => [row, ...(prev || [])]);
+      } catch (err) {
+        console.warn('Kampbillede kunne ikke lægges op:', err?.message || err);
+        failed += 1;
+        lastError = err;
       }
-    } catch (err) {
-      setError(err?.message || 'Upload fejlede.');
-    } finally {
-      setBusy(false);
+    }
+    setProgress(null);
+    if (currentRef.current !== matchId) return;
+    if (failed) {
+      const why = mapUserFacingError(lastError, 'Prøv igen.');
+      setMessage(files.length === 1 ? why : `${failed} af ${files.length} billeder kom ikke med. ${why}`);
+    } else if (picked.length > files.length) {
+      setMessage(`Du kan lægge ${MAX_PHOTOS_PER_PLAYER} billeder op fra hver kamp, så kun de første ${files.length} kom med.`);
     }
   };
 
   const onDelete = async (photo) => {
-    setBusy(true);
+    const ok = await ask({
+      title: 'Slet billedet?',
+      description: 'Det forsvinder for alle, der kan se kampens billeder. Det kan ikke fortrydes.',
+      confirmLabel: 'Ja, slet',
+      cancelLabel: 'Fortryd',
+      danger: true,
+    });
+    if (!ok) return;
+    setDeleting(true);
+    setMessage('');
     try {
       await deleteMatchPhoto(photo);
-      setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
-      setLightbox(null);
+      setPhotos((prev) => (prev || []).filter((p) => p.id !== photo.id));
+      if (list.length <= 1) setOpenIndex(null);
     } catch (err) {
-      setError(err?.message || 'Kunne ikke slette billedet.');
+      setOpenIndex(null);
+      setMessage(mapUserFacingError(err, 'Billedet blev ikke slettet. Prøv igen.'));
     } finally {
-      setBusy(false);
+      setDeleting(false);
     }
   };
 
-  if (loading) return null;
-  if (!canUpload && photos.length === 0) return null;
+  if (!canUpload && !list.length) return null;
+
+  const busy = Boolean(progress);
+  const loaded = photos !== null;
 
   return (
-    <div style={{ padding: '6px 0 4px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, color: theme.text, margin: 0 }}>Kampbilleder</h3>
-        {canUpload ? (
-          <button
-            type="button"
-            onClick={onPick}
-            disabled={busy}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'none', border: 'none', color: theme.accent, fontWeight: 600, fontSize: 13, cursor: busy ? 'wait' : 'pointer', padding: 0 }}
-          >
-            <ImagePlus size={14} aria-hidden />
-            {busy ? 'Uploader…' : 'Tilføj'}
-          </button>
+    <section className="pm-fotos">
+      <div className="pm-kd-section-h"><h3>Billeder</h3></div>
+      <div className="pm-fotos-kort">
+        {list.length ? (
+          <div className="pm-fotos-net">
+            {list.map((photo, i) => (
+              <button key={photo.id} type="button" onClick={() => setOpenIndex(i)} aria-label={`Se billede ${i + 1} af ${list.length} i stort`}>
+                <img src={photo.url} alt="" loading="lazy" decoding="async" onError={onImageError} />
+              </button>
+            ))}
+          </div>
         ) : null}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={onFiles}
-          style={{ display: 'none' }}
-        />
+
+        {loadFailed && !loaded ? (
+          <>
+            <p className="pm-fotos-tekst" role="alert">Billederne kunne ikke hentes.</p>
+            <button type="button" className="pm-knap pm-knap--kant" onClick={() => { void load(); }}>Prøv igen</button>
+          </>
+        ) : null}
+
+        {loaded && canUpload ? (
+          <>
+            <p className="pm-fotos-tekst">
+              {list.length ? '' : 'Tog I et billede? Læg det op her. '}
+              Kun kampens spillere, opretteren og admin kan se billederne.
+            </p>
+            {room > 0 || busy ? (
+              <button type="button" className="pm-knap pm-knap--kant" onClick={() => fileRef.current?.click()} disabled={busy}>
+                <ImagePlus size={20} aria-hidden />
+                <span aria-live="polite">
+                  {busy ? (progress.total > 1 ? `Lægger ${progress.now} af ${progress.total} op…` : 'Lægger op…') : 'Tilføj billeder'}
+                </span>
+              </button>
+            ) : (
+              <p className="pm-fotos-tekst">Du har lagt {MAX_PHOTOS_PER_PLAYER} billeder op, og flere er der ikke plads til. Slet et for at lægge et nyt op.</p>
+            )}
+            <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(',')} multiple onChange={onFiles} hidden aria-label="Vælg billeder" />
+          </>
+        ) : null}
+
+        {message ? <p className="pm-vindue-error" role="alert">{message}</p> : null}
       </div>
 
-      {error ? <div style={{ color: theme.red, fontSize: 12, marginBottom: 8 }}>{error}</div> : null}
-
-      {photos.length === 0 ? (
-        <button
-          type="button"
-          onClick={onPick}
-          disabled={busy}
-          style={{ width: '100%', padding: '18px', borderRadius: 'var(--pm-radius-sm)', border: `1.5px dashed ${theme.border}`, background: 'var(--pm-surface-muted)', color: theme.textLight, fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}
-        >
-          <ImagePlus size={20} aria-hidden />
-          Tilføj det første billede fra kampen
-        </button>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-          {photos.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setLightbox(p)}
-              style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 999, overflow: 'hidden', border: `1px solid ${theme.border}`, padding: 0, cursor: 'pointer', background: 'var(--pm-surface-muted)' }}
-            >
-              <img src={p.url} alt="Kampbillede" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {lightbox ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightbox(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-        >
-          <button
-            type="button"
-            onClick={() => setLightbox(null)}
-            aria-label="Luk"
-            style={{ position: 'absolute', top: 'max(20px, calc(env(safe-area-inset-top, 0px) + 12px))', right: 16, width: 40, height: 40, borderRadius: '50%', background: 'rgba(255,255,255,0.15)', border: 'none', color: 'var(--pm-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
-            <X size={20} />
-          </button>
-          <img
-            src={lightbox.url}
-            alt="Kampbillede"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 'var(--pm-radius-sm)', objectFit: 'contain' }}
-          />
-          {String(lightbox.user_id) === String(currentUserId) ? (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onDelete(lightbox); }}
-              disabled={busy}
-              style={{ position: 'absolute', bottom: 'max(24px, env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', padding: '10px 18px', borderRadius: 999, background: theme.redSolid, color: 'var(--pm-on-accent)', border: 'none', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
-            >
-              Slet billede
-            </button>
-          ) : null}
-        </div>
+      {openIndex != null && list.length ? (
+        <MatchPhotoViewer
+          photos={list}
+          startIndex={Math.min(openIndex, list.length - 1)}
+          ownerLabel={ownerLabel}
+          canDelete={(photo) => isMine(photo) || isAdmin}
+          deleting={deleting}
+          onDelete={onDelete}
+          onClose={() => setOpenIndex(null)}
+        />
       ) : null}
-    </div>
+    </section>
   );
 }
