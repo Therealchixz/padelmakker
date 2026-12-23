@@ -33,9 +33,16 @@ export function AppModal({
   backdropStyle = {},
   footer = null,
   showClose = false,
+  className = '',
 }) {
   const contentRef = useRef(null);
   const openerRef = useRef(null);
+  // Får vinduet en ny `onClose`, hver gang siden bag det gengives, må fokus ikke springe tilbage
+  // til den første knap.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   // Er lukning slået fra lige nu (fx mens der gemmes), bliver vinduet stående.
   useCloseOnBack(open && closeOnBack, closeOnEscape ? onClose : undefined);
 
@@ -59,7 +66,7 @@ export function AppModal({
     const onKeyDown = (event) => {
       if (event.key === "Escape" && closeOnEscape) {
         event.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
 
@@ -101,7 +108,7 @@ export function AppModal({
       if (lockBodyScroll) document.body.style.overflow = previousOverflow;
       if (openerRef.current && typeof openerRef.current.focus === "function") openerRef.current.focus();
     };
-  }, [closeOnEscape, lockBodyScroll, onClose, open]);
+  }, [closeOnEscape, lockBodyScroll, open]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -112,7 +119,7 @@ export function AppModal({
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
-      className="pm-app-modal-backdrop"
+      className={className ? `pm-app-modal-backdrop ${className}` : 'pm-app-modal-backdrop'}
       onClick={(event) => {
         if (!closeOnBackdrop) return;
         if (event.target === event.currentTarget) onClose?.();

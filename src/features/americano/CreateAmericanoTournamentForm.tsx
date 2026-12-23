@@ -16,17 +16,6 @@ import { AmericanoListCard } from './AmericanoListCard'
 import { getCreateFormSchedulePreview, getTournamentFormatLabel, recommendedCourtsPerRound } from './americanoDisplayUtils'
 import type { AmericanoOpponentPasses, AmericanoPlayerSlots, AmericanoPoints, AmericanoTournament, AmericanoTournamentFormat } from './types'
 
-export type CreatedTournamentInfo = {
-  id: string
-  name: string
-  format: AmericanoTournamentFormat
-  tournament_date: string
-  time_slot: string
-  player_slots: number
-  points_per_match: number
-  court_name: string | null
-}
-
 type Props = {
   userId: string
   displayName: string
@@ -34,7 +23,7 @@ type Props = {
   /** Spillerens eget niveau, som turneringen er for, hvis man ikke vælger andet. */
   level?: number | null
   courts: { id: string; name: string }[]
-  onCreated: (info: CreatedTournamentInfo) => Promise<void> | void
+  onCreated: (tournament: AmericanoTournament) => Promise<void> | void
 }
 
 type Form = {
@@ -109,6 +98,11 @@ function buildTournamentRow(form: Form, userId: string, venues: ReturnType<typeo
   }
 }
 
+/** Rækken, som listerne og kvitteringen viser den. */
+const asTournament = (row: ReturnType<typeof buildTournamentRow>, id: string): AmericanoTournament => ({
+  ...row, id, created_at: '', updated_at: '',
+})
+
 /** Når runderne på den tid, der er sat af? Ellers er der en knap, som retter tiden. */
 function TimeCheck({ rounds, minutes, duration, onFix }: { rounds: number; minutes: number; duration: number; onFix: (duration: number) => void }) {
   const ok = minutes <= duration
@@ -163,16 +157,7 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
         display_name: displayName.trim() || 'Spiller',
       })
       if (joinError) console.warn('opret americano/mexicano, opretteren blev ikke meldt til:', joinError.message)
-      await onCreated({
-        id: data.id,
-        name: row.name,
-        format: row.format,
-        tournament_date: row.tournament_date,
-        time_slot: row.time_slot,
-        player_slots: row.player_slots,
-        points_per_match: row.points_per_match,
-        court_name: row.court_name,
-      })
+      await onCreated(asTournament(row, data.id))
     } catch (err: unknown) {
       console.error('opret americano/mexicano:', err)
       setError(mapUserFacingError(err, 'Kunne ikke oprette turneringen. Prøv igen.'))
@@ -317,7 +302,7 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
         <>
           <Forhaandsvisning>
             <AmericanoListCard
-              tournament={{ ...row, id: 'ny', created_at: '', updated_at: '' } as AmericanoTournament}
+              tournament={asTournament(row, 'ny')}
               courtName={row.court_name || 'Bane ikke valgt'}
               participants={[{ user_id: userId, display_name: displayName, avatar }]}
               status="registration"

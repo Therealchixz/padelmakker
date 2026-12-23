@@ -4,8 +4,8 @@ import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
-import { theme, btn, font } from '../lib/platformTheme';
-import { Plus, Check, Copy, ArrowRight } from 'lucide-react';
+import { btn } from '../lib/platformTheme';
+import { Plus, Check } from 'lucide-react';
 import { ScopeSearchControls } from '../components/ScopeSearchControls';
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { PlayerProfileModal } from './PlayerProfileModal';
@@ -37,11 +37,11 @@ import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { notifyLeagueStarted } from '../lib/notifyKampeEntityStarted';
 import { sendPushNotificationsForUsers } from '../lib/notifications';
 import { CreateLeagueForm } from './CreateLeagueForm';
-import { formatMatchDateDa } from '../lib/matchDisplayUtils';
+import { CreatedLeagueReceipt } from './CreatedLeagueReceipt';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
 import { buildAdminChatPath } from '../lib/adminContactUtils';
 import { shareLeague, shareResultToastMessage } from '../lib/shareUtils';
-import { useCloseOnBack, useGoBack } from '../lib/useCloseOnBack';
+import { leaveForm, useGoBack } from '../lib/useCloseOnBack';
 import {
   parseKampeDetailRoute,
   buildKampeLigaDetailPath,
@@ -216,8 +216,6 @@ export function LigaTab({
   const [profileTeam, setProfileTeam] = useState(null);
   const [profileTeamLeagueId, setProfileTeamLeagueId] = useState(null);
   const [createdLeagueReceipt, setCreatedLeagueReceipt] = useState(null);
-  useCloseOnBack(Boolean(createdLeagueReceipt), () => setCreatedLeagueReceipt(null));
-  const [ligaReceiptUrlCopied, setLigaReceiptUrlCopied] = useState(false);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -631,7 +629,7 @@ export function LigaTab({
       const { data: created, error } = await supabase.from('leagues').insert(row).select('id').single();
       if (error) throw error;
       await setCreateOpen(false, { created: true });
-      setCreatedLeagueReceipt({ ...row, id: created.id });
+      setCreatedLeagueReceipt({ ...row, id: created.id, status: 'registration' });
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -1114,128 +1112,18 @@ export function LigaTab({
         />
       ) : null}
 
-      {/* Liga oprettet kvittering */}
-      {createdLeagueReceipt && (() => {
-        const r = createdLeagueReceipt;
-        const ligaUrl = typeof window !== 'undefined'
-          ? `${window.location.origin}${buildKampeLigaDetailPath(r.id)}`
-          : buildKampeLigaDetailPath(r.id);
-        const handleCopy = () => {
-          if (!ligaUrl) return;
-          navigator.clipboard?.writeText(ligaUrl).then(() => {
-            setLigaReceiptUrlCopied(true);
-            setTimeout(() => setLigaReceiptUrlCopied(false), 2000);
-          }).catch(() => showToast('Kopiering mislykkedes'));
-        };
-        return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: theme.bg, display: 'flex', flexDirection: 'column', fontFamily: font }}>
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', padding: 'max(10px, calc(env(safe-area-inset-top) + 8px)) 14px 10px', borderBottom: '1px solid ' + theme.border, background: theme.surface, flexShrink: 0 }}>
-              <h2 style={{ flex: 1, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, textAlign: 'center' }}>PadelMakker</h2>
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 80 }}>
-              {/* Checkmark */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
-                <div style={{ width: 72, height: 72, borderRadius: '50%', background: theme.navy, color: 'var(--pm-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={32} strokeWidth={2.8} />
-                </div>
-              </div>
-
-              {/* Title */}
-              <div style={{ textAlign: 'center', padding: '16px 32px 0' }}>
-                <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.3px', color: theme.text }}>Liga oprettet!</div>
-                <p style={{ fontSize: 13, color: theme.textMid, marginTop: 6, marginBottom: 0 }}>Ligaen er synlig i oversigten, og hold kan tilmelde sig nu.</p>
-              </div>
-
-              {/* Summary card */}
-              <div style={{ margin: '16px 18px 0', background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, padding: '14px 16px' }}>
-                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ background: theme.navy, color: 'var(--pm-on-accent)', borderRadius: 6, padding: '3px 9px', fontSize: 12, fontWeight: 700, letterSpacing: 0 }}>Liga</span>
-                  {Number(r.num_divisions) > 1 ? (
-                    <span style={{ background: theme.navyBg || 'var(--pm-navy-bg)', color: theme.navy, borderRadius: 6, padding: '3px 9px', fontSize: 12, fontWeight: 600 }}>{r.num_divisions} divisioner</span>
-                  ) : null}
-                  <span style={{ background: theme.greenBg, color: theme.green, borderRadius: 6, padding: '3px 9px', fontSize: 12, fontWeight: 600 }}>Tilmelding åben</span>
-                </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: theme.text, marginTop: 10 }}>{r.name}</div>
-                {(() => {
-                  const sys = ligaMatchSystemLabel(r.match_system);
-                  const rows = [];
-                  if (sys) {
-                    rows.push([
-                      'Kampsystem',
-                      r.match_system === 'knockout'
-                        ? sys
-                        : `${sys} · ${r.points_win ?? 3} sejr · ${r.points_draw ?? 1} tiebreak-tab · ${r.points_loss ?? 0} nederlag`,
-                    ]);
-                  }
-                  if (r.start_date || r.end_date) rows.push(['Sæson', `${r.start_date ? formatMatchDateDa(r.start_date) : '?'}${r.end_date ? ` – ${formatMatchDateDa(r.end_date)}` : ''}`]);
-                  if (r.registration_deadline) rows.push(['Tilmeldingsfrist', formatMatchDateDa(r.registration_deadline)]);
-                  if (r.region) rows.push(['Region', r.region]);
-                  if (r.max_teams) rows.push(['Maks. hold', String(r.max_teams)]);
-                  return rows.map(([label, value]) => (
-                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, marginTop: 6 }}>
-                      <span style={{ color: theme.textLight, flexShrink: 0 }}>{label}</span>
-                      <span style={{ color: theme.text, fontWeight: 600, textAlign: 'right' }}>{value}</span>
-                    </div>
-                  ));
-                })()}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, paddingTop: 12, borderTop: '1px solid ' + theme.border }}>
-                  <span style={{ fontSize: 12, color: theme.textMid }}>Hold tilmeldt</span>
-                  <span style={{ fontSize: 12, color: theme.textMid, fontWeight: 600 }}>0 hold</span>
-                </div>
-              </div>
-
-              {/* Share section */}
-              <div style={{ fontSize: 11, fontWeight: 700, color: theme.textMid, padding: '16px 18px 8px' }}>
-                Del liga
-              </div>
-              <div style={{ margin: '0 18px 12px', background: theme.surface, borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px' }}>
-                <span style={{ flex: 1, fontSize: 12, color: theme.textMid, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {ligaUrl || 'padelmakker.dk/liga/…'}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 999, border: '1px solid ' + theme.border, background: theme.surfaceAlt, color: ligaReceiptUrlCopied ? theme.green : theme.textMid, cursor: 'pointer', flexShrink: 0, fontFamily: font }}
-                >
-                  <Copy size={12} />
-                  {ligaReceiptUrlCopied ? 'Kopieret!' : 'Kopiér'}
-                </button>
-              </div>
-
-              {/* Action buttons */}
-              <div style={{ padding: '0 18px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (typeof navigator !== 'undefined' && navigator.share) {
-                      void navigator.share({ title: r.name, url: ligaUrl }).catch(() => {});
-                    } else {
-                      handleCopy();
-                    }
-                  }}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '11px 16px', borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, background: theme.surface, color: theme.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: font }}
-                >
-                  Invitér hold til ligaen
-                </button>
-              </div>
-            </div>
-
-            {/* CTA bar */}
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(12px + env(safe-area-inset-bottom))', background: theme.surface, borderTop: '1px solid ' + theme.border }}>
-              <button
-                type="button"
-                onClick={() => setCreatedLeagueReceipt(null)}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '13px 16px', borderRadius: 'var(--pm-radius-sm)', border: 'none', background: theme.navy, color: 'var(--pm-on-accent)', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: font }}
-              >
-                Gå til liga-oversigt
-                <ArrowRight size={16} strokeWidth={2.4} />
-              </button>
-            </div>
-          </div>
-        );
-      })()}
+      {createdLeagueReceipt ? (
+        <CreatedLeagueReceipt
+          league={createdLeagueReceipt}
+          showToast={showToast}
+          onShare={(league) => void shareThisLeague(league, 0)}
+          onOpen={(id) => {
+            setCreatedLeagueReceipt(null);
+            leaveForm(() => (embedInKampe ? openLigaDetail(id) : setSelectedLeagueId(id)));
+          }}
+          onClose={() => setCreatedLeagueReceipt(null)}
+        />
+      ) : null}
     </div>
   );
 }
