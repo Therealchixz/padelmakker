@@ -177,7 +177,6 @@ export function ChatMessageList({
                   showAvatar={showAvatar}
                   showReadReceipt={i === lastMineIndex}
                   showSenderName={showSenderNames && item.from === 'them' && !groupedWithPrev}
-                  avatarId={item.senderId}
                   avatarName={item.senderName}
                   avatarUrl={item.senderAvatar}
                   onReact={item.sendState ? undefined : onReact}

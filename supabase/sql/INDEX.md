@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 188 |
-| ...med en identisk fil i `supabase/sql/` | 142 |
+| Funktioner i migrations (= i drift) | 191 |
+| ...med en identisk fil i `supabase/sql/` | 145 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -27,12 +27,15 @@ kan efterprøves direkte mod den kørende database.
 |---|---|---|---|
 | `_admin_audit_log` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `_americano_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
-| `_create_notification_core` | `20261222195838_besked_ved_afvist_anmodning.sql` | `besked_ved_afvist_anmodning.sql` | 1 |
+| `_create_notification_core` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
 | `_growth_user_qualified` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
 | `_insert_system_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_league_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
 | `_league_score_error` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | — |
+| `_match_notice` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
+| `_match_when_text` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
 | `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
+| `_notify_match_waitlist` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
 | `_result_error_entity_completed_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | 2 |
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
@@ -132,11 +135,11 @@ kan efterprøves direkte mod den kørende database.
 | `is_league_participant` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
 | `is_user_admin_verified` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `join_match` | `00000000000000_baseline_schema.sql` | — | — |
-| `join_open_match` | `00000000000000_baseline_schema.sql` | `join_open_match_court_side_param.sql`<br>`join_open_match_rpc.sql` | 1 |
+| `join_open_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 3 |
 | `kampe_unread_badge_count` | `00000000000000_baseline_schema.sql` | `kampe_unread_badge_count.sql` | — |
-| `kick_player_from_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `kick_player_from_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
 | `league_team_messages_set_league_id` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
-| `leave_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `leave_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
 | `list_dm_conversation_summaries` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | 2 |
 | `list_pending_match_proposals` | `00000000000000_baseline_schema.sql` | `play_intent_pool.sql` | — |
 | `log_app_return` | `20260924171250_app_return_tracking.sql` | `app_return_tracking.sql` | — |

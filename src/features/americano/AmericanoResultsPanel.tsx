@@ -11,6 +11,7 @@ import { SkeletonRows } from '../../components/ScreenSkeleton'
 import { countLabel } from '../../lib/danishCount'
 import { notifyAmericanoTournamentCompleted } from '../../lib/notifyKampeEntityComplete'
 import { TOURNAMENT_ELO_LABEL } from '../../lib/tournamentCopy'
+import { useLiveRefetch } from '../../lib/useLiveRefetch'
 import { advanceMexicanoRoundIfReady } from '../../lib/mexicanoAdvance.js'
 import {
   buildNextMexicanoRoundIfReady,
@@ -145,6 +146,13 @@ export function AmericanoResultsPanel({
   useEffect(() => {
     void load()
   }, [load])
+
+  // Resultatet fra den anden bane (og næste runde) dukker op af sig selv.
+  useLiveRefetch({
+    name: `americano-kampe-${tournament.id}`,
+    tables: [{ table: 'americano_matches', filter: `tournament_id=eq.${tournament.id}` }],
+    onChange: () => void load(),
+  })
 
   const participantIdsOrdered = useMemo(
     () => orderParticipantsForSchedule(participants, tournament.id),

@@ -435,30 +435,6 @@ export function AuthProvider({ children }) {
     return () => stopPresence()
   }, [user?.id])
 
-  /**
-   * Realtids-overvågning af ban-status — kører kun når user?.id ændres.
-   * Bruger setBanNotice (i stedet for alert) for ikke at blokere UI-tråden.
-   */
-  useEffect(() => {
-    if (!user?.id) return undefined
-    const channel = supabase
-      .channel(`profile-status-${user.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
-        (payload) => {
-          if (payload.new?.is_banned) {
-            void enforceBanLogout(payload.new.ban_reason || '')
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      try { supabase.removeChannel(channel) } catch { /* ignore */ }
-    }
-  }, [user?.id, enforceBanLogout])
-
   useEffect(() => {
     activeUserIdRef.current = user?.id != null ? String(user.id) : ''
   }, [user?.id])

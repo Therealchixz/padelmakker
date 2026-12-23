@@ -28,7 +28,8 @@ export function ConfirmDialog({
       role="alertdialog"
       aria-modal="true"
       aria-label={title || message}
-      style={{ position: 'fixed', inset: 0, background: theme.overlay, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}
+      // Over de vinduer, der spørger herfra (højst: "Bekræft resultat", 2900).
+      style={{ position: 'fixed', inset: 0, background: theme.overlay, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3500, padding: '20px' }}
       onClick={notice ? undefined : onCancel}
     >
       <div

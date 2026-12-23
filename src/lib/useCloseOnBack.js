@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { backStack } from './backStack';
 import { useConfirm } from './ConfirmDialogProvider';
@@ -38,7 +38,8 @@ export function useStepsOnBack(step, goTo, first = 1) {
   useEffect(() => {
     goToRef.current = goTo;
   });
-  useEffect(() => {
+  // Før skærmen tegnes: kan man se det nye trin, skal tilbage også kende det.
+  useLayoutEffect(() => {
     const open = releases.current;
     while (open.length < step - first) {
       const target = first + open.length;

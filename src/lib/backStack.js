@@ -96,6 +96,10 @@ export function createBackStack(win) {
 
   const onPop = () => {
     const have = depth();
+    // Et lag, der åbner i samme øjeblik, har måske ikke fået sit skridt endnu. Så lukkes der lige så
+    // mange lag, som der er gået skridt tilbage, regnet fra det øverste. Før røg man to trin tilbage.
+    const samePage = index() === lastIndex;
+    const hadStep = samePage ? Math.min(layers.length, lastDepth) : layers.length;
     remember();
     if (moving) {
       moving = false;
@@ -105,7 +109,8 @@ export function createBackStack(win) {
     }
     // Brugeren gik tilbage: luk de lag, hvis skridt er væk. Siger et lag nej (fx fordi det er ved
     // at gemme), er det her stadig bagefter og får sit skridt igen.
-    layers.slice(have).reverse().forEach((layer) => layer.close?.());
+    const back = Math.max(0, hadStep - have);
+    layers.slice(layers.length - back).reverse().forEach((layer) => layer.close?.());
     schedule(AFTER_BACK_MS);
   };
   win.addEventListener('popstate', onPop);
@@ -116,6 +121,11 @@ export function createBackStack(win) {
       const at = layers.findIndex((l) => ORDER[l.kind] > ORDER[layer.kind]);
       layers.splice(at === -1 ? layers.length : at, 0, layer);
       schedule();
+      // Skridtet skal ligge der, før det nye kan ses. Ellers går et hurtigt "tilbage" for langt. Vi
+      // venter kun, til de vinduer, der åbner og lukker sammen, har meldt sig.
+      queueMicrotask(() => {
+        if (layers.length > depth()) sync();
+      });
       return () => {
         const i = layers.indexOf(layer);
         if (i === -1) return;

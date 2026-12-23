@@ -138,6 +138,14 @@ export async function confirmPadelMatchResult({
   };
 }
 
+/** Et resultat, der afvises, er væk, og kampen skal skrives ind igen. Derfor spørges der først. */
+export const REJECT_RESULT_CONFIRM = {
+  message: 'Er resultatet forkert? Så bliver det slettet, og I skal skrive det ind igen.',
+  confirmLabel: 'Ja, afvis',
+  danger: true,
+};
+export const REJECT_RESULT_TOAST = 'Resultatet er afvist. Skriv det rigtige ind fra kampen.';
+
 export async function rejectPadelMatchResult({
   supabaseClient,
   createNotificationFn,

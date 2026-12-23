@@ -33,6 +33,11 @@ function fakeWindow(url = '/dashboard/hjem', state = { usr: null, key: 'a', idx:
       },
     },
   };
+  /** Et tilbage, der var på vej i forvejen, lander i samme øjeblik. */
+  const landNow = (delta) => {
+    at += delta;
+    listeners.forEach((fn) => fn());
+  };
   /** Det, routeren gør, når appen skifter side. */
   const router = {
     push(path) {
@@ -42,7 +47,7 @@ function fakeWindow(url = '/dashboard/hjem', state = { usr: null, key: 'a', idx:
       win.history.replaceState({ usr: null, key: path, idx: win.history.state.idx }, '', path);
     },
   };
-  return { win, router, entries, at: () => at, url: () => entries[at].url };
+  return { win, router, entries, landNow, at: () => at, url: () => entries[at].url };
 }
 
 /** Åbner et lag, der lukker sig selv, når det bliver bedt om det (som et vindue i appen). */
@@ -110,6 +115,36 @@ test('et vindue afløser et andet uden et ekstra skridt', async () => {
   await wait(150);
   assert.deepEqual(log, ['hvornår']);
   assert.equal(w.at(), 0);
+  stack.destroy();
+});
+
+test('et nyt trin har sit skridt i historikken, før skærmen tegnes', async () => {
+  const w = fakeWindow();
+  const stack = createBackStack(w.win);
+  open(stack, 'page', [], 'trin 2');
+  await null;
+  assert.equal(w.at(), 1);
+  stack.destroy();
+});
+
+test('tilbage i samme øjeblik, som et nyt trin kommer frem, går kun ét trin tilbage', async () => {
+  const w = fakeWindow();
+  const stack = createBackStack(w.win);
+  const log = [];
+  open(stack, 'guard', log, 'er du sikker');
+  open(stack, 'page', log, 'trin 2');
+  await wait(10);
+  assert.equal(w.at(), 2);
+  // Browseren lander på skridtet før, da trin 3 lige er åbnet og ikke har fået sit skridt endnu.
+  open(stack, 'page', log, 'trin 3');
+  w.landNow(-1);
+  await wait(150);
+  assert.deepEqual(log, ['trin 3']);
+  // Resten ligger rigtigt bagefter: ét skridt for hvert lag, der stadig er åbent.
+  assert.equal(w.at(), 2);
+  w.win.history.go(-1);
+  await wait(150);
+  assert.deepEqual(log, ['trin 3', 'trin 2']);
   stack.destroy();
 });
 

@@ -11,7 +11,6 @@ export function ChatBubble({
   groupedWithNext = false,
   showAvatar = false,
   showReadReceipt = false,
-  avatarId,
   avatarName,
   avatarUrl = null,
   showSenderName = false,
@@ -58,7 +57,6 @@ export function ChatBubble({
           <div className="pm-chat-v2-bubble-avatar-slot">
             {showAvatar ? (
               <ChatInitialsAvatar
-                id={avatarId || message.senderId}
                 name={avatarName || message.senderName}
                 avatar={avatarUrl || message.senderAvatar}
                 size={28}

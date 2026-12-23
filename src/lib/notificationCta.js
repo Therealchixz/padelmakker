@@ -8,6 +8,8 @@ export function notificationCtaLabel(n, clickTarget, kampeTarget) {
   let label;
   if (clickTarget.kind === 'admin') label = n.type === 'result_error_report' ? 'Åbn Admin → Fejl' : 'Åbn Admin → Anmeldelser';
   else if (n.type === 'result_submitted') label = 'Se resultatet';
+  else if (clickTarget.kind === 'kampe-list') label = 'Se andre kampe';
+  else if (clickTarget.kind === 'messages') label = 'Åbn chatten';
   else if (kampeTarget) label = kampeFocusFooterLabel(kampeTarget.format, n.type);
   else if (clickTarget.kind === 'profile') label = 'Åbn din profil';
   else if (clickTarget.kind === 'proposal-popup') label = 'Bekræft kampen';

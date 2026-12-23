@@ -1,27 +1,5 @@
 import { clockDa } from './clockDa.js';
 
-const AVATAR_COLORS = ['#16377E', '#04704C', '#6D28D9', '#9A4A00', '#B4181E', '#075E78'];
-
-export function hashString(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = ((h << 5) - h) + str.charCodeAt(i);
-    h |= 0;
-  }
-  return Math.abs(h);
-}
-
-export function initialsFromName(name = '') {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
-}
-
-export function colorFromId(id = '') {
-  return AVATAR_COLORS[hashString(String(id)) % AVATAR_COLORS.length];
-}
-
 export function formatInboxTime(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr);

@@ -339,22 +339,7 @@ export function AdminTab({ initialSubTab = null }) {
       .channel('admin-subtab-badges-' + user.id)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'user_reports' },
-        () => { void refreshSubTabBadges(); },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'rating_admin_flags' },
-        () => { void refreshSubTabBadges(); },
-      )
-      .on(
-        'postgres_changes',
         { event: '*', schema: 'public', table: 'match_results' },
-        () => { void refreshSubTabBadges(); },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'result_error_reports' },
         () => { void refreshSubTabBadges(); },
       )
       .on(

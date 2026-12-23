@@ -35,6 +35,7 @@ import { calculateAndApplyElo } from '../lib/applyEloMatch';
 import {
   createNotification,
   createNotificationsForUsers,
+  sendMatchNoticePushes,
   sendPushNotificationsForUsers,
 } from '../lib/notifications';
 import { activateSeekingPlayer, deactivateSeekingPlayer } from '../lib/seekingPlayerUtils';
@@ -50,6 +51,7 @@ import { CreatedMatchReceipt } from '../components/kampe/CreatedMatchReceipt';
 import { EditMatchModal } from '../components/kampe/EditMatchModal';
 import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
+import { matchJoinRequestView } from '../lib/matchJoinRequest.js';
 import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed } from '../lib/matchJoinUtils';
 import { openPlayerChat } from '../lib/playerChat';
 import {
@@ -58,7 +60,7 @@ import {
 } from '../lib/matchPlayerCourtSide';
 import { submitPadelMatchResult } from '../lib/submitPadelMatchResult';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
-import { canConfirmPadelMatchResult, confirmPadelMatchResult, rejectPadelMatchResult } from '../lib/resolvePadelMatchResult';
+import { REJECT_RESULT_CONFIRM, REJECT_RESULT_TOAST, canConfirmPadelMatchResult, confirmPadelMatchResult, rejectPadelMatchResult } from '../lib/resolvePadelMatchResult';
 import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from '../lib/kampeNotificationTypes';
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
@@ -129,7 +131,7 @@ import { fetchOpenEvents } from '../lib/openEventsFetch';
 import { whenKey } from '../lib/kampeDayGroups';
 import { venueDistanceLabel } from '../lib/venueCoords';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
-import { matchJoinPushContent } from '../lib/matchJoinNotice';
+import { firstNameOf, joinAnswerNotice, joinAskNotice, matchJoinPushContent, matchWhereWhen } from '../lib/matchJoinNotice';
 import { getMatchVenueOptions } from '../lib/matchVenueOptions';
 import { countLabel } from '../lib/danishCount';
 
@@ -715,6 +717,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             type === "match_join" ||
             type === "match_full" ||
             type === "match_cancelled" ||
+            type === "match_updated" ||
             type === "match_invite"
           ) {
             void loadData();
@@ -747,6 +750,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, scheduleRefetch)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_players" }, scheduleRefetch)
       .on("postgres_changes", { event: "*", schema: "public", table: "match_join_requests" }, scheduleRefetch)
+      .on("postgres_changes", { event: "*", schema: "public", table: "match_results" }, scheduleRefetch)
       .subscribe((status) => {
         if (cancelled) return;
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -1025,7 +1029,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           : `Du er tilmeldt Hold ${joinedTeam}${courtSide ? ` · ${courtSideLabel(courtSide)}` : ''}! ⚔️`
       );
       await loadData();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
+    } catch (e) {
+      showToast(mapUserFacingError(e), 'error');
+      // Nåede en anden det først, skal pladserne på skærmen passe med det, der lige blev sagt.
+      await loadData();
+    }
     finally { setBusyId(null); }
   };
 
@@ -1234,35 +1242,30 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       ? ' Din gæst bliver også fjernet.'
       : '';
 
+    const others = playersWithAccount(matchPlayers[matchId] || []).filter((p) => String(p.user_id) !== String(user.id));
+    const alone = others.length === 0;
     const ok = await ask({
-      title: isCreator ? 'Slet kampen?' : 'Forlad kampen?',
-      description: isCreator
-        ? `Du er opretter — kampen overdrages til den næste spiller, eller slettes hvis du er den eneste.${guestNotice}${soonNotice}`
+      title: alone ? 'Slet kampen?' : 'Forlad kampen?',
+      description: alone
+        ? `Der er ikke andre med, så kampen bliver slettet.${guestNotice}`
+        : isCreator
+        ? `De andre får besked, og en af dem overtager kampen. Vil du aflyse for alle, så vælg "Slet kamp" i stedet.${guestNotice}${soonNotice}`
         : `Din plads bliver ledig igen, og de andre spillere får besked.${guestNotice}${soonNotice}`,
-      confirmLabel: isCreator ? 'Slet / forlad' : 'Forlad kampen',
-      cancelLabel: isCreator ? 'Fortryd' : 'Bliv i kampen',
+      confirmLabel: alone ? 'Ja, slet' : 'Forlad kampen',
+      cancelLabel: alone ? 'Fortryd' : 'Bliv i kampen',
       danger: true,
     });
     if (!ok) return;
 
     setBusyId(matchId);
     try {
-      const isCreator = match && String(match.creator_id) === String(user.id);
       const leaveResult = await rpcLeaveMatch(matchId);
-      if (!isCreator && match?.creator_id && !leaveResult?.cancelled) {
-        const leaveNotifyErr = await createNotification(
-          match.creator_id,
-          'match_join',
-          'Spiller afmeldt ❌',
-          `${myDisplayName} er afmeldt kampen.`,
-          matchId,
-        );
-        if (leaveNotifyErr) console.warn('leave notify:', leaveNotifyErr.message || leaveNotifyErr);
-      }
+      // Databasen har skrevet beskederne; her sendes de samme til telefonen.
+      void sendMatchNoticePushes(leaveResult?.notices, matchId);
       if (leaveResult?.cancelled) {
-        showToast("Kampen er slettet (ingen spillere tilbage).");
+        showToast("Kampen er slettet.");
       } else if (leaveResult?.creator_transferred) {
-        showToast("Du er afmeldt. Kampen er givet videre.");
+        showToast("Du er afmeldt. En af de andre har overtaget kampen.");
       } else {
         showToast("Du er afmeldt.");
       }
@@ -1279,8 +1282,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const requestJoin = async (matchId) => {
     setBusyId(matchId + '-req');
     const match = matches.find((m) => String(m.id) === String(matchId));
-    const isClosed = (match?.match_type || 'open') === 'closed';
+    const isClosed = (match?.match_type || 'open') === 'closed' && match?.status !== 'full';
     try {
+      // Var man med før og gik igen, ligger den gamle, godkendte anmodning der endnu.
+      await supabase.from("match_join_requests").delete().eq("match_id", matchId).eq("user_id", user.id).eq("status", "approved");
       const { error } = await supabase.from("match_join_requests").insert({
         match_id: matchId,
         user_id: user.id,
@@ -1289,20 +1294,19 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         status: "pending",
       });
       if (error) throw error;
+      const notice = joinAskNotice({ name: myDisplayName, match, waitlist: !isClosed });
       const { error: nErr } = await supabase.rpc("notify_creator_join_request", {
         p_match_id: matchId,
-        p_title: isClosed ? "Ny tilmeldingsanmodning 🔒" : "Ny på ventelisten",
-        p_body: isClosed
-          ? `${myDisplayName} anmoder om at deltage i din lukkede kamp.`
-          : `${myDisplayName} vil på ventelisten til din fulde kamp.`,
+        p_title: notice.title,
+        p_body: notice.body,
       });
       if (nErr) console.warn("notify_creator_join_request:", nErr.message || nErr);
-      showToast(isClosed ? "Anmodning sendt! Venter på godkendelse 🔒" : "Du er skrevet på ventelisten!");
+      showToast(isClosed ? "Du har bedt om en plads. Du får besked, når opretteren har svaret." : "Du er skrevet på ventelisten!");
       await loadData();
     } catch (e) {
       if (e.code === "23505") {
         showToast(isClosed
-          ? "Du har allerede anmodet om at deltage i denne kamp."
+          ? "Du har allerede bedt om en plads i kampen."
           : "Du står allerede på ventelisten.");
       } else {
         showToast(mapUserFacingError(e), 'error');
@@ -1319,7 +1323,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         .eq("id", requestId)
         .eq("user_id", user.id);
       if (error) throw error;
-      showToast("Du er fjernet fra ventelisten.");
+      showToast("Du er skrevet af igen.");
       await loadData();
     } catch (e) {
       showToast(mapUserFacingError(e), 'error');
@@ -1340,8 +1344,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       if (!data?.success) throw new Error(data?.error || "Ukendt fejl");
 
       const teamNum = data.team;
-      const approveErr = await createNotification(reqUserId, "match_join", "Anmodning godkendt! 🎾",
-        `${myDisplayName} har godkendt din tilmeldingsanmodning. Du er sat på Hold ${teamNum}.`, matchId);
+      const answer = joinAnswerNotice({ approved: true, creatorName: myDisplayName, team: teamNum, match: matches.find((m) => String(m.id) === String(matchId)) });
+      const approveErr = await createNotification(reqUserId, "match_join", answer.title, answer.body, matchId);
       if (approveErr) console.warn("approve join notify:", approveErr.message || approveErr);
 
       showToast(`${reqUserName} er godkendt og sat på Hold ${teamNum}!`);
@@ -1358,11 +1362,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         .update({ status: "rejected" }).eq("id", requestId);
       if (error) throw error;
 
-      const rejectErr = await createNotification(reqUserId, "match_join", "Anmodning afvist",
-        `Din anmodning om at deltage i kampen er desværre ikke godkendt.`, matchId);
+      const answer = joinAnswerNotice({ approved: false, match: matches.find((m) => String(m.id) === String(matchId)) });
+      const rejectErr = await createNotification(reqUserId, "match_join", answer.title, answer.body, matchId);
       if (rejectErr) console.warn("reject join notify:", rejectErr.message || rejectErr);
 
-      showToast(`Anmodning fra ${reqUserName} afvist.`, 'success');
+      showToast(`${reqUserName} har fået et nej.`, 'success');
       await markJoinRequestNotifsRead(matchId);
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
@@ -1373,10 +1377,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   const kickPlayer = async (matchId, targetUserId, targetName = "spilleren") => {
     const label = String(targetName || "spilleren").trim();
-    const actor = isAdmin ? "admin" : "kampopretter";
     const ok = await ask({
       title: `Fjern ${label}?`,
-      description: `${label} bliver fjernet fra kampen som ${actor}. De vil modtage en notifikation.`,
+      description: `${label} mister sin plads og får besked om det.`,
       confirmLabel: "Ja, fjern",
       cancelLabel: "Fortryd",
       danger: true,
@@ -1386,6 +1389,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId + '-kick-' + targetUserId);
     try {
       const result = await rpcKickPlayer(matchId, targetUserId);
+      void sendMatchNoticePushes(result?.notices, matchId);
       showToast(result?.cancelled ? "Spiller fjernet — kampen er annulleret." : "Spiller fjernet.");
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
@@ -1498,7 +1502,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           cancelNotifyIds,
           "match_cancelled",
           "Kamp aflyst ❌",
-          isAdmin ? "En admin har aflyst kampen." : `${myDisplayName} har aflyst kampen.`,
+          `${isAdmin && String(match.creator_id) !== String(user.id) ? "En admin" : firstNameOf(myDisplayName)} har aflyst kampen ${matchWhereWhen(match)}.`,
           matchId,
         );
       }
@@ -1954,6 +1958,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   };
 
   const rejectResult = async (matchId) => {
+    if (!(await ask(REJECT_RESULT_CONFIRM))) return;
     setBusyId(matchId);
     try {
       const mr = matchResults[matchId];
@@ -1973,7 +1978,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         return;
       }
 
-      showToast("Resultat afvist. Indrapportér igen.", 'info');
+      showToast(REJECT_RESULT_TOAST, 'info');
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -2386,50 +2391,24 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         disabled: busy,
       };
     }
-    if (isClosed && status === "open" && left > 0 && !joined && !isCreator) {
-      if (!myRequest) {
-        return {
-          label: busyId === m.id + "-req" ? "Sender..." : "Anmod om tilmelding",
-          shortLabel: busyId === m.id + "-req" ? "Sender..." : "Bed om plads",
-          onClick: () => void requestJoin(m.id),
-          disabled: busyId === m.id + "-req",
-        };
-      }
-      if (myRequest.status === "approved") {
-        // Approve indsætter allerede spilleren — ingen separat "join efter godkendelse".
-        return {
-          label: "Godkendt — genindlæs",
-          onClick: () => void loadData(),
-          disabled: busy,
-          variant: "secondary",
-        };
-      }
+    const ask = matchJoinRequestView({ isClosed, isFull, joined, isCreator, status, request: myRequest });
+    if (ask.kind === "ask") {
+      const sending = busyId === m.id + "-req";
+      return {
+        label: sending ? "Sender..." : ask.label,
+        onClick: () => void requestJoin(m.id),
+        disabled: sending,
+        quietInList: isFull,
+      };
     }
-    if (!isClosed && (status === "open" || status === "full") && isFull && !joined && !isCreator) {
-      if (!myRequest) {
-        return {
-          label: busyId === m.id + "-req" ? "Sender..." : "Skriv på venteliste",
-          onClick: () => void requestJoin(m.id),
-          disabled: busyId === m.id + "-req",
-          quietInList: true,
-        };
-      }
-      if (myRequest.status === "pending") {
-        return {
-          label: busyId === m.id + "-cancel-req" ? "Fjerner..." : "Forlad venteliste",
-          onClick: () => void cancelJoinRequest(m.id, myRequest.id),
-          disabled: busyId === m.id + "-cancel-req",
-          variant: "secondary",
-        };
-      }
-      if (myRequest.status === "approved") {
-        return {
-          label: "Godkendt — genindlæs",
-          onClick: () => void loadData(),
-          disabled: busy,
-          variant: "secondary",
-        };
-      }
+    if (ask.kind === "waiting") {
+      const removing = busyId === m.id + "-cancel-req";
+      return {
+        label: removing ? "Fjerner..." : ask.label,
+        onClick: () => void cancelJoinRequest(m.id, myRequest.id),
+        disabled: removing,
+        variant: "secondary",
+      };
     }
     // Mangler der spillere, er det vigtigste at få delt linket. Er I fire, kan alle fire
     // starte kampen fra en time før (matchLifecycle.js, ejeren 22. dec. 2026).
@@ -2473,7 +2452,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // gengaeld ville en overset afhaengighed give praecis den slags forAeldede
   // vaerdier som rettelsen ovenfor (adminCanAct) fjernede. Hoerer til opdelingen
   // af denne fil, ikke til en lap her.
-  }, [busyId, cancelJoinRequest, adminCanAct, loadData, requestJoin, shareMatch, startMyMatch, user.id]);
+  }, [busyId, cancelJoinRequest, adminCanAct, requestJoin, shareMatch, startMyMatch, user.id]);
 
   const renderJoinRequestsPanel = (m, bundle) => {
     const { isCreator, pendingRequests, isClosed, left } = bundle.cardState;
@@ -2492,16 +2471,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     if (pendingRequests.length === 0) return null;
 
-    const canApproveNow = isClosed || left > 0;
+    const canApproveNow = left > 0;
 
     return (
       <div className="pm-kampe-v2-join-requests">
         <div className="pm-kampe-v2-join-requests-title">
-          {isClosed ? `🔒 Tilmeldingsanmodninger (${pendingRequests.length})` : `Venteliste (${pendingRequests.length})`}
+          {isClosed && left > 0 ? `Vil gerne være med (${pendingRequests.length})` : `Venteliste (${pendingRequests.length})`}
         </div>
         {!canApproveNow ? (
           <p className="pm-kampe-v2-join-requests-hint">
-            Kampen er fuld — godkend spillere når en plads bliver ledig.
+            Kampen er fuld. Du kan godkende, når der bliver en plads ledig.
           </p>
         ) : null}
         <div className="pm-kampe-v2-join-requests-list">
@@ -3216,6 +3195,17 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     navigate(location.pathname, { replace: true, state: null });
     setTeamSelectMatch(askTeamFor);
   }, [askTeamFor, location.pathname, navigate]);
+  // Lukket eller fuld kamp: hvad er der sket med min anmodning?
+  const detailAsk = detailBundle
+    ? matchJoinRequestView({
+        isClosed: detailBundle.cardState.isClosed,
+        isFull: detailBundle.cardState.isFull,
+        joined: detailBundle.cardState.joined,
+        isCreator: detailBundle.cardState.isCreator,
+        status: detailBundle.status,
+        request: detailBundle.cardState.myRequest,
+      })
+    : null;
   const detailCanAddGuest = detailBundle
     ? canAddGuest({
         status: detailBundle.status,
@@ -3324,7 +3314,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           myTeam={detailBundle.cardState.myTeam}
           description={detailMatch.description}
           primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)}
-          nextStepNote={matchNextStepNote({
+          nextStepNote={detailAsk?.note || matchNextStepNote({
             match: detailMatch,
             hasResult: Boolean(detailBundle.mr),
             status: detailBundle.status,
@@ -3336,7 +3326,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onAddGuest={detailCanAddGuest ? () => setGuestMatchId(detailMatch.id) : null}
           onRemoveGuest={(player) => { void removeGuest(detailMatch.id, player); }}
           joinRequestsPanel={renderJoinRequestsPanel(detailMatch, detailBundle)}
-          unreadCount={detailBundle.cardState.attentionCount}
+          unreadCount={detailBundle.cardState.unreadChatCount}
           joined={detailBundle.cardState.joined}
           matchId={detailMatch.id}
           busyId={busyId}

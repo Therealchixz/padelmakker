@@ -16,7 +16,7 @@ test('AvatarCircle: forbogstaver i stedet for ketsjeren, når der er et navn', a
 
 test('chat-avataren viser forbogstaver for standard-ketsjeren', async () => {
   const s = await src('src/components/chat/ChatInitialsAvatar.jsx');
-  assert.match(s, /\{avatar && !isDefaultAvatar\(avatar\) \? \(/);
+  assert.match(s, /<AvatarCircle avatar=\{avatar\} name=\{name\}/);
 });
 
 test('alle steder med spillere giver navnet med, så forbogstaverne kan vises', async () => {

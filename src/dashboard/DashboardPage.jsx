@@ -452,29 +452,8 @@ function useAdminAttentionBadge(userId, isAdminRole = false) {
       refetch: syncCount,
       subscriptions: [
         {
-          name: 'admin-attn-reports-' + api.userId,
-          table: 'user_reports',
-          onEvent: ({ api: runtime }) => {
-            runtime.scheduleRefetch({ delay: 120 });
-          },
-        },
-        {
-          name: 'admin-attn-flags-' + api.userId,
-          table: 'rating_admin_flags',
-          onEvent: ({ api: runtime }) => {
-            runtime.scheduleRefetch({ delay: 120 });
-          },
-        },
-        {
           name: 'admin-attn-results-' + api.userId,
           table: 'match_results',
-          onEvent: ({ api: runtime }) => {
-            runtime.scheduleRefetch({ delay: 120 });
-          },
-        },
-        {
-          name: 'admin-attn-result-errors-' + api.userId,
-          table: 'result_error_reports',
           onEvent: ({ api: runtime }) => {
             runtime.scheduleRefetch({ delay: 120 });
           },
@@ -1696,7 +1675,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
         </Suspense>
       )}
 
-      <PendingResultConfirmModal user={user} />
+      <PendingResultConfirmModal user={user} showToast={showToast} />
 
       <CityRequiredModal
         open={Boolean(user?.id) && !isValidCityPlace(user)}

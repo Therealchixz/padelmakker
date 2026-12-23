@@ -449,7 +449,7 @@ export default function PadelMatchResultInput({
     const t2Name = team2.trim() || 'Hold 2';
     const setNote = n === 3
       ? (matchDecidedAfterTwo ? 'Ikke nødvendigt' : 'Kun ved 1–1 i sæt')
-      : 'Skal udfyldes';
+      : (err ? 'Skal udfyldes' : '');
     const winner = !err && !empty ? getSetWinner(padelSets[index]) : null;
     // Fejl vises foerst, naar man har roert saettet eller trykket "Send" (ikke med roedt fra start).
     const showError = Boolean(err) && (triedSubmit || !empty);

@@ -92,7 +92,6 @@ export function ChatInbox({
                 onClick={() => onOpenItem(item)}
               >
                 <ChatInitialsAvatar
-                  id={item.avatarId || item.key}
                   name={item.title}
                   avatar={item.avatarUrl}
                   size={48}

@@ -335,7 +335,7 @@ function ActiveDetail({
       {canReport ? (
         <>
           <button type="button" className="pm-kd-primary" onClick={() => setReportingMatch(myMatch.id)}>Indtast resultat</button>
-          <button type="button" className="pm-kd-btn-ghost pm-ld-write" onClick={() => onTeamProfile(opponent)}>
+          <button type="button" className="pm-kd-btn-ghost pm-ld-write" onClick={() => onTeamProfile(opponent, { chat: true })}>
             <MessageCircle size={17} aria-hidden /> Skriv til {opponent.name}
           </button>
         </>

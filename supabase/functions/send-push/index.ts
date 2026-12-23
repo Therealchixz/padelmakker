@@ -450,6 +450,48 @@ const OUTSIDER_PUSH_TYPES = new Set([
   "match_join",
 ]);
 
+/** Det, beskeden handler om, er væk. Samme liste som i src/lib/notificationClickTarget.js. */
+const CANCELLED_TYPES = new Set(["match_cancelled", "americano_cancelled", "league_cancelled"]);
+
+/** Beskeder, som databasen selv skriver: afbud, ledig plads, fjernet fra kampen, kampen er lukket. */
+const DATABASE_WRITTEN_TYPES = new Set(["match_updated", "match_cancelled"]);
+const DATABASE_WRITTEN_WINDOW_MS = 5 * 60 * 1000;
+
+/**
+ * Den, der lige har forladt en kamp, er ikke længere med i den, og den, der er blevet fjernet, er
+ * heller ikke. Derfor må der sendes til telefonen, når præcis den samme besked (titel og tekst) lige
+ * er skrevet til modtageren i appen. Så kan ingen sende deres egen tekst til andre.
+ */
+async function isFreshDatabaseNotice({
+  adminClient,
+  targetUserId,
+  matchId,
+  type,
+  title,
+  body,
+}: {
+  adminClient: ReturnType<typeof createClient>;
+  targetUserId: string;
+  matchId: string;
+  type: string;
+  title: string;
+  body: string;
+}): Promise<boolean> {
+  if (!DATABASE_WRITTEN_TYPES.has(type)) return false;
+  const { data } = await adminClient
+    .from("notifications")
+    .select("id")
+    .eq("user_id", targetUserId)
+    .eq("match_id", matchId)
+    .eq("type", type)
+    .eq("title", title)
+    .eq("body", body)
+    .gte("created_at", new Date(Date.now() - DATABASE_WRITTEN_WINDOW_MS).toISOString())
+    .limit(1)
+    .maybeSingle();
+  return !!data;
+}
+
 /** Admin-target push kun efter legitim indberetning (ikke vilkårlig spam). */
 async function verifyAdminTargetPushLegitimacy({
   adminClient,
@@ -498,6 +540,8 @@ async function authorizeCrossUserPush({
   normalizedEntityType,
   normalizedEntityId,
   notificationType,
+  title,
+  body,
 }: {
   adminClient: ReturnType<typeof createClient>;
   callerId: string;
@@ -506,6 +550,8 @@ async function authorizeCrossUserPush({
   normalizedEntityType: string | null;
   normalizedEntityId: string | null;
   notificationType: string;
+  title: string;
+  body: string;
 }): Promise<boolean> {
   const type = normalizeType(notificationType);
 
@@ -539,6 +585,9 @@ async function authorizeCrossUserPush({
   }
 
   if (normalizedMatchId) {
+    if (await isFreshDatabaseNotice({ adminClient, targetUserId, matchId: normalizedMatchId, type, title, body })) {
+      return true;
+    }
     const callerOk = await callerCanAccessMatch(adminClient, callerId, normalizedMatchId);
     if (!callerOk) return false;
 
@@ -985,6 +1034,8 @@ Deno.serve(async (req: Request) => {
         normalizedEntityType,
         normalizedEntityId,
         notificationType: normalizedType,
+        title: String(title),
+        body: String(body || ""),
       });
       if (!allowed) {
         return new Response(JSON.stringify({ error: "Forbidden: not allowed to push to this user" }), {
@@ -1130,8 +1181,14 @@ Deno.serve(async (req: Request) => {
         : `${siteOrigin}/dashboard/hjem?forslag=open`;
     } else if (policy.type === "makker_suggestion") {
       navigate = `${siteOrigin}/dashboard/makkere`;
+    } else if (CANCELLED_TYPES.has(policy.type)) {
+      // Kampen, turneringen eller ligaen findes ikke længere, så listen er det rigtige sted.
+      navigate = `${siteOrigin}/dashboard/kampe`;
     } else if (normalizedEntityType === "americano" && normalizedEntityId) {
       navigate = `${siteOrigin}/dashboard/kampe/americano/${encodeURIComponent(normalizedEntityId)}`;
+    } else if (normalizedEntityType === "league" && policy.type === "match_chat") {
+      // Skrevet i et ligaholds chat: samtalen ligger i Beskeder.
+      navigate = `${siteOrigin}/dashboard/beskeder`;
     } else if (normalizedEntityType === "league" && normalizedEntityId) {
       navigate = `${siteOrigin}/dashboard/kampe/liga/${encodeURIComponent(normalizedEntityId)}`;
     } else if (normalizedMatchId) {

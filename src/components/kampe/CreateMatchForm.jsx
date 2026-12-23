@@ -162,7 +162,7 @@ export function CreateMatchForm({ user, displayName, venues, creating, filledIn 
               people={[{ id: user.id, name: displayName, avatar: user.avatar }]}
               emptySeats={3}
               seats="3 ledige"
-              action={{ label: closed ? 'Anmod' : 'Tilmeld mig' }}
+              action={{ label: closed ? 'Bed om plads' : 'Tilmeld mig' }}
             />
           </Forhaandsvisning>
           <p className="pm-trin-tell">

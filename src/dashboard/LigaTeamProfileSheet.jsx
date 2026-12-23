@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import '../styles/kampdetalje.css';
 import '../styles/liga-detalje.css';
@@ -46,6 +47,12 @@ export function LigaTeamProfileSheet({
   showToast,
 }) {
   const [chatOpen, setChatOpen] = useState(true);
+  // "Skriv til …" fører lige ned til chatten; den ligger ellers under holdets kampe.
+  const jumpToChat = Boolean(useLocation().state?.holdChat);
+  const chatRef = useRef(null);
+  useEffect(() => {
+    if (jumpToChat) chatRef.current?.scrollIntoView({ block: 'end' });
+  }, [jumpToChat]);
   const mine = teamHasPlayer(team, userId);
   const pending = team.status === 'pending';
   const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
@@ -119,7 +126,7 @@ export function LigaTeamProfileSheet({
           </>
         ) : null}
 
-        <div className="pm-ld-teamchat">
+        <div className="pm-ld-teamchat" ref={chatRef}>
         <MatchDetailActionCard
           canUseMatchChat
           chatLabel={mine ? 'Chat med de andre hold' : `Chat med ${team.name}`}

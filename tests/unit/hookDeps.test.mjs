@@ -37,7 +37,7 @@ test('knappens rettighedstjek foelger admin-PIN', () => {
   // "Bekraeft resultat" blev ved med at bruge rettigheden fra FOER PIN-koden.
   const deps = depsEfter(kampe, 'const buildMatchPrimaryAction = useCallback(');
   assert.match(deps, /\badminCanAct\b/);
-  assert.match(deps, /\bloadData\b/);
+  assert.match(deps, /\brequestJoin\b/);
 
   const def = /const adminCanAct = ([^;]+);/.exec(kampe);
   assert.ok(def, 'adminCanAct er ikke defineret som ventet');

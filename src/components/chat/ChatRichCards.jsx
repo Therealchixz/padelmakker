@@ -29,7 +29,7 @@ export function ChatInviteCard({ invite, mine, match, onJoin, joining = false, o
           >
             {joining
               ? (isClosed ? 'Sender…' : 'Tilmelder…')
-              : (isClosed ? 'Anmod om plads' : 'Tilmeld')}
+              : (isClosed ? 'Bed om plads' : 'Tilmeld')}
           </button>
         ) : null}
         {onOpenMatch && invite.match_id && view.canOpen ? (

@@ -19,6 +19,7 @@ import {
   subscribeToLeagueTeamMessages,
   setLeagueTeamMessageReaction,
 } from '../lib/leagueTeamChatUtils';
+import { markLeagueChatNoticesRead } from '../lib/leagueNotices';
 import { fetchInvitableMatches, buildInvitePayloadForMatch, joinMatchFromChatInvite, fetchShareableCourts } from '../lib/chatInviteUtils';
 import { mapUserFacingError } from '../lib/userFacingErrors';
 import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes';
@@ -473,6 +474,11 @@ export function BeskedTab({ user, showToast, setTab }) {
     };
   }, [refreshTick, selectedTeamId, updateThread, user?.id]);
 
+  const teamLeagueId = selectedTeamId ? teamMeta?.leagueId : null;
+  useEffect(() => {
+    void markLeagueChatNoticesRead(user?.id, teamLeagueId);
+  }, [refreshTick, teamLeagueId, user?.id]);
+
   useEffect(() => {
     if (!selectedTeamId || !user?.id) return undefined;
     const key = `${user.id}:hold:${selectedTeamId}`;
@@ -640,8 +646,8 @@ export function BeskedTab({ user, showToast, setTab }) {
         userAvatar: user.avatar,
       });
       if (result?.alreadyJoined) showToast?.('Du er allerede tilmeldt kampen.');
-      else if (result?.alreadyRequested) showToast?.('Du har allerede anmodet om at deltage i denne kamp.');
-      else if (result?.requested) showToast?.('Anmodning sendt! Venter på godkendelse 🔒');
+      else if (result?.alreadyRequested) showToast?.('Du har allerede bedt om en plads i kampen.');
+      else if (result?.requested) showToast?.('Du har bedt om en plads. Du får besked, når opretteren har svaret.', 'success');
       else showToast?.('Du er tilmeldt kampen!');
     } catch (e) {
       showToast?.(mapUserFacingError(e, 'Kunne ikke tilmelde kampen.'));
@@ -867,7 +873,6 @@ export function BeskedTab({ user, showToast, setTab }) {
         kind: 'dm',
         id: convo.otherId,
         title: p?.full_name || p?.name || 'Spiller',
-        avatarId: convo.otherId,
         avatarUrl: p?.avatar || null,
         preview: `${convo.lastMessage.sendState === 'failed' ? 'Ikke sendt: ' : isFromMe ? 'Dig: ' : ''}${previewText}`,
         time: convo.lastMessage.created_at,
@@ -882,7 +887,6 @@ export function BeskedTab({ user, showToast, setTab }) {
       id: convo.teamId,
       title: convo.teamName,
       tag: 'Hold',
-      avatarId: convo.teamId,
       preview: convo.preview || convo.lastMessage?.content || '',
       time: convo.lastMessage?.created_at,
       unread: convo.unread || 0,
@@ -915,7 +919,6 @@ export function BeskedTab({ user, showToast, setTab }) {
       <ChatThreadHeader
         title={threadTitle}
         subtitle={threadSubtitle}
-        avatarId={isTeamThread ? selectedTeamId : selectedId}
         avatarName={threadTitle}
         avatarUrl={otherProfile?.avatar || null}
         online={partnerOnline}

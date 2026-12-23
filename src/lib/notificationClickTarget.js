@@ -5,7 +5,11 @@ import {
   isProposalNotification,
   proposalIdFromNotification,
 } from './playIntentUtils.js';
+import { buildKampeListPath } from './kampeDetailRoutes.js';
 import { isExpiredActionNotification } from './notificationAge.js';
+
+/** Det, beskeden handler om, er væk. Samme liste som i send-push. */
+const CANCELLED_LIST_FORMAT = { match_cancelled: 'padel', americano_cancelled: 'americano', league_cancelled: 'liga' };
 
 /**
  * Én klik-destination for klokke, notifikationsside og tests.
@@ -28,6 +32,13 @@ export function resolveNotificationClickTarget(n, { isAdmin = false, now = Date.
       kind: 'makker',
       path: `/dashboard/makkere?profile=${encodeURIComponent(String(profileId))}`,
     };
+  }
+  if (CANCELLED_LIST_FORMAT[type]) {
+    return { kind: 'kampe-list', path: buildKampeListPath(CANCELLED_LIST_FORMAT[type]) };
+  }
+  // Skrevet i et ligaholds chat: den bor i Beskeder.
+  if (type === 'match_chat' && String(n.entity_type || '').toLowerCase() === 'league') {
+    return { kind: 'messages', path: '/dashboard/beskeder' };
   }
   if (type === 'open_matches_weekly') {
     return { kind: 'kampe-list', path: '/dashboard/kampe' };

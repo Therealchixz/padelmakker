@@ -77,7 +77,7 @@ export function buildMatchCardState({
   const attentionReason = needsResultConfirm
     ? 'Bekræft resultat'
     : pendingJoinAttention > 0
-      ? `${pendingJoinAttention} tilmeldingsanmodning${pendingJoinAttention > 1 ? 'er' : ''}`
+      ? `${pendingJoinAttention} vil med`
       : unreadMatchCountNum > 0
         ? 'Nyt siden sidst'
         : null;

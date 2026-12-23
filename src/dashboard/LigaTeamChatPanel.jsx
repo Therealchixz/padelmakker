@@ -6,6 +6,7 @@ import {
   subscribeToLeagueTeamMessages,
   setLeagueTeamMessageReaction,
 } from '../lib/leagueTeamChatUtils';
+import { markLeagueChatNoticesRead } from '../lib/leagueNotices';
 import { broadcastTeamTyping, subscribeTeamTyping } from '../lib/dmTypingUtils';
 
 /** Chatten med et hold i en liga. Alle hold i ligaen kan skrive her og aftale deres kampe. */
@@ -75,6 +76,10 @@ export function LigaTeamChatPanel({
       setOtherTyping(false);
     };
   }, [teamId, userId, attempt]);
+
+  useEffect(() => {
+    void markLeagueChatNoticesRead(userId, leagueId);
+  }, [userId, leagueId]);
 
   const handleDraftChange = (next) => {
     setDraft(next);

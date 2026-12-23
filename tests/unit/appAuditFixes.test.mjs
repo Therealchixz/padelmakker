@@ -14,10 +14,10 @@ test('Kampe beholder listen under genindlæsning i stedet for at flikke', () => 
 });
 
 test('afmelding og anmodnings-svar er ikke kamp-aflyst eller invitation', () => {
-  assert.match(kampe, /'match_join',\s*\n\s*'Spiller afmeldt/);
-  assert.match(kampe, /createNotification\(reqUserId, "match_join", "Anmodning godkendt/);
-  assert.match(kampe, /createNotification\(reqUserId, "match_join", "Anmodning afvist"/);
-  assert.doesNotMatch(kampe, /createNotification\(\s*match\.creator_id,\s*'match_cancelled',\s*'Spiller afmeldt/);
+  // Afbud skrives i databasen (leave_match), for den, der er gået, må ikke selv skrive til kampen.
+  assert.match(kampe, /sendMatchNoticePushes\(leaveResult\?\.notices/);
+  assert.equal(kampe.match(/createNotification\(reqUserId, "match_join", answer\.title/g)?.length, 2);
+  assert.doesNotMatch(kampe, /'match_cancelled',\s*'Spiller afmeldt/);
 });
 
 test('play-intent discovery ignorerer hensigter der allerede er udløbet i dag', () => {

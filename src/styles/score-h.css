@@ -24,7 +24,8 @@
 /* Overskriften står i vinduets top; her er reglerne og stillingen i sæt på én linje. */
 .pm-score-head--vindue { align-items: flex-start; margin-bottom: 10px; min-height: 30px; }
 .pm-score-head--vindue .pm-score-rules { flex: 1; min-width: 0; margin: 0; }
-.pm-vindue.pm-score { padding-bottom: 20px; }
+/* .pm-score nulstiller siderne, så vinduets egen luft skal med igen. */
+.pm-vindue.pm-score { padding: 2px 20px 20px; }
 .pm-score-rules summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--pm-accent); padding: 4px 0; }
 .pm-score-rules p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--pm-text-mid); }
 

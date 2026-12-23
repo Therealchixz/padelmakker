@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { messagePreview } from './chatMessageUtils';
 import { uniqueChannelName } from './realtimeChannel';
+import { notifyLeagueTeamChat } from './leagueNotices';
 
 const TEAM_MESSAGE_SELECT = 'id, team_id, league_id, sender_id, sender_name, sender_avatar, content, created_at, message_type, payload, reaction';
 
@@ -50,6 +51,7 @@ export async function sendLeagueTeamMessage({
     .single();
 
   if (error) throw error;
+  void notifyLeagueTeamChat({ leagueId, teamId, senderId, senderName, content: preview });
   return data;
 }
 

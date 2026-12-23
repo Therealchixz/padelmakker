@@ -3,7 +3,7 @@ import { buildMatchInvitePayload } from './chatMessageUtils';
 import { rpcJoinOpenMatch } from './matchJoinUtils';
 import { listShareableCourts } from './chatVenueShareUtils';
 import { createNotificationsForUsers, sendPushNotificationsForUsers } from './notifications';
-import { matchJoinPushContent } from './matchJoinNotice';
+import { joinAskNotice, matchJoinPushContent } from './matchJoinNotice';
 import { copenhagenTodayYmd } from './matchDisplayUtils';
 
 export { mapBanerVenueToShareableCourt } from './chatVenueShareUtils';
@@ -56,7 +56,7 @@ export async function joinMatchFromChatInvite({
 }) {
   const { data: matchRow, error: matchErr } = await supabase
     .from('matches')
-    .select('id, status, match_type, current_players, max_players, creator_id')
+    .select('id, status, match_type, current_players, max_players, creator_id, date, time, time_end, court_name')
     .eq('id', matchId)
     .maybeSingle();
   if (matchErr) throw matchErr;
@@ -87,10 +87,11 @@ export async function joinMatchFromChatInvite({
       if (error.code === '23505') return { alreadyRequested: true };
       throw error;
     }
+    const notice = joinAskNotice({ name: userName, match: matchRow });
     const { error: nErr } = await supabase.rpc('notify_creator_join_request', {
       p_match_id: matchId,
-      p_title: 'Ny tilmeldingsanmodning 🔒',
-      p_body: `${userName || 'En spiller'} anmoder om at deltage i din lukkede kamp.`,
+      p_title: notice.title,
+      p_body: notice.body,
     });
     if (nErr) console.warn('notify_creator_join_request (chat invite):', nErr.message || nErr);
     return { requested: true };

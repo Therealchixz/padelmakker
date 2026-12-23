@@ -318,6 +318,7 @@ button.pm-notif-v4-item { cursor: pointer; }
   border-top: 0;
   border-radius: var(--pm-radius-lg);
   background: var(--pm-surface);
+  overflow: hidden; /* ellers stikker rækkernes hjørner ud over det runde kort */
 }
 .pm-notif-v4--page .pm-swipe-slide { background: var(--pm-surface); }
 .pm-notif-v4--page .pm-swipe-row:last-child { border-bottom: 0; }
@@ -343,9 +344,9 @@ button.pm-notif-v4-item { cursor: pointer; }
 .pm-swipe-row .pm-notif-v4-item { border-bottom: 0; }
 .pm-swipe-action {
   position: absolute;
-  top: 0;
+  top: 1px; /* 1px inde, ellers kan en blå streg titte frem under rækken */
   right: 0;
-  bottom: 0;
+  bottom: 1px;
   width: 84px;
   display: flex;
   flex-direction: column;
