@@ -8,9 +8,9 @@ const BANER_TAB_URL = new URL('../../src/dashboard/BanerTab.jsx', import.meta.ur
 test('baner booking help explains the booking flow in user-friendly language', async () => {
   const banerTab = await readFile(BANER_TAB_URL, 'utf8')
 
-  assert.match(banerTab, /Vælg først din region/)
+  assert.match(banerTab, /HelpBox title="Sådan booker du en bane"/)
   assert.match(banerTab, /expandedRegions/)
-  assert.match(banerTab, /Tiderne i listen er ledige/)
+  assert.match(banerTab, /De tider, du ser, er ledige/)
   assert.doesNotMatch(banerTab, /Grøn tid|Gul tid/)
   assert.match(banerTab, /Selve bookingen foregår altid hos centret/)
   assert.match(banerTab, /Rapportér fejl/)

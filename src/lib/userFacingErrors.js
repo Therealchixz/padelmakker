@@ -4,6 +4,12 @@
 
 import { mapAuthErrorMessage } from './authErrorMessages.js';
 
+/**
+ * Når en skærm, der allerede viser noget, ikke kunne opdateres. Er der intet at vise, siger
+ * skærmen det selv med ErrorState, og så vises der ikke også en besked øverst.
+ */
+export const REFRESH_FAILED_TOAST = 'Kunne ikke hente nyt. Tjek din forbindelse, og prøv igen.';
+
 /** Korte fejlkoder fra databasens funktioner (fx approve_match_join_request). */
 const RPC_CODE_MESSAGES = {
   match_not_found: 'Kampen findes ikke længere.',

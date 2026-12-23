@@ -23,7 +23,7 @@ export function VenueRegionPicker({
   value,
   onChange,
   options = [],
-  emptyLabel = 'Indlæser centre…',
+  emptyLabel = 'Henter centre…',
   placeholder = 'Vælg bane',
   ariaLabel = 'Vælg bane eller center',
 }) {

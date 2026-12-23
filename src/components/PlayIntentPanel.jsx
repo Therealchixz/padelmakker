@@ -1,6 +1,7 @@
+import '../styles/screen-state.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarClock, Check, Clock, X, Users } from 'lucide-react';
+import { Check, Clock, X, Users } from 'lucide-react';
 import { theme, btn, font } from '../lib/platformTheme';
 import { useScreenState } from '../lib/screenCache';
 import { openQuickMatch } from '../lib/quickMatchOpen.js';
@@ -191,7 +192,7 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
   );
 }
 
-export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, showStart = true }) {
+export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, startCopy = '', showStart = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const userId = user?.id;
@@ -376,23 +377,15 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
       )}
 
       {showStartBlock ? (
-        <div className={`pm-play-intent-block${intents.length ? ' pm-play-intent-block--active' : ''}`}>
-          <button
-            type="button"
-            className="pm-play-intent-cta"
-            onClick={() => openQuickMatch()}
-            style={{
-              ...btn(true),
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: '13px 16px',
-            }}
-          >
-            <CalendarClock size={17} /> Opret kamp
-          </button>
+        <div className="pm-play-intent-block pm-state">
+          {showStart ? (
+            <>
+              {startCopy ? <p>{startCopy}</p> : null}
+              <button type="button" className="pm-state-main" onClick={() => openQuickMatch()}>Opret kamp</button>
+            </>
+          ) : (
+            <p className="pm-play-intent-label">Her har du sagt, at du kan spille</p>
+          )}
 
           {intents.length > 0 && (
             <div className="pm-play-intent-chips" aria-label="Dine spilletider">

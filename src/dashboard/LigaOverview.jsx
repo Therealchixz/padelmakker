@@ -1,8 +1,8 @@
 /**
  * Liga-oversigten i H-stil (prototypen "H · Ligaer", ejeren 17. nov. 2026).
  *
- * Alt står på én side: åbne ligaer med holdpladser og "Tilmeld hold", ligaer i gang,
- * "Sådan foregår det" og afsluttede ligaer.
+ * Alt står på én side: åbne ligaer med holdpladser og "Tilmeld hold", "Sådan fungerer ligaer",
+ * ligaer i gang og spillede ligaer. Samme rækkefølge og ord som på 2v2 og Americano.
  *
  * Ligaerne vises med samme kort som 2v2-kampe og Americano (KampeCard), så alle
  * formater på Kampe ser ens ud (ejeren 16. og 22. dec. 2026).
@@ -13,7 +13,8 @@
 import { DateTime } from 'luxon';
 import { KampeCard, seatsLabel } from '../components/kampe/KampeCard';
 import { listDateParts } from '../components/kampe/listDateParts.js';
-import { KampeEmpty, KampeFilterEmpty, KampeListHead, KampeSection } from '../components/kampe/KampeListParts';
+import { KampeFilterEmpty, KampeListHead, KampeSection } from '../components/kampe/KampeListParts';
+import { EmptyState, HelpBox } from '../components/ScreenState';
 import { countLabel } from '../lib/danishCount';
 import '../styles/liga-h.css';
 
@@ -105,13 +106,13 @@ function CompletedLeagueCard({ item, onOpen, onSchedule }) {
 /**
  * @param {{
  *   open: any[], active: any[], completed: any[],
- *   isAdmin: boolean, onCreate?: () => void, listHead?: { filterCount?: number }, onFilterReset?: () => void,
+ *   isAdmin: boolean, onCreate?: () => void, listHead?: { filterCount?: number }, filterHides?: boolean, onFilterReset?: () => void,
  *   onSignUp: (id: string) => void, onOpen: (id: string) => void,
  *   onSchedule: (id: string) => void, onContact: () => void,
  * }} props
  */
-export function LigaOverview({ open, active, completed, isAdmin, onCreate = undefined, listHead = {}, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
-  const filtered = open.length === 0 && (listHead.filterCount ?? 0) > 0 && !!onFilterReset;
+export function LigaOverview({ open, active, completed, isAdmin, onCreate = undefined, listHead = {}, filterHides = false, onFilterReset = undefined, onSignUp, onOpen, onSchedule, onContact }) {
+  const filtered = open.length === 0 && filterHides && !!onFilterReset;
   return (
     <div className="pm-lh pm-kl-grid--solo">
       <KampeListHead
@@ -132,16 +133,18 @@ export function LigaOverview({ open, active, completed, isAdmin, onCreate = unde
       ) : filtered ? (
         <KampeFilterEmpty onReset={onFilterReset} />
       ) : isAdmin && onCreate ? (
-        <KampeEmpty
+        <EmptyState
           copy="Opret den første, så hold kan tilmelde sig."
           primary={{ label: 'Opret liga', onClick: onCreate }}
         />
       ) : (
-        <KampeEmpty
+        <EmptyState
           copy="Ligaer oprettes af PadelMakker. Skriv til os, hvis I vil have en liga i jeres område."
           secondary={{ label: 'Skriv til os', onClick: onContact }}
         />
       )}
+
+      <HelpBox title="Sådan fungerer ligaer" steps={STEPS} />
 
       {active.length > 0 ? (
         <KampeSection title="I gang">
@@ -156,17 +159,8 @@ export function LigaOverview({ open, active, completed, isAdmin, onCreate = unde
         </KampeSection>
       ) : null}
 
-      <section className="pm-lh-how" aria-labelledby="pm-lh-how-title">
-        <h2 id="pm-lh-how-title">Sådan foregår det</h2>
-        <ol>
-          {STEPS.map((text, i) => (
-            <li key={i}><span aria-hidden>{i + 1}</span>{text}</li>
-          ))}
-        </ol>
-      </section>
-
       {completed.length > 0 ? (
-        <KampeSection title="Afsluttede">
+        <KampeSection title="Spillede ligaer">
           {completed.map((item) => (
             <CompletedLeagueCard
               key={item.league.id}

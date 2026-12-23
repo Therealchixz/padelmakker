@@ -5,7 +5,7 @@ import { theme, btn, font } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { supabase } from '../lib/supabase';
 import { fetchCourtsCached } from '../lib/courtsCache';
-import { Swords, CalendarPlus, ChevronRight, X, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, AlertTriangle, UserPlus } from 'lucide-react';
+import { Swords, CalendarPlus, ChevronRight, X, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus, Smartphone } from 'lucide-react';
 import '../styles/home.css';
 
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -42,7 +42,9 @@ import { isDefaultAvatar } from '../components/PadelRacketIcon';
 import { sharePadelMatch, shareInviteFriendToApp } from '../lib/shareUtils';
 import { shareResultToastMessage } from '../lib/shareFeedback';
 import { computeStandings } from '../lib/ligaStandings';
-import { mapUserFacingError } from '../lib/userFacingErrors';
+import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
+import { countLabel } from '../lib/danishCount';
+import { ErrorState } from '../components/ScreenState';
 
 // Hentes kun, når der ingen kamp er på vej.
 const HomeFreeCourtsLazy = preloadable(() => import('../components/HomeFreeCourts'), (m) => m.default);
@@ -367,22 +369,23 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [cachedHome] = useState(() => HOME_FEED_CACHE_BY_USER.get(String(user?.id))?.payload ?? null);
   const cachedUpcoming = Array.isArray(cachedHome?.upcomingItems) ? cachedHome.upcomingItems : null;
   const [upcomingItems, setUpcomingItems] = useState(cachedUpcoming || []);
-  const [upcomingLoadError, setUpcomingLoadError] = useState('');
+  const [upcomingLoadError, setUpcomingLoadError] = useState(false);
   const [upcomingLoading, setUpcomingLoading] = useState(!cachedUpcoming);
 
   // Invitationer: (1) anmodninger om at komme med i DINE kampe, (2) holdinvitationer i ligaen, (3) dine egne ventende anmodninger.
   const [inviteItems, setInviteItems] = useScreenState(`home-invites:${user?.id}`, []);
-  const [invitesLoadError, setInvitesLoadError] = useState('');
+  const [invitesLoadError, setInvitesLoadError] = useState(false);
+  const [invitesRetry, setInvitesRetry] = useState(0);
   useEffect(() => {
     if (!user?.id) {
       setInviteItems([]);
-      setInvitesLoadError('');
+      setInvitesLoadError(false);
       return;
     }
     let cancelled = false;
     (async () => {
       try {
-        setInvitesLoadError('');
+        setInvitesLoadError(false);
         const [inboundRes, teamInvRes] = await Promise.all([
           supabase.from('match_join_requests')
             .select('id, user_id, user_name, user_emoji, created_at, matches!inner(id, court_name, date, time, creator_id, status)')
@@ -421,13 +424,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         setInviteItems(items.slice(0, 6));
       } catch (err) {
         console.warn('home invites load:', err?.message || err);
-        if (!cancelled) {
-          setInvitesLoadError(err?.message || 'Kunne ikke hente invitationer.');
-        }
+        if (!cancelled) setInvitesLoadError(true);
       }
     })();
     return () => { cancelled = true; };
-  }, [user?.id, setInviteItems]);
+  }, [user?.id, setInviteItems, invitesRetry]);
 
   // Accepter/afvis en anmodning direkte fra Invitationer (samme logik som Kampe-fanen).
   const [busyInviteId, setBusyInviteId] = useState(null);
@@ -483,7 +484,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [seekingFeed, setSeekingFeed] = useState(cachedHome?.seekingFeed || []);
   const [leagueNewFeed, setLeagueNewFeed] = useState(cachedHome?.leagueNewFeed || []);
   const [feedLoading, setFeedLoading] = useState(!cachedHome);
-  const [feedLoadError, setFeedLoadError] = useState(null);
+  const [feedLoadError, setFeedLoadError] = useState(false);
   // iOS: Web Push kræver en installeret PWA → vis et synligt banner på hjem-skærmen.
   // Afgøres med det samme, så banneret ikke skubber siden ned, efter den er vist.
   const [showIosInstallHint, setShowIosInstallHint] = useState(shouldShowIosInstallHint);
@@ -518,18 +519,19 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     if (Array.isArray(payload.upcomingItems)) {
       setUpcomingItems(payload.upcomingItems);
       setUpcomingLoading(false);
-      setUpcomingLoadError('');
+      setUpcomingLoadError(false);
     }
   }, []);
 
+  const refreshToastShownRef = useRef(false);
   const fetchFeed = useCallback(async ({ silent = false } = {}) => {
     const fetchId = ++fetchIdRef.current;
     let watchdog = null;
     if (!silent) {
       setFeedLoading(true);
-      setFeedLoadError(null);
+      setFeedLoadError(false);
       setUpcomingLoading(true);
-      setUpcomingLoadError('');
+      setUpcomingLoadError(false);
       // Sikkerhedsnet: hvis fetchen mod forventning hænger, så sluk skelettet
       // alligevel, så brugeren ikke ser grå bokse i det uendelige.
       watchdog = setTimeout(() => {
@@ -540,18 +542,17 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     const upcomingPromise = user?.id
       ? fetchHomeUpcomingItems(user.id).catch((err) => {
           console.warn('home upcoming items load:', err?.message || err);
-          if (fetchIdRef.current === fetchId) {
-            setUpcomingItems([]);
-            setUpcomingLoadError(err?.message || 'Kunne ikke hente kommende kampe.');
-          }
-          return [];
+          if (fetchIdRef.current === fetchId) setUpcomingLoadError(true);
+          return null;
         })
       : Promise.resolve([]);
     void upcomingPromise.then((items) => {
       if (fetchIdRef.current !== fetchId) return;
-      setUpcomingItems(items);
       setUpcomingLoading(false);
-      if (items.length) setUpcomingLoadError('');
+      // Kunne de ikke hentes, bliver dem fra sidst stående.
+      if (!items) return;
+      setUpcomingItems(items);
+      setUpcomingLoadError(false);
     });
     try {
       const today = copenhagenTodayYmd();
@@ -591,11 +592,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const round1Results = {
         eloRes, completedAmRes, completedLigaRes, openMatchRes, regAmRes, seekingRes, newLigaRes,
       };
-      for (const [key, result] of Object.entries(round1Results)) {
-        if (result.status === 'rejected') console.warn('[home-feed] Round1 query fejlede:', key, result.reason);
-      }
-      const anyRound1Ok = Object.values(round1Results).some((r) => r.status === 'fulfilled');
-      if (!anyRound1Ok) {
+      // Databasen svarer med { error } i stedet for at kaste, så begge dele tæller som fejl.
+      const failed = Object.entries(round1Results)
+        .filter(([, r]) => r.status === 'rejected' || r.value?.error)
+        .map(([key, r]) => { console.warn('[home-feed] Round1 query fejlede:', key, r.reason || r.value?.error); return key; });
+      // Uden de åbne kampe ved vi ikke, om der er nogen. Så må der ikke stå "Ingen lige nu".
+      if (failed.includes('openMatchRes') || failed.length === Object.keys(round1Results).length) {
         throw new Error('Kunne ikke hente aktivitet');
       }
 
@@ -862,15 +864,21 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         milestoneFeed: milestoneItems,
         seekingFeed: seekingFeed_,
         leagueNewFeed: leagueNewFeed_,
-        upcomingItems: upcomingItems_,
+        upcomingItems: upcomingItems_ ?? HOME_FEED_CACHE_BY_USER.get(String(user.id))?.payload?.upcomingItems ?? null,
       };
       applyFeedPayload(payload);
       HOME_FEED_CACHE_BY_USER.set(String(user.id), { at: Date.now(), payload });
-      if (fetchIdRef.current === fetchId) setFeedLoadError(null);
+      if (fetchIdRef.current === fetchId) setFeedLoadError(false);
+      refreshToastShownRef.current = false;
     } catch (e) {
       if (fetchIdRef.current === fetchId) {
         console.warn('Feed error:', e);
-        setFeedLoadError('Kunne ikke hente aktivitet. Tjek din forbindelse og prøv igen.');
+        setFeedLoadError(true);
+        // Står Hjem der allerede, siges det én gang, og ikke igen, før der er hentet noget nyt.
+        if (silent && !refreshToastShownRef.current) {
+          refreshToastShownRef.current = true;
+          showToast?.(REFRESH_FAILED_TOAST);
+        }
       }
     } finally {
       if (watchdog) clearTimeout(watchdog);
@@ -879,7 +887,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       // (ellers hænger skelettet for evigt).
       if (!silent) setFeedLoading(false);
     }
-  }, [applyFeedPayload, user.id]);
+  }, [applyFeedPayload, showToast, user.id]);
 
   useEffect(() => {
     const key = String(user.id);
@@ -1241,8 +1249,17 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // Sektionerne på Hjem. På telefonen står de i én kolonne; på computer i to (se nedenfor).
   // Kommende kampe
   // Uden en kamp på vej vises intet tomt kort øverst: de åbne kampe (eller "Opret kamp") er det første.
+  // Kunne noget ikke hentes, siger Hjem det ét sted med "Prøv igen", og delene bliver væk så længe.
+  // Før stod der tre røde kort under hinanden, og "Ingen lige nu", selv om vi ikke vidste det.
+  const upcomingFailed = upcomingLoadError && upcomingItems.length === 0;
+  const feedFailed = feedLoadError && allFeedRows.length === 0;
+  const homeFailed = homeReady && !feedLoading && (upcomingFailed || feedFailed || (invitesLoadError && inviteItems.length === 0));
+  const retryHome = () => {
+    if (invitesLoadError) setInvitesRetry((n) => n + 1);
+    if (upcomingLoadError || feedLoadError) void fetchFeed();
+  };
   const nothingPlanned = !upcomingLoading && !upcomingLoadError && upcomingItems.length === 0;
-  const homeUpcoming = nothingPlanned ? null : (
+  const homeUpcoming = nothingPlanned || upcomingFailed ? null : (
       <div style={{ marginBottom: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '18px 0 10px' }}>
           <h2 className="pm-home-h">Dine kommende</h2>
@@ -1251,15 +1268,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             <button type="button" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
           )}
         </div>
-        {upcomingLoadError ? (
-          <div>
-            <div className="pm-state-card pm-state-card--error">
-              <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-              <div className="pm-state-title">Kunne ikke hente kommende kampe</div>
-              <div className="pm-state-copy">{upcomingLoadError}</div>
-            </div>
-          </div>
-        ) : upcomingLoading ? (
+        {upcomingLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {[0, 1].map((i) => (
               <div
@@ -1387,12 +1396,13 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // "Opret kamp" vises som knap, når der ingen åbne kampe er på dit niveau (ejeren
   // 16. dec. 2026); ellers står den på Kampe. Panelet er der altid, så et kampforslag fra
   // en notifikation (?proposal=...) og dine egne spilletider stadig kan ses på Hjem.
-  const homeNoOpenMatches = !feedLoading && homeOpenMatches.length === 0;
+  const homeNoOpenMatches = !feedLoading && !feedFailed && homeOpenMatches.length === 0;
   const homePlayIntent = showToast ? (
         <PlayIntentPanel
           user={user}
           showToast={showToast}
           showStart={homeNoOpenMatches}
+          startCopy="Ingen lige nu. Sig hvornår du kan spille, så får spillere på dit niveau besked."
           onMatchCreated={() => setTab('kampe')}
           onMessagePlayer={(playerOrId) => {
             const player = playerOrId && typeof playerOrId === 'object' ? playerOrId : { id: playerOrId };
@@ -1403,7 +1413,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
 
   // Åbne kampe på dit niveau (fra de samme data som aktiviteten). Er der ingen, står
   // "Opret kamp" i stedet, så man kan sige, hvornår man kan spille.
-  const homeOpenMatchesSection = homeNoOpenMatches ? (
+  const homeOpenMatchesSection = feedFailed ? homePlayIntent : homeNoOpenMatches ? (
         <section className="pm-home-section" aria-labelledby="pm-home-open-title" data-tour="home-open-matches">
           <div className="pm-home-section-head">
             <h2 id="pm-home-open-title" className="pm-home-h">Åbne kampe på dit niveau</h2>
@@ -1411,7 +1421,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               Se alle
             </button>
           </div>
-          <p className="pm-home-open-empty">Ingen lige nu. Sig hvornår du kan spille, så får spillere på dit niveau besked.</p>
           {homePlayIntent}
         </section>
       ) : homeOpenMatches.length > 0 && (
@@ -1497,44 +1506,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             ))}
           </div>
         </div>
-      ) : feedLoadError && allFeedRows.length === 0 ? (
-        <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
-          <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
-          <div className="pm-state-card pm-state-card--error">
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Kunne ikke hente aktivitet</div>
-            <div className="pm-state-copy">{feedLoadError}</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={() => void fetchFeed()} style={{ ...btn(true), fontSize: "13px" }}>
-                Prøv igen
-              </button>
-            </div>
-          </div>
-        </div>
       ) : feedRows.length === 0 ? null : (
         <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
-          {feedLoadError ? (
-            <div
-              className="pm-ui-card"
-              style={{
-                padding: "12px 14px",
-                marginBottom: "10px",
-                border: `1px solid ${theme.warm}`,
-                background: theme.warmBg,
-                fontSize: "12px",
-                color: theme.textMid,
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "10px",
-              }}
-            >
-              <span>Kunne ikke opdatere aktivitet — viser sidst hentede data.</span>
-              <button type="button" onClick={() => void fetchFeed()} style={{ ...btn(false), padding: "6px 12px", fontSize: "12px" }}>
-                Prøv igen
-              </button>
-            </div>
-          ) : null}
           <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
           <div className="pm-home-feed-list">
             {feedRenderItems.map((entry) => {
@@ -1840,7 +1813,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             gap: '10px',
           }}
         >
-          <span style={{ fontSize: '18px', lineHeight: 1.2 }} aria-hidden="true">📲</span>
+          <Smartphone size={20} aria-hidden style={{ flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <strong style={{ color: theme.text }}>Få notifikationer på din iPhone.</strong>{' '}
             Tryk på <strong>Del</strong>-ikonet nederst i Safari og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter PadelMakker fra hjemmeskærmen, så kan du slå notifikationer til.
@@ -1892,25 +1865,14 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       {showToast ? <ActiveSeekingOnboardingPrompt user={user} showToast={showToast} deferred={deferOnboardingPrompt} /> : null}
 
       {/* Invitationer */}
-      {(inviteItems.length > 0 || invitesLoadError) && (
+      {inviteItems.length > 0 && (
         <div style={{ marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '6px 0 10px' }}>
             <h2 className="pm-home-h">Invitationer</h2>
-            {inviteItems.length > 0 && (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--pm-surface-muted)', color: 'var(--pm-accent)', border: '1px solid var(--pm-americano-tie-border)', whiteSpace: 'nowrap' }}>
-                {inviteItems.length} nye
-              </span>
-            )}
+            <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'var(--pm-surface-muted)', color: 'var(--pm-accent)', border: '1px solid var(--pm-americano-tie-border)', whiteSpace: 'nowrap' }}>
+              {countLabel(inviteItems.length, 'ny', 'nye')}
+            </span>
           </div>
-          {invitesLoadError && inviteItems.length === 0 ? (
-            <div>
-              <div className="pm-state-card pm-state-card--error">
-                <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-                <div className="pm-state-title">Kunne ikke hente invitationer</div>
-                <div className="pm-state-copy">{invitesLoadError}</div>
-              </div>
-            </div>
-          ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {inviteItems.map((it) => (
               <div key={it.key} className="pm-home-invite">
@@ -1943,9 +1905,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               </div>
             ))}
           </div>
-          )}
         </div>
       )}
+
+      {homeFailed ? <ErrorState title="Noget kunne ikke hentes" onRetry={retryHome} /> : null}
 
       {homeWaiting || (homeTwoColumns ? (
         <div className="pm-home-cols">

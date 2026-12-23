@@ -234,7 +234,7 @@ export function CreateMatchForm({
             }}
             options={createVenueOptions}
             placeholder={newMatch.court_booked ? 'Vælg booket center' : 'Ikke valgt endnu'}
-            emptyLabel="Indlæser centre…"
+            emptyLabel="Henter centre…"
             ariaLabel={newMatch.court_booked ? 'Vælg booket bane' : 'Vælg foretrukket center'}
           />
           {isMatchVenueCustom(newMatch.court_id) ? (

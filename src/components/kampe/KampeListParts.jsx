@@ -1,9 +1,11 @@
 /**
  * Byggeklodserne til listerne på Kampe, så 2v2, Americano, Liga og Mine kampe er bygget ens:
- * overskrift med Filter · kampene delt op efter dag · stille genveje nederst · tom-tilstand.
+ * overskrift med Filter · kampene delt op efter dag · stille genveje nederst. Tom- og
+ * fejlvisningen er appens fælles (ScreenState).
  */
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { groupByDay } from '../../lib/kampeDayGroups.js';
+import { EmptyState } from '../ScreenState';
 import '../../styles/kampe-liste.css';
 
 /**
@@ -121,28 +123,10 @@ export function KampeOwn({ copy, label, onClick }) {
   );
 }
 
-/**
- * Tom-tilstand: hvad kan man gøre nu. Overskriften står normalt i KampeListHead; `title` er til
- * steder uden den.
- * `primary` er skærmens hovedhandling og er derfor lime.
- *
- * @param {{ title?: string, copy: string, primary?: { label: string, onClick: () => void }, secondary?: { label: string, onClick: () => void } | null }} props
- */
-export function KampeEmpty({ title = '', copy, primary = undefined, secondary = null }) {
-  return (
-    <div className="pm-kl-empty">
-      {title ? <h3>{title}</h3> : null}
-      <p>{copy}</p>
-      {primary ? <button type="button" className="pm-kl-empty-main" onClick={primary.onClick}>{primary.label}</button> : null}
-      {secondary ? <button type="button" className="pm-kl-empty-more" onClick={secondary.onClick}>{secondary.label}</button> : null}
-    </div>
-  );
-}
-
-/** Filteret skjuler alt: samme tekst og knap på 2v2, Americano og Liga. */
+/** Filteret skjuler noget: samme tekst og knap på 2v2, Americano og Liga. */
 export function KampeFilterEmpty({ onReset }) {
   return (
-    <KampeEmpty
+    <EmptyState
       copy="Dit filter skjuler det, der er. Nulstil det for at se det hele."
       primary={{ label: 'Nulstil filter', onClick: onReset }}
     />

@@ -274,7 +274,7 @@ export function NotificationSettingsDisclosure({ variant = 'menu', defaultOpen =
   const [open, setOpen] = useState(defaultOpen);
   // Paa notifikationssiden er det et kort som resten af H; i klokke-menuen en raekke.
   const wrap = variant === 'page'
-    ? { margin: '0 16px 8px', borderRadius: 'var(--pm-radius-lg)', overflow: 'hidden', background: theme.surface }
+    ? { margin: '0 clamp(12px, 3vw, 16px) 8px', borderRadius: 'var(--pm-radius-lg)', overflow: 'hidden', background: theme.surface }
     : { borderBottom: '1px solid ' + theme.border, background: theme.surface };
   return (
     <div style={wrap}>

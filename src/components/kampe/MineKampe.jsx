@@ -8,7 +8,8 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { KampeCard } from './KampeCard';
-import { KampeDayList, KampeEmpty, KampeListSkeleton, KampeSection } from './KampeListParts';
+import { KampeDayList, KampeListSkeleton, KampeSection } from './KampeListParts';
+import { EmptyState, ErrorState } from '../ScreenState';
 import '../../styles/mine-kampe.css';
 
 /** En turnering eller ligakamp, du er med i. 2v2-kampene tegnes af Kampe-siden (renderMatch). */
@@ -37,6 +38,9 @@ export default function MineKampe({
   renderMatch,
   onFind = undefined,
   loading = false,
+  /** 'all': intet kunne hentes. 'events': 2v2-kampene er her, men ikke turneringer og ligakampe. */
+  failed = '',
+  onRetry = undefined,
   initialView = 'kommende',
   onViewChange = undefined,
 }) {
@@ -49,7 +53,9 @@ export default function MineKampe({
   // Ligakampe har ingen dag: holdene aftaler selv tiden. De står samlet efter kampene med dag.
   const dated = upcoming.filter((m) => m.kind !== 'liga');
   const league = upcoming.filter((m) => m.kind === 'liga');
-  const count = (n) => (loading ? '' : ` · ${n}`);
+  // Er noget ikke hentet, siger vi hverken "0" eller "ingen kampe": det kan være forkert.
+  const nothing = (showPlayed ? played : upcoming).length === 0;
+  const count = (n) => (loading || failed ? '' : ` · ${n}`);
 
   return (
     <section className="pm-mine pm-kl-grid--solo" aria-labelledby="pm-mine-title">
@@ -85,6 +91,8 @@ export default function MineKampe({
 
       {loading ? (
         <KampeListSkeleton label="Henter dine kampe" />
+      ) : failed && nothing ? (
+        <ErrorState title="Kunne ikke hente dine kampe" onRetry={onRetry} />
       ) : !showPlayed ? (
         upcoming.length > 0 ? (
           <>
@@ -105,10 +113,10 @@ export default function MineKampe({
             ) : null}
           </>
         ) : (
-          <KampeEmpty
+          <EmptyState
             title="Du har ingen kommende kampe"
             copy="Meld dig til en åben kamp, eller opret en, så finder vi spillere på dit niveau."
-            primary={{ label: 'Opret en kamp', onClick: onCreate }}
+            primary={{ label: 'Opret kamp', onClick: onCreate }}
             secondary={onFind ? { label: 'Se åbne kampe', onClick: onFind } : null}
           />
         )
@@ -128,12 +136,16 @@ export default function MineKampe({
           ))}
         </div>
       ) : (
-        <KampeEmpty
+        <EmptyState
           title="Du har ikke spillet nogen kampe endnu"
           copy="Når du har spillet, står resultatet og din ELO-ændring her."
           secondary={onFind ? { label: 'Se åbne kampe', onClick: onFind } : null}
         />
       )}
+
+      {failed === 'events' && !loading && !nothing ? (
+        <ErrorState title="Turneringer og ligakampe mangler" copy="De kunne ikke hentes lige nu." onRetry={onRetry} />
+      ) : null}
     </section>
   );
 }

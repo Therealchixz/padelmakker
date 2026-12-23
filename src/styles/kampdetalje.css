@@ -834,6 +834,9 @@
   overflow: hidden;
 }
 
+/* På en turnering står kortet lige under hovedknappen. */
+.pm-kd-primary + .pm-kd-action-card { margin-top: 14px; }
+
 .pm-kd-action-chat {
   width: 100%;
   display: flex;
@@ -887,8 +890,60 @@
 }
 
 .pm-kd-action-chat-panel {
-  padding: 0 12px 12px;
   border-top: 1px solid var(--pm-kd-card-border);
+}
+
+/* Chatten på en kamp eller turnering (EventChat.jsx): boblerne og skrivefeltet fra Beskeder,
+   i en rude med fast højde inde i kortet. */
+.pm-event-chat {
+  display: flex;
+  flex-direction: column;
+  height: min(46vh, 340px);
+  min-height: 220px;
+}
+
+.pm-event-chat .pm-chat-v2-message-list {
+  padding: 8px 12px;
+}
+
+.pm-event-chat .pm-chat-v2-input-bar {
+  padding: 8px 12px 10px;
+  background: var(--pm-surface);
+}
+
+.pm-event-chat-note {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--pm-border-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
+}
+
+.pm-event-chat-failed {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--pm-text-mid);
+}
+.pm-event-chat-failed p { margin: 0; }
+.pm-event-chat-failed button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pm-kd-inset);
+  color: var(--pm-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .pm-kd-action-joined {

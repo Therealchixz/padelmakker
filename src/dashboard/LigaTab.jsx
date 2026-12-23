@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
-import { mapUserFacingError } from '../lib/userFacingErrors';
+import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { theme, btn, inputStyle, font } from '../lib/platformTheme';
-import { Plus, Check, Copy, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Plus, Check, Copy, ArrowRight } from 'lucide-react';
 import { ScopeSearchControls } from '../components/ScopeSearchControls';
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { PlayerProfileModal } from './PlayerProfileModal';
@@ -16,6 +16,8 @@ import { LigaTeamProfileSheet } from './LigaTeamProfileSheet';
 import { LigaSelectedDetail } from './LigaSelectedDetail';
 import { LigaOverview } from './LigaOverview';
 import { KampeListHead, KampeListSkeleton } from '../components/kampe/KampeListParts';
+import { KampeDetailState } from '../components/kampe/KampeDetailState';
+import { ErrorState } from '../components/ScreenState';
 import { LigaTilmeldScreen } from './LigaTilmeldScreen';
 import { computeStandings, assignDivisionsByElo } from '../lib/ligaStandings';
 import {
@@ -31,7 +33,6 @@ import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { notifyLeagueStarted } from '../lib/notifyKampeEntityStarted';
 import { scrollFormFieldIntoView, fieldValidationErrorStyle, fieldValidationMessage } from '../lib/formValidationScroll';
 import { sendPushNotificationsForUsers } from '../lib/notifications';
-import { readLigaSessionPrefs, mergeLigaSessionPrefs } from '../lib/ligaSessionPrefs';
 import { leagueScheduleError, resolveLeagueEndDate } from '../lib/ligaCreateDefaults.js';
 import { LigaSchedulePicker } from './LigaSchedulePicker';
 import { formatMatchDateDa } from '../lib/matchDisplayUtils';
@@ -168,11 +169,7 @@ export function LigaTab({
   const loadedLeagueIdsRef = useRef(loadedLeagueIds);
   loadedLeagueIdsRef.current = loadedLeagueIds;
   const [rosterLoading, setRosterLoading] = useState(false);
-  const [scopeLocal, setScopeLocal] = useState(() => {
-    const s = readLigaSessionPrefs(user?.id);
-    if (s?.ligaScope === 'mine' || s?.ligaScope === 'alle') return s.ligaScope;
-    return 'alle';
-  });
+  const [scopeLocal, setScopeLocal] = useState('alle');
   const [searchLocal, setSearchLocal] = useState('');
   const scope = scopeProp ?? scopeLocal;
   const search = searchQueryProp ?? searchLocal;
@@ -186,7 +183,7 @@ export function LigaTab({
   const [myTeamByLeague, setMyTeamByLeague] = useScreenState(`${cacheKey}:myTeamByLeague`, {});
   const [pendingInvites, setPendingInvites] = useScreenState(`${cacheKey}:pendingInvites`, []);
   const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey));
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const [detailFetchStatus, setDetailFetchStatus] = useState('idle');
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0);
   const [creatorAreasByUserId, setCreatorAreasByUserId] = useScreenState(`${cacheKey}:creatorAreasByUserId`, {});
@@ -233,7 +230,7 @@ export function LigaTab({
     // Kun første gang vises "Indlæser…". Bagefter bliver siden stående, mens der hentes nyt.
     if (!hasListRef.current) setLoading(true);
     setRosterLoading(false);
-    setLoadError('');
+    setLoadError(false);
     try {
       const [lgRes, teamsRes] = await Promise.all([
         supabase.from('leagues').select('*').order('created_at', { ascending: false }),
@@ -300,8 +297,8 @@ export function LigaTab({
       markScreenLoaded(cacheKey);
     } catch (e) {
       console.error(e);
-      if (!hasListRef.current) setLoadError('Kunne ikke hente liga-data lige nu.');
-      showToast('Kunne ikke hente liga-data. Tjek din forbindelse og prøv igen.');
+      if (hasListRef.current) showToast(REFRESH_FAILED_TOAST);
+      else setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -423,11 +420,6 @@ export function LigaTab({
     void hydrateDetailLeague();
     return () => { cancelled = true; };
   }, [embedInKampe, tabActive, embedDetailLeagueId, detailHydrateNonce, user?.id, setAllTeamsByLeague, setCreatorAreasByUserId, setCreatorProfilesByUserId, setLeagues, setLoadedLeagueIds, setMatchesByLeague, setMyTeamByLeague, setTeamsByLeague]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    mergeLigaSessionPrefs(user.id, { ligaView: view, ligaScope: scope });
-  }, [user?.id, view, scope]);
 
   const openProfile = (id, name, avatar) => setViewPlayer({ id, full_name: name, avatar });
 
@@ -981,7 +973,6 @@ export function LigaTab({
               onTabChange={(nextScope) => {
                 setScope(nextScope);
                 setSearch('');
-                if (user?.id) mergeLigaSessionPrefs(user.id, { ligaScope: nextScope });
               }}
               searchValue={search}
               onSearchChange={setSearch}
@@ -1310,16 +1301,7 @@ export function LigaTab({
           <KampeListSkeleton label="Henter ligaer" />
         </>
       ) : loadError ? (
-        <div className="pm-state-card pm-state-card--error">
-          <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-          <div className="pm-state-title">Kunne ikke hente ligaer</div>
-          <div className="pm-state-copy">{loadError}</div>
-          <div className="pm-state-actions">
-            <button type="button" onClick={() => void load()} style={{ ...btn(true), fontSize: '13px' }}>
-              Prøv igen
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Kunne ikke hente ligaerne" onRetry={() => void load()} />
       ) : (
         <LigaOverview
           open={overviewData.open}
@@ -1328,6 +1310,7 @@ export function LigaTab({
           isAdmin={isAdmin}
           listHead={listHead}
           onFilterReset={onFilterReset}
+          filterHides={(listHead?.filterCount ?? 0) > 0 && leagues.some((l) => l.status === 'registration')}
           onCreate={() => setCreateOpen(true)}
           onSignUp={(id) => setTeamFormLeagueId(id)}
           onOpen={(id) => (embedInKampe ? openLigaDetail(id) : setSelectedLeagueId(id))}
@@ -1339,37 +1322,14 @@ export function LigaTab({
       ) : null}
 
       {embedDetailLeagueId && !selectedLeague ? (
-        detailFetchStatus === 'missing' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '14px' }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Ligaen blev ikke fundet</div>
-            <div className="pm-state-copy">Den kan være slettet, eller du har ikke adgang til den længere.</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={closeLigaDetail} style={{ ...btn(true), fontSize: '13px' }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : detailFetchStatus === 'error' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '14px' }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Ligaen kunne ikke indlæses</div>
-            <div className="pm-state-copy">Tjek din forbindelse og prøv igen.</div>
-            <div className="pm-state-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setDetailHydrateNonce((n) => n + 1)} style={{ ...btn(true), fontSize: '13px' }}>
-                Prøv igen
-              </button>
-              <button type="button" onClick={closeLigaDetail} style={{ ...btn(false), fontSize: '13px' }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: '14px' }}>
-            <div className="pm-spinner pm-state-spinner" />
-            <div className="pm-state-title">Indlæser liga…</div>
-          </div>
-        )
+        <KampeDetailState
+          title="Liga"
+          status={detailFetchStatus}
+          onBack={closeLigaDetail}
+          onRetry={() => setDetailHydrateNonce((n) => n + 1)}
+          missing={{ title: 'Ligaen blev ikke fundet', copy: 'Den kan være slettet, eller du har ikke adgang til den længere.' }}
+          errorTitle="Kunne ikke hente ligaen"
+        />
       ) : null}
 
       {selectedLeague && !(embedInKampe && embedLigaSub) && (() => {

@@ -165,6 +165,14 @@ export function openCalendarInvite({
   return downloadIcs(icsName, ics) ? 'download' : false;
 }
 
+/** Beskeden efter "Tilføj kalender". `what` er "kampen" eller "turneringen". */
+export function calendarResultText(result, what = 'kampen') {
+  if (result === 'opened-ios') return `Kalender åbnet. Vælg "Tilføj" for at gemme ${what}.`;
+  if (result === 'opened') return `Kalender åbnet. Tryk gem for at lægge ${what} ind.`;
+  if (result === 'download') return `Kalenderfil hentet. Åbn filen for at tilføje ${what}.`;
+  return 'Kunne ikke åbne kalenderen.';
+}
+
 /** Læg en padelkamp i kalenderen. Returnerer false hvis dato/tid mangler. */
 export function addMatchToCalendar({ id, title, date, time, timeEnd, court, description }) {
   const start = copenhagenLocalDateTime(date, time);
@@ -191,14 +199,14 @@ export function addMatchToCalendar({ id, title, date, time, timeEnd, court, desc
 }
 
 /** Læg en turnering (Americano/Mexicano/Liga) i kalenderen. */
-export function addTournamentToCalendar({ id, name, date, time, location, durationHours = 2 }) {
+export function addTournamentToCalendar({ id, name, date, time, location, durationHours = 2, url = '' }) {
   const start = copenhagenLocalDateTime(date, time);
   if (!start) return false;
   const end = start.plus({ hours: durationHours });
   const ics = buildIcs({
     uid: `pm-tournament-${id || start.toMillis()}@padelmakker`,
     title: name || 'Turnering',
-    description: '',
+    description: url ? `PadelMakker: ${url}` : '',
     location: location || '',
     start,
     end,
@@ -210,7 +218,8 @@ export function addTournamentToCalendar({ id, name, date, time, location, durati
     start,
     end,
     location: location || '',
-    description: '',
+    description: url ? `PadelMakker: ${url}` : '',
     uid: `pm-tournament-${id || start.toMillis()}@padelmakker`,
+    url,
   });
 }

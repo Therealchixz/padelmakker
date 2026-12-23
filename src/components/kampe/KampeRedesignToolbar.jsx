@@ -68,27 +68,15 @@ export function KampeRedesignToolbar({
 export function KampeCreateHeader({ title, onBack, onInfo = undefined }) {
   return (
     <div className="pm-kampe-v2-create-head">
-      <button
-        type="button"
-        className="pm-kampe-v2-circle-btn"
-        onClick={onBack}
-        aria-label="Tilbage"
-      >
+      <button type="button" className="pm-subpage-head-back" onClick={onBack} aria-label="Tilbage">
         <ChevronLeft size={20} aria-hidden />
       </button>
-      <h2 className="pm-kampe-v2-create-title">{title}</h2>
+      <h1 className="pm-subpage-head-title">{title}</h1>
       {onInfo ? (
-        <button
-          type="button"
-          className="pm-kampe-v2-circle-btn"
-          onClick={onInfo}
-          aria-label="Information"
-        >
-          <Info size={18} strokeWidth={2} aria-hidden />
+        <button type="button" className="pm-subpage-head-back" onClick={onInfo} aria-label="Information">
+          <Info size={20} strokeWidth={2} aria-hidden />
         </button>
-      ) : (
-        <span className="pm-kampe-v2-circle-btn pm-kampe-v2-circle-btn--ghost" aria-hidden />
-      )}
+      ) : null}
     </div>
   );
 }

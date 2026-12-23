@@ -5,13 +5,14 @@ import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
-import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, AlertTriangle, Map as MapIcon, Star, UserPlus } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
 import { canonicalAppRegion } from '../lib/appRegions';
 import { makkerSheetTitle, sameLevelFirst } from '../lib/makkerLevelSplit';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ScreenSkeleton } from '../components/ScreenSkeleton';
+import { EmptyState, ErrorState } from '../components/ScreenState';
 import { preloadable } from '../lib/preloadable';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 
@@ -88,7 +89,7 @@ export function MakkereTab({ user, showToast }) {
   const cacheKey = `makkere:${user.id}`;
   const [players, setPlayers]         = useScreenState(`${cacheKey}:players`, []);
   const [loading, setLoading]         = useState(() => !isScreenLoaded(cacheKey));
-  const [loadError, setLoadError]     = useState(null);
+  const [loadError, setLoadError]     = useState(false);
   const [page, setPage]               = useState(0);
   const [viewPlayer, setViewPlayer]   = useState(null);
   const [inviteTarget, setInviteTarget] = useState(null);
@@ -183,7 +184,7 @@ export function MakkereTab({ user, showToast }) {
   const loadPlayers = useCallback(async () => {
     const hasList = isScreenLoaded(cacheKey);
     if (!hasList) setLoading(true);
-    setLoadError(null);
+    setLoadError(false);
     try {
       const data = await fetchMakkerePlayerProfiles();
       const list = (data || []).filter((p) => p.id !== user.id);
@@ -192,13 +193,11 @@ export function MakkereTab({ user, showToast }) {
     } catch (e) {
       console.error(e);
       if (hasList) return; // listen, vi allerede har, bliver stående
-      const msg = 'Kunne ikke hente spillere. Tjek din forbindelse og prøv igen.';
-      setLoadError(msg);
-      showToast(msg, 'error');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, [user.id, showToast, cacheKey, setPlayers]);
+  }, [user.id, cacheKey, setPlayers]);
 
   useEffect(() => {
     loadPlayers();
@@ -584,22 +583,13 @@ export function MakkereTab({ user, showToast }) {
       ) : null}
 
       {loadError ? (
-        <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '16px' }}>
-          <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-          <div className="pm-state-title">Kunne ikke hente spillere</div>
-          <div className="pm-state-copy">{loadError}</div>
-          <div className="pm-state-actions">
-            <button type="button" onClick={() => void loadPlayers()} style={{ ...btn(true), fontSize: '13px' }}>
-              Prøv igen
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Kunne ikke hente spillerne" onRetry={() => void loadPlayers()} />
       ) : null}
 
       </div>
 
       {/* Listevisningen: alle spillere, bedste match først. Kortet er skjult imens. */}
-      {makkerListMode ? (
+      {makkerListMode && !loadError ? (
       <div ref={listTopRef} style={{ scrollMarginTop: '86px' }}>
       {hasSuggestionSheet ? (
         <div className="pm-listhead">
@@ -609,7 +599,7 @@ export function MakkereTab({ user, showToast }) {
           </button>
         </div>
       ) : null}
-      <div ref={seekingResultsRef} style={{ margin: '0 18px 8px', scrollMarginTop: '86px' }}>
+      <div ref={seekingResultsRef} style={{ margin: '0 0 12px', scrollMarginTop: '86px' }}>
         <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>Alle spillere</h3>
         <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
           Bedste match først. Tæt på dig står øverst.
@@ -617,7 +607,7 @@ export function MakkereTab({ user, showToast }) {
       </div>
 
       {makkerFilterOn && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 18px 12px', padding: '10px 13px', borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, border: `1px solid ${theme.border}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 12px', padding: '10px 13px', borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, border: `1px solid ${theme.border}` }}>
           <SlidersHorizontal size={15} color={theme.textMid} style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: theme.text }}>Dine makker-kriterier</div>
@@ -738,21 +728,7 @@ export function MakkereTab({ user, showToast }) {
               className={`pm-ui-btn-chip ${filterSeeking ? 'pm-ui-btn-chip-active' : ''}`}
               style={{ padding: '8px 14px', fontSize: '13px' }}
             >
-              ⚡ {filterSeeking ? 'Kun søgende spillere' : 'Vis kun søgende spillere'}
-            </button>
-            <button
-              type="button"
-              onClick={resetCriteria}
-              disabled={activeFilterCount === 0}
-              style={{
-                ...btn(false),
-                padding: '8px 14px',
-                fontSize: '13px',
-                minHeight: 44,
-                opacity: activeFilterCount === 0 ? 0.45 : 1,
-              }}
-            >
-              Nulstil kriterier
+              {filterSeeking ? 'Kun søgende spillere' : 'Vis kun søgende spillere'}
             </button>
           </div>
         </div>
@@ -813,39 +789,25 @@ export function MakkereTab({ user, showToast }) {
             })}
           </ul>
         ) : null}
-        {rankedSearch.length === 0 && !loadError && (
-          <div className="pm-makker-cardlist-full" style={{ textAlign: 'center', padding: '48px 20px', color: theme.textLight }}>
-            <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>
-            <div style={{ fontSize: '15px', fontWeight: 600, color: theme.text, marginBottom: '6px' }}>
-              {filterFav && favorites.size === 0
-                ? 'Ingen favoritter endnu'
-                : activeFilterCount > 0 || filterFav || search.trim()
-                  ? 'Ingen spillere matcher dine kriterier'
-                  : 'Ingen spillere at vise'}
-            </div>
-            <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
-              {filterFav && favorites.size === 0
-                ? 'Tryk på stjernen ved en spiller for at gemme vedkommende som favorit.'
-                : activeFilterCount > 0 || filterFav || search.trim()
-                  ? 'Prøv at ændre kriterier eller søg med et andet navn.'
-                  : 'Der er endnu få spillere — prøv igen senere.'}
-            </div>
+        {rankedSearch.length === 0 && (
+          <div className="pm-makker-cardlist-full">
             {filterFav && favorites.size === 0 ? (
-              <button
-                type="button"
-                onClick={() => handleFilterChange(() => setFilterFav(false))}
-                style={{ ...btn(true), marginTop: '14px', fontSize: '13px' }}
-              >
-                Vis alle spillere
-              </button>
+              <EmptyState
+                title="Ingen favoritter endnu"
+                copy="Tryk på stjernen ved en spiller, så finder du spilleren her."
+                secondary={{ label: 'Vis alle spillere', onClick: () => handleFilterChange(() => setFilterFav(false)) }}
+              />
+            ) : activeFilterCount > 0 || filterFav || search.trim() ? (
+              <EmptyState
+                title="Ingen spillere passer"
+                copy="Dine valg eller din søgning skjuler dem alle."
+                secondary={{ label: 'Vis alle spillere', onClick: () => { setSearch(''); resetCriteria(); } }}
+              />
             ) : (
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_MAKKERE } })}
-                style={{ ...btn(true), marginTop: '14px', fontSize: '13px' }}
-              >
-                Justér makker-kriterier
-              </button>
+              <EmptyState
+                title="Ingen spillere endnu"
+                copy="Invitér dine venner til PadelMakker, så I kan finde hinanden her."
+              />
             )}
           </div>
         )}

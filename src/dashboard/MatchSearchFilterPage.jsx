@@ -103,7 +103,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
         </button>
         <h1 className="pm-subpage-head-title">Kampfilter</h1>
       </div>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '16px 18px 0' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
       <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 20 }}>
         Vælg hvilke kampe du vil have besked om. Du slår det til og fra under Profil → Indstillinger for notifikationer.
       </p>

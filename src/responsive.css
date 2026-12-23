@@ -695,13 +695,17 @@ button,
   width: 100%;
 }
 
-/* Fælles underside-header (Notifikationer, filtre, …) */
+/* Fælles toplinje på undersider (Notifikationer, filtre, kampdetaljer, oprettelse). Pilen og
+   titlen står samme sted som i ScreenHeader på hovedsiderne (ejeren 22. dec. 2026). */
 .pm-subpage-head {
   /* H (17. nov. 2026): samme toplinje som hovedsiderne — paa bunden, ingen hvid bjaelke. */
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px;
+  gap: 14px;
+  /* 48px luft til knapperne plus kanten over og under, så pilen står præcis som på hovedsiderne. */
+  box-sizing: content-box;
+  min-height: 48px;
+  padding: 12px clamp(12px, 3vw, 16px) 14px;
   position: sticky;
   top: 0;
   z-index: 6;
@@ -713,15 +717,19 @@ button,
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--pm-font-display);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.2;
   margin: 0;
   color: var(--pm-text);
+  /* Lange titler ("Opret Americano/Mexicano", et liganavn) fylder to linjer i stedet for at blive klippet. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.1;
+  padding: 1px 0 3px;
+  text-wrap: balance;
 }
 
 .pm-subpage-head-back {
@@ -754,42 +762,9 @@ button,
   min-height: 44px;
 }
 
-.pm-notifikationer-head {
-  /* Alias — samme look som pm-subpage-head */
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px;
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: var(--pm-bg);
-  flex-shrink: 0;
-}
-
-.pm-notifikationer-head-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--pm-font-display);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0;
-  color: var(--pm-text);
-}
-
-.pm-notifikationer-mark-all {
-  flex-shrink: 0;
-  position: relative;
-  z-index: 2;
-}
-
 .pm-push-controls--page {
   flex-shrink: 0;
-  margin: 0 16px 8px;
+  margin: 0 clamp(12px, 3vw, 16px) 8px;
   overflow: hidden;
   border-radius: var(--pm-radius-lg);
   background: var(--pm-surface);
@@ -904,6 +879,10 @@ button,
   .pm-dash-main.pm-dash-main--notifikationer {
     padding-top: 0;
     padding-bottom: 0;
+  }
+
+  .pm-subpage-head {
+    padding-top: max(clamp(20px, 5vw, 28px), calc(env(safe-area-inset-top, 0px) + 16px));
   }
 
   .pm-notifikationer-list {
@@ -1396,69 +1375,6 @@ button,
   color: var(--pm-danger);
 }
 
-.pm-help-box {
-  background: var(--pm-info-bg);
-  border: 1px solid color-mix(in srgb, var(--pm-info-border) 72%, var(--pm-border));
-  border-radius: var(--pm-radius-md);
-  padding: 10px 12px;
-}
-
-.pm-help-box-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.pm-help-box-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-  text-align: left;
-  color: inherit;
-  font: inherit;
-}
-
-.pm-help-box-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--pm-info);
-}
-
-.pm-help-box-chevron {
-  font-size: 12px;
-  color: var(--pm-info);
-  flex-shrink: 0;
-}
-
-.pm-help-box-content {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pm-help-box-item {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 12px;
-  color: var(--pm-text-mid);
-  line-height: 1.5;
-}
-
-.pm-help-box-copy {
-  font-size: 12px;
-  color: var(--pm-text-mid);
-  line-height: 1.55;
-}
-
 .pm-card-primary-cta {
   min-height: var(--pm-control-h);
   justify-content: center;
@@ -1524,120 +1440,6 @@ button,
 .pm-accordion-trigger {
   width: 100%;
   justify-content: space-between;
-}
-
-.pm-match-chat-panel {
-  padding: 10px;
-}
-
-.pm-match-chat-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 230px;
-  overflow-y: auto;
-  padding-right: 10px;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--pm-accent) 46%, var(--pm-border)) color-mix(in srgb, var(--pm-surface-alt) 84%, var(--pm-border));
-}
-
-.pm-match-chat-list::-webkit-scrollbar {
-  width: 10px;
-}
-
-.pm-match-chat-list::-webkit-scrollbar-track {
-  background: color-mix(in srgb, var(--pm-surface-alt) 84%, var(--pm-border));
-  border-radius: 999px;
-}
-
-.pm-match-chat-list::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pm-accent) 46%, var(--pm-border));
-  border-radius: 999px;
-  border: 2px solid color-mix(in srgb, var(--pm-surface-alt) 84%, var(--pm-border));
-}
-
-.pm-match-chat-list::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--pm-accent) 62%, var(--pm-border));
-}
-
-.pm-match-chat-empty {
-  font-size: 12px;
-  color: var(--pm-text-light);
-  line-height: 1.45;
-  padding: 4px 2px;
-}
-
-.pm-match-chat-row {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.pm-match-chat-row--mine {
-  justify-content: flex-end;
-}
-
-.pm-match-chat-bubble {
-  max-width: min(82%, 520px);
-  border-radius: var(--pm-radius-sm);
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  font-size: 12px;
-  line-height: 1.45;
-  padding: 8px 10px;
-}
-
-.pm-match-chat-bubble--mine {
-  background: var(--pm-accent-bg);
-  border-color: color-mix(in srgb, var(--pm-accent) 26%, var(--pm-border));
-  margin-right: 2px;
-}
-
-.pm-match-chat-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
-  color: var(--pm-text-light);
-  margin-bottom: 4px;
-}
-
-.pm-match-chat-author {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--pm-text-mid);
-  letter-spacing: 0.01em;
-}
-
-.pm-match-chat-composer {
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pm-match-chat-input {
-  flex: 1;
-  min-height: 38px;
-  border-radius: var(--pm-radius-sm);
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  font-size: 14px;
-  padding: 8px 10px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.pm-match-chat-input::placeholder {
-  color: var(--pm-text-light);
-}
-
-.pm-match-chat-input:focus {
-  border-color: color-mix(in srgb, var(--pm-accent) 40%, var(--pm-border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pm-accent) 13%, transparent);
 }
 
 .pm-data-table {
@@ -2235,55 +2037,14 @@ button,
   color: var(--pm-text-light);
 }
 
-.pm-state-card--loading {
-  background: var(--pm-surface-alt);
-  border-color: var(--pm-border);
-}
-
 .pm-state-card--empty {
   background: var(--pm-surface-alt);
   border-color: var(--pm-border);
 }
 
-.pm-state-card--error {
-  background: var(--pm-danger-bg);
-  border-color: color-mix(in srgb, var(--pm-danger-border) 75%, var(--pm-border));
-}
-
 .pm-state-card--warning {
   background: var(--pm-warning-bg);
   border-color: color-mix(in srgb, var(--pm-warning-border) 75%, var(--pm-border));
-}
-
-.pm-state-spinner {
-  margin: 0 auto 12px;
-}
-
-.pm-state-icon {
-  font-size: 30px;
-  line-height: 1;
-  margin-bottom: 10px;
-}
-
-.pm-state-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--pm-text);
-  margin-bottom: 6px;
-}
-
-.pm-state-copy {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--pm-text-mid);
-}
-
-.pm-state-actions {
-  margin-top: 14px;
-  display: inline-flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 .pm-data-empty-note {
@@ -2410,11 +2171,6 @@ button,
   margin: var(--pm-space-2) 0 0;
   font-size: 12px;
   color: var(--pm-text-light);
-}
-
-.pm-baner-search-empty {
-  padding: var(--pm-space-4);
-  margin-bottom: var(--pm-space-4);
 }
 
 .pm-baner-region {
@@ -2776,6 +2532,19 @@ button,
   font-size: 14px;
   line-height: 1.5;
 }
+.pm-venue-retry {
+  display: block;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 .pm-venue-courts { transition: opacity 0.15s ease; }
 .pm-venue-courts--loading { opacity: 0.55; }
@@ -2992,20 +2761,6 @@ button,
     padding: 8px 10px;
   }
 
-  .pm-match-chat-list {
-    max-height: 250px;
-  }
-
-  .pm-match-chat-bubble {
-    max-width: 90%;
-  }
-
-  /* iOS Safari zoomer ind ved focus hvis input-font < 16px */
-  .pm-match-chat-input {
-    font-size: 16px;
-    min-height: 42px;
-  }
-
   .pm-data-table-cell-head {
     padding: 6px 7px;
   }
@@ -3117,15 +2872,6 @@ button,
 @media (max-width: 520px) {
   .pm-form-2col {
     grid-template-columns: 1fr;
-  }
-
-  .pm-match-chat-composer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pm-match-chat-composer > button {
-    width: 100%;
   }
 }
 
@@ -3323,27 +3069,13 @@ button,
   gap: 14px;
 }
 
-.pm-play-intent-block--active {
-  background: var(--pm-surface);
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  overflow: hidden;
-  box-shadow: var(--pm-shadow);
-}
-
-.pm-play-intent-block--active .pm-play-intent-cta {
-  border-radius: 0 !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 .pm-play-intent-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 12px 12px;
-  background: var(--pm-surface);
 }
+.pm-state-main + .pm-play-intent-chips { margin-top: 12px; }
+.pm-state > .pm-play-intent-label { margin-bottom: 10px; }
 
 .pm-play-intent-chip {
   display: inline-flex;
@@ -5594,42 +5326,9 @@ button,
 .pm-kampe-v2-create-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  min-height: 48px;
   margin-bottom: 14px;
-}
-
-.pm-kampe-v2-create-title {
-  flex: 1;
-  margin: 0;
-  text-align: center;
-  font-family: var(--pm-font-display);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--pm-text);
-}
-
-.pm-kampe-v2-circle-btn {
-  width: 39px;
-  height: 39px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--pm-surface);
-  border: 1px solid var(--pm-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--pm-text);
-  cursor: pointer;
-  box-shadow: var(--pm-shadow-soft);
-}
-
-.pm-kampe-v2-circle-btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  cursor: default;
 }
 
 .pm-kampe-v2-create {
@@ -6135,7 +5834,7 @@ button,
 
 /* Full-screen Kampe detail pages (2v2 / Americano / Liga) */
 .pm-kampe-v2-detail-page {
-  --pm-kampe-detail-gutter: clamp(16px, 4vw, 20px);
+  --pm-kampe-detail-gutter: clamp(12px, 3vw, 16px);
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - 120px);
@@ -6187,7 +5886,7 @@ button,
 
 @media (max-width: 768px) {
   .pm-dash-main.pm-dash-main--kampe-detail {
-    padding-top: max(clamp(20px, 5vw, 28px), calc(env(safe-area-inset-top) + 12px));
+    padding-top: max(clamp(20px, 5vw, 28px), calc(env(safe-area-inset-top) + 16px));
     /* Ingen plads til bundnavigation — den er skjult på detail-sider */
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
@@ -6212,8 +5911,9 @@ button,
     position: sticky;
     top: 0;
     z-index: 10;
-    padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
-    padding-bottom: 10px;
+    padding-top: max(clamp(20px, 5vw, 28px), calc(env(safe-area-inset-top, 0px) + 16px));
+    padding-bottom: 14px;
+    margin-bottom: 0;
     background: var(--pm-bg);
   }
 }
@@ -8142,32 +7842,10 @@ button,
   padding: 10px 12px 0;
 }
 
-.pm-liga-v2-team-chat-list.pm-match-chat-list {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  padding: 8px 10px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--pm-accent) 40%, var(--pm-border)) transparent;
-}
-
 @media (max-width: 768px) {
   .pm-kampe-v2-sheet.pm-liga-v2-team-sheet {
     height: min(88vh, 720px);
   }
-}
-
-.pm-liga-v2-team-chat-panel .pm-match-chat-composer {
-  flex-shrink: 0;
-  margin-top: 0;
-  padding: 8px 10px 10px;
-  border-top: 1px solid var(--pm-border-soft);
-  background: var(--pm-surface);
 }
 
 .pm-liga-v2-team-chat-panel .pm-chat-v2-message-list {

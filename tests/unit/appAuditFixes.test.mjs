@@ -44,7 +44,8 @@ test('åbne Americano/Mexicano skjuler passerede datoer', () => {
   assert.match(display, /export function copenhagenTodayYmd/);
   assert.match(tab, /copenhagenTodayYmd/);
   assert.match(tab, /\.gte\('tournament_date', todayCph\)/);
-  assert.match(tab, /t\.status === 'registration' && String\(t\.tournament_date \|\| ''\) >= todayCph/);
+  assert.match(tab, /const isOpenTournament = \(t: AmericanoTournament\) =>\s*t\.status === 'registration' && String\(t\.tournament_date \|\| ''\) >= copenhagenTodayYmd\(\)/);
+  assert.match(tab, /\.filter\(isOpenTournament\)/);
 });
 
 test('expire_stale_play_intents kan ikke kaldes af anon', () => {

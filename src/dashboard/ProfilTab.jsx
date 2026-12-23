@@ -20,6 +20,7 @@ import { americanoOutcomeColors } from '../features/americano/americanoOutcomeCo
 import { EloGraph } from '../components/EloGraph';
 import { Settings, Save, X, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SkeletonRows } from '../components/ScreenSkeleton';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { profileFormState } from './profileTabHelpers';
 import { isValidProfileRegion } from '../lib/profileUtils';
@@ -67,29 +68,6 @@ const profilePromptCardStyle = {
   borderRadius: 'var(--pm-radius-sm)',
   border: `1px solid ${theme.border}`,
 };
-
-const PROFILE_OVERVIEW_MODE_PREFIX = "pm-profile-overview-mode:";
-const PROFILE_OVERVIEW_MODES = new Set(["2v2", "americano", "liga"]);
-
-function readProfileOverviewMode(userId) {
-  if (typeof localStorage === "undefined" || !userId) return null;
-  try {
-    const raw = localStorage.getItem(PROFILE_OVERVIEW_MODE_PREFIX + String(userId));
-    if (!raw || !PROFILE_OVERVIEW_MODES.has(raw)) return null;
-    return raw;
-  } catch {
-    return null;
-  }
-}
-
-function writeProfileOverviewMode(userId, mode) {
-  if (typeof localStorage === "undefined" || !userId || !PROFILE_OVERVIEW_MODES.has(mode)) return;
-  try {
-    localStorage.setItem(PROFILE_OVERVIEW_MODE_PREFIX + String(userId), mode);
-  } catch {
-    // Ignore storage issues in private mode / quota exceeded.
-  }
-}
 
 function formatUpdatedAtDa(value) {
   if (!value) return "ukendt";
@@ -357,6 +335,7 @@ export function ProfilTab({ user, showToast, setTab }) {
   const [pendingAvatarFile, setPendingAvatarFile]   = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl]     = useState(null);
   const [avatarUploading, setAvatarUploading]       = useState(false);
+  // Starter altid på 2v2. Før blev den sidste fane husket for altid (ejeren 22. dec. 2026).
   const [overviewMode, setOverviewMode] = useState("2v2");
   // Huskes (screenCache), så grafen og tallene står der med det samme, når man kommer tilbage.
   const americanoKey = `profil-americano:${user.id}`;
@@ -377,20 +356,6 @@ export function ProfilTab({ user, showToast, setTab }) {
     liga: null,
   });
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-
-  useEffect(() => {
-    if (!user?.id) {
-      setOverviewMode("2v2");
-      return;
-    }
-    const persistedMode = readProfileOverviewMode(user.id);
-    setOverviewMode(persistedMode || "2v2");
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    writeProfileOverviewMode(user.id, overviewMode);
-  }, [user?.id, overviewMode]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -702,7 +667,7 @@ export function ProfilTab({ user, showToast, setTab }) {
     ? TOURNAMENT_ELO_GRAPH_EMPTY
     : `Spil mindst 2 kampe for at se din ${TWO_V_TWO_ELO_LABEL}-graf.`;
   // Højdepunkterne findes kun for 2v2; for Americano stod overskriften alene uden indhold.
-  const showPerformanceSection = is2v2Mode;
+  const showPerformanceSection = is2v2Mode && !statsLoading;
   const show2v2RelationsSection =
     is2v2Mode
     && !statsLoading
@@ -935,7 +900,7 @@ export function ProfilTab({ user, showToast, setTab }) {
 
           {/* Stats — først når frisk profil + historik er hentet (ingen flash) */}
           {statsLoading || (overviewMode === "liga" && ligaLoading) ? (
-            <div style={{ textAlign: "center", padding: "20px", color: theme.textLight, fontSize: "13px", marginBottom: "20px" }}>Indlæser {activeModeLabel}-statistik…</div>
+            <div style={{ marginBottom: 20 }}><SkeletonRows label={`Henter dine tal for ${activeModeLabel}`} rows={3} low onCard /></div>
           ) : (
           <>
           {/* Kun hvornår tallene sidst blev opdateret; "Datakilde: …" var teknisk sprog. */}
@@ -982,7 +947,7 @@ export function ProfilTab({ user, showToast, setTab }) {
                 )}
               </div>
               {activeEloGraphLoading ? (
-                <div style={{ textAlign: "center", padding: "16px 0", color: 'var(--pm-hero-subtitle)', fontSize: "13px" }}>Indlæser...</div>
+                <div style={{ textAlign: "center", padding: "16px 0", color: 'var(--pm-hero-subtitle)', fontSize: "13px" }}>Henter…</div>
               ) : (
                 <EloGraph
                   data={activeEloGraphData}
@@ -1102,7 +1067,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         )}
         {isAmericanoMode && americanoRelationLoading && (
           <div style={{ textAlign: "center", padding: "16px", color: theme.textLight, fontSize: "13px", marginBottom: "16px" }}>
-            Indlæser makker- og modstander-statistik…
+            Henter makkere og modstandere…
           </div>
         )}
         {isAmericanoMode && !americanoRelationLoading && americanoRelationStats
@@ -1113,7 +1078,7 @@ export function ProfilTab({ user, showToast, setTab }) {
         )}
         {isLigaMode && ligaRelationLoading && (
           <div style={{ textAlign: "center", padding: "16px", color: theme.textLight, fontSize: "13px", marginBottom: "16px" }}>
-            Indlæser hold- og modstander-statistik…
+            Henter hold og modstandere…
           </div>
         )}
         {isLigaMode && !ligaRelationLoading && ligaRelationStats

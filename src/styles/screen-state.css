@@ -1,0 +1,101 @@
+/* ── Ingen indhold, fejl og "Sådan fungerer …": ens på alle skærme (ejeren 22. dec. 2026) ── */
+.pm-state {
+  margin-top: 12px;
+  padding: 18px 16px 16px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow);
+  text-align: left;
+}
+.pm-state h3 {
+  margin: 0 0 6px;
+  font-family: var(--pm-font-brand);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--pm-text);
+  text-wrap: balance;
+}
+.pm-state p { margin: 0 0 14px; max-width: 46ch; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-state p:last-child { margin-bottom: 2px; }
+.pm-state > button {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.pm-state > button:active { transform: scale(0.98); }
+.pm-state > button + button { margin-top: 8px; }
+.pm-state-main { background: var(--pm-lime); color: var(--pm-on-lime); }
+.pm-state-retry { background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+.pm-state-more { background: transparent; color: var(--pm-text); box-shadow: inset 0 0 0 1.5px var(--pm-border); }
+.pm-state--error h3 { display: flex; align-items: flex-start; gap: 8px; }
+.pm-state--error h3 svg { flex-shrink: 0; margin-top: 1px; color: var(--pm-red); }
+
+/* På en underside står kortet under toplinjen med samme luft til siderne som resten. */
+.pm-detail-state {
+  padding: 0 max(var(--pm-kampe-detail-gutter, clamp(12px, 3vw, 16px)), env(safe-area-inset-right, 0px)) 0 max(var(--pm-kampe-detail-gutter, clamp(12px, 3vw, 16px)), env(safe-area-inset-left, 0px));
+}
+.pm-detail-state > .pm-state:first-child { margin-top: 0; }
+
+/* I indbakken står det i det hvide kort, der allerede er der. */
+.pm-chat-v2-inbox .pm-state { margin-top: 0; border-radius: 0; background: none; box-shadow: none; }
+
+.pm-help {
+  margin-top: 16px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+}
+.pm-help-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-help-toggle svg { flex-shrink: 0; color: var(--pm-text-light); transition: transform 180ms ease-out; }
+.pm-help-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.pm-help-body { padding: 4px 16px 16px; font-size: 14px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-help-body p, .pm-help-body ul { margin: 0 0 10px; max-width: 65ch; }
+.pm-help-body ul { padding-left: 18px; }
+.pm-help-body > :last-child { margin-bottom: 0; }
+.pm-help-body ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pm-help-body li > b {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: -1px;
+  border-radius: 50%;
+  background: var(--pm-accent-bg);
+  color: var(--pm-accent);
+  font-size: 13px;
+}
+.pm-help-body ol > li { display: flex; align-items: flex-start; gap: 12px; max-width: 65ch; }
+.pm-help-body strong { color: var(--pm-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-state > button, .pm-help-toggle svg { transition: none; }
+}

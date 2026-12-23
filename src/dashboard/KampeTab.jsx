@@ -11,7 +11,7 @@ import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
 import { matchPlayerTeam, splitPlayersByTeam, teamMoveErrorMessage } from '../lib/matchTeams';
 import { nearestHalfHour, TIME_OPTIONS } from '../lib/timeSlotOptions';
 import { openQuickMatch, QUICK_MATCH_CREATED_EVENT } from '../lib/quickMatchOpen.js';
-import { PADEL_RULE_SUMMARY } from '../lib/padelRuleSummary';
+import { PADEL_RULES } from '../lib/padelRules';
 const AmericanoTab = preloadable(() => import('../features/americano/AmericanoTab'), (m) => m.AmericanoTab);
 const LigaTabLazyEmbed = preloadable(() => import('./LigaTab'), (m) => m.LigaTab);
 const MineKampeLazy = preloadable(() => import('../components/kampe/MineKampe'), (m) => m.default);
@@ -40,7 +40,8 @@ import {
 import { activateSeekingPlayer, deactivateSeekingPlayer } from '../lib/seekingPlayerUtils';
 import { notifyMatchWatchersForMatch } from '../lib/matchWatchUtils';
 import { fetchMatchMessages, fetchMatchMessageCounts, sendMatchMessage, subscribeToMatchMessages } from '../lib/matchChatUtils';
-import { openCalendarInvite } from '../lib/calendarExport';
+import { calendarResultText, openCalendarInvite } from '../lib/calendarExport';
+import { EventChat } from '../components/chat/EventChat';
 import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
 import { PushNudge } from '../components/PushNudge';
 import { CreateMatchForm } from '../components/kampe/CreateMatchForm';
@@ -55,7 +56,7 @@ import {
   courtSideLabel,
 } from '../lib/matchPlayerCourtSide';
 import { submitPadelMatchResult } from '../lib/submitPadelMatchResult';
-import { mapUserFacingError } from '../lib/userFacingErrors';
+import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { canConfirmPadelMatchResult, confirmPadelMatchResult, rejectPadelMatchResult } from '../lib/resolvePadelMatchResult';
 import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from '../lib/kampeNotificationTypes';
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
@@ -89,11 +90,10 @@ import {
   buildKampeListPath,
   resolveLegacyKampeFocusRedirect,
 } from '../lib/kampeDetailRoutes';
-import { fetchMineOtherItems } from '../lib/mineKampeOtherFormats';
+import { EMPTY_MINE_OTHER, fetchMineOtherItems } from '../lib/mineKampeOtherFormats';
 import { DateTime } from 'luxon';
-import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, SendHorizontal, RotateCcw, Pencil, Check, AlertTriangle, X, Wrench } from 'lucide-react';
+import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, RotateCcw, Pencil, Check, X, Wrench } from 'lucide-react';
 import '../styles/kampe-v4.css';
-import { clockDa } from '../lib/clockDa';
 
 import { sharePadelMatch, shareResultToastMessage } from '../lib/shareUtils';
 import { scrollFormFieldIntoView } from '../lib/formValidationScroll';
@@ -115,7 +115,6 @@ import { KampeMatchListCard } from '../components/kampe/KampeMatchListCard';
 import { KampeMatchDetailSheet } from '../components/kampe/KampeMatchDetailSheet';
 import {
   KampeDayList,
-  KampeEmpty,
   KampeFilterEmpty,
   KampeLinks,
   KampeListHead,
@@ -123,6 +122,8 @@ import {
   KampeOwn,
   KampeSection,
 } from '../components/kampe/KampeListParts';
+import { KampeDetailState } from '../components/kampe/KampeDetailState';
+import { EmptyState, ErrorState, HelpBox } from '../components/ScreenState';
 import { AmericanoListCard } from '../features/americano/AmericanoListCard';
 import { OpenLeagueCard } from './LigaOverview';
 import { EMPTY_OPEN_EVENTS, filterOpenEvents } from '../lib/openEvents';
@@ -205,7 +206,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   /** match_id → user_id → ELO-ændring (alle spillere, til afsluttede kampe) */
   const [eloChangesByMatchId, setEloChangesByMatchId] = useScreenState(`${cacheKey}:elo-changes`, {});
   const [loadingMatches, setLoadingMatches] = useState(() => !isScreenLoaded(cacheKey));
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const [creating, setCreating]       = useState(false);
   const [busyId, setBusyId]           = useState(null);
   /** ELO fra elo_history pr. user_id — samme som profil; virker på tværs af profiler når RLS skjuler andres profiles.elo_rating */
@@ -218,11 +219,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [viewPlayer, setViewPlayer]   = useState(null);
   const [expandedAdminActions, setExpandedAdminActions] = useState({});
   const [profilesById, setProfilesById] = useScreenState(`${cacheKey}:profiles`, {});
-  const [viewTab, setViewTab]         = useState(() => {
-    const s = readKampeSessionPrefs(user.id);
-    if (s?.view === "open" || s?.view === "active" || s?.view === "completed") return s.view;
-    return "open";
-  }); // "open" | "active" | "completed"
+  // Mine kampe åbner altid på Kommende. Kun når man går tilbage fra en spillet kamp, står man
+  // på Spillede igen (ejeren 22. dec. 2026: et gammelt valg må ikke bestemme, hvad man ser).
+  const [viewTab, setViewTab]         = useState("open"); // "open" | "active" | "completed"
   // Hvad listen viser: alt samlet, eller kun ét format (ejeren 22. dec. 2026).
   const [listFormat, setListFormat]   = useState(() => {
     const s = readKampeSessionPrefs(user.id);
@@ -248,12 +247,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   );
   const [americanoFilteredCount, setAmericanoFilteredCount] = useState(null);
   const [ligaFilteredCount, setLigaFilteredCount] = useState(null);
-  const [padelHelpOpen, setPadelHelpOpen] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-
-  useEffect(() => {
-    if (showCreate) setPadelHelpOpen(false);
-  }, [showCreate]);
 
   useEffect(() => {
     if (showCreate && typeof window !== "undefined") {
@@ -290,7 +284,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [matchUnreadById]);
   const matchCardObserverRef = useRef(null);
   const matchCardDwellTimersRef = useRef(new Map());
-  const matchChatListRefs = useRef({});
   const [newMatch, setNewMatch]       = useState({
     court_id: MATCH_VENUE_TBD,
     custom_court: "", // navn, når banen ikke er på listen ("Anden bane – skriv selv")
@@ -341,7 +334,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const reqId = ++loadDataReqIdRef.current;
     const isStale = () => reqId !== loadDataReqIdRef.current;
     if (!hasMatchListRef.current) setLoadingMatches(true);
-    setLoadError("");
+    setLoadError(false);
     try {
       const uid = user.id;
       const openPoolCutoff = DateTime.now().minus({ days: 30 }).toISODate();
@@ -485,9 +478,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     } catch (e) {
       if (isStale()) return;
       console.error(e);
-      // Står listen der allerede, bliver den stående, og en kort besked siger, at der ikke kunne hentes nyt.
-      if (!hasMatchListRef.current) setLoadError("Kunne ikke hente kampe lige nu.");
-      showToast('Kunne ikke hente data. Tjek din forbindelse og prøv igen.');
+      // Står listen der allerede, bliver den stående, og en kort besked siger, at der ikke kunne
+      // hentes nyt. Ellers siger siden det selv, med "Prøv igen".
+      if (hasMatchListRef.current) showToast(REFRESH_FAILED_TOAST);
+      else setLoadError(true);
     } finally {
       if (reqId === loadDataReqIdRef.current) {
         setLoadingMatches(false);
@@ -651,8 +645,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   }, [showCreate, user]);
 
   useEffect(() => {
-    mergeKampeSessionPrefs(user.id, { list: listFormat, view: viewTab });
-  }, [user.id, listFormat, viewTab]);
+    mergeKampeSessionPrefs(user.id, { list: listFormat });
+  }, [user.id, listFormat]);
 
   useEffect(() => {
     if (kampeFormat !== "padel") {
@@ -965,17 +959,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
   }, []);
 
-  const scrollMatchChatToBottom = useCallback((matchId, behavior = "auto") => {
-    const key = String(matchId || "");
-    const listEl = matchChatListRefs.current[key];
-    if (!listEl) return;
-    try {
-      listEl.scrollTo({ top: listEl.scrollHeight, behavior });
-    } catch {
-      listEl.scrollTop = listEl.scrollHeight;
-    }
-  }, []);
-
   useEffect(() => {
     const openMatchIds = Object.keys(matchChatOpenById).filter((matchId) => matchChatOpenById[matchId]);
     if (openMatchIds.length === 0) return undefined;
@@ -997,13 +980,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             [String(matchId)]: (prev[String(matchId)] || 0) + 1,
           }));
         }
-        if (matchChatOpenById[matchId]) {
-          if (typeof window !== "undefined") {
-            window.requestAnimationFrame(() => scrollMatchChatToBottom(matchId, "smooth"));
-          } else {
-            scrollMatchChatToBottom(matchId);
-          }
-        }
       })
     );
 
@@ -1012,25 +988,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         try { stop(); } catch { /* ignore */ }
       });
     };
-  }, [matchChatOpenById, scrollMatchChatToBottom]);
-
-  useEffect(() => {
-    const openMatchIds = Object.keys(matchChatOpenById).filter((matchId) => matchChatOpenById[matchId]);
-    if (!openMatchIds.length) return undefined;
-
-    let rafIds = [];
-    if (typeof window !== "undefined") {
-      rafIds = openMatchIds.map((matchId) => window.requestAnimationFrame(() => scrollMatchChatToBottom(matchId)));
-    } else {
-      openMatchIds.forEach((matchId) => scrollMatchChatToBottom(matchId));
-    }
-
-    return () => {
-      if (typeof window !== "undefined") {
-        rafIds.forEach((id) => window.cancelAnimationFrame(id));
-      }
-    };
-  }, [matchChatOpenById, matchChatById, matchChatLoadingById, scrollMatchChatToBottom]);
+  }, [matchChatOpenById]);
 
   const createMatch = async () => {
     if (newMatch.court_booked && (!newMatch.court_id || isMatchVenueTbd(newMatch.court_id))) {
@@ -1767,7 +1725,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     if (showLoading) {
       setMatchChatLoadingById((prev) => ({ ...prev, [matchId]: true }));
     }
-    setMatchChatErrorById((prev) => ({ ...prev, [matchId]: "" }));
+    setMatchChatErrorById((prev) => ({ ...prev, [matchId]: false }));
     try {
       const rows = await fetchMatchMessages(matchId, 100);
       setMatchChatById((prev) => ({ ...prev, [matchId]: rows }));
@@ -1779,8 +1737,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         return { ...prev, [String(matchId)]: fresh };
       });
     } catch (e) {
-      const msg = e?.message || "Kunne ikke hente kamp-chat.";
-      setMatchChatErrorById((prev) => ({ ...prev, [matchId]: msg }));
+      console.warn("kamp-chat:", e?.message || e);
+      setMatchChatErrorById((prev) => ({ ...prev, [matchId]: true }));
     } finally {
       if (showLoading) {
         setMatchChatLoadingById((prev) => ({ ...prev, [matchId]: false }));
@@ -1975,7 +1933,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     if (!content) return;
 
     setMatchChatSendingById((prev) => ({ ...prev, [matchId]: true }));
-    setMatchChatErrorById((prev) => ({ ...prev, [matchId]: "" }));
+    setMatchChatDraftById((prev) => ({ ...prev, [matchId]: "" }));
     try {
       const created = await sendMatchMessage({
         matchId,
@@ -1998,28 +1956,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             [String(matchId)]: (prev[String(matchId)] || 0) + 1,
           }));
         }
-        if (typeof window !== "undefined") {
-          window.requestAnimationFrame(() => scrollMatchChatToBottom(matchId, "smooth"));
-        } else {
-          scrollMatchChatToBottom(matchId);
-        }
       }
       void notifyMatchChatParticipants(matchId, content);
-      setMatchChatDraftById((prev) => ({ ...prev, [matchId]: "" }));
     } catch (e) {
-      const msg = e?.message || "Kunne ikke sende besked.";
-      setMatchChatErrorById((prev) => ({ ...prev, [matchId]: msg }));
-      showToast(msg);
+      console.warn("kamp-chat, send:", e?.message || e);
+      // Teksten kommer tilbage i feltet, så den ikke er tabt.
+      setMatchChatDraftById((prev) => ({ ...prev, [matchId]: prev[matchId] || raw }));
+      showToast("Beskeden blev ikke sendt. Prøv igen.", "error");
     } finally {
       setMatchChatSendingById((prev) => ({ ...prev, [matchId]: false }));
     }
-  };
-
-  const formatChatClock = (iso) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    return clockDa(d);
   };
 
   const addMatchToCalendar = useCallback(async (match) => {
@@ -2069,19 +2015,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       url: matchUrl,
     });
 
-    if (result === 'opened-ios') {
-      showToast('Kalender åbnet. Vælg "Tilføj" for at gemme kampen.');
-      return;
-    }
-    if (result === 'opened') {
-      showToast('Kalender åbnet. Bekræft eventen for at gemme den.');
-      return;
-    }
-    if (result === 'download') {
-      showToast('Kalenderfil hentet. Åbn filen for at tilføje kampen.');
-      return;
-    }
-    showToast('Kunne ikke åbne kalenderen.', 'error');
+    showToast(calendarResultText(result, 'kampen'), result ? 'success' : 'error');
   }, [matchPlayers, showToast]);
 
   const submitResult = async (matchId, result) => {
@@ -2242,6 +2176,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const scope = params.get("scope") || (raw ? "alle" : "");
     if (scope === "mine" || scope === "alle") {
       setKampeScope(scope);
+      setViewTab("open");
       mergeKampeSessionPrefs(user.id, { scope });
     }
   }, [tabActive, kampeDetailRoute, location.search, user.id]);
@@ -2464,6 +2399,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // Soegningen bevares ved skift mellem "alle" og "kun mine": begge ligger nu i samme filterark.
   const onScopeChange = useCallback((nextScope) => {
     setKampeScope(nextScope);
+    setViewTab("open");
     setShowLiveList(false);
     mergeKampeSessionPrefs(user.id, { scope: nextScope });
     clearListSearch();
@@ -2471,7 +2407,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const onListFormatChange = useCallback((nextFormat) => {
     setListFormat(nextFormat);
     setShowLiveList(false);
-    setPadelHelpOpen(false);
     setFilterSheetOpen(false);
     clearListSearch();
   }, [clearListSearch]);
@@ -2480,11 +2415,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setKampeListFilter(normalized);
     mergeKampeSessionPrefs(user.id, { listFilter: normalized });
   }, [user.id]);
-  const onViewTabChange = (nextView) => {
-    setViewTab(nextView);
-    mergeKampeSessionPrefs(user.id, { view: nextView });
-  };
-
   const getMatchCardBundle = useCallback((m) => {
     const mp = matchPlayers[m.id] || [];
     const teamStats = matchTeamStatsById[String(m.id)] || {
@@ -2522,7 +2452,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       chatDraft: matchChatDraftById[m.id] || "",
       chatLoading: !!matchChatLoadingById[m.id],
       chatSending: !!matchChatSendingById[m.id],
-      chatError: matchChatErrorById[m.id] || "",
+      chatError: !!matchChatErrorById[m.id],
       unreadChatCount: joinedMatchIds.has(String(m.id))
         ? (matchChatUnreadById[String(m.id)] || 0)
         : 0,
@@ -2907,84 +2837,20 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           unreadChatCount={unreadChatCount}
           totalChatCount={totalChatCount}
           chatPanel={chatOpen ? (
-            <div className="pm-card-subpanel pm-match-chat-panel" style={{ marginBottom: 0 }}>
-              {!canWriteMatchChat && isAdmin ? (
-                <div className="pm-match-chat-empty" style={{ marginBottom: "8px" }}>
-                  Admin-visning: Kun tilmeldte spillere kan skrive i chatten.
-                </div>
-              ) : null}
-              <div
-                className="pm-match-chat-list"
-                ref={(node) => {
-                  const key = String(m.id);
-                  if (node) {
-                    matchChatListRefs.current[key] = node;
-                  } else {
-                    delete matchChatListRefs.current[key];
-                  }
-                }}
-              >
-                {chatLoading ? (
-                  <div className="pm-match-chat-empty">Henter beskeder...</div>
-                ) : null}
-                {!chatLoading && chatError ? (
-                  <div className="pm-match-chat-empty">{chatError}</div>
-                ) : null}
-                {!chatLoading && !chatError && chatMessages.length === 0 ? (
-                  <div className="pm-match-chat-empty">Ingen beskeder endnu. Skriv den første besked til kampen.</div>
-                ) : null}
-                {!chatLoading && !chatError && chatMessages.map((msg) => {
-                  const mine = String(msg.sender_id) === String(user.id);
-                  const displayName = (msg.sender_name || "Spiller").trim();
-                  return (
-                    <div key={msg.id} className={`pm-match-chat-row ${mine ? "pm-match-chat-row--mine" : ""}`}>
-                      <div className={`pm-match-chat-bubble ${mine ? "pm-match-chat-bubble--mine" : ""}`}>
-                        <div className="pm-match-chat-meta">
-                          <span className="pm-match-chat-author">{mine ? "Dig" : displayName}</span>
-                          <span>{formatChatClock(msg.created_at)}</span>
-                        </div>
-                        <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{msg.content}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="pm-match-chat-composer">
-                <input
-                  value={chatDraft}
-                  onChange={(e) => {
-                    const next = e.target.value.slice(0, 1000);
-                    setMatchChatDraftById((prev) => ({ ...prev, [m.id]: next }));
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void submitMatchChat(m.id, canWriteMatchChat);
-                    }
-                  }}
-                  placeholder={canWriteMatchChat ? "Skriv til holdet..." : "Kun tilmeldte kan skrive"}
-                  className="pm-match-chat-input"
-                  maxLength={1000}
-                  disabled={!canWriteMatchChat || chatSending}
-                />
-                <button
-                  type="button"
-                  onClick={() => { void submitMatchChat(m.id, canWriteMatchChat); }}
-                  disabled={!canWriteMatchChat || chatSending || !chatDraft.trim()}
-                  style={{
-                    ...btn(true),
-                    justifyContent: "center",
-                    minWidth: "92px",
-                    padding: "8px 10px",
-                    fontSize: "12px",
-                    opacity: chatSending || !chatDraft.trim() ? 0.7 : 1,
-                  }}
-                >
-                  <SendHorizontal size={13} />
-                  {chatSending ? "Sender..." : "Send"}
-                </button>
-              </div>
-            </div>
+            <EventChat
+              chatKey={String(m.id)}
+              userId={user.id}
+              messages={chatMessages}
+              loading={chatLoading}
+              failed={chatError}
+              onRetry={() => { void loadMatchChat(m.id, { showLoading: true, asAdmin: isAdmin }); }}
+              draft={chatDraft}
+              onDraftChange={(next) => setMatchChatDraftById((prev) => ({ ...prev, [m.id]: next }))}
+              onSend={() => { void submitMatchChat(m.id, canWriteMatchChat); }}
+              sending={chatSending}
+              canWrite={canWriteMatchChat}
+              readOnlyNote={isAdmin ? "Admin-visning: Kun tilmeldte spillere kan skrive i chatten." : undefined}
+            />
           ) : null}
           joined={joined}
           status={status}
@@ -3146,6 +3012,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const eventsKey = `${cacheKey}:open-events`;
   const [openEvents, setOpenEvents] = useScreenState(`${cacheKey}:open-events`, EMPTY_OPEN_EVENTS);
   const [eventsSettled, setEventsSettled] = useState(() => isScreenLoaded(eventsKey));
+  const [eventsFailed, setEventsFailed] = useState(false);
+  const [eventsRetry, setEventsRetry] = useState(0);
   const showsAll = listFormat === "alle" && !isMine && !isOnKampeDetailPage;
   useEffect(() => {
     if (!tabActive || !showsAll || !user?.id) return undefined;
@@ -3154,11 +3022,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       .then((res) => {
         setOpenEvents(res);
         markScreenLoaded(eventsKey);
+        if (!cancelled) setEventsFailed(false);
       })
-      .catch((err) => { console.warn('Kampe: åbne turneringer og ligaer', err?.message || err); })
+      .catch((err) => {
+        console.warn('Kampe: åbne turneringer og ligaer', err?.message || err);
+        if (!cancelled) setEventsFailed(!isScreenLoaded(eventsKey));
+      })
       .finally(() => { if (!cancelled) setEventsSettled(true); });
     return () => { cancelled = true; };
-  }, [tabActive, showsAll, user?.id, eventsKey, setOpenEvents]);
+  }, [tabActive, showsAll, user?.id, eventsKey, setOpenEvents, eventsRetry]);
   const shownEvents = useMemo(
     () => (listFormat === "alle"
       ? filterOpenEvents(openEvents, { listFilter: kampeListFilter, searchQuery, userLevel: myLevel, courtFacilitiesById })
@@ -3283,15 +3155,27 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   // Mine kampe for alle formater (ejeren 16. dec. 2026): dine turneringer og ligakampe
   // står sammen med 2v2-kampene, ligesom "Dine kommende" på Hjem.
-  const [mineOther, setMineOther] = useState({ upcoming: [], played: [] });
+  const mineOtherKey = `${cacheKey}:mine-other`;
+  const [mineOther, setMineOther] = useScreenState(mineOtherKey, EMPTY_MINE_OTHER);
+  /** 'loading' | 'ready' | 'failed' */
+  const [mineOtherStatus, setMineOtherStatus] = useState(() => (isScreenLoaded(mineOtherKey) ? 'ready' : 'loading'));
+  const [mineOtherRetry, setMineOtherRetry] = useState(0);
   useEffect(() => {
     if (!tabActive || !isMine || !user?.id) return undefined;
     let cancelled = false;
+    if (!isScreenLoaded(mineOtherKey)) setMineOtherStatus('loading');
     fetchMineOtherItems(user.id)
-      .then((res) => { if (!cancelled) setMineOther(res); })
-      .catch((err) => { console.warn('Mine kampe: turneringer og liga', err?.message || err); });
+      .then((res) => {
+        setMineOther(res);
+        markScreenLoaded(mineOtherKey);
+        if (!cancelled) setMineOtherStatus('ready');
+      })
+      .catch((err) => {
+        console.warn('Mine kampe: turneringer og liga', err?.message || err);
+        if (!cancelled && !isScreenLoaded(mineOtherKey)) setMineOtherStatus('failed');
+      });
     return () => { cancelled = true; };
-  }, [tabActive, isMine, user?.id]);
+  }, [tabActive, isMine, user?.id, mineOtherKey, setMineOther, mineOtherRetry]);
   const mineCombined = useMemo(() => {
     if (!mineData) return null;
     const upcoming = [...mineData.upcoming, ...mineOther.upcoming]
@@ -3441,13 +3325,27 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     </>
   );
   const openSeatCount = openItems.filter((x) => x.left > 0).length;
+  // Kun når der er noget at vise uden filteret, er det filteret, der skjuler det.
+  const filterHides = filterCount > 0 && openItems.length === 0 && (
+    (listFormat === "alle" && openEvents.tournaments.length > 0)
+    || buildKampeMatchLists({ matches, matchPlayers, joinedMatchIds, currentUserId: myUidStr, now: minuteTick }).openMatches.length > 0
+  );
+  // Kunne kampene ikke hentes, siges det. Kunne kun turneringerne ikke, vises kampene alligevel.
+  const listFailed = !listLoading && (loadError || (listFormat === "alle" && eventsFailed && openItems.length === 0));
+  const retryList = () => {
+    if (loadError) void loadData();
+    if (eventsFailed) {
+      setEventsSettled(false);
+      setEventsRetry((n) => n + 1);
+    }
+  };
   const listTitle = listLoading
     ? "Åbne kampe"
     : openSeatCount > 0
       ? countLabel(openSeatCount, "åben kamp", "åbne kampe")
       : openItems.length > 0
         ? "Alle kampe er fyldt"
-        : filterCount > 0 ? "Ingen kampe passer" : "Ingen åbne kampe lige nu";
+        : filterHides ? "Ingen kampe passer" : "Ingen åbne kampe lige nu";
   const showCreatePanel = !isOnKampeDetailPage && (showCreate || showAmericanoCreate || showLigaCreate);
   // "Mine kampe" er én liste for alle formater, så formatfanerne og filteret skjules imens.
   const showUnifiedMine = isMine && !isOnKampeDetailPage && !showCreatePanel;
@@ -3521,10 +3419,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 upcoming={mineCombined.upcoming}
                 played={mineCombined.played}
                 needsResult={mineCombined.needsResult}
-                loading={loadingMatches && matches.length === 0}
+                loading={(loadingMatches && matches.length === 0) || mineOtherStatus === 'loading'}
+                failed={loadError ? 'all' : mineOtherStatus === 'failed' ? 'events' : ''}
+                onRetry={() => {
+                  if (loadError) void loadData();
+                  if (mineOtherStatus === 'failed') setMineOtherRetry((n) => n + 1);
+                }}
                 renderMatch={(m) => renderPadelListItem(m, { mine: true })}
                 initialView={viewTab === 'completed' ? 'spillede' : 'kommende'}
-                onViewChange={(v) => onViewTabChange(v === 'spillede' ? 'completed' : 'open')}
+                onViewChange={(v) => setViewTab(v === 'spillede' ? 'completed' : 'open')}
                 onOpen={openMineItem}
                 onCreate={openQuickMatch}
                 onFind={() => onScopeChange('alle')}
@@ -3557,37 +3460,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       />
 
       {detailMatchId && !detailMatch ? (
-        detailFetchStatus === 'missing' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: "14px" }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Kampen blev ikke fundet</div>
-            <div className="pm-state-copy">Den kan være aflyst, eller du har ikke adgang til den længere.</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={close2v2DetailToOrigin} style={{ ...btn(true), fontSize: "13px" }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : detailFetchStatus === 'error' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: "14px" }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Kampen kunne ikke indlæses</div>
-            <div className="pm-state-copy">Tjek din forbindelse og prøv igen.</div>
-            <div className="pm-state-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setDetailHydrateNonce((n) => n + 1)} style={{ ...btn(true), fontSize: "13px" }}>
-                Prøv igen
-              </button>
-              <button type="button" onClick={close2v2DetailToOrigin} style={{ ...btn(false), fontSize: "13px" }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: "14px" }}>
-            <div className="pm-spinner pm-state-spinner" />
-            <div className="pm-state-title">Indlæser kamp…</div>
-          </div>
-        )
+        <KampeDetailState
+          title="2v2-kamp"
+          status={detailFetchStatus}
+          onBack={close2v2DetailToOrigin}
+          onRetry={() => setDetailHydrateNonce((n) => n + 1)}
+          missing={{ title: "Kampen blev ikke fundet", copy: "Den kan være aflyst, eller du har ikke adgang til den længere." }}
+          errorTitle="Kunne ikke hente kampen"
+        />
       ) : null}
 
       {detailMatch && detailBundle ? (
@@ -3675,19 +3555,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
       {kampeFormat === "liga" ? null : (
       <>
-      {kampeFormat === "padel" && !loadingMatches && loadError && (
-        <div className="pm-state-card pm-state-card--error" style={{ marginBottom: "14px" }}>
-          <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-          <div className="pm-state-title">Kunne ikke hente kampe</div>
-          <div className="pm-state-copy">{loadError}</div>
-          <div className="pm-state-actions">
-            <button type="button" onClick={() => void loadData()} style={{ ...btn(true), fontSize: "13px" }}>
-              Prøv igen
-            </button>
-          </div>
-        </div>
-      )}
-
       {kampeFormat === "americano" && !showUnifiedMine && (
         <Suspense fallback={formatFallback("Åbne turneringer", "Henter turneringer")}>
         <AmericanoTab
@@ -3730,7 +3597,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       />
       ) : null}
 
-      {showPadelList && !loadError && !showLiveList ? (
+      {showPadelList && listFailed ? (
+        <ErrorState title="Kunne ikke hente kampene" onRetry={retryList} />
+      ) : null}
+
+      {showPadelList && !listFailed && !showLiveList ? (
         <div className="pm-kl-grid pm-kl-grid--aside">
           <div className="pm-kl-main">
             <KampeListHead title={listTitle} {...listHead} />
@@ -3746,10 +3617,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               <KampeListSkeleton />
             ) : openItems.length > 0 ? (
               <KampeDayList items={openItems} getDate={(x) => x.date} renderItem={renderOpenItem} />
-            ) : filterCount > 0 ? (
+            ) : filterHides ? (
               <KampeFilterEmpty onReset={resetListFilter} />
             ) : (
-              <KampeEmpty
+              <EmptyState
                 copy="Sig, hvornår du kan spille. Så opretter vi kampen og giver besked til spillere på dit niveau i nærheden."
                 primary={{ label: "Opret kamp", onClick: openQuickMatch }}
               />
@@ -3765,7 +3636,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
           {listLoading ? null : (
             <div className="pm-kl-aside">
-              {openItems.length > 0 || filterCount > 0 ? (
+              {openItems.length > 0 || filterHides ? (
                 <KampeOwn
                   copy={openItems.length > 0 ? "Passer ingen af dem?" : "Eller lav en kamp selv"}
                   label="Opret din egen"
@@ -3795,53 +3666,19 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 ]}
               />
               {/* Forklaringen står under listen, så kampene kommer først. */}
-              <div className="pm-help-box" style={{ marginTop: 16 }}>
-                <button
-                  className="pm-hit-44"
-                  type="button"
-                  onClick={() => setPadelHelpOpen((v) => !v)}
-                  aria-expanded={padelHelpOpen}
-                  style={{
-                    width: "100%",
-                    border: "none",
-                    background: "transparent",
-                    padding: 0,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    textAlign: "left",
-                  }}
-                >
-                  <span className="pm-help-box-title">Sådan fungerer 2v2-kampe</span>
-                  <span className="pm-help-box-chevron">
-                    {padelHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                  </span>
-                </button>
-                {padelHelpOpen ? (
-                  <div className="pm-help-box-content" style={{ marginTop: 8 }}>
-                    {PADEL_RULE_SUMMARY.map((item) => (
-                      <div key={item.icon} className="pm-help-box-item">
-                        <span style={{ flexShrink: 0 }}>{item.icon}</span>
-                        <span>{item.text}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              <HelpBox title="Sådan fungerer 2v2-kampe" steps={PADEL_RULES} />
             </div>
           )}
         </div>
       ) : null}
 
-      {showPadelList && !loadError && showLiveList ? (
+      {showPadelList && !listFailed && showLiveList ? (
         <div className="pm-kl-grid pm-kl-grid--solo">
           <KampeListHead title="Kampe i gang" onBack={() => setShowLiveList(false)} />
           {activeMatches.length > 0 ? (
             <KampeDayList items={activeMatches} getDate={(m) => m.date} renderItem={(m) => renderPadelListItem(m)} />
           ) : (
-            <KampeEmpty copy="Der er ingen kampe i gang lige nu." />
+            <EmptyState copy="Der er ingen kampe i gang lige nu." />
           )}
         </div>
       ) : null}

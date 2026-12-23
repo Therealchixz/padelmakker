@@ -1,5 +1,6 @@
 import { SquarePen, Search, X } from 'lucide-react';
 import { ChatInitialsAvatar } from './ChatInitialsAvatar';
+import { ErrorState } from '../ScreenState';
 import { formatInboxTime } from '../../lib/chatDisplayUtils';
 
 /**
@@ -23,7 +24,8 @@ export function ChatComposeButton({ composeOpen = false, onToggleCompose }) {
 export function ChatInbox({
   items = [],
   loading = false,
-  error = '',
+  failed = false,
+  onRetry = null,
   searchQuery = '',
   onSearchChange,
   composeOpen = false,
@@ -71,8 +73,8 @@ export function ChatInbox({
             <span key={i} className="pm-chat-v2-inbox-ghost" aria-hidden />
           ))}
         </div>
-      ) : error && items.length === 0 ? (
-        <div className="pm-chat-v2-inbox-status">{error}</div>
+      ) : failed && items.length === 0 ? (
+        <ErrorState title="Kunne ikke hente dine beskeder" onRetry={onRetry} />
       ) : filtered.length === 0 && q ? (
         <div className="pm-chat-v2-inbox-status">Ingen samtaler med “{searchQuery.trim()}”.</div>
       ) : filtered.length === 0 ? (

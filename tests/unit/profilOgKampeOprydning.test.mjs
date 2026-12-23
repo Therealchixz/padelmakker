@@ -23,7 +23,7 @@ test('Min statistik: 2v2-tallene og Genveje er væk, de unikke tal er tilbage', 
   assert.match(s, />Flest sejre i træk</);
   assert.match(s, /Lige nu: \{currentStreak\} i træk/);
   // Americano havde en tom "Højdepunkter"-overskrift.
-  assert.match(s, /const showPerformanceSection = is2v2Mode;/);
+  assert.match(s, /const showPerformanceSection = is2v2Mode && !statsLoading;/);
   // Mærker og "Vinder mest med/mod" er der stadig.
   assert.match(s, /<ProfileBadgeGallery /);
   assert.match(s, /winMostWith: "Vinder mest med"/);

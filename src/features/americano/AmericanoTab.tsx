@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom'
 import { CalendarDays, ChevronDown, ChevronUp, Trash2, Check, Copy, Share2, ArrowRight, MapPin, Pencil } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -21,6 +20,7 @@ import { AmericanoListCard } from './AmericanoListCard'
 import { AmericanoDetailSheet, type AmericanoDetailPlayer } from './AmericanoDetailSheet'
 import {
   getAmericanoRoundProgressFromMatches,
+  getTournamentFormatLabel,
   resolveAmericanoCourtName,
 } from './americanoDisplayUtils'
 import { computeAmericanoPlayedDurationMinutes } from '../../lib/americanoPlayedDuration.js'
@@ -31,13 +31,15 @@ import type { AmericanoTournament, AmericanoParticipant } from './types'
 import { formatMatchDateDa, formatTimeSlotDa, copenhagenTodayYmd } from '../../lib/matchDisplayUtils'
 import {
   KampeDayList,
-  KampeEmpty,
   KampeFilterEmpty,
   KampeListHead,
   KampeListSkeleton,
   KampeOwn,
   KampeSection,
 } from '../../components/kampe/KampeListParts'
+import { KampeDetailState } from '../../components/kampe/KampeDetailState'
+import { EmptyState, ErrorState, HelpBox } from '../../components/ScreenState'
+import { REFRESH_FAILED_TOAST } from '../../lib/userFacingErrors'
 import { countLabel } from '../../lib/danishCount'
 import { whenKey } from '../../lib/kampeDayGroups.js'
 import { venueDistanceLabel } from '../../lib/venueCoords.js'
@@ -49,12 +51,13 @@ import {
   notifyAmericanoTournamentCancelled,
 } from '../../lib/notifyKampeEntityRoster'
 import {
+  AMERICANO_RULES,
   TOURNAMENT_EMPTY,
   TOURNAMENT_LOAD_ERROR_TITLE,
-  TOURNAMENT_LOAD_ERROR_TOAST,
   TOURNAMENT_LOADING,
   TOURNAMENT_LOGIN_REQUIRED,
   TOURNAMENT_SECTION_LABEL,
+  tournamentNextStepNote,
 } from '../../lib/tournamentCopy'
 import { PlayerStatsModal } from '../../components/PlayerStatsModal'
 import { tournamentPassesKampeRegionFilter } from '../../lib/kampeListFilterCore'
@@ -67,8 +70,13 @@ import {
 import { absoluteUrl } from '../../lib/siteMeta'
 import { buildPublicTournamentPath } from '../../lib/publicShareRoutes'
 import { shareAmericanoTournament, shareResultToastMessage } from '../../lib/shareUtils'
+import { addTournamentToCalendar, calendarResultText } from '../../lib/calendarExport'
 
 const font = 'var(--pm-font)'
+
+/** Man kan melde sig til: den er ikke startet, og dagen er ikke gået. */
+const isOpenTournament = (t: AmericanoTournament) =>
+  t.status === 'registration' && String(t.tournament_date || '') >= copenhagenTodayYmd()
 
 type ProfileLike = {
   id: string
@@ -392,7 +400,7 @@ export function AmericanoTab({
   const [joinedIds, setJoinedIds] = useScreenState<Set<string>>(`${cacheKey}:joined`, new Set())
   const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey))
   const hasListRef = useRef(isScreenLoaded(cacheKey))
-  const [loadError, setLoadError] = useState('')
+  const [loadError, setLoadError] = useState(false)
   const [detailFetchStatus, setDetailFetchStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle')
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0)
   const [createOpenInternal, setCreateOpenInternal] = useState(false)
@@ -450,12 +458,6 @@ export function AmericanoTab({
       avatar: snap?.avatar ?? null,
     })
   }, [participantSnippets])
-  const [americanoHelpOpen, setAmericanoHelpOpen] = useState<boolean>(false)
-
-  useEffect(() => {
-    if (showCreate) setAmericanoHelpOpen(false)
-  }, [showCreate])
-
   const [createdTournamentReceipt, setCreatedTournamentReceipt] = useState<CreatedTournamentInfo | null>(null)
   const [editTournament, setEditTournament] = useState<AmericanoTournament | null>(null)
   const [savingTournamentEdit, setSavingTournamentEdit] = useState(false)
@@ -466,7 +468,7 @@ export function AmericanoTab({
     // Kun første gang vises "Indlæser…". Bagefter bliver listen stående, mens der hentes nyt.
     if (!hasListRef.current) setLoading(true)
     setRosterLoading(false)
-    setLoadError('')
+    setLoadError(false)
     try {
       if (!profileId) {
         setCourts([])
@@ -591,9 +593,12 @@ export function AmericanoTab({
       }
     } catch (e) {
       console.warn(e)
-      showToast(TOURNAMENT_LOAD_ERROR_TOAST)
-      if (hasListRef.current) return // listen, vi allerede har, bliver stående
-      setLoadError(`${TOURNAMENT_LOAD_ERROR_TITLE} lige nu.`)
+      if (hasListRef.current) {
+        // Listen, vi allerede har, bliver stående.
+        showToast(REFRESH_FAILED_TOAST)
+        return
+      }
+      setLoadError(true)
       setRows([])
       setParticipantsByTournament({})
       setParticipantSnippets({})
@@ -809,11 +814,17 @@ export function AmericanoTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedInKampe, embedDetailId, detailTournamentId, rows, profileId, participantsByTournament])
 
+  /** Private turneringer skjules for andre end opretteren og deltagerne. */
+  const canSeeTournament = useCallback(
+    (t: AmericanoTournament) =>
+      (scope !== 'mine' || joinedIds.has(t.id))
+      && (t.is_public !== false || String(t.creator_id) === String(profileId) || joinedIds.has(t.id)),
+    [scope, joinedIds, profileId],
+  )
+
   const filterTournamentRow = useCallback(
     (t: AmericanoTournament) => {
-      if (scope === 'mine' && !joinedIds.has(t.id)) return false
-      // Private turneringer skjules for andre end opretteren/deltagere
-      if (t.is_public === false && String(t.creator_id) !== String(profileId) && !joinedIds.has(t.id)) return false
+      if (!canSeeTournament(t)) return false
       if (listRegionFilter) {
         const creatorArea = creatorAreasByUserId[String(t.creator_id)] || ''
         const courtName = resolveAmericanoCourtName(t.court_id, courts, t.court_name)
@@ -827,7 +838,7 @@ export function AmericanoTab({
       }
       return true
     },
-    [scope, joinedIds, profileId, listRegionFilter, creatorAreasByUserId, courts, searchQuery, participantsByTournament],
+    [canSeeTournament, listRegionFilter, creatorAreasByUserId, courts, searchQuery, participantsByTournament],
   )
 
   const filteredRows = useMemo(
@@ -836,10 +847,9 @@ export function AmericanoTab({
   )
 
   const openAmericanos = useMemo(() => {
-    const todayCph = copenhagenTodayYmd()
     // Den næste turnering først, som i en kalender (de spillede står nyeste først).
     return filteredRows
-      .filter((t) => t.status === 'registration' && String(t.tournament_date || '') >= todayCph)
+      .filter(isOpenTournament)
       .sort((a, b) => whenKey(a.tournament_date, a.time_slot).localeCompare(whenKey(b.tournament_date, b.time_slot)))
   }, [filteredRows])
   const playingAmericanosFiltered = useMemo(
@@ -1051,6 +1061,31 @@ export function AmericanoTab({
     }
   }
 
+  const shareTournament = async (t: AmericanoTournament | CreatedTournamentInfo) => {
+    const result = await shareAmericanoTournament({
+      tournament: t,
+      hostName: String(profile?.full_name || profile?.name || ''),
+      // Opretteren er meldt til ved oprettelse.
+      participantCount: Math.max(1, (participantsByTournament[t.id] || []).length),
+    })
+    const msg = shareResultToastMessage(result)
+    if (msg) showToast(msg, result.ok ? 'success' : 'error')
+  }
+
+  const addToCalendar = (t: AmericanoTournament) => {
+    const courtName = resolveAmericanoCourtName(t.court_id, courts, t.court_name)
+    const result = addTournamentToCalendar({
+      id: t.id,
+      name: `${getTournamentFormatLabel(t.format)} - ${courtName}`,
+      date: t.tournament_date,
+      time: t.time_slot,
+      location: courtName,
+      durationHours: (Number(t.duration_minutes) || 120) / 60,
+      url: absoluteUrl(buildPublicTournamentPath(t.id)),
+    })
+    showToast(calendarResultText(result, 'turneringen'), result ? 'success' : 'error')
+  }
+
   const leaveTournament = async (tournamentId: string) => {
     const tournament = rows.find((x) => x.id === tournamentId)
     if (String(tournament?.status || '').toLowerCase() !== 'registration') {
@@ -1213,25 +1248,16 @@ export function AmericanoTab({
 
   if (!embedDetailId && loadError) {
     return (
-      <div className="pm-state-card pm-state-card--error" style={{ fontFamily: font }}>
-        <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-        <div className="pm-state-title">{TOURNAMENT_LOAD_ERROR_TITLE}</div>
-        <div className="pm-state-copy">{loadError}</div>
-        <div className="pm-state-actions">
-          <button type="button" onClick={() => void load()} style={{ ...btn(true), fontSize: 13 }}>
-            Prøv igen
-          </button>
-        </div>
+      <div style={{ fontFamily: font }}>
+        <ErrorState title={TOURNAMENT_LOAD_ERROR_TITLE} onRetry={() => void load()} />
       </div>
     )
   }
 
   if (!profileId) {
     return (
-      <div className="pm-state-card pm-state-card--warning" style={{ fontFamily: font }}>
-        <div className="pm-state-icon">🔒</div>
-        <div className="pm-state-title">Du skal være logget ind</div>
-        <div className="pm-state-copy">{TOURNAMENT_LOGIN_REQUIRED}</div>
+      <div style={{ fontFamily: font }}>
+        <EmptyState title="Du skal være logget ind" copy={TOURNAMENT_LOGIN_REQUIRED} />
       </div>
     )
   }
@@ -1272,7 +1298,9 @@ export function AmericanoTab({
       />
     )
   }
-  const filterCount = listHead.filterCount ?? 0
+  // Kun når der er noget at vise uden filteret, er det filteret, der skjuler det.
+  const filterHides = (listHead.filterCount ?? 0) > 0 && openAmericanos.length === 0
+    && rows.some((t) => isOpenTournament(t) && canSeeTournament(t))
 
   const activeDetailId = embedInKampe ? embedDetailId : detailTournamentId
   const detailTournament = activeDetailId
@@ -1368,7 +1396,7 @@ export function AmericanoTab({
                     ? countLabel(openSeatCount, 'åben turnering', 'åbne turneringer')
                     : openAmericanos.length > 0
                       ? 'Alle turneringer er fyldt'
-                      : filterCount > 0 ? 'Ingen turneringer passer' : TOURNAMENT_EMPTY.noneOpen
+                      : filterHides ? 'Ingen turneringer passer' : TOURNAMENT_EMPTY.noneOpen
               }
               {...listHead}
             />
@@ -1376,79 +1404,21 @@ export function AmericanoTab({
               <KampeListSkeleton label={TOURNAMENT_LOADING} />
             ) : openAmericanos.length > 0 ? (
               <KampeDayList items={openAmericanos} getDate={(t) => t.tournament_date} renderItem={renderListCard} />
-            ) : filterCount > 0 && onFilterReset ? (
+            ) : filterHides && onFilterReset ? (
               <KampeFilterEmpty onReset={onFilterReset} />
             ) : (
-              <KampeEmpty
+              <EmptyState
                 copy={TOURNAMENT_EMPTY.createPrompt}
                 primary={{ label: TOURNAMENT_EMPTY.createButton, onClick: () => setShowCreate(true) }}
               />
             )}
           </div>
           <div className="pm-kl-aside">
-            {!rosterLoading && (openAmericanos.length > 0 || filterCount > 0) ? (
+            {!rosterLoading && (openAmericanos.length > 0 || filterHides) ? (
               <KampeOwn copy={openAmericanos.length > 0 ? 'Passer ingen af dem?' : 'Eller lav en turnering selv'} label="Opret din egen" onClick={() => setShowCreate(true)} />
             ) : null}
             {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
-            <div className="pm-help-box" style={{ marginTop: 16 }}>
-              <button
-                className="pm-hit-44"
-                type="button"
-                onClick={() => setAmericanoHelpOpen((v) => !v)}
-                aria-expanded={americanoHelpOpen}
-                style={{
-                  width: '100%',
-                  border: 'none',
-                  background: 'transparent',
-                  padding: 0,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  textAlign: 'left',
-                }}
-              >
-                <span className="pm-help-box-title">Sådan fungerer Americano & Mexicano</span>
-                <span className="pm-help-box-chevron">
-                  {americanoHelpOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                </span>
-              </button>
-              {americanoHelpOpen ? (
-                <div className="pm-help-box-content" style={{ marginTop: 8 }}>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>1.</span>
-                    <span><strong>Americano er et af de mest udbredte formater</strong> og er lavet til social, hurtig afvikling med mange kampe.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>2.</span>
-                    <span>Du har ikke fast makker: der spilles double, og du får <strong>skiftende makkere og modstandere</strong> fra runde til runde.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>3.</span>
-                    <span>Kampe spilles typisk til et fast antal point (fx 16/24/32) eller på tid. Hvert point tæller i resultatet.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>4.</span>
-                    <span>Stillingen er <strong>individuel</strong>: dine kamp-point lægges sammen, og spilleren med flest point vinder Americano/Mexicano.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>5.</span>
-                    <span><strong>Americano:</strong> Hele rundeplanen laves når Americano startes — alle kampe er kendt på forhånd.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>6.</span>
-                    <span><strong>Mexicano:</strong> Runde 1 ved start; derefter parres næste kamp ud fra stilling (1.+4. vs 2.+3. på banen). Nye runder genereres når resultater er gemt.</span>
-                  </div>
-                  <div className="pm-help-box-item">
-                    <span style={{ flexShrink: 0 }}>7.</span>
-                    <span>
-                      Antal baner pr. runde betyder: på hver bane spiller <strong>4 (2v2)</strong>, og resten sidder over pr. runde (i Mexicano kan det være forskellige spillere fra runde til runde).
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+            <HelpBox title="Sådan fungerer Americano & Mexicano" steps={AMERICANO_RULES} />
           </div>
           {!rosterLoading && (playingAmericanosFiltered.length > 0 || playedShown.length > 0) ? (
             <div className="pm-kl-rest">
@@ -1472,37 +1442,14 @@ export function AmericanoTab({
       ) : null}
 
       {embedDetailId && !detailTournament ? (
-        detailFetchStatus === 'missing' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: 14 }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Turneringen blev ikke fundet</div>
-            <div className="pm-state-copy">Den kan være slettet, eller du har ikke adgang til den længere.</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={closeAmericanoDetail} style={{ ...btn(true), fontSize: 13 }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : detailFetchStatus === 'error' ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: 14 }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Turneringen kunne ikke indlæses</div>
-            <div className="pm-state-copy">Tjek din forbindelse og prøv igen.</div>
-            <div className="pm-state-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setDetailHydrateNonce((n) => n + 1)} style={{ ...btn(true), fontSize: 13 }}>
-                Prøv igen
-              </button>
-              <button type="button" onClick={closeAmericanoDetail} style={{ ...btn(false), fontSize: 13 }}>
-                Tilbage
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="pm-state-card pm-state-card--loading" style={{ marginBottom: 14 }}>
-            <div className="pm-spinner pm-state-spinner" />
-            <div className="pm-state-title">Indlæser turnering…</div>
-          </div>
-        )
+        <KampeDetailState
+          title="Americano/Mexicano"
+          status={detailFetchStatus}
+          onBack={closeAmericanoDetail}
+          onRetry={() => setDetailHydrateNonce((n) => n + 1)}
+          missing={{ title: 'Turneringen blev ikke fundet', copy: 'Den kan være slettet, eller du har ikke adgang til den længere.' }}
+          errorTitle="Kunne ikke hente turneringen"
+        />
       ) : null}
 
       {detailTournament ? (() => {
@@ -1537,7 +1484,7 @@ export function AmericanoTab({
         const registrationActions =
           t.status === 'registration' ? (
             <>
-              {!joined && (
+              {!joined && !tournamentFull && (
                 <button
                   type="button"
                   className="pm-kd-primary"
@@ -1550,59 +1497,30 @@ export function AmericanoTab({
                     : `Tilmeld mig · ${slotsConfigured - partCount} ${slotsConfigured - partCount === 1 ? 'plads' : 'pladser'} tilbage`}
                 </button>
               )}
-              {joined && !isCreator && (
-                <button
-                  type="button"
-                  disabled={busyId === t.id}
-                  onClick={() => leaveTournament(t.id)}
-                  style={{
-                    ...btn(false),
-                    width: '100%',
-                    justifyContent: 'center',
-                    padding: '12px',
-                    fontSize: 14,
-                    fontWeight: 700,
-                    borderRadius: 'var(--pm-radius-sm)',
-                    cursor: busyId === t.id ? 'wait' : 'pointer',
-                  }}
-                >
-                  Afmeld
+              {joined && !tournamentFull ? (
+                // Mangler der spillere, er det vigtigste at få delt linket, som på en 2v2-kamp.
+                <button type="button" className="pm-kd-primary" onClick={() => void shareTournament(t)}>
+                  Del turneringen
                 </button>
-              )}
+              ) : null}
+              {canManageTournament && tournamentFull ? (
+                <button type="button" className="pm-kd-primary" disabled={busyId === t.id} onClick={() => startTournament(t)}>
+                  {busyId === t.id ? 'Starter…' : `Start ${isMexicanoFormat(t.format || '') ? 'Mexicano' : 'Americano'}`}
+                </button>
+              ) : null}
             </>
           ) : null
 
-        const joinedNote =
-          joined && t.status === 'registration' ? (
-            <span
-              className="pm-feedback-inline-note pm-feedback-inline-note--info"
-              style={{ alignSelf: 'center' }}
-            >
-              Du er tilmeldt
-            </span>
-          ) : null
+        const nextStep = tournamentNextStepNote({
+          status: t.status,
+          joined,
+          canStart: canManageTournament,
+          left: Math.max(0, slotsConfigured - partCount),
+          slots: slotsConfigured,
+        })
 
         const manageExtras = canManageTournament ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
-            <button
-              type="button"
-              className="pm-kd-primary"
-              disabled={busyId === t.id || !tournamentFull}
-              title={
-                tournamentFull
-                  ? 'Lav runderne og start turneringen'
-                  : `Kræver ${slotsConfigured} tilmeldte (nu ${partCount})`
-              }
-              onClick={() => startTournament(t)}
-              style={{ cursor: busyId === t.id ? 'wait' : tournamentFull ? 'pointer' : 'not-allowed' }}
-            >
-              {busyId === t.id ? 'Starter…' : `Start ${isMexicanoFormat(t.format || '') ? 'Mexicano' : 'Americano'}`}
-            </button>
-            {!tournamentFull ? (
-              <span className="pm-feedback-inline-note pm-feedback-inline-note--info">
-                Kræver {slotsConfigured} tilmeldte for at starte — der er {partCount} nu.
-              </span>
-            ) : null}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <button
               type="button"
               aria-expanded={manageToolsOpen}
@@ -1739,11 +1657,16 @@ export function AmericanoTab({
                       String(t.creator_id),
                     ]}
                     showToast={showToast}
+                    joined={joined && t.status === 'registration'}
+                    onShare={tournamentFull ? () => void shareTournament(t) : null}
+                    onAddToCalendar={() => addToCalendar(t)}
+                    onLeave={joined && !isCreator && t.status === 'registration' ? () => void leaveTournament(t.id) : null}
+                    leaveBusy={busyId === t.id}
                   />
                 ) : null}
               </>
             }
-            joinedNote={joinedNote}
+            nextStep={nextStep}
             extras={manageExtras}
             resultsPanel={
               joined && t.status === 'playing' ? (
@@ -1803,16 +1726,6 @@ export function AmericanoTab({
             setReceiptUrlCopied(true)
             setTimeout(() => setReceiptUrlCopied(false), 2000)
           }).catch(() => showToast('Kopiering mislykkedes'))
-        }
-        const handleShare = async () => {
-          const result = await shareAmericanoTournament({
-            tournament: t,
-            hostName: String(profile?.full_name || profile?.name || ''),
-            // Opretteren er meldt til ved oprettelse.
-            participantCount: Math.max(1, (participantsByTournament[t.id] || []).length),
-          })
-          const msg = shareResultToastMessage(result)
-          if (msg) showToast(msg, result.ok ? 'success' : 'error')
         }
         return (
           <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: theme.bg, display: 'flex', flexDirection: 'column', fontFamily: font }}>
@@ -1900,7 +1813,7 @@ export function AmericanoTab({
               <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column' as const, gap: 9 }}>
                 <button
                   type="button"
-                  onClick={() => { void handleShare() }}
+                  onClick={() => { void shareTournament(t) }}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '11px 16px', borderRadius: 'var(--pm-radius-sm)', border: '1px solid ' + theme.border, background: theme.surface, color: theme.text, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: font }}
                 >
                   <Share2 size={15} />

@@ -158,7 +158,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           Nulstil
         </button>
       </div>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '16px 18px 0' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
 
       <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 16 }}>
         Vælg hvilke makkere der passer til dig. Du slår søgningen til og fra på Find makker.

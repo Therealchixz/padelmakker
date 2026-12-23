@@ -15,7 +15,7 @@ test('Hjem: kort, genveje, filter-boks og ELO-forklaring er væk', async () => {
 
 test('"Opret kamp" står kun som knap, når der ingen åbne kampe er', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
-  assert.match(s, /const homeNoOpenMatches = !feedLoading && homeOpenMatches\.length === 0;/);
+  assert.match(s, /const homeNoOpenMatches = !feedLoading && !feedFailed && homeOpenMatches\.length === 0;/);
   assert.match(s, /showStart=\{homeNoOpenMatches\}/);
   assert.match(s, /Ingen lige nu\. Sig hvornår du kan spille, så får spillere på dit niveau besked\./);
   const panel = await src('src/components/PlayIntentPanel.jsx');

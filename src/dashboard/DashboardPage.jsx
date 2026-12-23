@@ -102,6 +102,10 @@ const SKELETON_BY_TAB = {
   baner: { title: 'Baner', back: 'mobile', backTo: '/dashboard/kampe' },
   ranking: { title: 'Rangliste', back: 'mobile' },
   profil: { title: 'Min statistik', back: true },
+  beskeder: { title: 'Beskeder', back: 'mobile', showMessages: false },
+  notifikationer: { title: 'Notifikationer', subpage: true },
+  'makker-filter': { title: 'Makkerfilter', subpage: true },
+  'kamp-filter': { title: 'Kampfilter', subpage: true },
 };
 
 const FEEDBACK_DEFAULT_CATEGORY = "bug";

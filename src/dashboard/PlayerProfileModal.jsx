@@ -5,13 +5,15 @@ import { theme, btn, tag } from '../lib/platformTheme';
 import { availabilityTags } from '../lib/platformUtils';
 import { filterRatedEloHistoryRows, sortEloHistoryChronological, statsFromEloHistoryRows, winStreaksFromEloHistory } from '../lib/eloHistoryUtils';
 import { eloOf } from '../lib/matchDisplayUtils';
-import { MessageCircle, X, AlertTriangle } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
 import { calcAge, normalizeStringArrayField } from '../lib/profileUtils';
 import { DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { profileLevelDisplayText, formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { getPlayerSeekingDetails } from '../lib/seekingActivityLabel';
 import { AvatarCircle } from '../components/AvatarCircle';
+import { ErrorState } from '../components/ScreenState';
+import { SkeletonRows } from '../components/ScreenSkeleton';
 import { SeekingCallout, SeekingCalloutDetail } from '../components/SeekingCallout';
 import { TWO_V_TWO_ELO_LABEL, TOURNAMENT_ELO_LABEL } from '../lib/tournamentCopy';
 import { resolveAmericanoEloDisplay } from '../features/americano/americanoDisplayUtils';
@@ -39,7 +41,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
   });
 
   const [dataLoading, setDataLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [iBlockedThem, setIBlockedThem] = useState(false);
   const [statsMode, setStatsMode] = useState('2v2');
   const [streakError, setStreakError] = useState(false);
@@ -54,7 +56,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
   const loadProfileData = useCallback(async () => {
     if (!player?.id) {
       setDataLoading(false);
-      setLoadError(null);
+      setLoadError(false);
       setStatsMode('2v2');
       setStreakStats({ currentStreak: 0, bestStreak: 0 });
       setRatedHistoryRows([]);
@@ -67,7 +69,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
     }
 
     setDataLoading(true);
-    setLoadError(null);
+    setLoadError(false);
     setStatsMode('2v2');
     setStreakError(false);
     setRatedHistoryRows([]);
@@ -181,7 +183,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
       setLigaStats(nextLigaStats);
     } catch (e) {
       console.warn('[PlayerProfileModal] load failed:', e);
-      setLoadError('Kunne ikke hente profil og statistik. Tjek forbindelsen og prøv igen.');
+      setLoadError(true);
       setStreakError(true);
       setStreakStats({ currentStreak: 0, bestStreak: 0 });
       setRatedHistoryRows([]);
@@ -345,11 +347,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
         </div>
         <div className="pm-kampe-v2-detail-scroll">
         {dataLoading ? (
-          <div className="pm-state-card pm-state-card--loading" style={{ margin: '24px 0 32px' }}>
-            <div className="pm-spinner pm-state-spinner" />
-            <div className="pm-state-title">Indlæser profil…</div>
-            <div className="pm-state-copy">Henter statistik og profildetaljer.</div>
-          </div>
+          <div style={{ margin: '12px 0 32px' }}><SkeletonRows label="Henter profilen" rows={4} low /></div>
         ) : (
         <>
         {/* Profile head — centered, matches mockup */}
@@ -379,15 +377,8 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
         </div>
 
         {loadError ? (
-          <div className="pm-state-card pm-state-card--error" style={{ marginBottom: '14px' }}>
-            <div className="pm-state-icon" aria-hidden="true"><AlertTriangle size={24} /></div>
-            <div className="pm-state-title">Kunne ikke hente alle data</div>
-            <div className="pm-state-copy">{loadError}</div>
-            <div className="pm-state-actions">
-              <button type="button" onClick={() => void loadProfileData()} style={{ ...btn(true), fontSize: '13px' }}>
-                Prøv igen
-              </button>
-            </div>
+          <div style={{ marginBottom: 14 }}>
+            <ErrorState title="Noget kunne ikke hentes" onRetry={() => void loadProfileData()} />
           </div>
         ) : null}
 
@@ -412,7 +403,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
         ))}
 
         <div className="pm-pp-seg" role="tablist" aria-label="Vis statistik for">
-          {[['2v2', '2v2'], ['americano', 'Turnering'], ['liga', 'Liga']].map(([key, label]) => (
+          {[['2v2', '2v2'], ['americano', 'Americano'], ['liga', 'Liga']].map(([key, label]) => (
             <button
               key={key}
               type="button"

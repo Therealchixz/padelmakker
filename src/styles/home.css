@@ -479,14 +479,6 @@
   .pm-home-stats:active { transform: none; }
 }
 
-/* Ingen åbne kampe på dit niveau: en kort linje, og "Opret kamp" lige under. */
-.pm-home-open-empty {
-  margin: 0 0 12px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--pm-text-mid);
-}
-
 /* "Ranglisten i Nordjylland": tre rækker omkring dig, din egen fremhævet (H-Hjem2). */
 .pm-home-rank {
   margin: -6px 0 18px;

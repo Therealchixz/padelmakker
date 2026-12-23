@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Info, MapPin, Search, X } from 'lucide-react';
+import { ChevronDown, MapPin, Search, X } from 'lucide-react';
 import { theme, btn, tag } from '../lib/platformTheme';
 import { BANER_REGION_SUBTITLE } from '../lib/banerRegions';
 import { BANER_VENUES, copenhagenDateYmd, filterGroupedBanerVenuesBySearch, groupBanerVenuesByRegion } from '../lib/banerVenues';
@@ -9,6 +9,7 @@ import { BanerVenueLocation } from '../components/BanerVenueLocation';
 import { VenueSchedule } from '../components/VenueSchedule';
 import { CourtFacilitiesGrid } from '../lib/courtFacilities';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { EmptyState, HelpBox } from '../components/ScreenState';
 
 export function BanerTab() {
   const venueGroups = useMemo(() => groupBanerVenuesByRegion(), []);
@@ -34,7 +35,6 @@ export function BanerTab() {
     [filteredVenueGroups]
   );
 
-  const [showBookingHelp, setShowBookingHelp] = useState(false);
   /** Kun render centre når region-fold er åben (performance ved 200+ centre). */
   const [expandedRegions, setExpandedRegions] = useState(() => new Set());
 
@@ -129,49 +129,12 @@ export function BanerTab() {
         </p>
       </div>
 
-      <div className="pm-help-box" style={{ marginBottom: '20px' }}>
-        <button
-          type="button"
-          onClick={() => setShowBookingHelp((v) => !v)}
-          className="pm-help-box-toggle pm-hit-44"
-          aria-expanded={showBookingHelp}
-        >
-          <span className="pm-help-box-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <Info size={15} />
-            Sådan fungerer banebooking
-          </span>
-          <span className="pm-help-box-chevron">
-            <ChevronDown
-              size={16}
-              style={{ transform: showBookingHelp ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}
-            />
-          </span>
-        </button>
-        {showBookingHelp && (
-          <div className="pm-help-box-content" style={{ marginTop: '8px' }}>
-            <p className="pm-help-box-copy" style={{ margin: 0 }}>
-              Vælg først din region, derefter et center og en dato. Når PadelMakker kan hente tiderne, viser vi dem i listen.
-            </p>
-            <ul className="pm-help-box-copy" style={{ margin: '10px 0', paddingLeft: '18px' }}>
-              <li><strong>Tiderne i listen er ledige.</strong> Tryk på en tid for at booke den hos centret.</li>
-              <li><strong>Ingen tider i listen:</strong> nogle centre viser kun tider på deres egen bookingside. Brug knappen &quot;Åbn booking&quot;.</li>
-            </ul>
-            <p className="pm-help-box-copy" style={{ margin: '10px 0 0' }}>
-              Selve bookingen foregår altid hos centret. Mangler du et center, tryk på dit navn øverst til højre og vælg &quot;Rapportér fejl&quot;.
-            </p>
-          </div>
-        )}
-      </div>
-
       {filteredVenueGroups.length === 0 && venueSearch.trim() ? (
-        <div className="pm-baner-search-empty pm-ui-card">
-          <p style={{ margin: 0, color: theme.textMid, fontSize: '14px' }}>
-            Ingen centre matcher «{venueSearch.trim()}». Prøv bynavn, klubnavn eller region (fx Aalborg, MATCHi, Sjælland).
-          </p>
-          <button type="button" onClick={() => setVenueSearch('')} style={{ ...btn(false), marginTop: '12px', fontSize: '13px' }}>
-            Vis alle centre
-          </button>
-        </div>
+        <EmptyState
+          title="Ingen centre fundet"
+          copy={`Vi fandt ingen, der passer til "${venueSearch.trim()}". Prøv en by, en klub eller en region.`}
+          secondary={{ label: 'Vis alle centre', onClick: () => setVenueSearch('') }}
+        />
       ) : null}
 
       {filteredVenueGroups.map(({ region, venues }) => (
@@ -257,6 +220,12 @@ export function BanerTab() {
           ) : null}
         </details>
       ))}
+
+      <HelpBox title="Sådan booker du en bane">
+        <p>Vælg din region, et center og en dato. De tider, du ser, er ledige. Tryk på en tid for at booke den hos centret.</p>
+        <p>Nogle centre viser kun tider på deres egen side. Der bruger du knappen <strong>Åbn booking</strong>.</p>
+        <p>Selve bookingen foregår altid hos centret. Mangler du et center, så skriv til os. Gå til Profil, og vælg <strong>Rapportér fejl</strong>.</p>
+      </HelpBox>
     </div>
   );
 }
