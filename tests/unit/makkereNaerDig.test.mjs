@@ -98,5 +98,5 @@ test('kampsiden: en ledig plads er en vej ind, og hovedknappen er altid synlig',
 
 test('"Slå til" hænger ikke, hvis telefonens besked-del ikke er startet', async () => {
   const s = await src('src/lib/pushNotifications.js');
-  assert.match(s, /Promise\.race\(\[navigator\.serviceWorker\.ready, timeoutPromise\]\)/);
+  assert.match(s, /withTimeout\(navigator\.serviceWorker\.ready, 15000\)/);
 });

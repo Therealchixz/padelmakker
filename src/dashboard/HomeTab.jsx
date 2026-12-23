@@ -1,11 +1,11 @@
 import { Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { DateTime } from 'luxon';
 import { useAuth } from '../lib/AuthContext';
-import { theme, font } from '../lib/platformTheme';
+import { theme } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { supabase } from '../lib/supabase';
 import { fetchCourtsCached } from '../lib/courtsCache';
-import { Swords, CalendarPlus, ChevronRight, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus, Smartphone } from 'lucide-react';
+import { Swords, CalendarPlus, ChevronRight, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus } from 'lucide-react';
 import '../styles/home.css';
 
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -25,7 +25,7 @@ import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
 import { createNotification } from '../lib/notifications';
 import { playerChatSearch, playerChatState } from '../lib/playerChat';
-import { shouldShowIosInstallHint, dismissIosInstallHint } from '../lib/iosInstallPrompt';
+import { PushNudge } from '../components/PushNudge';
 import { SEEK_FEED_QUERY_TTL_MS, expandProfilesToSeekingFeedRows } from '../lib/seekingFeedTtl';
 import { ActiveSeekingOnboardingPrompt } from '../components/ActiveSeekingOnboardingPrompt';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
@@ -459,9 +459,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [leagueNewFeed, setLeagueNewFeed] = useState(cachedHome?.leagueNewFeed || []);
   const [feedLoading, setFeedLoading] = useState(!cachedHome);
   const [feedLoadError, setFeedLoadError] = useState(false);
-  // iOS: Web Push kræver en installeret PWA → vis et synligt banner på hjem-skærmen.
-  // Afgøres med det samme, så banneret ikke skubber siden ned, efter den er vist.
-  const [showIosInstallHint, setShowIosInstallHint] = useState(shouldShowIosInstallHint);
   // Aktiviteten åbner den rigtige side for kampen, turneringen eller ligaen.
   const openMatchInKampe = (matchId) => setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
   const openAmericanoInKampe = (id) => setTab('kampe', { search: `format=americano&focus=${encodeURIComponent(String(id))}` });
@@ -1423,6 +1420,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         </>
       ) : null;
 
+  // Uden åbne kampe er "sig til, når der kommer en" det bedste, vi kan tilbyde (dec. 2026: kun 2 af
+  // 57 nye spillere havde slået det til). Står efter det, man kan gøre nu, ikke øverst på siden.
+  const homePush = (
+        <PushNudge userId={user?.id} title={nothingPlanned ? 'Få besked, når der kommer en kamp' : 'Få besked, hvis din kamp ændres'} />
+      );
+
   // Aktivitetsfeed
   const homeFeed = feedLoading ? (
         <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
@@ -1708,52 +1711,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
 
   return (
     <div className="pm-home">
-      {showIosInstallHint && (
-        <div
-          style={{
-            background: theme.warmBg,
-            border: `1px solid color-mix(in srgb, ${theme.warm} 20%, transparent)`,
-            borderRadius: 'var(--pm-radius-sm)',
-            padding: '12px 14px',
-            marginBottom: '14px',
-            fontSize: '13px',
-            color: theme.textMid,
-            lineHeight: 1.5,
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '10px',
-          }}
-        >
-          <Smartphone size={20} aria-hidden style={{ flexShrink: 0 }} />
-          <div style={{ flex: 1 }}>
-            <strong style={{ color: theme.text }}>Få notifikationer på din iPhone.</strong>{' '}
-            Tryk på <strong>Del</strong>-ikonet nederst i Safari og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter PadelMakker fra hjemmeskærmen, så kan du slå notifikationer til.
-            <button
-              type="button"
-              onClick={() => {
-                dismissIosInstallHint();
-                setShowIosInstallHint(false);
-              }}
-              style={{
-                display: 'block',
-                marginBottom: '-18px',
-                background: 'transparent',
-                border: 'none',
-                color: theme.textMid,
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                // Ekstra luft nedad og til højre giver 44x44 trykflade uden at flytte teksten
-                // eller ramme linket lige ovenover; den negative margin holder layoutet.
-                padding: '8px 16px 18px 0',
-                fontFamily: font,
-              }}
-            >
-              Skjul
-            </button>
-          </div>
-        </div>
-      )}
       {/* Fælles toplinje: hilsen med fornavn + klokken (mobil) */}
       {/* Hvor og hvornaar, over hilsenen (H-designet). Byen vises kun, hvis den staar i profilen. */}
       <p className="pm-home-where">
@@ -1826,6 +1783,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <div className="pm-home-col pm-home-col--main">
             {homeUpcoming}
             {homeOpenMatchesSection}
+            {homePush}
             {homeStart}
             {homeFeed}
           </div>
@@ -1843,6 +1801,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <>
           {homeUpcoming}
           {homeOpenMatchesSection}
+          {homePush}
           {homeMakkere}
           {homeStart}
           {homeStats}

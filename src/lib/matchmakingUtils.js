@@ -11,7 +11,7 @@
 import { isSameLevel } from './makkerLevelSplit.js';
 import { SEEK_MAKKER_TTL_DAYS } from './platformConstants.js';
 import { canonicalAppRegion } from './appRegions.js';
-import { haversineKm, parseGeoCoords } from './geoDistance.js';
+import { formatApproxKm, haversineKm, parseGeoCoords } from './geoDistance.js';
 
 /** Kanonisk landsdel for matchmaking (legacy "Region X" → app-region). */
 export function profileMatchRegion(profile) {
@@ -715,7 +715,8 @@ export function matchReason(breakdown, candidate, myProfile = null) {
   const km = distanceKmBetweenProfiles(myProfile, candidate);
   if (km != null && km <= 30) reasons.push('Tæt på dig');
   else if (km != null && km <= 60) reasons.push('I nærheden');
-  else if (km != null) reasons.push(`${Math.round(km)} km væk`);
+  // Afrundet som i kortets by-linje. Ellers stod der både "155 km" og "157 km" om den samme spiller.
+  else if (km != null) reasons.push(`${formatApproxKm(km)} væk`);
   else {
     const myRegion = profileMatchRegion(myProfile);
     const theirRegion = profileMatchRegion(candidate);

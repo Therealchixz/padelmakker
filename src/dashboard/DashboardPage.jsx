@@ -38,7 +38,7 @@ import {
   fetchAdminSubTabBadges,
 } from '../lib/userModeration';
 import { subscribeToPush, isPushSupported } from '../lib/pushNotifications';
-import { shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
+import { IOS_HOME_SCREEN_STEPS, shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { BADGE_POLL_VISIBLE_MS, usePageVisible } from '../lib/pageVisibility';
 import {
@@ -799,7 +799,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
         title: 'Hold dig opdateret',
         // På iPhone virker push først fra hjemmeskærmen. Før bad guiden om noget, der ikke kunne lade sig gøre.
         description: iosNeedsHomeScreen
-          ? 'På iPhone kan vi først sende beskeder, når PadelMakker ligger på din hjemmeskærm: Tryk på Del i Safari, og vælg "Føj til hjemmeskærm". Indtil da sender vi en mail, når der sker noget i dine kampe.'
+          ? `På iPhone kan vi først sende beskeder, når PadelMakker ligger på din hjemmeskærm. ${IOS_HOME_SCREEN_STEPS} Indtil da sender vi en mail, når der sker noget i dine kampe.`
           : 'Tryk Næste for at slå beskeder til på telefonen. Så hører du om resultater, kampe og svar fra makkere, også når appen er lukket. Du kan altid slå dem fra igen.',
       },
       {

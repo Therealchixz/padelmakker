@@ -11,6 +11,12 @@
 
 const DISMISS_KEY = 'pm-ios-install-hint-dismissed';
 
+/**
+ * Sådan kommer appen på hjemmeskærmen. Ét sted, så vejledningen er ens overalt.
+ * Fra iOS 26 ligger Del-knappen bag de tre prikker i Safaris standardvisning.
+ */
+export const IOS_HOME_SCREEN_STEPS = 'Tryk på Del i Safari (på nyere iPhones ligger den under de tre prikker •••), og vælg "Føj til hjemmeskærm".';
+
 /** Er enheden en iPhone/iPad/iPod? (iPadOS 13+ udgiver sig som Mac → tjek touch). */
 export function isIosDevice() {
   if (typeof navigator === 'undefined') return false;

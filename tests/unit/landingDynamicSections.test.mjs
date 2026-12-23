@@ -129,7 +129,7 @@ test('centre deles i ledige, optagne, lukkede og medlemsklubber', () => {
 
 test('svaret pr. center: link til den rigtige bane og tid', () => {
   const venue = BANER_VENUES.find((x) => x.id === 'match_padel_aalborg');
-  const row = toFreeCourtsRow({ venue, km: 6.04 }, { courts: [{ name: 'Bane 2', slots: [{ time: '18:00', status: 'free' }, { time: '18:30', status: 'booked' }] }] }, '2026-12-23');
+  const row = toFreeCourtsRow({ venue, km: 6.04 }, { courts: [{ name: 'Bane 2', slots: [{ time: '18:00', status: 'free' }, { time: '18:30', status: 'booked' }] }] }, '2026-12-23', { today: '2026-12-22', nowMinutes: 0 });
   assert.equal(row.state, 'ok');
   assert.equal(row.km, 6);
   assert.deepEqual(row.times.map((t) => t.time), ['18:00']);

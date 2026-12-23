@@ -11,6 +11,7 @@ import {
 import { createNotification } from '../lib/notifications';
 import { normalizeNotificationPrefs } from '../lib/notificationPreferences';
 import {
+  IOS_HOME_SCREEN_STEPS,
   dismissIosInstallHint,
   shouldExplainIosPushRequiresHomeScreen,
   shouldShowIosInstallHint,
@@ -172,15 +173,15 @@ export function NotificationPushControls({
     background: primary ? theme.accent : theme.surface,
     color: primary ? theme.onAccent : theme.textMid,
     border: primary ? 'none' : '1px solid ' + theme.border,
-    borderRadius: isPage ? 10 : 6,
-    padding: isPage ? '10px 14px' : '5px 10px',
-    fontSize: isPage ? 13 : 11,
+    borderRadius: 'var(--pm-radius-pill)',
+    padding: isPage ? '10px 16px' : '8px 14px',
+    fontSize: 13,
     fontWeight: 700,
     cursor: (pushLoading || pushTestLoading) ? 'default' : 'pointer',
     opacity: (pushLoading || pushTestLoading) ? 0.6 : 1,
     whiteSpace: 'nowrap',
     fontFamily: font,
-    minHeight: isPage ? 44 : undefined,
+    minHeight: isPage ? 44 : 40,
   });
 
   const hintBox = (icon, children, onDismiss) => (
@@ -217,10 +218,8 @@ export function NotificationPushControls({
       {showIosInstallHint && hintBox(
         <Smartphone size={18} />,
         <>
-          Vil du have notifikationer på iPhone? Tryk på <strong>Del</strong>-ikonet
-          nederst og vælg <strong>“Føj til hjemmeskærm”</strong>. Åbn derefter
-          PadelMakker fra hjemmeskærmen — så vises <strong>Aktiver</strong> og{' '}
-          <strong>Slå fra</strong> her.
+          Vil du have notifikationer på iPhone? {IOS_HOME_SCREEN_STEPS} Åbn derefter
+          PadelMakker fra hjemmeskærmen. Så kan du slå dem til her.
         </>,
         isPage ? null : () => { dismissIosInstallHint(); setShowIosInstallHint(false); },
       )}

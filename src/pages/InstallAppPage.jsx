@@ -12,7 +12,7 @@ export function InstallAppPage() {
       <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>iPhone og iPad (Safari)</h2>
       <ol style={{ margin: 0, paddingLeft: '1.25rem', color: theme.textMid, lineHeight: 1.65 }}>
         <li style={{ marginBottom: '8px' }}>Åbn <strong style={{ color: theme.text }}>padelmakker.dk</strong> i Safari.</li>
-        <li style={{ marginBottom: '8px' }}>Tryk på <strong style={{ color: theme.text }}>knappen Del</strong> (firkanter med pil op).</li>
+        <li style={{ marginBottom: '8px' }}>Tryk på <strong style={{ color: theme.text }}>knappen Del</strong> (firkant med pil op). Kan du ikke se den, så tryk først på de tre prikker (•••).</li>
         <li style={{ marginBottom: '8px' }}>Rul ned og vælg <strong style={{ color: theme.text }}>“Føj til hjemmeskærm”</strong> (på engelsk “Add to Home Screen”).</li>
         <li style={{ marginBottom: '8px' }}>Bekræft navnet (fx “PadelMakker”) og tryk <strong style={{ color: theme.text }}>Tilføj</strong>.</li>
       </ol>

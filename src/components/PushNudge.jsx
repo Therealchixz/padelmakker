@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import { getPushPermission, isPushSubscribed, isPushSupported, subscribeToPush } from '../lib/pushNotifications';
-import { shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
+import { IOS_HOME_SCREEN_STEPS, shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
 import { isPushNudgeSnoozed, pushNudgeMode, snoozePushNudge } from '../lib/pushNudge';
 import '../styles/player-rows.css';
 
@@ -14,31 +14,41 @@ function isBlocked() {
   try { return localStorage.getItem('pm_push_blocked') === '1'; } catch { return false; }
 }
 
+/** @param {boolean} subscribed */
+function modeNow(subscribed) {
+  const supported = isPushSupported();
+  return pushNudgeMode({
+    supported,
+    subscribed,
+    permission: supported ? getPushPermission() : 'default',
+    blocked: isBlocked(),
+    iosNeedsHomeScreen: shouldExplainIosPushRequiresHomeScreen(),
+    snoozed: isPushNudgeSnoozed(),
+  });
+}
+
+/** Har telefonen sagt ja, kan der være slået til i forvejen. Det skal browseren svare på først. */
+function mayBeSubscribed() {
+  return isPushSupported() && getPushPermission() === 'granted';
+}
+
 /**
- * Spørger om beskeder på telefonen dér, hvor man har brug for dem: på ens egen kamp og i
- * Beskeder. Før lå knappen kun gemt i indstillingerne, og 4 af 153 spillere havde fundet den
- * (målt 22. dec. 2026).
+ * Spørger om beskeder på telefonen dér, hvor man har brug for dem: på ens egen kamp, i Beskeder,
+ * på Hjem og på Kampe, når der ingen åbne kampe er. Før lå knappen kun gemt i indstillingerne, og
+ * 4 af 153 spillere havde fundet den (målt 22. dec. 2026). "Ikke nu" gælder alle stederne.
  */
 export function PushNudge({ userId, title }) {
-  const [mode, setMode] = useState(null);
+  // Afgøres med det samme, når det kan, så boksen ikke skubber siden ned, efter den er vist.
+  const [mode, setMode] = useState(() => (mayBeSubscribed() ? null : modeNow(false)));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
   useEffect(() => {
+    if (!mayBeSubscribed()) return undefined;
     let cancelled = false;
-    void (async () => {
-      const supported = isPushSupported();
-      const subscribed = supported ? await isPushSubscribed().catch(() => false) : false;
-      if (cancelled) return;
-      setMode(pushNudgeMode({
-        supported,
-        subscribed,
-        permission: supported ? getPushPermission() : 'default',
-        blocked: isBlocked(),
-        iosNeedsHomeScreen: shouldExplainIosPushRequiresHomeScreen(),
-        snoozed: isPushNudgeSnoozed(),
-      }));
-    })();
+    void isPushSubscribed().then((subscribed) => {
+      if (!cancelled) setMode(modeNow(subscribed));
+    });
     return () => { cancelled = true; };
   }, [userId]);
 
@@ -67,7 +77,7 @@ export function PushNudge({ userId, title }) {
         {status ? <p role="status">{status}</p> : (
           <p>
             {mode === 'install'
-              ? 'På iPhone skal PadelMakker først ligge på hjemmeskærmen: Tryk på Del i Safari, vælg "Føj til hjemmeskærm", og åbn appen derfra.'
+              ? `På iPhone skal PadelMakker først ligge på hjemmeskærmen. ${IOS_HOME_SCREEN_STEPS} Åbn så appen derfra.`
               : 'Slå beskeder til, så hører du det med det samme, også når appen er lukket.'}
           </p>
         )}

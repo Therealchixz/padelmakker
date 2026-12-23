@@ -3436,6 +3436,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 primary={{ label: "Opret kamp", onClick: openMatchCreate }}
               />
             )}
+            {!listLoading && openItems.length === 0 && !filterHides ? (
+              <PushNudge userId={user.id} title="Få besked, når der kommer en kamp" />
+            ) : null}
             {!listLoading && shownEvents.leagues.length > 0 ? (
               <KampeSection title="Ligaer med åben tilmelding">
                 {shownEvents.leagues.map((x) => (
