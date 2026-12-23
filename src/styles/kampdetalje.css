@@ -1080,6 +1080,6 @@
 .pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet > .pm-americano-v2-detail-scroll { overflow: visible; }
 .pm-kampe-v2-detail-page .pm-kd-primary {
   position: sticky;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--pm-cookie-bar-h, 0px));
   z-index: 5;
 }

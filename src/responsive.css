@@ -996,7 +996,8 @@ button,
     position: fixed;
     left: max(0px, env(safe-area-inset-left));
     right: max(0px, env(safe-area-inset-right));
-    bottom: 0;
+    /* Cookie-linjen ligger øverst i stakken. Uden dette kunne en ny spiller ikke se menuen. */
+    bottom: var(--pm-cookie-bar-h, 0px);
     z-index: 46;
     background: color-mix(in srgb, var(--pm-surface) 92%, transparent);
     backdrop-filter: blur(14px) saturate(1.05);

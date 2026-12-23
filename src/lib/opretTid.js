@@ -118,6 +118,12 @@ export function shortDay(ymd, now = new Date()) {
   return `${d.getUTCDate()}. ${MONTHS_SHORT[d.getUTCMonth()]}${year}`;
 }
 
+/** 0 er søndag, 6 er lørdag. */
+export const weekdayOf = (ymd) => parseYmd(ymd).getUTCDay();
+
+/** "fredag 15. jan." */
+export const longDay = (ymd, now = new Date()) => `${WEEKDAYS[weekdayOf(ymd)]} ${shortDay(ymd, now)}`;
+
 /** "I dag", "I morgen" eller "Fre. 15. jan." */
 export function dayText(ymd, now = new Date()) {
   const { today } = danishNow(now);

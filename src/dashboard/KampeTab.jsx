@@ -3207,6 +3207,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }))
     : null;
   const detailBundle = detailMatch ? getMatchCardBundle(detailMatch) : null;
+  // Fra Velkommen: man har allerede sagt "Tilmeld mig", så spørg om holdet med det samme.
+  const detailCanJoin = Boolean(detailBundle)
+    && !detailBundle.cardState.isClosed && !detailBundle.cardState.joined && detailBundle.cardState.left > 0;
+  const askTeamFor = detailCanJoin && location.state?.tilmeld ? detailMatch.id : null;
+  useEffect(() => {
+    if (!askTeamFor) return;
+    navigate(location.pathname, { replace: true, state: null });
+    setTeamSelectMatch(askTeamFor);
+  }, [askTeamFor, location.pathname, navigate]);
   const detailCanAddGuest = detailBundle
     ? canAddGuest({
         status: detailBundle.status,
@@ -3341,9 +3350,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onKickPlayer={kickPlayer}
           onProfileClick={(prof) => setViewPlayer(prof)}
           onJoin={
-            !detailBundle.cardState.isClosed && !detailBundle.cardState.joined && detailBundle.cardState.left > 0
-              ? () => setTeamSelectMatch(detailMatch.id)
-              : null
+            detailCanJoin ? () => setTeamSelectMatch(detailMatch.id) : null
           }
           invitePanel={renderDetailInvitePanel(detailMatch, detailBundle)}
           managePanel={renderDetailManagePanel(detailMatch, detailBundle)}
@@ -3403,6 +3410,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           venues={venueOptions}
           creating={creating}
           filledIn={location.state?.filledIn}
+          intro={location.state?.intro}
           onCreate={(row) => void submitNewMatch(row)}
           onOpenMatch={openMatchFromCreate}
         />

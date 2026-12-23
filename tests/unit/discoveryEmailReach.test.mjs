@@ -103,12 +103,16 @@ for (const [navn, funktion, type] of [
   test(`${navn}: der hober sig ikke ulaeste beskeder op`, () => {
     // Det, der erstatter tidsfilteret. Har man tre ulaeste liggende, hjaelper
     // en fjerde ikke - saa stopper vi, uanset hvornaar man sidst var inde.
+    //
+    // Kun ulaeste fra den sidste uge taeller. Foer talte de med for altid, og naesten ingen
+    // markerer dem laest, saa 14 af 20 spillere i Nordjylland hoerte aldrig om en ny kamp igen
+    // (23. dec. 2026).
     const m = sidsteMigrationMed(new RegExp(`FUNCTION public\\.${funktion}`));
     assert.match(m.sql, /v_max_unread constant integer := 3;/, `${m.f}: graensen skal vaere 3`);
     assert.match(
       m.sql,
       new RegExp(
-        `SELECT count\\(\\*\\) FROM public\\.notifications nu[\\s\\S]{0,200}nu\\.type = '${type}'[\\s\\S]{0,80}nu\\.read = false[\\s\\S]{0,40}\\) < v_max_unread`,
+        `SELECT count\\(\\*\\) FROM public\\.notifications nu[\\s\\S]{0,200}nu\\.type = '${type}'[\\s\\S]{0,80}nu\\.read = false\\s+AND nu\\.created_at >= now\\(\\) - interval '7 days'\\s*\\) < v_max_unread`,
       ),
       `${m.f}: graensen skal taelle ULAESTE beskeder af den rigtige type`,
     );
