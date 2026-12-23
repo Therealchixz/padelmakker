@@ -43,13 +43,18 @@ test('adminSub deep link values', () => {
   assert.match(dash, /setAdminInitialSubTab\(raw\)/);
 });
 
-test('MakkereTab sender filterReturnTo til makker-filter', () => {
+test('"Besked om nye makkere" åbnes fra "Synlig som makker" og fra indstillingerne, og går tilbage dertil', () => {
   const makkere = readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../../src/dashboard/MakkereTab.jsx'),
     'utf8',
   );
-  assert.match(makkere, /navigate\('\/dashboard\/makker-filter',\s*\{\s*state:\s*\{\s*filterReturnTo:\s*FILTER_RETURN_MAKKERE/);
-  assert.doesNotMatch(makkere, /navigate\('\/dashboard\/makker-filter'\)/);
+  assert.match(makkere, /<ActiveSeekingPanel[\s\S]*?filterReturnTo=\{FILTER_RETURN_MAKKERE\}/);
+  assert.doesNotMatch(makkere, /navigate\('\/dashboard\/makker-filter'/);
+  const settings = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../../src/components/NotificationSettingsPanel.jsx'),
+    'utf8',
+  );
+  assert.match(settings, /navigate\('\/dashboard\/makker-filter', \{ state: \{ filterReturnTo: FILTER_RETURN_BESKEDER \} \}\)/);
 });
 
 test('AmericanoResultsPanel undgår DB-migration i bruger-toast', () => {

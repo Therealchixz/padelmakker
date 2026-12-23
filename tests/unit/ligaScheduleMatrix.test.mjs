@@ -11,7 +11,11 @@ import {
   generateKnockoutRound1,
   generateRoundRobinRounds,
   knockoutTotalRounds,
+  leagueRanking,
+  leagueTeamRank,
+  ligaRoundsLabel,
   nextPowerOfTwo,
+  plannedLigaRounds,
   resolveLigaMatchSystem,
   swissTotalRounds,
 } from '../../src/lib/ligaSchedule.js';
@@ -322,4 +326,38 @@ test('Divisioner: 8 hold / 2 div — ingen cross-pairs', () => {
       assert.equal(t1.division, t2.division, `${system}: cross-div ${m.team1_id} vs ${m.team2_id}`);
     }
   }
+});
+
+// ── Det, ligasiden viser ────────────────────────────────────────────────────
+
+test('antal runder: gætter på fyldte pladser, til ligaen er startet', () => {
+  assert.equal(ligaRoundsLabel({ match_system: 'round_robin', max_teams: 8 }), 'Op til 7 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'round_robin', max_teams: 7 }), 'Op til 7 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'knockout', max_teams: 8 }), 'Op til 3 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'swiss', max_teams: 8 }), 'Op til 4 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'round_robin', max_teams: 8, num_divisions: 2 }), 'Op til 3 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'knockout', max_teams: 2 }), 'Op til 1 runde');
+  // Startet: det rigtige tal. Uden loft over hold kan man ikke vide det.
+  assert.equal(ligaRoundsLabel({ match_system: 'round_robin', max_teams: 8, total_rounds: 3 }), '3 runder');
+  assert.equal(ligaRoundsLabel({ match_system: 'round_robin', max_teams: null }), '');
+  assert.equal(plannedLigaRounds({ max_teams: 1 }), null);
+});
+
+test('holdets plads er i dets egen division', () => {
+  const teams = [...makeTeams(2, { division: 1 }), ...makeTeams(2, { division: 2, eloStart: 1000 }).map((t) => ({ ...t, id: `b${t.id}` }))];
+  const won = (team1_id, team2_id) => ({ team1_id, team2_id, winner_id: team1_id, status: 'reported', score_text: '6-1, 6-1' });
+  const league = { match_system: 'round_robin', num_divisions: 2 };
+  const ranking = leagueRanking(league, teams, [won('t1', 't2'), won('bt1', 'bt2')]);
+  assert.deepEqual(leagueTeamRank(league, ranking, 'bt1'), { rank: 1, of: 2 });
+  assert.deepEqual(leagueTeamRank(league, ranking, 'bt2'), { rank: 2, of: 2 });
+  assert.equal(leagueTeamRank({ ...league, num_divisions: 1 }, ranking, 'bt1').of, 4);
+  assert.equal(leagueTeamRank(league, ranking, 'findes ikke'), null);
+});
+
+test('ligaens egne point bruges i stillingen, men ikke i knockout', () => {
+  const teams = makeTeams(2);
+  const matches = [{ team1_id: 't1', team2_id: 't2', winner_id: 't2', status: 'reported', score_text: '6-1, 6-1', round_number: 1 }];
+  const table = leagueRanking({ match_system: 'round_robin', points_win: 2, points_loss: 0 }, teams, matches);
+  assert.deepEqual([table[0].id, table[0].points], ['t2', 2]);
+  assert.deepEqual(leagueRanking({ match_system: 'knockout' }, teams, matches).map((t) => [t.id, t.out]), [['t2', false], ['t1', true]]);
 });

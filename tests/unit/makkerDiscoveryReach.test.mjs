@@ -131,7 +131,6 @@ test('brugerteksten siger ikke syv dage om makker', () => {
 test('ingen skaerm lover en varighed makker-kanalen ikke holder', () => {
   for (const fil of [
     'src/components/ActiveSeekingPanel.jsx',
-    'src/components/SeekingFilterShortcutCard.jsx',
     'src/lib/makkerSearchFilterCore.js',
   ]) {
     const src = readFileSync(join(root, fil), 'utf8');

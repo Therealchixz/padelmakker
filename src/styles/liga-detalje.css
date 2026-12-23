@@ -1,0 +1,155 @@
+/* ── Liga-, hold- og kampplansiden ──────────────────────────────────────────
+   Bygger på de samme dele som 2v2 og Americano (kampdetalje.css). Her er kun
+   det, en liga har for sig selv: hold, stilling og runder (ejeren 23. dec. 2026). */
+
+/* To profilbilleder, der overlapper så lidt, at forbogstaverne ("MH") stadig kan læses. */
+.pm-ld-avs { display: inline-flex; flex-shrink: 0; }
+.pm-ld-avs > * { box-sizing: content-box; border: 2px solid var(--pm-surface); }
+.pm-ld-avs > * + * { margin-left: -7px; }
+
+/* ── Tilmeldte hold ── */
+.pm-ld-progress { flex: none; margin: 0 2px 12px; }
+.pm-ld-team { display: flex; align-items: stretch; gap: 8px; }
+.pm-ld-team-main, .pm-ld-player { cursor: pointer; color: inherit; transition: transform 120ms ease-out; }
+.pm-ld-team-main:active, .pm-ld-player:active, .pm-ld-winner:active { transform: scale(0.98); }
+.pm-ld-team-main { flex: 1; min-width: 0; min-height: 66px; padding: 11px 12px; }
+.pm-ld-team-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.pm-ld-team-copy > b { font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--pm-text); overflow-wrap: anywhere; }
+.pm-ld-team-players {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
+  font-size: 14px; line-height: 1.35; color: var(--pm-text-mid);
+}
+.pm-ld-kick {
+  flex-shrink: 0; min-width: 66px; margin-bottom: 10px; padding: 0 12px;
+  border: 0; border-radius: var(--pm-radius-sm); background: var(--pm-red-bg); color: var(--pm-red);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.pm-ld-kick:disabled { opacity: 0.6; cursor: wait; }
+.pm-ld .pm-kd-slot--empty b { font-size: 15px; color: var(--pm-text-mid); }
+
+/* ── Tekst og knapper ── */
+.pm-ld .pm-kd-about { font-size: 15px; line-height: 1.5; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-ld-about-more { margin-top: 8px !important; }
+.pm-ld-next-step { margin-top: 18px; }
+.pm-kd-vs-row + .pm-ld-next-step, .pm-ld-match-card + .pm-ld-next-step { margin-top: 12px; }
+.pm-ld .pm-kd-btn-ghost { min-height: 50px; color: var(--pm-text); font-size: 16px; font-weight: 700; transition: transform 120ms ease-out; }
+.pm-ld .pm-kd-btn-ghost:active { transform: scale(0.98); }
+.pm-ld-write { margin-top: 10px; }
+.pm-ld-write svg { flex-shrink: 0; }
+.pm-ld-plan-btn { margin-top: 14px; }
+.pm-ld .pm-kd-action-joined-status { text-align: center; text-wrap: balance; }
+.pm-ld .pm-kd-action-joined-status svg { flex-shrink: 0; }
+.pm-kd-action-joined-status--pending { color: var(--pm-amber-text); }
+.pm-ld .pm-kd-action-btn, .pm-ld .pm-kd-action-leave { min-height: 46px; }
+.pm-ld-open-messages { width: 100%; }
+.pm-ld-teamchat { margin-top: 18px; }
+.pm-ld .pm-lh-invite { margin-top: 14px; }
+.pm-ld-report { margin-top: 18px; }
+
+/* ── Jeres kamp ── */
+.pm-ld-match-card { padding: 16px 10px; }
+.pm-ld-match-card .pm-kd-vs-row { align-items: flex-start; margin-top: 0; }
+.pm-ld-vs-side { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
+.pm-ld-vs-side b { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.pm-ld-vs-players { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--pm-text-mid); }
+.pm-ld-match-card .pm-kd-set-score { align-self: center; }
+.pm-ld-match-card .pm-kd-set-score-big { font-family: var(--pm-font-brand); font-weight: 800; }
+.pm-ld-match-card .pm-kd-set-score-detail { max-width: 104px; font-size: 13px; line-height: 1.35; color: var(--pm-text-mid); }
+.pm-ld-vs { font-size: 15px; font-weight: 700; color: var(--pm-text-mid); }
+
+/* ── Stilling ── */
+.pm-ld-standings + .pm-ld-standings { margin-top: 14px; }
+.pm-ld-standings h4, .pm-ld-list-head { margin: 0; font-size: 14px; font-weight: 700; color: var(--pm-text-mid); }
+.pm-ld-standings h4 { margin: 0 2px 8px; }
+.pm-ld-table {
+  --pm-ld-cols: 26px minmax(0, 1fr) 40px 42px 44px;
+  overflow: hidden; border: 1px solid var(--pm-kd-card-border); border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface); box-shadow: var(--pm-kd-card-shadow);
+}
+.pm-ld-table--ko { --pm-ld-cols: 26px minmax(0, 1fr) 40px 50px; }
+.pm-ld-table-head, .pm-ld-table-row {
+  display: grid; grid-template-columns: var(--pm-ld-cols); align-items: center; gap: 6px;
+  width: 100%; padding: 0 14px 0 12px; box-sizing: border-box; text-align: right;
+}
+/* "Plads" læses kun højt, så "Hold" skal selv springe første kolonne over. */
+.pm-ld-table-head { min-height: 36px; font-size: 13px; font-weight: 600; color: var(--pm-text-mid); }
+.pm-ld-table-head > :nth-child(2) { grid-column: 2; text-align: left; }
+.pm-ld-table-row {
+  min-height: 52px; border: 0; border-top: 1px solid var(--pm-kd-card-border); background: none;
+  color: var(--pm-text); font: inherit; font-size: 15px; cursor: pointer;
+}
+.pm-ld-table-row:active { background: var(--pm-kd-inset); }
+.pm-ld-table-row--mine { background: var(--pm-accent-bg); }
+.pm-ld-rank { text-align: left; font-weight: 700; color: var(--pm-text-mid); }
+.pm-ld-table-name { min-width: 0; padding: 7px 0; text-align: left; line-height: 1.25; }
+.pm-ld-table-name b { font-weight: 700; overflow-wrap: anywhere; }
+.pm-ld-table-name small { display: block; font-size: 13px; font-weight: 600; color: var(--pm-accent); }
+.pm-ld-points { font-family: var(--pm-font-brand); font-size: 18px; font-weight: 800; }
+.pm-ld-table .is-in { font-weight: 700; color: var(--pm-green); }
+.pm-ld-table .is-out { color: var(--pm-text-mid); }
+.pm-ld-caption { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--pm-text-mid); }
+
+/* ── Kampene som på en resultattavle ── */
+.pm-ld-list { padding: 0 14px; overflow: hidden; }
+.pm-ld-list-head { padding-top: 12px; }
+.pm-ld-list > div + div { border-top: 1px solid var(--pm-kd-card-border); }
+.pm-ld-list > div > .pm-ld-match + .pm-ld-match { border-top: 1px solid var(--pm-kd-card-border); }
+.pm-ld-match { padding: 11px 0; }
+.pm-ld-list-head + .pm-ld-match { padding-top: 6px; }
+.pm-ld-list-head + .pm-ld-match--mine { margin-top: 8px; padding-top: 9px; }
+.pm-ld-match--mine { margin: 0 -14px; padding-left: 14px; padding-right: 14px; background: var(--pm-accent-bg); }
+.pm-ld-match-line { display: flex; align-items: baseline; gap: 6px; min-height: 26px; font-size: 16px; line-height: 1.3; color: var(--pm-text); }
+.pm-ld-match-line > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pm-ld-match-line--won > span { font-weight: 700; }
+.pm-ld-match-line > i { width: 22px; flex-shrink: 0; text-align: center; font-style: normal; font-size: 17px; color: var(--pm-text-mid); }
+.pm-ld-match-line > i.is-won { font-weight: 800; color: var(--pm-text); }
+.pm-ld-match-line > em { font-style: normal; font-size: 14px; font-weight: 700; color: var(--pm-green); }
+.pm-ld-match-note { margin: 3px 0 0; font-size: 14px; line-height: 1.4; color: var(--pm-text-mid); }
+
+/* ── Kampplan ── */
+.pm-ld-page-title { margin: 6px 2px 0; }
+.pm-ld-plan-lead { margin: 6px 2px 0; }
+
+/* ── Vinder ── */
+.pm-ld-winner {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 10px; box-sizing: border-box;
+  color: inherit; font-family: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out;
+}
+.pm-ld-winner-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--pm-text-mid); }
+.pm-ld-winner-copy small { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--pm-green); }
+.pm-ld-winner-copy b {
+  font-family: var(--pm-font-brand); font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+  color: var(--pm-text); overflow-wrap: anywhere;
+}
+
+/* ── Holdets side ── */
+.pm-ld-teamcard { display: flex; flex-direction: column; align-items: center; padding: 22px 16px 18px; text-align: center; }
+.pm-ld-teamcard .pm-ld-avs { margin-bottom: 12px; }
+.pm-ld-teamcard .pm-ld-avs > * + * { margin-left: -14px; }
+.pm-ld-teamcard .pm-kd-title { overflow-wrap: anywhere; }
+.pm-ld-teamcard .pm-kd-venue { font-size: 15px; font-weight: 600; color: var(--pm-text-mid); text-wrap: balance; }
+.pm-ld-teamcard-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.pm-ld-teamstats { margin: 12px 0 0; }
+.pm-ld .pm-americano-v2-detail-stat-label { font-size: 12px; font-weight: 700; color: var(--pm-text-mid); }
+.pm-ld .pm-americano-v2-detail-stat-value { font-size: 15px; }
+
+/* ── Værktøjer til opretter og admin ── */
+.pm-ld-tools { margin-top: 16px; border: 1px solid var(--pm-kd-card-border); border-radius: var(--pm-radius-sm); background: var(--pm-surface); }
+.pm-ld-tools-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; padding: 0 16px;
+  border: 0; border-radius: inherit; background: none; color: var(--pm-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.pm-ld-tools-body { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
+.pm-ld-tools-btn, .pm-ld-tools-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 16px;
+  border: 0; border-radius: var(--pm-radius-pill); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.pm-ld-tools-btn { background: var(--pm-kd-inset); color: var(--pm-text); box-shadow: inset 0 0 0 1px var(--pm-kd-card-border); }
+.pm-ld-tools-danger { background: var(--pm-red-bg); color: var(--pm-red); }
+.pm-ld-tools-body button:disabled { opacity: 0.55; cursor: default; }
+.pm-ld-tools-note { margin: 0 2px; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-ld button { transition: none; }
+  .pm-ld button:active { transform: none; }
+}

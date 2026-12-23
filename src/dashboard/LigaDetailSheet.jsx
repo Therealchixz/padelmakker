@@ -1,188 +1,103 @@
-import { MapPin, X } from 'lucide-react';
-import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
-import { ligaTypeLabel } from '../lib/ligaDisplayUtils';
-import { groupByDivision } from '../lib/ligaStandings';
-import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
-import { CreatorTag } from '../components/kampe/CreatorTag';
+/**
+ * Rammen om en ligas side: den samme top som 2v2 og Americano (EventDetailHero) og tre små
+ * tal. Resten kommer fra LigaSelectedDetail.
+ */
 import '../styles/kampdetalje.css';
+import '../styles/liga-detalje.css';
+import { EventDetailHero } from '../components/kampe/EventDetailHero';
+import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
+import { countLabel } from '../lib/danishCount';
+import { ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
+import { plannedLigaRounds } from '../lib/ligaSchedule';
 
-function badgeToneClass(tone) {
-  if (tone === 'live') return 'pm-kampe-v2-badge--live';
-  if (tone === 'open') return 'pm-kampe-v2-badge--open';
-  if (tone === 'full') return 'pm-kampe-v2-badge--full';
-  if (tone === 'closed') return 'pm-kampe-v2-badge--closed';
-  return 'pm-kampe-v2-badge--neutral';
+/** Holdene på banen: din kamp i runden, når ligaen er i gang, ellers de første to hold. */
+function courtTeams({ league, teams, matches, myTeam }) {
+  if (league.status !== 'active') return teams.slice(0, 2);
+  const now = matches.filter((m) => m.round_number === league.current_round && m.team2_id);
+  const pick = now.find((m) => myTeam && (m.team1_id === myTeam.id || m.team2_id === myTeam.id)) || now[0];
+  if (!pick) return teams.slice(0, 2);
+  return [pick.team1_id, pick.team2_id].map((id) => teams.find((t) => t.id === id)).filter(Boolean);
 }
 
-export function LigaDetailSheet({
-  open,
-  onClose,
-  presentation = 'sheet',
-  league,
-  regionLabel = '',
-  teamCount = 0,
-  totalRounds = null,
-  badgeLabel = '',
-  badgeTone = 'neutral',
-  children,
-  footer,
-  creatorInTeams = true,
-  creatorLabel = '',
-  currentUserId = null,
-}) {
-  const isPage = presentation === 'page';
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open && !isPage,
-  });
-
-  if (!open || !league) return null;
-
-  const isRegistration = league.status === 'registration';
-  const rounds = totalRounds || league.total_rounds;
-  const showCreatorInMeta = !creatorInTeams && creatorLabel;
-  const metaCreatorName =
-    currentUserId != null && String(currentUserId) === String(league.created_by)
-      ? 'Dig'
-      : creatorLabel;
-
-  const detailHead = (
-    <div className={`pm-liga-v2-detail-head${isPage ? ' pm-liga-v2-detail-head--page' : ''}`}>
-      <div className="pm-liga-v2-detail-head-main">
-        <div className="pm-liga-v2-detail-type">{ligaTypeLabel(league)}</div>
-        {!isPage ? <h2 className="pm-liga-v2-detail-title">{league.name}</h2> : null}
-        <div className="pm-liga-v2-detail-meta">
-          <MapPin size={12} aria-hidden />
-          {regionLabel || 'Danmark'}
-          {' · '}
-          {isRegistration
-            ? (league.max_teams ? `${league.max_teams} hold max` : `${teamCount} hold tilmeldt`)
-            : `${teamCount} hold`}
-          {rounds ? ` · ${rounds} runder` : ''}
-          {showCreatorInMeta ? (
-            <>
-              {' · '}
-              {metaCreatorName}
-              <CreatorTag />
-            </>
-          ) : null}
-        </div>
-      </div>
-      {!isPage ? (
-        <div className="pm-liga-v2-detail-head-right">
-          {badgeLabel ? (
-            <span className={`pm-kampe-v2-badge ${badgeToneClass(badgeTone)}`}>
-              {badgeTone === 'live' ? <span className="pm-live-dot" aria-hidden /> : null}
-              {badgeLabel}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="pm-kampe-v2-detail-close"
-            onClick={onClose}
-            onPointerDown={(event) => event.stopPropagation()}
-            aria-label="Luk"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      ) : badgeLabel ? (
-        <div className="pm-liga-v2-detail-head-right pm-liga-v2-detail-head-right--page">
-          <span className={`pm-kampe-v2-badge ${badgeToneClass(badgeTone)}`}>
-            {badgeTone === 'live' ? <span className="pm-live-dot" aria-hidden /> : null}
-            {badgeLabel}
-          </span>
-        </div>
-      ) : null}
-    </div>
-  );
-
-  if (isPage) {
-    return (
-      <div className="pm-kampe-v2-detail-page pm-liga-v2-detail-sheet">
-        <KampeCreateHeader title={league.name} onBack={onClose} />
-        {detailHead}
-        <div className="pm-liga-v2-detail-scroll">
-          <div className="pm-liga-v2-detail-body">{children}</div>
-          {footer ? <div className="pm-liga-v2-detail-footer">{footer}</div> : null}
-        </div>
-      </div>
-    );
+function heroStatus({ league, teamCount, rounds }) {
+  if (league.status === 'completed') return { label: 'Afsluttet', tone: 'closed' };
+  if (league.status === 'active') {
+    return { label: league.current_round && rounds ? `LIVE · Runde ${league.current_round}/${rounds}` : 'LIVE', tone: 'live' };
   }
+  const max = Number(league.max_teams) || 0;
+  if (!max) return { label: 'Åben', tone: 'open' };
+  const free = Math.max(0, max - teamCount);
+  return free === 0 ? { label: 'Fuld', tone: 'full' } : { label: countLabel(free, 'ledig', 'ledige'), tone: 'open' };
+}
 
-  return (
-    <>
-      <button type="button" className="pm-kampe-v2-sheet-backdrop" aria-label="Luk liga detaljer" onClick={onClose} />
-      <div
-        ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-liga-v2-detail-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
-        role="dialog"
-        aria-modal="true"
-        aria-label={league.name}
-      >
-        <div {...dragZoneProps} className="pm-kampe-v2-sheet-drag-header">
-          <div className="pm-kampe-v2-sheet-handle" aria-hidden />
-          {detailHead}
-        </div>
-        <div className="pm-liga-v2-detail-body">{children}</div>
-        {footer ? <div className="pm-liga-v2-detail-footer">{footer}</div> : null}
-      </div>
-    </>
-  );
+function statBoxes({ league, teamCount, matches, planned }) {
+  if (league.status === 'active') {
+    const now = matches.filter((m) => m.round_number === league.current_round);
+    return [
+      ['Runde', planned ? `${league.current_round || 1} af ${planned.rounds}` : String(league.current_round || 1)],
+      ['Spillet i runden', `${now.filter((m) => m.status === 'reported').length} af ${now.length}`],
+      ['Slutter', shortLigaDate(league.end_date)],
+    ];
+  }
+  if (league.status === 'completed') {
+    return [
+      ['Hold', String(teamCount)],
+      planned && ['Runder', String(planned.rounds)],
+      ['Sluttede', shortLigaDate(league.end_date)],
+    ].filter(Boolean);
+  }
+  return [
+    league.registration_deadline && ['Tilmeld senest', shortLigaDate(league.registration_deadline)],
+    ['Starter', shortLigaDate(league.start_date)],
+    planned && ['Runder', planned.upTo ? `Op til ${planned.rounds}` : String(planned.rounds)],
+    ['Slutter', shortLigaDate(league.end_date)],
+  ].filter(Boolean).slice(0, 3);
 }
 
 /**
- * Stilling grupperet pr. division. Ved 1 division vises blot én tabel; ved
- * flere vises en "Division N"-overskrift + tabel for hver (rang nulstilles
- * pr. division, som det forventes i en divisionsliga).
+ * @param {{
+ *   onClose: () => void, league: any, regionLabel?: string, teams?: any[], matches?: any[], myTeam?: any,
+ *   children: import('react').ReactNode,
+ * }} props
  */
-export function LigaDivisionStandings({ standings, myTeamId, numDivisions = 1 }) {
-  if ((Number(numDivisions) || 1) <= 1) {
-    return <LigaStandingsTable standings={standings} myTeamId={myTeamId} />;
-  }
-  const groups = groupByDivision(standings);
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {groups.map(([division, rows]) => (
-        <div key={division}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--pm-accent)', margin: '0 0 8px' }}>
-            Division {division}
-          </div>
-          <LigaStandingsTable standings={rows} myTeamId={myTeamId} />
-        </div>
-      ))}
-    </div>
-  );
-}
+export function LigaDetailSheet({ onClose, league, regionLabel = '', teams = [], matches = [], myTeam = null, children }) {
+  if (!league) return null;
+  const planned = plannedLigaRounds(league);
+  const divisions = Number(league.num_divisions) || 1;
+  const players = courtTeams({ league, teams, matches, myTeam }).flatMap((t) => [
+    { name: t.player1_name, avatar: t.player1_avatar },
+    { name: t.player2_name, avatar: t.player2_avatar },
+  ]);
+  const season = [league.start_date, league.end_date].filter(Boolean).map(shortLigaDate).join(' – ');
 
-export function LigaStandingsTable({ standings, myTeamId, limit = null }) {
-  const rows = limit ? standings.slice(0, limit) : standings;
   return (
-    <div className="pm-liga-v2-standings">
-      <div className="pm-liga-v2-standings-head">
-        <span>#</span>
-        <span>Hold</span>
-        <span><abbr title="Vundne og tabte kampe" style={{ textDecoration: 'none' }}>V-T</abbr></span>
-        <span><abbr title="Forskel i vundne og tabte partier" style={{ textDecoration: 'none' }}>Diff</abbr></span>
-        <span><abbr title="Point" style={{ textDecoration: 'none' }}>Pt</abbr></span>
+    <div className="pm-kampe-v2-detail-page pm-kampe-v2-detail-sheet pm-americano-v2-detail-sheet pm-ld">
+      <KampeCreateHeader title="Liga" onBack={onClose} />
+      <div className="pm-americano-v2-detail-scroll">
+        <EventDetailHero
+          typeLabel="Liga"
+          levelLabel={ligaMatchSystemLabel(league.match_system)}
+          status={heroStatus({ league, teamCount: teams.length, rounds: planned?.rounds })}
+          dateHeadline={league.name}
+          venue={[regionLabel, season].filter(Boolean).join(' · ')}
+          tags={[
+            { label: 'Gratis', tone: 'green' },
+            ...(divisions > 1 ? [{ label: `${divisions} divisioner` }] : []),
+          ]}
+          players={[0, 1, 2, 3].map((i) => players[i] || null)}
+        />
+
+        <div className="pm-americano-v2-detail-stats">
+          {statBoxes({ league, teamCount: teams.length, matches, planned }).map(([label, value]) => (
+            <div key={label} className="pm-americano-v2-detail-stat">
+              <span className="pm-americano-v2-detail-stat-label">{label}</span>
+              <span className="pm-americano-v2-detail-stat-value">{value}</span>
+            </div>
+          ))}
+        </div>
+
+        {children}
       </div>
-      {rows.map((t, index) => {
-        const isMine = t.id === myTeamId;
-        const diffColor = t.gameDiff > 0 ? 'var(--pm-green)' : t.gameDiff < 0 ? 'var(--pm-red)' : 'var(--pm-text-mid)';
-        return (
-          <div key={t.id} className={`pm-liga-v2-standings-row${isMine ? ' pm-liga-v2-standings-row--mine' : ''}`}>
-            <span className={`pm-liga-v2-standings-rank${index === 0 ? ' pm-liga-v2-standings-rank--first' : ''}`}>{index + 1}</span>
-            <span className="pm-liga-v2-standings-name">
-              {t.name}
-              {isMine ? <span className="pm-liga-v2-standings-you"> · dig</span> : null}
-            </span>
-            <span>{t.wins}-{t.losses}</span>
-            <span style={{ color: diffColor }}>{t.gameDiff > 0 ? '+' : ''}{t.gameDiff}</span>
-            <span className="pm-liga-v2-standings-pts">{t.points}</span>
-          </div>
-        );
-      })}
     </div>
   );
 }

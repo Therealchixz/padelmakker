@@ -462,6 +462,15 @@
   gap: 3px;
 }
 
+/* Har spilleren intet billede, står forbogstaverne i en fyldt cirkel, som på kampkortene. */
+.pm-kd-slot .pm-avatar-circle,
+.pm-kd-avstack .pm-avatar-circle,
+.pm-ld-avs .pm-avatar-circle { background: var(--pm-ink); }
+.pm-kd-slot .pm-avatar-initials,
+.pm-kd-avstack .pm-avatar-initials,
+.pm-ld-avs .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] :is(.pm-kd-slot, .pm-kd-avstack, .pm-ld-avs) .pm-avatar-circle { background: var(--pm-accent-solid); }
+
 /* Tom plads (mockup .slot.empty) */
 .pm-kd-slot--empty {
   background: transparent;
@@ -1067,7 +1076,8 @@
    til dens plads. Før lå den under kanten på telefonen (22. dec. 2026). Siden ruller selv, så
    de to kasser omkring knappen må ikke være deres egne rulleområder. */
 .pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet,
-.pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet > .pm-kampe-v2-detail-scroll { overflow: visible; }
+.pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet > .pm-kampe-v2-detail-scroll,
+.pm-kampe-v2-detail-page.pm-kampe-v2-detail-sheet > .pm-americano-v2-detail-scroll { overflow: visible; }
 .pm-kampe-v2-detail-page .pm-kd-primary {
   position: sticky;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));

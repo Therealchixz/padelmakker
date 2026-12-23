@@ -9,7 +9,10 @@ import {
   generatePairings,
   groupByDivision,
   isTiebreakScore,
+  knockoutRanking,
+  leagueScoreFrom,
   parseGameDiff,
+  parseLeagueSets,
   validatePadelScore,
 } from '../../src/lib/ligaStandings.js';
 
@@ -225,4 +228,43 @@ test('groupByDivision + Swiss inden for division', () => {
       assert.equal(d1, d2, 'ingen cross-division pairing');
     }
   }
+});
+
+// ── Kampe i flere sæt (dec. 2026: Diff stod altid på 0) ─────────────────────
+
+test('sættene læses, og point i tiebreak tæller ikke som partier', () => {
+  assert.deepEqual(parseLeagueSets('6-4, 3-6, 7-6 (TB 7-5)'), [[6, 4], [3, 6], [7, 6]]);
+  assert.deepEqual(parseLeagueSets('6-4'), [[6, 4]]);
+  assert.deepEqual(parseLeagueSets(null), []);
+});
+
+test('scoren vendes, så den står rigtigt for holdet til venstre', () => {
+  // Skrevet af vinderne med deres egne tal først.
+  assert.deepEqual(leagueScoreFrom('6-4, 3-6, 7-5', true), { sets: [[6, 4], [3, 6], [7, 5]], won: [2, 1] });
+  assert.deepEqual(leagueScoreFrom('6-4, 3-6, 7-5', false), { sets: [[4, 6], [6, 3], [5, 7]], won: [1, 2] });
+  // Skrevet af taberne.
+  assert.deepEqual(leagueScoreFrom('2-6, 4-6', true), { sets: [[6, 2], [6, 4]], won: [2, 0] });
+});
+
+test('Diff er forskellen over alle sæt, og de to hold får det samme tal med hver sit fortegn', () => {
+  assert.equal(parseGameDiff('6-4, 6-3', 'a', 'a'), 5);
+  assert.equal(parseGameDiff('6-4, 6-3', 'b', 'a'), -5);
+  const table = computeStandings(makeTeams(2), [reported('t1', 't2', 't2', '6-4, 3-6, 7-6 (TB 7-5)')]);
+  assert.deepEqual(table.map((t) => [t.id, t.gameDiff]), [['t2', 0], ['t1', 0]]);
+  const clear = computeStandings(makeTeams(2), [reported('t1', 't2', 't2', '6-1, 6-2')]);
+  assert.deepEqual(clear.map((t) => [t.id, t.gameDiff]), [['t2', 9], ['t1', -9]]);
+});
+
+test('i knockout står de hold, der stadig er med, øverst, og så efter hvor langt de nåede', () => {
+  const round = (n, m) => ({ ...m, round_number: n });
+  const teams = makeTeams(4);
+  const ranking = knockoutRanking(teams, [
+    round(1, reported('t1', 't4', 't4', '6-4, 6-4')),
+    round(1, reported('t2', 't3', 't2', '6-0, 6-0')),
+    round(2, reported('t2', 't4', 't4', '6-4, 6-4')),
+  ]);
+  assert.deepEqual(ranking.slice(0, 2).map((t) => [t.id, t.out]), [['t4', false], ['t2', true]]);
+  assert.deepEqual(ranking.slice(2).map((t) => t.out), [true, true]);
+  // At sidde over er ikke et nederlag.
+  assert.equal(knockoutRanking(teams, [round(1, reported('t1', null, 't1', null))]).some((t) => t.out), false);
 });

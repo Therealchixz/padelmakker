@@ -29,6 +29,21 @@ test('Find makker viser enten kortet med forslag eller én samlet liste', () => 
   assert.doesNotMatch(src, /'Søger makker nu'/);
 });
 
+// Ejeren 23. dec. 2026: "Kriterier" og "Flere kriterier" stod ved siden af hinanden og gjorde
+// to forskellige ting. Listen har ét "Filter"; hvem man får besked om, vælges et andet sted.
+test('Find makker har ét sted at filtrere listen', () => {
+  const src = read('src/dashboard/MakkereTab.jsx');
+  assert.match(src, /aria-expanded=\{showFilters\}/);
+  assert.match(src, /<SlidersHorizontal size=\{13\} aria-hidden \/>\s+Filter\n/);
+  assert.doesNotMatch(src, /Flere kriterier|Dine makker-kriterier|\n\s+Kriterier\n/);
+  const page = read('src/dashboard/MakkerSearchFilterPage.jsx');
+  assert.match(page, />Besked om nye makkere</);
+  assert.match(page, /ændrer ikke listen på Find makker/);
+  const dash = read('src/dashboard/DashboardPage.jsx');
+  assert.match(dash, /'makker-filter': \{ title: 'Besked om nye makkere'/);
+  assert.match(dash, /'kamp-filter': \{ title: 'Besked om nye kampe'/);
+});
+
 test('Find makker har en "Vis kort"-knap tilbage fra listen', () => {
   const css = read('src/styles/app-v4.css');
   assert.match(css, /\.pm-listhead-back \{/);

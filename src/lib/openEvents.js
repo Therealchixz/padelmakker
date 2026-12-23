@@ -3,6 +3,7 @@
  * liste som 2v2-kampene, så man ikke skal kigge under tre faner for at se, hvad der er.
  * Hentningen står øverst; filtrene er rene funktioner, så de kan testes.
  */
+import { leagueRegionLabel } from './appRegions.js';
 import {
   kampeLevelFilterRangeFromUser,
   normalizeKampeListFilter,
@@ -64,12 +65,11 @@ export function buildOpenEvents({ tournaments = [], participants = [], leagues =
       const maxTeams = Number(league.max_teams) || null;
       return {
         league,
-        regionLabel: area(league.created_by),
+        regionLabel: leagueRegionLabel(league, area(league.created_by)),
         regCount: own.length,
         maxTeams,
         // Den, der er spurgt som makker, er først med, når holdet er sagt ja til (status ready).
         joined: own.some((t) => String(t.player1_id) === me || (String(t.player2_id) === me && t.status === 'ready')),
-        totalRounds: league.total_rounds || (maxTeams ? Math.max(1, maxTeams - 1) : null),
         left: freeSeats(maxTeams, own.length),
       };
     }),

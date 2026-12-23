@@ -30,11 +30,6 @@ import {
   recordSuggestionExposure,
 } from '../lib/matchmakingTelemetry';
 import { seekingActivityLabelDisplay } from '../lib/seekingActivityLabel';
-import {
-  normalizeMakkerSearchPrefs,
-  isMakkerFilterActive,
-  describeMakkerFilter,
-} from '../lib/makkerSearchFilterUtils';
 import { ActiveSeekingPanel } from '../components/ActiveSeekingPanel';
 import { FILTER_RETURN_MAKKERE } from '../lib/filterReturnNavigation';
 import {
@@ -107,11 +102,6 @@ export function MakkereTab({ user, showToast }) {
   const hasScrolledToSeekingRef = useRef(false);
 
   const myElo = eloOf(user);
-  const makkerFilterPrefs = useMemo(
-    () => normalizeMakkerSearchPrefs(user?.makker_search_prefs, user),
-    [user],
-  );
-  const makkerFilterOn = isMakkerFilterActive(makkerFilterPrefs, user);
 
   useEffect(() => {
     const pid = new URLSearchParams(location.search).get('profile');
@@ -571,7 +561,8 @@ export function MakkereTab({ user, showToast }) {
         );
       })() : null}
 
-      {/* "Besked om nye makkere" hører til kortvisningen (eller står alene, når der ingen forslag er). */}
+      {/* Hvem man får besked om, vælges via "Justér" her (siden "Besked om nye makkere"). Det
+          ændrer ikke listen; det gør kun "Filter" (ejeren 23. dec. 2026). */}
       {!makkerListMode || !hasSuggestionSheet ? (
         <ActiveSeekingPanel
           variant="compact"
@@ -606,25 +597,6 @@ export function MakkereTab({ user, showToast }) {
         </p>
       </div>
 
-      {makkerFilterOn && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 12px', padding: '10px 13px', borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, border: `1px solid ${theme.border}` }}>
-          <SlidersHorizontal size={15} color={theme.textMid} style={{ flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: theme.text }}>Dine makker-kriterier</div>
-            <div style={{ fontSize: 12, color: theme.textMid, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {describeMakkerFilter(makkerFilterPrefs, user).summary}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_MAKKERE } })}
-            style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, color: theme.accent, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 2px' }}
-          >
-            Justér
-          </button>
-        </div>
-      )}
-
       <div style={{ position: 'relative', marginBottom: '10px' }}>
         <Search size={15} color={theme.textLight} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
         <input
@@ -651,11 +623,12 @@ export function MakkereTab({ user, showToast }) {
         <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
           className={`pm-ui-btn-chip pm-hit-44 ${showFilters || activeFilterCount > 0 ? 'pm-ui-btn-chip-active' : ''}`}
           style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', fontSize: '13px' }}
         >
-          <SlidersHorizontal size={13} />
-          Kriterier
+          <SlidersHorizontal size={13} aria-hidden />
+          Filter
           {activeFilterCount > 0 && (
             <span
               style={{
@@ -681,16 +654,6 @@ export function MakkereTab({ user, showToast }) {
             Nulstil
           </button>
         )}
-        {!makkerFilterOn && (
-          <button
-            className="pm-hit-44"
-            type="button"
-            onClick={() => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_MAKKERE } })}
-            style={{ fontSize: '12px', fontWeight: 700, color: theme.accent, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 2px' }}
-          >
-            Flere kriterier
-          </button>
-        )}
       </div>
 
       {showFilters && (
@@ -706,18 +669,18 @@ export function MakkereTab({ user, showToast }) {
             </select>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select value={filterStyle} onChange={e => handleFilterChange(() => setFilterStyle(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
+            <select aria-label="Spillestil" value={filterStyle} onChange={e => handleFilterChange(() => setFilterStyle(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
               <option value="all">Alle spillestile</option>
               {PLAY_STYLES.filter(s => s !== 'Ved ikke endnu').map(s => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select value={filterIntent} onChange={e => handleFilterChange(() => setFilterIntent(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle intentioner</option>
+            <select aria-label="Hvad de spiller for" value={filterIntent} onChange={e => handleFilterChange(() => setFilterIntent(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
+              <option value="all">Alle formål</option>
               {INTENTS.map(i => <option key={i.value} value={i.value}>{i.label}</option>)}
             </select>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select value={filterCourtSide} onChange={e => handleFilterChange(() => setFilterCourtSide(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle bandesider</option>
+            <select aria-label="Side på banen" value={filterCourtSide} onChange={e => handleFilterChange(() => setFilterCourtSide(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
+              <option value="all">Alle sider af banen</option>
               {COURT_SIDES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>

@@ -27,8 +27,9 @@ test('antal chat-beskeder naar hele vejen ud i "Kamp-chat (N)"', () => {
 
   // Kortet tager imod og viser det.
   assert.match(card, /totalChatCount = 0/);
+  assert.match(card, /chatLabel = 'Kamp-chat'/);
   assert.ok(
-    card.includes("<b>Kamp-chat{totalChatCount > 0 ? ` (${totalChatCount})` : ''}</b>"),
+    card.includes("<b>{chatLabel}{totalChatCount > 0 ? ` (${totalChatCount})` : ''}</b>"),
     'labelen viser ikke tallet',
   );
 });

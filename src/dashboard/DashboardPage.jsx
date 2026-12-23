@@ -104,8 +104,8 @@ const SKELETON_BY_TAB = {
   profil: { title: 'Min statistik', back: true },
   beskeder: { title: 'Beskeder', back: 'mobile', showMessages: false },
   notifikationer: { title: 'Notifikationer', subpage: true },
-  'makker-filter': { title: 'Makkerfilter', subpage: true },
-  'kamp-filter': { title: 'Kampfilter', subpage: true },
+  'makker-filter': { title: 'Besked om nye makkere', subpage: true },
+  'kamp-filter': { title: 'Besked om nye kampe', subpage: true },
 };
 
 const FEEDBACK_DEFAULT_CATEGORY = "bug";

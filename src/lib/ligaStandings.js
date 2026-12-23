@@ -2,15 +2,38 @@ export function isTiebreakScore(scoreText) {
   return !!(scoreText && /7-6|6-7/.test(scoreText));
 }
 
+/**
+ * Sættene i en gemt liga-score: "6-4, 3-6, 7-6 (TB 7-5)" → [[6, 4], [3, 6], [7, 6]].
+ * Point i tiebreak står i parentes og tæller ikke som partier.
+ * @returns {number[][]}
+ */
+export function parseLeagueSets(scoreText) {
+  const plain = String(scoreText || '').replace(/\([^)]*\)/g, ' ');
+  return [...plain.matchAll(/(\d+)\s*[-–]\s*(\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+}
+
+const sumSide = (sets, side) => sets.reduce((sum, set) => sum + set[side], 0);
+const setsWonBy = (sets, side) => sets.filter((set) => set[side] > set[1 - side]).length;
+
+/**
+ * Scoren set fra det hold, der står til venstre. Den gemte score er skrevet af det hold, der
+ * meldte resultatet ind, med deres egne tal først, så den skal vendes, når det var det andet hold.
+ * @param {string | null | undefined} scoreText
+ * @param {boolean} leftWon vandt holdet til venstre?
+ * @returns {{ sets: number[][], won: [number, number] }}
+ */
+export function leagueScoreFrom(scoreText, leftWon) {
+  const sets = parseLeagueSets(scoreText);
+  const won = [setsWonBy(sets, 0), setsWonBy(sets, 1)];
+  const firstWon = won[0] === won[1] ? sumSide(sets, 0) >= sumSide(sets, 1) : won[0] > won[1];
+  if (firstWon === Boolean(leftWon)) return { sets, won: [won[0], won[1]] };
+  return { sets: sets.map(([a, b]) => [b, a]), won: [won[1], won[0]] };
+}
+
+/** Forskel i partier over alle sæt, set fra team1. */
 export function parseGameDiff(scoreText, winnerId, team1Id) {
-  if (!scoreText) return 0;
-  const m = scoreText.trim().match(/^(\d+)-(\d+)$/);
-  if (!m) return 0;
-  const a = parseInt(m[1], 10);
-  const b = parseInt(m[2], 10);
-  const winnerGames = Math.max(a, b);
-  const loserGames = Math.min(a, b);
-  return winnerId === team1Id ? winnerGames - loserGames : loserGames - winnerGames;
+  const { sets } = leagueScoreFrom(scoreText, winnerId === team1Id);
+  return sumSide(sets, 0) - sumSide(sets, 1);
 }
 
 export function computeStandings(teams, matches, opts = {}) {
@@ -45,6 +68,21 @@ export function computeStandings(teams, matches, opts = {}) {
     b.wins !== a.wins ? b.wins - a.wins :
     b.elo_combined - a.elo_combined
   );
+}
+
+/**
+ * Knockout har ingen point: de hold, der stadig er med, står øverst, og resten står efter,
+ * hvor langt de nåede. `out` er sand, når holdet har tabt.
+ */
+export function knockoutRanking(teams, matches) {
+  const lostIn = new Map();
+  for (const m of matches || []) {
+    if (m.status !== 'reported' || !m.winner_id || !m.team2_id) continue;
+    lostIn.set(m.winner_id === m.team1_id ? m.team2_id : m.team1_id, Number(m.round_number) || 0);
+  }
+  return computeStandings(teams, matches)
+    .map((t) => ({ ...t, out: lostIn.has(t.id) }))
+    .sort((a, b) => (lostIn.get(b.id) ?? Infinity) - (lostIn.get(a.id) ?? Infinity) || 0);
 }
 
 const pairKey = (a, b) => [a, b].sort().join('|');

@@ -16,6 +16,7 @@ import { listDateParts } from '../components/kampe/listDateParts.js';
 import { KampeFilterEmpty, KampeListHead, KampeSection } from '../components/kampe/KampeListParts';
 import { EmptyState, HelpBox } from '../components/ScreenState';
 import { countLabel } from '../lib/danishCount';
+import { ligaRoundsLabel } from '../lib/ligaSchedule';
 import '../styles/liga-h.css';
 
 const STEPS = [
@@ -47,7 +48,7 @@ function LeagueCard({ league, date, ...card }) {
 
 /** En liga med åben tilmelding. Bruges også i listen med alle åbne kampe. */
 export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
-  const { league, regionLabel, regCount, maxTeams, joined, totalRounds } = item;
+  const { league, regionLabel, regCount, maxTeams, joined } = item;
   const free = maxTeams ? Math.max(0, maxTeams - regCount) : null;
   const isFull = free === 0;
   const deadline = league.registration_deadline && !joined && !isFull
@@ -59,7 +60,7 @@ export function OpenLeagueCard({ item, onSignUp = undefined, onOpen }) {
       date={league.start_date}
       meta={joinMeta([
         league.start_date ? `Starter ${fmtShort(league.start_date)}` : '',
-        totalRounds ? countLabel(totalRounds, 'runde', 'runder') : '',
+        ligaRoundsLabel(league),
         regionLabel,
       ])}
       tags={[{ label: 'Liga' }, ...(joined ? [{ label: 'I er med', tone: 'mine' }] : [])]}

@@ -101,7 +101,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       return;
     }
     if ((prefs.notify || prefs.feedVisible) && !regionOk) {
-      showToast('Vælg region for at aktivere filteret.');
+      showToast('Vælg en region før du gemmer.');
       return;
     }
     setSaving(true);
@@ -122,9 +122,9 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       if (isProfileMakkerFeedVisible({ ...user, ...patch }) && !wasMakkerOn && user?.id) {
         const res = await notifyMakkerWatchersForProfile(user.id);
         const matchMsg = makkerMatchToast(res.matches);
-        showToast(matchMsg || 'Mit makker-filter er gemt');
+        showToast(matchMsg || 'Dine valg er gemt');
       } else {
-        showToast('Mit makker-filter er gemt');
+        showToast('Dine valg er gemt');
       }
       navigate(returnTo);
     } catch (err) {
@@ -149,7 +149,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
         >
           <ChevronLeft size={20} aria-hidden />
         </button>
-        <h1 className="pm-subpage-head-title">Makkerfilter</h1>
+        <h1 className="pm-subpage-head-title">Besked om nye makkere</h1>
         <button
           type="button"
           className="pm-subpage-head-action"
@@ -161,7 +161,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
 
       <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 16 }}>
-        Vælg hvilke makkere der passer til dig. Du slår søgningen til og fra på Find makker.
+        Vælg hvem du vil have besked om. Valgene ændrer ikke listen på Find makker. Du slår det til og fra med &quot;Synlig som makker&quot; på Find makker.
       </p>
 
       <div
@@ -177,7 +177,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
         }}
       >
         <strong style={{ color: theme.text, display: 'block', marginBottom: 4 }}>
-          {description.configured ? description.summary : 'Filter ikke fuldt sat'}
+          {description.configured ? description.summary : 'Ikke valgt endnu'}
         </strong>
         {description.detail}
       </div>
@@ -366,7 +366,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           opacity: saving ? 0.7 : 1,
         }}
       >
-        {saving ? 'Gemmer…' : 'Gem filter'}
+        {saving ? 'Gemmer…' : 'Gem'}
       </button>
     </div>
     </div>

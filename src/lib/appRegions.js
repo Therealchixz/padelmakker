@@ -81,6 +81,11 @@ export function regionDisplayLabel(region) {
   return String(region || '').replace(/^Region\s+/i, '').trim() || region;
 }
 
+/** Hvor en liga spilles: ligaens eget område, ellers opretterens. */
+export function leagueRegionLabel(league, creatorArea = '') {
+  return canonicalAppRegion(league?.region || creatorArea);
+}
+
 /** Afstanden beskeder om nye makkere og kampe når ud (public.notify_within_reach). */
 export const NOTIFY_REACH_KM = 50;
 

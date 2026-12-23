@@ -3,19 +3,20 @@ import {
   CalendarX,
   Check,
   ChevronRight,
+  Clock,
   MessageCircle,
   Share2,
   UserMinus,
 } from 'lucide-react';
 
 /**
- * Kortet nederst på en 2v2-kamp og en Americano/Mexicano: chat, "Du er tilmeldt" med del og
- * kalender, og afmeld. Det samme kort begge steder (ejeren 22. dec. 2026).
+ * Kortet nederst på en 2v2-kamp, en Americano/Mexicano, en liga og et ligahold: chat, "Du er
+ * tilmeldt" med del og kalender, og afmeld. Det samme kort alle steder (ejeren 22. dec. 2026).
  *
  * @param {{
  *   canUseMatchChat?: boolean, chatOpen?: boolean, onToggleChat?: () => void,
  *   unreadChatCount?: number, totalChatCount?: number, chatPanel?: import('react').ReactNode,
- *   joined?: boolean, status?: string | null,
+ *   chatLabel?: string, joined?: boolean, joinedLabel?: string, joinedPending?: boolean, status?: string | null,
  *   showShare?: boolean, shareLabel?: string, onShare?: (() => void) | null, onAddToCalendar?: (() => void) | null,
  *   showLeave?: boolean, onLeave?: (() => void) | null, leaveLabel?: string, leaveBusy?: boolean,
  *   onNotPlayed?: (() => void) | null, extraAction?: import('react').ReactNode,
@@ -28,7 +29,10 @@ export function MatchDetailActionCard({
   unreadChatCount = 0,
   totalChatCount = 0,
   chatPanel = null,
+  chatLabel = 'Kamp-chat',
   joined = false,
+  joinedLabel = 'Du er tilmeldt',
+  joinedPending = false,
   status = null,
   showShare = false,
   shareLabel = 'Del kamp',
@@ -58,13 +62,13 @@ export function MatchDetailActionCard({
             className="pm-kd-action-chat"
             onClick={() => onToggleChat?.()}
             aria-expanded={chatOpen}
-            aria-label="Kamp-chat"
+            aria-label={chatLabel}
           >
             <span className="pm-kd-action-chat-ic" aria-hidden>
               <MessageCircle size={18} />
             </span>
             <span className="pm-kd-action-chat-copy">
-              <b>Kamp-chat{totalChatCount > 0 ? ` (${totalChatCount})` : ''}</b>
+              <b>{chatLabel}{totalChatCount > 0 ? ` (${totalChatCount})` : ''}</b>
             </span>
             {unreadChatCount > 0 ? (
               <span className="pm-kd-action-unread" aria-label={`${unreadChatCount} ulæste beskeder`} />
@@ -79,9 +83,9 @@ export function MatchDetailActionCard({
 
       {showJoinedBlock ? (
         <div className="pm-kd-action-joined">
-          <div className="pm-kd-action-joined-status">
-            <Check size={16} aria-hidden />
-            Du er tilmeldt
+          <div className={`pm-kd-action-joined-status${joinedPending ? ' pm-kd-action-joined-status--pending' : ''}`}>
+            {joinedPending ? <Clock size={16} aria-hidden /> : <Check size={16} aria-hidden />}
+            {joinedLabel}
           </div>
           {showShareBtn || showCalendar ? (
             <div className="pm-kd-action-joined-btns">

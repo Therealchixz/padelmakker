@@ -244,7 +244,7 @@ export function getAmericanoRoundProgressFromMatches(matches: MatchRow[]) {
 
 /** Kompakt live-badge (undgår overlap med statusbar på små skærme). */
 export function formatAmericanoLiveRoundLabel(liveRound: number, totalRounds: number): string {
-  return `Live ${liveRound}/${totalRounds}`
+  return `Runde ${liveRound}/${totalRounds}`
 }
 
 /** Turnerings-ELO til visning: profilfelt er sandheden; historik er fallback. */
