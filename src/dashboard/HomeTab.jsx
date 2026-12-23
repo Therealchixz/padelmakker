@@ -18,7 +18,6 @@ import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
 import { preloadable } from '../lib/preloadable';
 import { useScreenState } from '../lib/screenCache';
 import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
-import { mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { matchTimeLabel, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { matchPlayerActions } from '../lib/matchLifecycle';
@@ -1660,7 +1659,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   open: {
                     label: `Se og tilmeld: ${row.name}`,
                     run: () => {
-                      mergeKampeSessionPrefs(user.id, { americanoView: 'open' });
                       setTab('kampe', {
                         search: `format=americano&focus=${encodeURIComponent(String(row.tournamentId))}`,
                       });

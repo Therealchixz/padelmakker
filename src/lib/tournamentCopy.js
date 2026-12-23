@@ -19,9 +19,8 @@ export const TOURNAMENT_RANKING_LABEL = 'Turnerings-rangliste';
 export const TOURNAMENT_KAMPE_PATH = 'Kampe → Americano/Mexicano';
 
 export const TOURNAMENT_EMPTY = {
-  noneOpen: 'Ingen åbne turneringer lige nu',
-  nonePlaying: 'Der er ingen Americano/Mexicano i gang lige nu.',
-  noneCompleted: 'Der er ingen spillede Americano/Mexicano endnu.',
+  // Uden "lige nu": så står den på én linje ved siden af Filter, som på 2v2 og Liga.
+  noneOpen: 'Ingen åbne turneringer',
   createPrompt: 'Opret den første, og del linket med dem, du vil spille med.',
   createButton: 'Opret Americano/Mexicano',
 };

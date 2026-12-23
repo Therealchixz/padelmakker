@@ -33,10 +33,10 @@ import {
   KampeDayList,
   KampeEmpty,
   KampeFilterEmpty,
-  KampeLinks,
   KampeListHead,
   KampeListSkeleton,
   KampeOwn,
+  KampeSection,
 } from '../../components/kampe/KampeListParts'
 import { countLabel } from '../../lib/danishCount'
 import { whenKey } from '../../lib/kampeDayGroups.js'
@@ -79,8 +79,6 @@ type ProfileLike = {
   avatar?: string | null
 }
 
-type AmericanoSubTab = 'open' | 'playing' | 'completed'
-
 /** Fra EditAmericanoModal (buildTournamentEditPatch). */
 type TournamentEditPatch = {
   date: string
@@ -93,9 +91,6 @@ type TournamentEditPatch = {
 type Props = {
   profile?: ProfileLike | null
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void
-  /** Gendan underfane efter tab/fokus/genindlæsning i samme session */
-  initialSubTab?: AmericanoSubTab
-  onAmericanoSubTabChange?: (tab: AmericanoSubTab) => void
   /** Indlejret under Kampe — skjul egen top-række; "Opret turnering" styres udefra */
   embedInKampe?: boolean
   /** Kampe-fanen er aktiv (til notifikations-deep-link) */
@@ -158,11 +153,8 @@ const AMERICANO_COMPLETED_LIMIT = 80
 const AMERICANO_PARTICIPANT_LIST_SELECT = 'id, tournament_id, user_id, display_name, joined_at'
 const AMERICANO_SNIPPET_SELECT = 'id, avatar, full_name, name, americano_elo_rating'
 
-function statusForAmericanoView(view: AmericanoSubTab): 'registration' | 'playing' | 'completed' {
-  if (view === 'open') return 'registration'
-  if (view === 'playing') return 'playing'
-  return 'completed'
-}
+/** Så mange spillede turneringer står der under listen, før man trykker "Vis alle". */
+const PLAYED_PREVIEW = 3
 
 function groupAmericanoParticipants(rawRows: Record<string, unknown>[]): Record<string, ParticipantListRow[]> {
   const grouped: Record<string, ParticipantListRow[]> = {}
@@ -355,8 +347,6 @@ function resolveName(p: ProfileLike | null | undefined, authEmail?: string | nul
 export function AmericanoTab({
   profile,
   showToast,
-  initialSubTab,
-  onAmericanoSubTabChange,
   embedInKampe,
   tabActive = true,
   createOpen,
@@ -421,9 +411,8 @@ export function AmericanoTab({
   }, [showCreate]);
 
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [americanoView, setAmericanoView] = useState<AmericanoSubTab>(() => initialSubTab ?? 'open')
-  const americanoViewRef = useRef<AmericanoSubTab>(americanoView)
-  americanoViewRef.current = americanoView
+  const [showAllPlayed, setShowAllPlayed] = useState(false)
+  const [playedLoading, setPlayedLoading] = useState(false)
   const [loadedRosterIds, setLoadedRosterIds] = useScreenState<Set<string>>(`${cacheKey}:roster-ids`, new Set())
   const loadedRosterIdsRef = useRef(loadedRosterIds)
   loadedRosterIdsRef.current = loadedRosterIds
@@ -571,8 +560,16 @@ export function AmericanoTab({
         setCreatorAreasByUserId({})
       }
 
-      const viewStatus = statusForAmericanoView(americanoViewRef.current)
-      const viewTournaments = tournamentList.filter((t) => t.status === viewStatus)
+      // Alt det, der står på siden fra start, og det, der allerede er hentet (så en opdatering
+      // ikke tømmer kortene). Resten af de spillede hentes først ved "Vis alle".
+      const wanted = new Set([
+        ...tournamentList.filter((t) => t.status === 'completed').slice(0, PLAYED_PREVIEW).map((t) => String(t.id)),
+        ...loadedRosterIdsRef.current,
+        String(focusId || ''),
+      ])
+      const viewTournaments = tournamentList.filter(
+        (t) => t.status === 'registration' || t.status === 'playing' || wanted.has(String(t.id)),
+      )
       try {
         const roster = await hydrateAmericanoViewRoster(viewTournaments, profileId, joinedSet)
         setParticipantsByTournament(roster.grouped)
@@ -709,12 +706,6 @@ export function AmericanoTab({
   }, [embedInKampe, tabActive, embedDetailId, detailHydrateNonce, profileId, setCreatorAreasByUserId, setJoinedIds, setLoadedRosterIds, setParticipantSnippets, setParticipantsByTournament, setRows])
 
   useEffect(() => {
-    if (initialSubTab === 'open' || initialSubTab === 'playing' || initialSubTab === 'completed') {
-      setAmericanoView(initialSubTab)
-    }
-  }, [initialSubTab])
-
-  useEffect(() => {
     const tid = embedDetailId
     if (!tid || !tabActive || !embedInKampe) return
     if (detailFetchStatus === 'loading' || detailFetchStatus === 'error') return
@@ -728,10 +719,6 @@ export function AmericanoTab({
     }
 
     if (detailFetchStatus !== 'ready') setDetailFetchStatus('ready')
-    const st = String(t.status || '').toLowerCase()
-    if (st === 'registration') setAmericanoView('open')
-    else if (st === 'playing') setAmericanoView('playing')
-    else setAmericanoView('completed')
   }, [embedDetailId, tabActive, embedInKampe, loading, rows, detailFetchStatus])
 
   useEffect(() => {
@@ -761,37 +748,6 @@ export function AmericanoTab({
     // starte effekten forfra - en uendelig hentning.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, participantsByTournament])
-
-  useEffect(() => {
-    if (!profileId || loading) return undefined
-    const status = statusForAmericanoView(americanoView)
-    const viewTournaments = rows.filter((t) => t.status === status)
-    const missing = viewTournaments.filter((t) => !loadedRosterIdsRef.current.has(t.id))
-    if (missing.length === 0) {
-      setRosterLoading(false)
-      return undefined
-    }
-
-    let cancelled = false
-    setRosterLoading(true)
-    void (async () => {
-      try {
-        const roster = await hydrateAmericanoViewRoster(missing, profileId, joinedIds)
-        if (cancelled) return
-        setParticipantsByTournament((prev) => ({ ...prev, ...roster.grouped }))
-        setParticipantSnippets((prev) => ({ ...prev, ...roster.snippets }))
-        setListMeta((prev) => mergeAmericanoListMeta(prev, roster.listMeta))
-        setLoadedRosterIds((prev) => new Set([...prev, ...roster.tids]))
-      } catch (e) {
-        console.warn('americano view roster:', e instanceof Error ? e.message : e)
-      } finally {
-        if (!cancelled) setRosterLoading(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [americanoView, rows, loading, profileId, joinedIds, setListMeta, setLoadedRosterIds, setParticipantSnippets, setParticipantsByTournament])
 
   useEffect(() => {
     const openDetailId = embedInKampe ? embedDetailId : detailTournamentId
@@ -895,19 +851,60 @@ export function AmericanoTab({
     [filteredRows],
   )
 
-  const visibleRows = useMemo(
-    () =>
-      americanoView === 'open'
-        ? openAmericanos
-        : americanoView === 'playing'
-          ? playingAmericanosFiltered
-          : completedAmericanosFiltered,
-    [americanoView, openAmericanos, playingAmericanosFiltered, completedAmericanosFiltered],
-  )
+  // Turneringer, hvis deltagere skal hentes: det, der vises, og den turnering, der er åbnet.
+  const rosterTargets = useMemo(() => {
+    const shown = [
+      ...openAmericanos,
+      ...playingAmericanosFiltered,
+      ...(showAllPlayed ? completedAmericanosFiltered : completedAmericanosFiltered.slice(0, PLAYED_PREVIEW)),
+    ]
+    const opened = embedDetailId ? rows.find((t) => String(t.id) === String(embedDetailId)) : undefined
+    return opened && !shown.includes(opened) ? [...shown, opened] : shown
+  }, [openAmericanos, playingAmericanosFiltered, completedAmericanosFiltered, showAllPlayed, embedDetailId, rows])
 
   useEffect(() => {
-    onFilteredCountChange?.(visibleRows.length)
-  }, [visibleRows.length, onFilteredCountChange])
+    if (!profileId || loading) return undefined
+    const missing = rosterTargets.filter((t) => !loadedRosterIdsRef.current.has(t.id))
+    if (missing.length === 0) {
+      setRosterLoading(false)
+      setPlayedLoading(false)
+      return undefined
+    }
+
+    let cancelled = false
+    // Kun de åbne turneringer holder listen tilbage; de spillede fyldes stille på nedenunder.
+    setRosterLoading(missing.some((t) => t.status === 'registration'))
+    void (async () => {
+      try {
+        const roster = await hydrateAmericanoViewRoster(missing, profileId, joinedIds)
+        if (cancelled) return
+        setParticipantsByTournament((prev) => ({ ...prev, ...roster.grouped }))
+        setParticipantSnippets((prev) => ({ ...prev, ...roster.snippets }))
+        setListMeta((prev) => mergeAmericanoListMeta(prev, roster.listMeta))
+        setLoadedRosterIds((prev) => new Set([...prev, ...roster.tids]))
+      } catch (e) {
+        console.warn('americano view roster:', e instanceof Error ? e.message : e)
+      } finally {
+        if (!cancelled) {
+          setRosterLoading(false)
+          setPlayedLoading(false)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [rosterTargets, loading, profileId, joinedIds, setListMeta, setLoadedRosterIds, setParticipantSnippets, setParticipantsByTournament])
+
+  const openSeatCount = openAmericanos.filter(
+    (t) => (participantsByTournament[t.id] || []).length < Number(t.player_slots),
+  ).length
+  // Samme antal som i overskriften over listen.
+  const openCount = openSeatCount || openAmericanos.length
+
+  useEffect(() => {
+    onFilteredCountChange?.(openCount)
+  }, [openCount, onFilteredCountChange])
 
   const startTournament = async (t: AmericanoTournament, forceAsAdmin = false) => {
     const isCreatorOrAdmin = String(t.creator_id) === String(profileId) || isAdmin
@@ -1239,14 +1236,13 @@ export function AmericanoTab({
     )
   }
 
-  const openView = (nextTab: AmericanoSubTab) => {
-    const nextStatus = statusForAmericanoView(nextTab)
-    if (rows.some((t) => t.status === nextStatus && !loadedRosterIdsRef.current.has(t.id))) {
-      setRosterLoading(true)
-    }
-    setAmericanoView(nextTab)
-    onAmericanoSubTabChange?.(nextTab)
+  const showEveryPlayed = () => {
+    // Kortene kommer først frem, når spillerne er hentet, så de ikke fyldes ud bagefter.
+    setPlayedLoading(completedAmericanosFiltered.some((t) => !loadedRosterIdsRef.current.has(t.id)))
+    setShowAllPlayed(true)
   }
+  const everyPlayedShown = showAllPlayed && !playedLoading
+  const playedShown = everyPlayedShown ? completedAmericanosFiltered : completedAmericanosFiltered.slice(0, PLAYED_PREVIEW)
 
   const renderListCard = (t: AmericanoTournament) => {
     const parts = participantsByTournament[t.id] || []
@@ -1277,9 +1273,6 @@ export function AmericanoTab({
     )
   }
   const filterCount = listHead.filterCount ?? 0
-  const openSeatCount = openAmericanos.filter(
-    (t) => (participantsByTournament[t.id] || []).length < Number(t.player_slots),
-  ).length
 
   const activeDetailId = embedInKampe ? embedDetailId : detailTournamentId
   const detailTournament = activeDetailId
@@ -1365,7 +1358,6 @@ export function AmericanoTab({
         </div>
       ) : !embedDetailId ? (
         <>
-      {americanoView === 'open' ? (
         <div className="pm-kl-grid pm-kl-grid--aside">
           <div className="pm-kl-main">
             <KampeListHead
@@ -1397,22 +1389,6 @@ export function AmericanoTab({
             {!rosterLoading && (openAmericanos.length > 0 || filterCount > 0) ? (
               <KampeOwn copy={openAmericanos.length > 0 ? 'Passer ingen af dem?' : 'Eller lav en turnering selv'} label="Opret din egen" onClick={() => setShowCreate(true)} />
             ) : null}
-            <KampeLinks
-              links={[
-                playingAmericanosFiltered.length > 0 && {
-                  id: 'playing',
-                  label: 'I gang',
-                  count: playingAmericanosFiltered.length,
-                  onClick: () => openView('playing'),
-                },
-                completedAmericanosFiltered.length > 0 && {
-                  id: 'completed',
-                  label: 'Spillede turneringer',
-                  count: completedAmericanosFiltered.length,
-                  onClick: () => openView('completed'),
-                },
-              ]}
-            />
             {/* Forklaringen står under listen, som "Sådan fungerer 2v2-kampe" (ejeren 16. dec. 2026). */}
             <div className="pm-help-box" style={{ marginTop: 16 }}>
               <button
@@ -1474,26 +1450,24 @@ export function AmericanoTab({
               ) : null}
             </div>
           </div>
+          {!rosterLoading && (playingAmericanosFiltered.length > 0 || playedShown.length > 0) ? (
+            <div className="pm-kl-rest">
+              {playingAmericanosFiltered.length > 0 ? (
+                <KampeSection title="I gang">{playingAmericanosFiltered.map(renderListCard)}</KampeSection>
+              ) : null}
+              {playedShown.length > 0 ? (
+                <KampeSection title="Spillede turneringer">
+                  {playedShown.map(renderListCard)}
+                  {!everyPlayedShown && completedAmericanosFiltered.length > PLAYED_PREVIEW ? (
+                    <button type="button" className="pm-kl-more" onClick={showEveryPlayed} disabled={playedLoading}>
+                      {playedLoading ? 'Henter…' : `Vis alle ${completedAmericanosFiltered.length}`}
+                    </button>
+                  ) : null}
+                </KampeSection>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-      ) : (
-        <div className="pm-kl-grid pm-kl-grid--solo">
-          <KampeListHead
-            title={americanoView === 'playing' ? 'I gang' : 'Spillede turneringer'}
-            onBack={() => openView('open')}
-            {...listHead}
-          />
-          {rosterLoading ? (
-            <KampeListSkeleton label={TOURNAMENT_LOADING} />
-          ) : visibleRows.length === 0 ? (
-            <KampeEmpty copy={americanoView === 'playing' ? TOURNAMENT_EMPTY.nonePlaying : TOURNAMENT_EMPTY.noneCompleted} />
-          ) : americanoView === 'playing' ? (
-            <KampeDayList items={visibleRows} getDate={(t) => t.tournament_date} renderItem={renderListCard} />
-          ) : (
-            // Datoen står på kortet, når turneringen er spillet.
-            <div className="pm-kl-days"><div className="pm-kl-cards">{visibleRows.map(renderListCard)}</div></div>
-          )}
-        </div>
-      )}
         </>
       ) : null}
 

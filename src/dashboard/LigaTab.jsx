@@ -25,7 +25,6 @@ import {
   resolveLigaMatchSystem,
 } from '../lib/ligaSchedule';
 import { getLigaBadge, ligaMatchSystemLabel } from '../lib/ligaDisplayUtils';
-import { kampeCreateHint } from '../lib/kampeCreateHint';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
@@ -1329,7 +1328,7 @@ export function LigaTab({
           isAdmin={isAdmin}
           listHead={listHead}
           onFilterReset={onFilterReset}
-          emptyAdminHint={kampeCreateHint('liga', { embedInKampe })}
+          onCreate={() => setCreateOpen(true)}
           onSignUp={(id) => setTeamFormLeagueId(id)}
           onOpen={(id) => (embedInKampe ? openLigaDetail(id) : setSelectedLeagueId(id))}
           onSchedule={(id) => openLigaSchedule(id)}

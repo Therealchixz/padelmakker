@@ -115,7 +115,7 @@ export function AmericanoListCard({
         isCompleted || isPlaying
           ? delta != null
             ? `${delta < 0 ? '\u2212' : '+'}${Math.abs(delta)} ELO`
-            : countLabel(filled, 'spiller', 'spillere')
+            : filled > 0 ? countLabel(filled, 'spiller', 'spillere') : ''
           : seatsLabel(left)
       }
       seatsTone={status === 'registration' && left > 0 ? 'open' : 'quiet'}
