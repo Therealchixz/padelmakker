@@ -306,6 +306,7 @@ Den eneste store handling i appen: en 68px lerfarvet cirkel med "SPIL" i Anton, 
 - **Do** læg al hover i `@media (hover: hover) and (pointer: fine)` og giv tryk en `:active`-skalering.
 - **Do** gør alle trykflader mindst 44px (`--pm-control-h`, `.pm-hit-44`).
 - **Do** stop animationer og overgange under `prefers-reduced-motion: reduce`.
+- **Do** lad undersider glide ind fra højre (250ms) og ud igen (200ms) på telefonen, men lad fanerne i bundmenuen skifte med det samme.
 - **Do** brug den fælles toplinje (`ScreenHeader`) på appens hovedsider.
 - **Do** test nyt UI i både lys og mørk tilstand (`[data-theme="dark"]`).
 
