@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  dayChoices, defaultChoice, foundTitle, isMatchForMe, isMatchNear, nothingFoundIntro, pickedDay, playersOnMyLevel, spotsLeft, startFor,
+  dayChoices, defaultChoice, foundTitle, hasPlayed, isMatchForMe, isMatchNear, nothingFoundIntro, pickedDay, playersOnMyLevel, spotsLeft, startFor,
 } from '../../src/lib/foersteKamp.js';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
@@ -115,6 +115,14 @@ test('Velkommen har ét spørgsmål og siger aldrig "ingen kamp", når kampene i
   assert.match(welcome, /setState\('failed'\)/);
   assert.match(welcome, /useCloseOnBack\(Boolean\(found\)/);
   assert.match(read('src/lib/matchCreate.js'), /if \(error\) throw error;[\s\S]*if \(joinedError\) throw joinedError;/);
+});
+
+test('en øvet spiller på en ny telefon bliver ikke spurgt om sin første kamp', () => {
+  assert.equal(hasPlayed({ games_played: 0, americano_played: null }), false);
+  assert.equal(hasPlayed({}), false);
+  assert.equal(hasPlayed({ games_played: 12 }), true);
+  assert.equal(hasPlayed({ games_played: 0, americano_played: 1 }), true);
+  assert.match(read('src/dashboard/DashboardPage.jsx'), /if \(playedBefore\) \{\s*dismissWelcome\(\);/);
 });
 
 test('"Tilmeld mig" på Velkommen spørger om holdet på kampens side', () => {

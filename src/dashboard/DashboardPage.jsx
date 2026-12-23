@@ -45,6 +45,7 @@ import {
 } from '../lib/dashboardScroll';
 import { buildKampe2v2DetailPath, KAMPE_FORMAT_PADEL, parseDashboardTab, isKampeDetailRoute } from '../lib/kampeDetailRoutes';
 import { leaveForm } from '../lib/useCloseOnBack';
+import { hasPlayed } from '../lib/foersteKamp';
 
 const HomeTabLazy = preloadable(() => import('./HomeTab'), (m) => m.HomeTab);
 /** Vises kun én gang, så de andre skal ikke hente den. */
@@ -771,6 +772,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const accountDropRef = useRef(null);
   const tourStorageKey = user?.id ? `pm_dash_tour_v${TOUR_VERSION}_done_${user.id}` : null;
   const welcomeStorageKey = user?.id ? `pm_dash_welcome_v1_${user.id}` : null;
+  const playedBefore = hasPlayed(user);
 
   // Kører velkomst eller rundvisning i dette besøg, venter "Aktiv søgning"-vinduet
   // til næste besøg, så nye brugere ikke får flere vinduer oven i hinanden.
@@ -1041,6 +1043,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
     // Første login: vis Velkommen-skærmen i stedet for at auto-starte turen.
     if (!welcomeSeen) {
+      // Det huskes pr. telefon, så en øvet spiller på en ny telefon kommer også herhen.
+      if (playedBefore) {
+        dismissWelcome();
+        return undefined;
+      }
       void WelcomeScreenLazy.preload();
       const wTimer = window.setTimeout(() => setWelcomeOpen(true), 400);
       return () => window.clearTimeout(wTimer);
@@ -1051,7 +1058,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
       setTourOpen(true);
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [tourStorageKey, welcomeStorageKey]);
+  }, [tourStorageKey, welcomeStorageKey, playedBefore, dismissWelcome]);
 
   useEffect(() => {
     if (!tourOpen) return;
