@@ -13,6 +13,9 @@ import { levelsOverlap, matchLevelBounds, profilePlaytomicLevel } from './padelL
 import { addDays, danishNow, longDay, moveToDay, nextStart, shortDay, startTimesOn, toMinutes, weekdayOf } from './opretTid.js';
 import { venueCoordsByName } from './venueCoords.js';
 
+/** Har man spillet før, giver "din første kamp" ingen mening (fx på en ny telefon). */
+export const hasPlayed = (user) => Number(user?.games_played) > 0 || Number(user?.americano_played) > 0;
+
 const EVENING = 16 * 60;
 /** Senere end det når man ikke at samle fire i dag. */
 const TOO_LATE = 21 * 60;
