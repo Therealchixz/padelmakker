@@ -49,3 +49,15 @@ test('teksten, når man deler en liga', () => {
   assert.equal(bare.split('\n').length, 2);
   assert.doesNotMatch(bare, /Plads til|undefined|null|senest/);
 });
+
+test('hovedknappen bliver nederst på skærmen på alle kampsider', () => {
+  // Var rulleboksen omkring knappen sin egen, blev knappen ikke stående (liga og Americano).
+  const css = read('src/styles/kampdetalje.css');
+  assert.match(css, /\.pm-kampe-v2-detail-sheet > \.pm-kampe-v2-detail-scroll,\n[^{}]*\.pm-kampe-v2-detail-sheet > \.pm-americano-v2-detail-scroll \{ overflow: visible; \}/);
+});
+
+test('mærket øverst siger "LIVE · Runde 2/3" på både liga og Americano', () => {
+  assert.match(sheet, /`LIVE · Runde \$\{/);
+  assert.match(read('src/features/americano/americanoDisplayUtils.ts'), /return `Runde \$\{liveRound\}\/\$\{totalRounds\}`/);
+  assert.match(read('src/features/americano/AmericanoDetailSheet.tsx'), /label: `LIVE · \$\{badgeLabel\}`/);
+});
