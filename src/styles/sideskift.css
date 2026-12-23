@@ -1,0 +1,40 @@
+/* Undersider glider ind fra højre og ud mod højre igen, når man går tilbage (pageSlide.js).
+   Klasserne sidder på <html>, kun mens der glides. Samme kurve som samtalerne
+   (.pm-mobile-chat-overlay). Den side, der ligger nederst, flytter sig en fjerdedel.
+   Hold tiden kort: browseren tager ikke imod tryk, før siden er på plads. */
+.pm-skift-ind { --pm-skift-tid: 250ms; }
+.pm-skift-ud { --pm-skift-tid: 200ms; }
+
+.pm-skift-ind::view-transition-group(root),
+.pm-skift-ud::view-transition-group(root) { animation: none; }
+
+.pm-skift-ind::view-transition-old(root),
+.pm-skift-ind::view-transition-new(root),
+.pm-skift-ud::view-transition-old(root),
+.pm-skift-ud::view-transition-new(root) {
+  background: var(--pm-bg);
+  mix-blend-mode: normal;
+  animation: var(--pm-skift-tid) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.pm-skift-ind::view-transition-new(root) { animation-name: pm-side-fra-hoejre; }
+.pm-skift-ind::view-transition-old(root) { animation-name: pm-side-viger; }
+.pm-skift-ud::view-transition-old(root) { animation-name: pm-side-mod-hoejre; z-index: 1; }
+.pm-skift-ud::view-transition-new(root) { animation-name: pm-side-kommer-frem; }
+
+.pm-skift-ind::view-transition-new(root),
+.pm-skift-ud::view-transition-old(root) { box-shadow: -10px 0 30px rgba(11, 27, 51, 0.12); }
+
+@keyframes pm-side-fra-hoejre { from { transform: translateX(100%); } }
+@keyframes pm-side-mod-hoejre { to { transform: translateX(100%); } }
+@keyframes pm-side-viger { to { transform: translateX(-25%); } }
+@keyframes pm-side-kommer-frem { from { transform: translateX(-25%); } }
+
+/* Bundmenuen bliver stående, når den findes på begge sider, og en besked øverst gør altid. */
+.pm-skift-menu .pm-mobile-bottom-nav { view-transition-name: pm-bundmenu; }
+.pm-skift-ind .pm-toast,
+.pm-skift-ud .pm-toast { view-transition-name: pm-besked; }
+.pm-skift-ind::view-transition-group(pm-bundmenu),
+.pm-skift-ud::view-transition-group(pm-bundmenu) { z-index: 2; animation-duration: var(--pm-skift-tid); }
+.pm-skift-ind::view-transition-group(pm-besked),
+.pm-skift-ud::view-transition-group(pm-besked) { z-index: 3; animation-duration: var(--pm-skift-tid); }
