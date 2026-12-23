@@ -18,7 +18,6 @@ export const TOURNAMENT_KAMPE_TAB_LABEL = 'Americano/Mexicano';
 export const TOURNAMENT_ELO_LABEL = 'Turnerings-ELO';
 export const TOURNAMENT_MODE_LABEL = 'Americano/Mexicano';
 export const TOURNAMENT_RANKING_LABEL = 'Turnerings-rangliste';
-export const TOURNAMENT_KAMPE_PATH = 'Kampe → Americano/Mexicano';
 
 export const TOURNAMENT_EMPTY = {
   // Uden "lige nu": så står den på én linje ved siden af Filter, som på 2v2 og Liga.
@@ -54,6 +53,10 @@ export const TOURNAMENT_RANKING_CTA = 'Spil en Americano eller Mexicano til ende
 
 export const TOURNAMENT_FORM_HINT =
   'Vælg Americano (færdig rundeplan ved start) eller Mexicano (parring efter stilling).';
+
+export function tournamentFormatLabel(format) {
+  return format === 'mexicano' ? 'Mexicano' : 'Americano';
+}
 
 /** Fallback når navn mangler (notifikationer m.m.). */
 export function tournamentDefaultName(tournament) {

@@ -44,7 +44,7 @@ export function LevelCheckCard({ user, showToast }) {
   };
 
   return (
-    <section className="pm-spoerg" style={{ margin: '4px 18px 12px' }}>
+    <section className="pm-spoerg" style={{ margin: '4px 0 16px' }}>
       {!answer ? (
         <>
           <h2>Passede niveauet i {games === 1 ? 'din første kamp' : 'dine første kampe'}?</h2>

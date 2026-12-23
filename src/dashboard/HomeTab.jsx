@@ -24,6 +24,7 @@ import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
 import { createNotification } from '../lib/notifications';
+import { joinAnswerNotice } from '../lib/matchJoinNotice';
 import { playerChatSearch, playerChatState } from '../lib/playerChat';
 import { PushNudge } from '../components/PushNudge';
 import { SEEK_FEED_QUERY_TTL_MS, expandProfilesToSeekingFeedRows } from '../lib/seekingFeedTtl';
@@ -378,10 +379,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           const m = r.matches; if (!m) continue;
           const sd = shortDate(m.date);
           items.push({
-            key: `inb-${r.id}`, kind: 'inbound', icon: r.user_emoji || '🎾', tone: theme.green, bg: theme.greenBg, tag: 'Anmodning',
+            key: `inb-${r.id}`, kind: 'inbound', tone: theme.green, bg: theme.greenBg, tag: 'Vil med',
             title: <><strong style={{ fontWeight: 700 }}>{r.user_name || 'En spiller'}</strong> vil være med</>,
             subtitle: `${m.court_name || 'din kamp'}${sd ? ` · ${sd}` : ''}${m.time ? ` · ${m.time}` : ''}`,
-            reqId: r.id, matchId: m.id, reqUserId: r.user_id, reqUserName: r.user_name || 'En spiller', reqUserEmoji: r.user_emoji,
+            reqId: r.id, matchId: m.id, match: m, reqUserId: r.user_id, reqUserName: r.user_name || 'En spiller', reqUserEmoji: r.user_emoji,
             target: { tab: 'kampe', search: `focus=${encodeURIComponent(String(m.id))}` },
           });
         }
@@ -420,12 +421,13 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Ukendt fejl");
       const myName = resolveDisplayName(user, user);
-      await createNotification(it.reqUserId, "match_join", "Anmodning godkendt! 🎾",
-        `${myName} har godkendt din tilmeldingsanmodning.`, it.matchId).catch(() => {});
+      const answer = joinAnswerNotice({ approved: true, creatorName: myName, team: data.team, match: it.match });
+      await createNotification(it.reqUserId, "match_join", answer.title, answer.body, it.matchId).catch(() => {});
+      showToast?.(`${it.reqUserName} er med på Hold ${data.team}!`, "success");
       setInviteItems((prev) => prev.filter((x) => x.key !== it.key));
     } catch (e) {
       console.warn("home approve invite:", e?.message || e);
-      showToast?.(mapUserFacingError(e, "Kunne ikke godkende anmodningen."), "error");
+      showToast?.(mapUserFacingError(e, "Det lykkedes ikke at godkende. Prøv igen."), "error");
     } finally {
       setBusyInviteId(null);
     }
@@ -437,12 +439,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const { error } = await supabase.from("match_join_requests")
         .update({ status: "rejected" }).eq("id", it.reqId);
       if (error) throw error;
-      await createNotification(it.reqUserId, "match_join", "Anmodning afvist",
-        "Din anmodning om at deltage i kampen er desværre ikke godkendt.", it.matchId).catch(() => {});
+      const answer = joinAnswerNotice({ approved: false, match: it.match });
+      await createNotification(it.reqUserId, "match_join", answer.title, answer.body, it.matchId).catch(() => {});
       setInviteItems((prev) => prev.filter((x) => x.key !== it.key));
     } catch (e) {
       console.warn("home reject invite:", e?.message || e);
-      showToast?.(mapUserFacingError(e, "Kunne ikke afvise anmodningen."), "error");
+      showToast?.(mapUserFacingError(e, "Det lykkedes ikke at afvise. Prøv igen."), "error");
     } finally {
       setBusyInviteId(null);
     }
@@ -461,6 +463,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [feedLoadError, setFeedLoadError] = useState(false);
   // Aktiviteten åbner den rigtige side for kampen, turneringen eller ligaen.
   const openMatchInKampe = (matchId) => setTab('kampe', { search: `focus=${encodeURIComponent(String(matchId))}` });
+  /** "Tilmeld mig" på Hjem: åbn kampen og spørg om holdet med det samme. */
+  const joinMatchInKampe = (matchId) => setTab(`kampe/2v2/${encodeURIComponent(String(matchId))}`, { state: { tilmeld: true } });
   const openAmericanoInKampe = (id) => setTab('kampe', { search: `format=americano&focus=${encodeURIComponent(String(id))}` });
   const openLigaInKampe = (id) => setTab('kampe', { search: `format=liga&focus=${encodeURIComponent(String(id))}` });
 
@@ -1361,7 +1365,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               const lvl = formatMatchLevelRangeLabel(row.eloMin, row.eloMax) || '';
               return (
                 <li key={row.matchId}>
-                  <button type="button" className="pm-home-open-row" onClick={() => openMatchInKampe(row.matchId)}>
+                  <button type="button" className="pm-home-open-row" onClick={() => joinMatchInKampe(row.matchId)}>
                     <span className="pm-home-open-when">
                       <span className="pm-home-open-time">{row.time ? String(row.time).slice(0, 5) : '—'}</span>
                       <span className="pm-home-open-day">{day}</span>
@@ -1745,9 +1749,13 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             {inviteItems.map((it) => (
               <div key={it.key} className="pm-home-invite">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: it.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }} aria-hidden="true">
-                    {it.icon}
-                  </div>
+                  {it.kind === 'inbound' ? (
+                    <AvatarCircle avatar={it.reqUserEmoji} name={it.reqUserName} size={40} emojiSize="17px" style={{ background: it.bg, color: it.tone }} />
+                  ) : (
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: it.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }} aria-hidden="true">
+                      {it.icon}
+                    </div>
+                  )}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="pm-home-invite-title">{it.title}</div>
                     {it.subtitle ? <div className="pm-home-invite-sub">{it.subtitle}</div> : null}

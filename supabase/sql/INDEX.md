@@ -19,7 +19,7 @@ kan efterprøves direkte mod den kørende database.
 | ...med en identisk fil i `supabase/sql/` | 142 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 3 |
 
 ## Funktioner i drift
 
@@ -27,7 +27,7 @@ kan efterprøves direkte mod den kørende database.
 |---|---|---|---|
 | `_admin_audit_log` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `_americano_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
-| `_create_notification_core` | `20261222195838_besked_ved_afvist_anmodning.sql` | `besked_ved_afvist_anmodning.sql` | 1 |
+| `_create_notification_core` | `20261222195838_besked_ved_afvist_anmodning.sql` | `besked_ved_afvist_anmodning.sql` | 2 |
 | `_growth_user_qualified` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
 | `_insert_system_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_league_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
@@ -132,11 +132,11 @@ kan efterprøves direkte mod den kørende database.
 | `is_league_participant` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
 | `is_user_admin_verified` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `join_match` | `00000000000000_baseline_schema.sql` | — | — |
-| `join_open_match` | `00000000000000_baseline_schema.sql` | `join_open_match_court_side_param.sql`<br>`join_open_match_rpc.sql` | 1 |
+| `join_open_match` | `00000000000000_baseline_schema.sql` | `join_open_match_court_side_param.sql`<br>`join_open_match_rpc.sql` | 2 |
 | `kampe_unread_badge_count` | `00000000000000_baseline_schema.sql` | `kampe_unread_badge_count.sql` | — |
-| `kick_player_from_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `kick_player_from_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 2 |
 | `league_team_messages_set_league_id` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
-| `leave_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `leave_match` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 2 |
 | `list_dm_conversation_summaries` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | 2 |
 | `list_pending_match_proposals` | `00000000000000_baseline_schema.sql` | `play_intent_pool.sql` | — |
 | `log_app_return` | `20260924171250_app_return_tracking.sql` | `app_return_tracking.sql` | — |
@@ -213,6 +213,17 @@ kan efterprøves direkte mod den kørende database.
 | `update_americano_details` | `20260925100420_americano_edit_details.sql` | `americano_edit_details.sql` | — |
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
+
+## Kun i arkivet
+
+Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
+eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
+
+| Funktion | Filer |
+|---|---|
+| `_match_notice` | `afbud_ventelister_og_lukkede_kampe.sql` |
+| `_match_when_text` | `afbud_ventelister_og_lukkede_kampe.sql` |
+| `_notify_match_waitlist` | `afbud_ventelister_og_lukkede_kampe.sql` |
 
 ## I databasen, men i ingen migration
 

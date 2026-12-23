@@ -42,7 +42,9 @@ import {
 } from '../../components/kampe/KampeListParts'
 import { KampeDetailState } from '../../components/kampe/KampeDetailState'
 import { EmptyState, ErrorState, HelpBox } from '../../components/ScreenState'
-import { REFRESH_FAILED_TOAST } from '../../lib/userFacingErrors'
+import { REFRESH_FAILED_TOAST, mapUserFacingError } from '../../lib/userFacingErrors'
+import { useLiveRefetch } from '../../lib/useLiveRefetch'
+import { americanoStartQuestion } from '../../lib/americanoStart.js'
 import { countLabel } from '../../lib/danishCount'
 import { whenKey } from '../../lib/kampeDayGroups.js'
 import { venueDistanceLabel } from '../../lib/venueCoords.js'
@@ -76,6 +78,8 @@ import { shareAmericanoTournament, shareResultToastMessage } from '../../lib/sha
 import { addTournamentToCalendar, calendarResultText } from '../../lib/calendarExport'
 
 const font = 'var(--pm-font)'
+
+const AMERICANO_LIVE_TABLES = [{ table: 'americano_tournaments' }, { table: 'americano_participants' }]
 
 /** Man kan melde sig til: den er ikke startet, og dagen er ikke gået. */
 const isOpenTournament = (t: AmericanoTournament) =>
@@ -617,6 +621,14 @@ export function AmericanoTab({
     load()
   }, [load])
 
+  /* Andre melder sig til eller fra, eller turneringen går i gang: listen og siden følger med. */
+  useLiveRefetch({
+    name: 'americano-liste',
+    enabled: tabActive && Boolean(profileId),
+    tables: AMERICANO_LIVE_TABLES,
+    onChange: () => void load(),
+  })
+
   /* Hurtig fetch af én turnering til detail-rute (chat/notifikation). */
   useEffect(() => {
     if (!embedInKampe || !tabActive || !embedDetailId) {
@@ -926,10 +938,12 @@ export function AmericanoTab({
     }
     if (forceAsAdmin) {
       const ok = await ask({
-        message: `Gennemtving start af "${t.name}" som admin? Americano/Mexicano er ikke fyldt endnu.`,
+        message: `Start "${t.name}" som admin, selv om den ikke er fuld endnu? Kampene bliver lagt for dem, der er tilmeldt nu.`,
         confirmLabel: 'Ja, start',
       })
       if (!ok) return
+    } else if (!(await ask({ message: americanoStartQuestion(t), confirmLabel: 'Ja, start' }))) {
+      return
     }
     setBusyId(t.id)
     try {
@@ -993,13 +1007,13 @@ export function AmericanoTab({
       void notifyAmericanoTournamentStarted(t, profileId)
       showToast(
         isMexicanoFormat(format)
-          ? 'Mexicano startet — runde 1 er klar. Næste runder genereres når resultater gemmes.'
-          : 'Americano startet — runder genereret.',
+          ? 'Mexicano er startet. Runde 1 er klar, og resten kommer efterhånden som I spiller.'
+          : 'Americano er startet. Alle runder er klar.',
+        'success',
       )
       await load()
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      showToast('Kunne ikke starte: ' + msg)
+      showToast(mapUserFacingError(e, 'Turneringen blev ikke startet. Prøv igen.'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -1020,7 +1034,8 @@ export function AmericanoTab({
         .eq('tournament_id', tournamentId)
       if (cErr) throw cErr
       if ((count ?? 0) >= maxSlots) {
-        showToast('Americano/Mexicano er fuld.')
+        showToast('Turneringen er lige blevet fuld.')
+        await load()
         return
       }
       // Håndhæv niveau-interval hvis opretteren har slået det til
@@ -1047,17 +1062,19 @@ export function AmericanoTab({
       if (newCount >= maxSlots) {
         void notifyAmericanoTournamentFull(tournament, profileId)
       }
-      showToast('Du er tilmeldt!')
+      showToast('Du er tilmeldt!', 'success')
       await load()
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = String((e as { message?: string } | null)?.message || e)
       if (/tournament_full/i.test(msg)) {
-        showToast('Americano/Mexicano er fuld.')
+        showToast('Turneringen er lige blevet fuld.')
       } else if (/tournament_not_open/i.test(msg)) {
         showToast('Tilmeldingen er lukket.')
       } else {
-        showToast('Kunne ikke tilmelde: ' + msg)
+        showToast(mapUserFacingError(e, 'Du blev ikke tilmeldt. Prøv igen.'), 'error')
       }
+      // Kortet stod stadig og sagde, at der var plads.
+      await load()
     } finally {
       setBusyId(null)
     }
@@ -1112,8 +1129,7 @@ export function AmericanoTab({
       showToast('Du er afmeldt.')
       await load()
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      showToast('Kunne ikke afmelde: ' + msg)
+      showToast(mapUserFacingError(e, 'Du blev ikke afmeldt. Prøv igen.'), 'error')
     } finally {
       setBusyId(null)
     }

@@ -3,6 +3,8 @@ import { Plus, X } from 'lucide-react'
 import '../../styles/kampdetalje.css'
 import { resolveCourtNameDirectionsQuery } from '../../lib/kampeListFilterCore'
 import { isAvatarUrl } from '../../lib/avatarUpload'
+import { isDefaultAvatar } from '../../components/PadelRacketIcon'
+import { nameInitials } from '../../lib/nameInitials'
 import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose'
 import { KampeCreateHeader } from '../../components/kampe/KampeRedesignToolbar'
 import { CreatorTag } from '../../components/kampe/CreatorTag'
@@ -16,7 +18,6 @@ import {
   getAmericanoTournamentMeta,
   getAmericanoDurationLabel,
   getTournamentFormatLabel,
-  playerInitials,
   resolveAmericanoCourtName,
   tournamentTimeLabel,
 } from './americanoDisplayUtils'
@@ -95,10 +96,10 @@ function PlayerTile({
   const avatarInner =
     av && isAvatarUrl(av) ? (
       <img src={av} alt="" />
-    ) : av ? (
+    ) : av && !isDefaultAvatar(av) ? (
       <span>{av}</span>
     ) : (
-      <span>{playerInitials(player.name)}</span>
+      <span>{nameInitials(player.name) || '?'}</span>
     )
 
   const avatarEl = (
@@ -136,7 +137,7 @@ function PlayerTile({
         {player.isCreator ? <CreatorTag /> : null}
       </span>
       {player.elo != null && Number.isFinite(player.elo) ? (
-        <span className="pm-americano-v2-detail-player-elo">{Math.round(player.elo)}</span>
+        <span className="pm-americano-v2-detail-player-elo">ELO {Math.round(player.elo)}</span>
       ) : null}
       {player.eloChange != null && Number.isFinite(player.eloChange) ? (
         <span

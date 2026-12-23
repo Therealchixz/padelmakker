@@ -25,14 +25,14 @@ const item = (over = {}) => ({
   entity_type: null, entity_id: null, created_at: '2026-12-22T10:00:00Z', match_date: '2026-12-24', match_time: '19:00', court_name: 'Skansen Padel', ...over,
 });
 
-test('en aflysning giver én mail med kampens dag, tid og et link til kampen', () => {
+test('en aflysning giver én mail med kampens dag og tid og et link til de andre kampe', () => {
   const mail = buildMatchMail({ items: [item()], firstName: 'Jonas', verified: true }, opts);
   assert.equal(mail.subject, 'Kampen er aflyst · torsdag 24. december kl. 19:00');
   assert.match(mail.html, /Hej Jonas/);
   assert.match(mail.html, /Mads har aflyst kampen\./);
-  assert.match(mail.html, /https:\/\/www\.padelmakker\.dk\/dashboard\/kampe\/2v2\/m1\?kilde=kamp/);
+  assert.match(mail.html, /https:\/\/www\.padelmakker\.dk\/dashboard\/kampe\?kilde=kamp/, 'den aflyste kamps side findes ikke længere');
   assert.match(mail.html, /Afmeld mails om kampe/);
-  assert.match(mail.text, /Se kampen: https:/);
+  assert.match(mail.text, /Find en anden kamp: https:/);
   assert.deepEqual(mail.itemIds, ['n1']);
   assert.equal(buildMatchMail({ items: [], verified: true }, opts), null);
 });

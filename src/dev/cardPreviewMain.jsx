@@ -68,7 +68,7 @@ const cases = [
       match: { ...baseMatch, id: 'c' },
       teamStats: { t1: [p(1)], t2: [] },
       status: 'open', left: 3, isFull: false, joined: true, isClosed: true, matchPrefs: prefs,
-      unreadCount: 2, attentionReason: '2 tilmeldingsanmodninger',
+      unreadCount: 2, attentionReason: '2 vil med',
       primaryAction: { label: 'Venter på spillere', onClick: noop, disabled: true, variant: 'secondary' },
     },
   },

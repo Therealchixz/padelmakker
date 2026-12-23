@@ -30,11 +30,12 @@ import {
   resolveLigaMatchSystem,
 } from '../lib/ligaSchedule';
 import { leagueRegionLabel } from '../lib/appRegions';
-import { ligaMatchSystemLabel } from '../lib/ligaDisplayUtils';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { notifyLeagueStarted } from '../lib/notifyKampeEntityStarted';
+import { notifyLeagueResult, notifyLeagueRoundReady } from '../lib/leagueNotices';
+import { useLiveRefetch } from '../lib/useLiveRefetch';
 import { sendPushNotificationsForUsers } from '../lib/notifications';
 import { CreateLeagueForm } from './CreateLeagueForm';
 import { CreatedLeagueReceipt } from './CreatedLeagueReceipt';
@@ -142,8 +143,8 @@ export function LigaTab({
     if (embedInKampe) goBack(buildKampeLigaDetailPath(leagueId));
     else setScheduleLeagueId(null);
   }, [embedInKampe, goBack]);
-  const openLigaTeamProfile = useCallback((leagueId, team) => {
-    if (embedInKampe) navigate(buildKampeLigaTeamPath(leagueId, team.id));
+  const openLigaTeamProfile = useCallback((leagueId, team, { chat = false } = {}) => {
+    if (embedInKampe) navigate(buildKampeLigaTeamPath(leagueId, team.id), chat ? { state: { holdChat: true } } : undefined);
     else {
       setProfileTeam(team);
       setProfileTeamLeagueId(leagueId);
@@ -300,6 +301,19 @@ export function LigaTab({
   ]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Et resultat, et nyt hold eller næste runde dukker op af sig selv. Er en liga åben, lyttes der
+  // kun efter kampe i den.
+  useLiveRefetch({
+    name: 'liga-liste',
+    enabled: tabActive && Boolean(user?.id),
+    tables: [
+      { table: 'leagues' },
+      { table: 'league_teams' },
+      ...(embedDetailLeagueId ? [{ table: 'league_matches', filter: `league_id=eq.${embedDetailLeagueId}` }] : []),
+    ],
+    onChange: () => void load(),
+  });
 
   useEffect(() => {
     if (loading || !user?.id) return undefined;
@@ -616,6 +630,10 @@ export function LigaTab({
         reported_by: user.id,
       }).eq('id', match.id);
       if (error) throw error;
+      const league = leagues.find((l) => l.id === match.league_id);
+      const loserId = match.team1_id === winner.id ? match.team2_id : match.team1_id;
+      const loser = (allTeamsByLeague[match.league_id] || []).find((t) => t.id === loserId);
+      if (league && loser) void notifyLeagueResult({ league, match, winner, loser, score, reportedBy: user.id });
       showToast('Resultatet er gemt.', 'success');
       setReportingMatch(null);
       await load();
@@ -639,11 +657,10 @@ export function LigaTab({
     const teams = teamsByLeague[league.id] || [];
     if (teams.length < 2) { showToast('Mindst 2 hold kræves for at starte.'); return; }
     const system = resolveLigaMatchSystem(league);
-    const systemLabel = ligaMatchSystemLabel(system);
     const ok = await ask({
       message: system === 'round_robin'
-        ? `Start "${league.name}" (${systemLabel}) og generér hele kampprogrammet?`
-        : `Start "${league.name}" (${systemLabel}) og generér runde 1?`,
+        ? `Start "${league.name}"? Der kan ikke komme flere hold med bagefter, og alle kampe bliver lagt med det samme.`
+        : `Start "${league.name}"? Der kan ikke komme flere hold med bagefter, og runde 1 bliver lagt med det samme.`,
       confirmLabel: 'Ja, start',
     });
     if (!ok) return;
@@ -673,8 +690,9 @@ export function LigaTab({
       void notifyLeagueStarted(league, user.id);
       showToast(
         system === 'round_robin'
-          ? `Liga startet — ${totalRounds} runder genereret (${systemLabel}).`
-          : `Liga startet — runde 1 af ${totalRounds} genereret (${systemLabel}).`,
+          ? `Ligaen er startet. Alle ${totalRounds} runder er lagt.`
+          : `Ligaen er startet. Runde 1 af ${totalRounds} er klar.`,
+        'success',
       );
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
@@ -718,12 +736,11 @@ export function LigaTab({
       return;
     }
 
-    const system = resolveLigaMatchSystem(league);
     const okGen = await ask({
       message: plan.advanceOnly
         ? `Gå videre til runde ${round}${totalRounds ? ` af ${totalRounds}` : ''}?`
-        : `Generér runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} (${ligaMatchSystemLabel(system)})?`,
-      confirmLabel: plan.advanceOnly ? 'Ja, videre' : 'Ja, generér',
+        : `Lav runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} ud fra stillingen nu?`,
+      confirmLabel: plan.advanceOnly ? 'Ja, videre' : 'Ja, lav runden',
     });
     if (!okGen) return;
     setBusyId(league.id + '-next');
@@ -734,11 +751,8 @@ export function LigaTab({
       }
       const { error: uErr } = await supabase.from('leagues').update({ current_round: round }).eq('id', league.id);
       if (uErr) throw uErr;
-      showToast(
-        plan.advanceOnly
-          ? `Runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} er nu aktiv.`
-          : `Runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} genereret!`,
-      );
+      void notifyLeagueRoundReady({ league, teams, round, actorUserId: user.id });
+      showToast(`Runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} er klar. Holdene har fået besked.`, 'success');
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -1057,7 +1071,7 @@ export function LigaTab({
               onSchedule={() => openLigaSchedule(selectedLeague.id)}
               onLeaveLeague={() => leaveLeague(selectedLeague.id)}
               onKickTeam={kickTeam}
-              onTeamProfile={(t) => openLigaTeamProfile(selectedLeague.id, t)}
+              onTeamProfile={(t, opts) => openLigaTeamProfile(selectedLeague.id, t, opts)}
               onStartLeague={() => startLeague(selectedLeague)}
               onNextRound={() => nextRound(selectedLeague)}
               onCompleteLeague={() => completeLeague(selectedLeague)}

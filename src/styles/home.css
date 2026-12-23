@@ -118,8 +118,8 @@
 
 /* Invitationer: blaek-kort, saa de skiller sig ud fra resten */
 .pm-home-invite {
-  padding: 14px;
-  border-radius: var(--pm-radius-sm);
+  padding: 16px;
+  border-radius: var(--pm-radius-lg);
   background: var(--pm-text);
   color: var(--pm-bg);
 }
@@ -147,10 +147,10 @@
 .pm-home-invite-secondary {
   flex: 1;
   min-height: 44px;
-  border-radius: var(--pm-radius-sm);
+  border-radius: var(--pm-radius-pill);
   font: inherit;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
   transition: transform 120ms ease-out;
 }

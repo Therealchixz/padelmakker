@@ -6522,21 +6522,9 @@ button,
   flex-shrink: 0;
 }
 
-[data-theme='dark'] .pm-chat-v2-initials-avatar {
-  color: color-mix(in srgb, var(--pm-avatar-color) 40%, white);
-  background: color-mix(in srgb, var(--pm-avatar-color) 45%, transparent);
-}
-
-.pm-chat-v2-initials-avatar {
-  color: var(--pm-avatar-color);
-  background: color-mix(in srgb, var(--pm-avatar-color) 13%, transparent);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
+.pm-chat-v2-avatar-wrap .pm-avatar-circle { background: var(--pm-ink); }
+.pm-chat-v2-avatar-wrap .pm-avatar-initials { color: var(--pm-on-accent); }
+[data-theme='dark'] .pm-chat-v2-avatar-wrap .pm-avatar-circle { background: var(--pm-accent-solid); }
 
 .pm-chat-v2-avatar-online {
   position: absolute;

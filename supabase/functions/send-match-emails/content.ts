@@ -146,11 +146,13 @@ export function groupItems(items: MatchMailItem[], site: string): Group[] {
         seen.add(k);
         return Boolean(l.title || l.body);
       });
+    // Er kampen aflyst, findes dens side ikke længere.
+    const cancelled = types.some((t) => t.endsWith("_cancelled"));
     return {
       heading: when ? when.replace(/^./, (c) => c.toUpperCase()) : "",
       place: String(lead.court_name || "").trim(),
-      link: linkFor(lead, site),
-      button: buttonFor(types),
+      link: cancelled ? `${site}/dashboard/kampe` : linkFor(lead, site),
+      button: cancelled ? "Find en anden kamp" : buttonFor(types),
       lines: lines.slice(-MAX_LINES_PER_GROUP),
       more: Math.max(0, lines.length - MAX_LINES_PER_GROUP),
     };

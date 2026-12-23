@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { createNotificationsForUsers } from './notifications';
-import { TOURNAMENT_KAMPE_PATH, tournamentDefaultName } from './tournamentCopy.js';
+import { tournamentDefaultName, tournamentFormatLabel } from './tournamentCopy.js';
 
 function isMissingEntityRpc(error) {
   const msg = String(error?.message || error || '').toLowerCase();
@@ -26,8 +26,8 @@ export async function notifyAmericanoTournamentStarted(tournament, actorUserId) 
   const err = await createNotificationsForUsers(
     ids,
     'americano_started',
-    'Americano/Mexicano er startet 🎾',
-    `"${name}" er i gang. Se runder og resultater under ${TOURNAMENT_KAMPE_PATH}.`,
+    `${tournamentFormatLabel(tournament.format)} er startet 🎾`,
+    `"${name}" er i gang. Se, hvem du spiller med i runde 1.`,
     null,
     { entityType: 'americano', entityId: tournament.id },
   );
@@ -61,7 +61,7 @@ export async function notifyLeagueStarted(league, actorUserId) {
     ids,
     'league_started',
     'Ligaen er startet 🎾',
-    `"${name}" er i gang. Se runde 1 under Kampe → Liga.`,
+    `"${name}" er i gang. Se, hvem I møder i runde 1, og aftal en dag.`,
     null,
     { entityType: 'league', entityId: league.id },
   );

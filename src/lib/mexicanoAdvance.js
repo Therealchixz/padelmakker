@@ -35,8 +35,7 @@ export async function advanceMexicanoRoundIfReady({
 
   const passes = Number(tournament.opponent_passes) === 2 ? 2 : 1
   const total = getMexicanoTotalRounds(participantIdsInJoinOrder.length, passes)
-  const roundNumber = rows[0]?.round_number ?? '?'
-  showToast?.(`Runde ${roundNumber} af ${total} er genereret (${rows.length} kamp${rows.length !== 1 ? 'e' : ''}).`)
+  showToast?.(`Runde ${rows[0]?.round_number ?? '?'} af ${total} er klar.`)
   return true
 }
 

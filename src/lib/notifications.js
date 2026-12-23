@@ -193,6 +193,20 @@ export async function sendPushNotificationsForUsers(
 }
 
 /**
+ * leave_match og kick_player_from_match skriver selv deres beskeder i databasen og giver dem
+ * tilbage. Her sendes de samme til telefonen. Serveren (send-push) siger kun ja, når beskeden
+ * faktisk ligger der, for den, der lige er gået, er ikke længere med i kampen.
+ *
+ * @param {Array<{ user_id: string, type: string, title: string, body: string }> | null | undefined} notices
+ * @param {string} matchId
+ */
+export async function sendMatchNoticePushes(notices, matchId) {
+  await Promise.allSettled((Array.isArray(notices) ? notices : []).map((n) => (
+    sendPushNotificationsForUsers([n.user_id], n.type, n.title, n.body, matchId)
+  )));
+}
+
+/**
  * Valgfri discovery-e-mail (makker/kamp-match) via edge function.
  * Kun sendes hvis modtager har slået e-mail til — filtreres server-side.
  */

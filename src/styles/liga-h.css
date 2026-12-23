@@ -45,6 +45,9 @@
   display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px;
   border: 1.5px solid var(--pm-border); border-radius: var(--pm-radius-sm); color: var(--pm-text-mid);
 }
+/* Ringen sidder om hele feltet, ikke om teksten inde i det. */
+.pm-lt-search:focus-within { border-color: var(--pm-accent); }
+.pm-lt-search input:focus-visible { outline: none; box-shadow: none; }
 .pm-lt-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--pm-text); font: inherit; font-size: 16px; }
 .pm-lt-opts { display: flex; flex-direction: column; gap: 8px; }
 .pm-lt-opt {

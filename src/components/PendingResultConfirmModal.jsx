@@ -7,7 +7,11 @@ import { createNotification, createNotificationsForUsers } from '../lib/notifica
 import { resolveDisplayName } from '../lib/platformUtils';
 import { hasGuest } from '../lib/matchGuests';
 import { splitPlayersByTeam, teamFirstNames } from '../lib/matchTeams';
+import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import {
+  REJECT_RESULT_CONFIRM,
+  REJECT_RESULT_TOAST,
   canConfirmPadelMatchResult,
   confirmPadelMatchResult,
   filterConfirmablePendingResults,
@@ -29,8 +33,9 @@ import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes.js';
  *   - Afvis resultat    → DELETE + notifikationer
  *   - Vis kampen        → naviger til kampen og luk popup midlertidigt
  */
-export function PendingResultConfirmModal({ user }) {
+export function PendingResultConfirmModal({ user, showToast }) {
   const navigate = useNavigate();
+  const ask = useConfirm();
   const [pending, setPending] = useState([]); // [{ result, match, submitterName }]
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -126,11 +131,9 @@ export function PendingResultConfirmModal({ user }) {
     void load();
   }, [load]);
 
-  // Realtime: opdater når en relevant notifikation lander til denne bruger
-  // (notifications-tabellen er allerede i supabase_realtime publication og virker
-  // pålideligt; match_results er det typisk ikke). Vi reagerer både på
-  // result_submitted (nyt resultat venter på bekræftelse) og
-  // result_confirmed/match_cancelled (en anden tog stilling, fjern modal).
+  // Realtime: hent igen, når et resultat kommer ind eller ændrer sig, og når der lander en besked om
+  // det (result_submitted: nyt resultat venter; result_confirmed/match_cancelled: en anden tog
+  // stilling, så vinduet kan lukke).
   useEffect(() => {
     if (!userId) return undefined;
     const RELEVANT_TYPES = new Set([
@@ -224,15 +227,17 @@ export function PendingResultConfirmModal({ user }) {
         await load();
         return;
       }
+      showToast?.('Tak. Resultatet er bekræftet.', 'success');
       await load();
     } catch (e) {
-      setError('Kunne ikke bekræfte: ' + (e?.message || 'Prøv igen'));
+      setError(mapUserFacingError(e));
     } finally {
       setBusy(false);
     }
   };
 
   const handleReject = async () => {
+    if (!(await ask(REJECT_RESULT_CONFIRM))) return;
     setBusy(true);
     setError('');
     try {
@@ -248,7 +253,7 @@ export function PendingResultConfirmModal({ user }) {
         return;
       }
 
-      await rejectPadelMatchResult({
+      const rejection = await rejectPadelMatchResult({
         supabaseClient: supabase,
         createNotificationFn: createNotification,
         createNotificationsForUsersFn: createNotificationsForUsers,
@@ -260,10 +265,11 @@ export function PendingResultConfirmModal({ user }) {
           console.warn('notify admins on modal reject:', notifyErr?.message || notifyErr);
         },
       });
+      if (rejection.ok) showToast?.(REJECT_RESULT_TOAST, 'info');
 
       await load();
     } catch (e) {
-      setError('Kunne ikke afvise: ' + (e?.message || 'Prøv igen'));
+      setError(mapUserFacingError(e));
     } finally {
       setBusy(false);
     }

@@ -5,7 +5,6 @@ import { tag, theme } from '../../lib/platformTheme';
 export function ChatThreadHeader({
   title,
   subtitle = '',
-  avatarId,
   avatarName,
   avatarUrl = null,
   online = false,
@@ -17,7 +16,6 @@ export function ChatThreadHeader({
     <div className="pm-chat-v2-thread-header">
       <BackButton onBack={onBack} className="pm-subpage-head-back pm-chat-v2-thread-back" />
       <ChatInitialsAvatar
-        id={avatarId}
         name={avatarName || title}
         avatar={avatarUrl}
         size={38}

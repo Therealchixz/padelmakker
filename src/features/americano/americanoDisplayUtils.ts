@@ -7,6 +7,7 @@ export {
   formatAmericanoDurationLabel,
 } from '../../lib/americanoPlayedDuration.js'
 
+import { tournamentFormatLabel } from '../../lib/tournamentCopy.js'
 import { getMexicanoTotalRounds } from '../../lib/mexicanoSchedule.js'
 import {
   americanoBaseRounds,
@@ -158,7 +159,7 @@ export function getAmericanoDurationLabel(
 export function getTournamentFormatLabel(
   format: AmericanoTournament['format'] | null | undefined,
 ) {
-  return format === 'mexicano' ? 'Mexicano' : 'Americano'
+  return tournamentFormatLabel(format)
 }
 
 export function resolveAmericanoCourtName(
@@ -184,17 +185,6 @@ export function tournamentTimeLabel(timeSlot?: string | null, durationMinutes?: 
   const end = start + dur
   const endLabel = `${String(Math.floor(end / 60) % 24).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
   return `${startLabel}–${endLabel}`
-}
-
-export function playerInitials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((s) => s[0]?.toUpperCase() || '')
-      .join('') || '?'
-  )
 }
 
 type MatchRow = {

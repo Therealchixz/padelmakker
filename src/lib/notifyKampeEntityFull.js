@@ -1,5 +1,5 @@
 import { createNotification } from './notifications';
-import { TOURNAMENT_KAMPE_PATH, tournamentDefaultName } from './tournamentCopy.js';
+import { tournamentDefaultName, tournamentFormatLabel } from './tournamentCopy.js';
 
 function isMissingEntityRpc(error) {
   const msg = String(error?.message || error || '').toLowerCase();
@@ -20,8 +20,8 @@ export async function notifyAmericanoTournamentFull(tournament, actorUserId) {
   const err = await createNotification(
     creatorId,
     'americano_full',
-    'Americano/Mexicano er fuld! 🎾',
-    `Alle ${slotsLabel}pladser er tilmeldt i "${name}". Du kan starte Americano/Mexicano under ${TOURNAMENT_KAMPE_PATH}.`,
+    `Din ${tournamentFormatLabel(tournament.format)} er fuld 🎾`,
+    `Alle ${slotsLabel}pladser i "${name}" er taget. Du starter den, når I står på banen.`,
     null,
     { entityType: 'americano', entityId: tournament.id },
   );
@@ -45,8 +45,8 @@ export async function notifyLeagueFull(league) {
   const err = await createNotification(
     creatorId,
     'league_full',
-    'Ligaen er fuld! 🎾',
-    `Der er tilmeldt ${maxTeams} hold i "${name}". Du kan starte ligaen under Kampe → Liga.`,
+    'Ligaen er fuld 🎾',
+    `Alle ${maxTeams} hold er på plads i "${name}". Du kan starte den nu.`,
     null,
     { entityType: 'league', entityId: league.id },
   );

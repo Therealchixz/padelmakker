@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { createNotificationsForUsers } from './notifications';
-import { TOURNAMENT_ELO_LABEL, TOURNAMENT_KAMPE_PATH, tournamentDefaultName } from './tournamentCopy.js';
+import { TOURNAMENT_ELO_LABEL, tournamentDefaultName, tournamentFormatLabel } from './tournamentCopy.js';
 
 function isMissingEntityRpc(error) {
   const msg = String(error?.message || error || '').toLowerCase();
@@ -23,8 +23,8 @@ export async function notifyAmericanoTournamentCompleted(tournament, actorUserId
     .filter((id) => String(id) !== String(actorUserId));
   if (ids.length === 0) return;
 
-  const title = 'Americano/Mexicano afsluttet 🏆';
-  const body = `"${name}" er afsluttet. Se resultater og ${TOURNAMENT_ELO_LABEL} under ${TOURNAMENT_KAMPE_PATH}.`;
+  const title = `${tournamentFormatLabel(tournament.format)} er slut 🏆`;
+  const body = `Se stillingen i "${name}", og hvad du fik i ${TOURNAMENT_ELO_LABEL}.`;
 
   const err = await createNotificationsForUsers(ids, 'americano_completed', title, body, null, {
     entityType: 'americano',
@@ -57,8 +57,8 @@ export async function notifyLeagueCompleted(league, actorUserId) {
   const ids = [...idSet].filter((id) => String(id) !== String(actorUserId));
   if (ids.length === 0) return;
 
-  const title = 'Liga afsluttet 🏆';
-  const body = `"${name}" er afsluttet. Se ranglisten under Kampe → Liga.`;
+  const title = 'Ligaen er slut 🏆';
+  const body = `Se, hvem der vandt "${name}", og hvor I endte.`;
 
   const err = await createNotificationsForUsers(ids, 'league_completed', title, body, null, {
     entityType: 'league',
