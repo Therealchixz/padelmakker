@@ -66,12 +66,10 @@ test('ingen skærm åbner på et gammelt valg fra sidst', () => {
 
 test('chatten er den samme på 2v2, turnering og ligahold', () => {
   const event = read('src/components/chat/EventChat.jsx');
-  for (const f of ['src/components/chat/EventChat.jsx', 'src/dashboard/LigaTeamChatPanel.jsx']) {
-    const s = read(f);
-    assert.match(s, /<ChatMessageList\b/, f);
-    assert.match(s, /<ChatInputBar\b/, f);
-  }
+  assert.match(event, /<ChatMessageList\b/);
+  assert.match(event, /<ChatInputBar\b/);
   assert.match(event, /Prøv igen/);
+  assert.match(read('src/dashboard/LigaTeamChatPanel.jsx'), /<EventChat\b/);
   assert.match(read('src/dashboard/KampeTab.jsx'), /<EventChat\b/);
   assert.match(read('src/features/americano/AmericanoChatPanel.tsx'), /<EventChat\b/);
 });

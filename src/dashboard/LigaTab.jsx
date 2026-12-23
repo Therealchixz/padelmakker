@@ -14,19 +14,23 @@ import { LigaDetailSheet } from './LigaDetailSheet';
 import { LigaScheduleSheet } from './LigaScheduleSheet';
 import { LigaTeamProfileSheet } from './LigaTeamProfileSheet';
 import { LigaSelectedDetail } from './LigaSelectedDetail';
+import { teamHasPlayer } from './LigaParts';
 import { LigaOverview } from './LigaOverview';
 import { KampeListHead, KampeListSkeleton } from '../components/kampe/KampeListParts';
 import { KampeDetailState } from '../components/kampe/KampeDetailState';
 import { ErrorState } from '../components/ScreenState';
 import { LigaTilmeldScreen } from './LigaTilmeldScreen';
-import { computeStandings, assignDivisionsByElo } from '../lib/ligaStandings';
+import { assignDivisionsByElo } from '../lib/ligaStandings';
 import {
   buildInitialLeagueMatches,
   buildNextLeagueRound,
   divisionGroupsFromTeams,
+  leagueRanking,
+  leagueTeamRank,
   resolveLigaMatchSystem,
 } from '../lib/ligaSchedule';
-import { getLigaBadge, ligaMatchSystemLabel } from '../lib/ligaDisplayUtils';
+import { APP_REGIONS, leagueRegionLabel } from '../lib/appRegions';
+import { ligaMatchSystemLabel } from '../lib/ligaDisplayUtils';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
@@ -38,6 +42,7 @@ import { LigaSchedulePicker } from './LigaSchedulePicker';
 import { formatMatchDateDa } from '../lib/matchDisplayUtils';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
 import { buildAdminChatPath } from '../lib/adminContactUtils';
+import { shareLeague, shareResultToastMessage } from '../lib/shareUtils';
 import {
   parseKampeDetailRoute,
   buildKampeLigaDetailPath,
@@ -189,7 +194,6 @@ export function LigaTab({
   const [creatorAreasByUserId, setCreatorAreasByUserId] = useScreenState(`${cacheKey}:creatorAreasByUserId`, {});
   const [creatorProfilesByUserId, setCreatorProfilesByUserId] = useScreenState(`${cacheKey}:creatorProfilesByUserId`, {});
   const [busyId, setBusyId] = useState(null);
-  const [openManageTools, setOpenManageTools] = useState({});
 
   // Create league form (admin) — controlled by parent if props provided
   const [createOpenLocal, setCreateOpenLocal] = useState(false);
@@ -215,9 +219,6 @@ export function LigaTab({
 
   // Report result
   const [reportingMatch, setReportingMatch] = useState(null);
-  const [scoreText, setScoreText] = useState('');
-  const [selectedWinnerId, setSelectedWinnerId] = useState(null);
-  const [confirmPending, setConfirmPending] = useState(null); // { match, winnerId }
   const [selectedLeagueId, setSelectedLeagueId] = useState(null);
   const [scheduleLeagueId, setScheduleLeagueId] = useState(null);
   const [profileTeam, setProfileTeam] = useState(null);
@@ -601,22 +602,31 @@ export function LigaTab({
     finally { setBusyId(null); }
   };
 
-  const cancelReporting = () => {
-    setReportingMatch(null); setScoreText(''); setSelectedWinnerId(null); setConfirmPending(null);
+  const shareThisLeague = async (league, teamCount) => {
+    const result = await shareLeague({ league, teamCount });
+    const msg = shareResultToastMessage(result);
+    if (msg) showToast(msg);
   };
 
-  const reportResult = async (match, winnerId, score) => {
+  /** Resultatet tæller med det samme og kan kun rettes af admin, så der spørges én gang til. */
+  const reportResult = async (match, winner, score) => {
+    const ok = await ask({
+      message: `${winner.name} vandt ${score}. Resultatet kan ikke ændres bagefter. Er det rigtigt?`,
+      confirmLabel: 'Ja, gem',
+      cancelLabel: 'Ret',
+    });
+    if (!ok) return;
     setBusyId(match.id);
     try {
       const { error } = await supabase.from('league_matches').update({
-        winner_id: winnerId,
+        winner_id: winner.id,
         score_text: score || null,
         status: 'reported',
         reported_by: user.id,
       }).eq('id', match.id);
       if (error) throw error;
-      showToast('Resultat registreret! 🎾');
-      cancelReporting();
+      showToast('Resultatet er gemt.', 'success');
+      setReportingMatch(null);
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -842,8 +852,6 @@ export function LigaTab({
     finally { setBusyId(null); }
   };
 
-  const toggleManageTools = (id) => setOpenManageTools((prev) => ({ ...prev, [id]: !prev[id] }));
-
   const closeDetailSheet = () => {
     const openId = embedInKampe ? embedDetailLeagueId : selectedLeagueId;
     if (teamFormLeagueId === openId) {
@@ -868,7 +876,7 @@ export function LigaTab({
     }
     if (detailFetchStatus !== 'ready') setDetailFetchStatus('ready');
     if (embedTeamId) {
-      const teams = teamsByLeague[lid] || [];
+      const teams = allTeamsByLeague[lid] || [];
       if (teams.length === 0 && (loading || detailFetchStatus === 'loading')) return;
       if (!teams.some((t) => String(t.id) === embedTeamId)) {
         navigate(buildKampeLigaDetailPath(lid), { replace: true });
@@ -879,18 +887,22 @@ export function LigaTab({
     if (st === 'registration' || st === 'active' || st === 'completed') {
       setView(st);
     }
-  }, [embedDetailLeagueId, embedTeamId, tabActive, embedInKampe, loading, leagues, teamsByLeague, navigate, detailFetchStatus]);
+  }, [embedDetailLeagueId, embedTeamId, tabActive, embedInKampe, loading, leagues, allTeamsByLeague, navigate, detailFetchStatus]);
+
+  const leagueRegion = useCallback(
+    (league) => leagueRegionLabel(league, creatorAreasByUserId[String(league?.created_by)]),
+    [creatorAreasByUserId],
+  );
 
   const leaguesMatchingListFilters = useMemo(() => leagues.filter((l) => {
     if (scope === 'mine' && !myTeamByLeague[l.id] && l.created_by !== user.id) return false;
-    if (listRegionFilter && !profileAreaMatchesKampeRegionFilter(creatorAreasByUserId[String(l.created_by)], listRegionFilter)) return false;
+    if (listRegionFilter && !profileAreaMatchesKampeRegionFilter(leagueRegion(l), listRegionFilter)) return false;
     if (search) {
       const q = search.toLowerCase();
       if (!l.name?.toLowerCase().includes(q) && !l.description?.toLowerCase().includes(q)) return false;
     }
     return true;
-  }), [leagues, scope, myTeamByLeague, user?.id, listRegionFilter, creatorAreasByUserId, search]);
-
+  }), [leagues, scope, myTeamByLeague, user?.id, listRegionFilter, leagueRegion, search]);
 
   // Liga-oversigten (H): alle ligaer paa én side, delt efter status.
   const overviewData = useMemo(() => {
@@ -899,22 +911,20 @@ export function LigaTab({
       const teams = teamsByLeague[league.id] || [];
       const regTeams = allTeamsByLeague[league.id] || [];
       const myTeam = myTeamByLeague[league.id];
-      const regionLabel = creatorAreasByUserId[String(league.created_by)] || '';
+      const regionLabel = leagueRegion(league);
       const maxTeams = Number(league.max_teams) || null;
-      const totalRounds = league.total_rounds || (maxTeams ? Math.max(1, maxTeams - 1) : null);
       if (league.status === 'registration') {
-        out.open.push({ league, regionLabel, regCount: regTeams.length, maxTeams, joined: !!myTeam, totalRounds });
+        out.open.push({ league, regionLabel, regCount: regTeams.length, maxTeams, joined: !!myTeam });
       } else if (league.status === 'active') {
         const matches = matchesByLeague[league.id] || [];
-        const standings = computeStandings(teams, matches, { pointsWin: league.points_win, pointsDraw: league.points_draw, pointsLoss: league.points_loss });
-        const rankIdx = myTeam ? standings.findIndex((t) => t.id === myTeam.id) : -1;
-        out.active.push({ league, regionLabel, teamCount: teams.length, totalRounds, myTeamRank: rankIdx >= 0 ? rankIdx + 1 : null });
+        const myRank = myTeam ? leagueTeamRank(league, leagueRanking(league, teams, matches), myTeam.id) : null;
+        out.active.push({ league, regionLabel, teamCount: teams.length, totalRounds: league.total_rounds, myTeamRank: myRank?.rank ?? null });
       } else if (league.status === 'completed') {
         out.completed.push({ league, regionLabel });
       }
     }
     return out;
-  }, [leaguesMatchingListFilters, teamsByLeague, allTeamsByLeague, myTeamByLeague, creatorAreasByUserId, matchesByLeague]);
+  }, [leaguesMatchingListFilters, teamsByLeague, allTeamsByLeague, myTeamByLeague, leagueRegion, matchesByLeague]);
 
   useEffect(() => {
     onFilteredCountChange?.(overviewData.open.length + overviewData.active.length);
@@ -938,12 +948,33 @@ export function LigaTab({
     [scheduleLeagueIdEffective, leagues],
   );
   const routeProfileTeam = embedTeamId && selectedLeague
-    ? (teamsByLeague[selectedLeague.id] || []).find((t) => String(t.id) === embedTeamId)
+    ? (allTeamsByLeague[selectedLeague.id] || []).find((t) => String(t.id) === embedTeamId)
     : null;
   const activeProfileTeam = routeProfileTeam || profileTeam;
   const showTeamProfile = embedInKampe ? !!routeProfileTeam : !!profileTeam;
   const activeProfileLeagueId = profileTeamLeagueId || embedDetailLeagueId;
 
+
+  /** "Sig ja" til en holdinvitation: på listen og på ligaens egen side, hvor beskeden fører hen. */
+  const inviteCard = (invite) => {
+    const league = leagues.find((l) => l.id === invite.league_id);
+    const busy = busyId === invite.id + '-accept' || busyId === invite.id + '-decline';
+    return (
+      <section key={invite.id} className="pm-lh-invite" aria-label={`Holdinvitation: ${invite.name}`}>
+        <span className="pm-lh-invite-eyebrow">Holdinvitation</span>
+        <h3>{invite.name}</h3>
+        <p>{invite.player1_name} vil have dig med i {league?.name || 'en liga'}.</p>
+        <div className="pm-lh-invite-actions">
+          <button type="button" className="pm-lh-invite-yes" onClick={() => acceptInvite(invite)} disabled={busy}>
+            {busyId === invite.id + '-accept' ? 'Siger ja…' : <><Check size={16} strokeWidth={3} aria-hidden /> Sig ja</>}
+          </button>
+          <button type="button" className="pm-lh-invite-no" onClick={() => declineInvite(invite)} disabled={busy}>
+            Nej tak
+          </button>
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div>
@@ -995,7 +1026,6 @@ export function LigaTab({
         const ligaStartDateError = fieldValidationMessage(createFieldError, 'start_date');
         const ligaEndDateError = fieldValidationMessage(createFieldError, 'end_date');
         const ligaDeadlineError = fieldValidationMessage(createFieldError, 'registration_deadline');
-        const REGIONS = ['Region Midtjylland', 'Region Hovedstaden', 'Region Sjælland', 'Region Syddanmark', 'Region Nordjylland'];
         /** Valg til "Maks. antal hold" i opret-guiden (tom = ingen grænse). */
         const LIGA_MAX_TEAMS_OPTIONS = [4, 6, 8, 10, 12, 16, 20, 24, 32];
         const MATCH_SYSTEMS = [
@@ -1062,7 +1092,7 @@ export function LigaTab({
                   style={ligaInputStyle}
                 >
                   <option value="">Vælg region</option>
-                  {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                  {APP_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
               <div className="pm-field">
@@ -1273,25 +1303,7 @@ export function LigaTab({
       {/* Ventende invitationer */}
       {pendingInvites.length > 0 && (
         <div className="pm-lh-invites">
-          {pendingInvites.map(invite => {
-            const league = leagues.find(l => l.id === invite.league_id);
-            const busy = busyId === invite.id + '-accept' || busyId === invite.id + '-decline';
-            return (
-              <section key={invite.id} className="pm-lh-invite" aria-label={`Holdinvitation: ${invite.name}`}>
-                <span className="pm-lh-invite-eyebrow">Holdinvitation</span>
-                <h3>{invite.name}</h3>
-                <p>{invite.player1_name} vil have dig med i {league?.name || 'en liga'}.</p>
-                <div className="pm-lh-invite-actions">
-                  <button type="button" className="pm-lh-invite-yes" onClick={() => acceptInvite(invite)} disabled={busy}>
-                    {busyId === invite.id + '-accept' ? 'Siger ja…' : <><Check size={16} strokeWidth={3} aria-hidden /> Sig ja</>}
-                  </button>
-                  <button type="button" className="pm-lh-invite-no" onClick={() => declineInvite(invite)} disabled={busy}>
-                    Nej tak
-                  </button>
-                </div>
-              </section>
-            );
-          })}
+          {pendingInvites.map(inviteCard)}
         </div>
       )}
 
@@ -1337,126 +1349,53 @@ export function LigaTab({
         const regTeams = allTeamsByLeague[selectedLeague.id] || [];
         const matches = matchesByLeague[selectedLeague.id] || [];
         const myTeam = myTeamByLeague[selectedLeague.id];
-        const joined = !!myTeam;
-        const standings = computeStandings(teams, matches, { pointsWin: selectedLeague.points_win, pointsDraw: selectedLeague.points_draw, pointsLoss: selectedLeague.points_loss });
-        const maxTeams = selectedLeague.max_teams || regTeams.length || teams.length;
+        const invite = pendingInvites.find((t) => t.league_id === selectedLeague.id);
+        const isCreator = selectedLeague.created_by === user.id;
+        const busy = busyId === selectedLeague.id || (typeof busyId === 'string' && busyId.startsWith(selectedLeague.id + '-'));
+        const creatorProfile = creatorProfilesByUserId[String(selectedLeague.created_by)];
         // Pladser reserveres af ready + pending (indtil invitation afvises).
         // "Liga fuld"-notifikation bruger kun ready-hold (se maybeNotifyLeagueFull).
-        const regTeamCount = regTeams.length;
-        const isFull = selectedLeague.max_teams && regTeamCount >= selectedLeague.max_teams;
-        const showTeamForm = teamFormLeagueId === selectedLeague.id;
-        const isCreator = selectedLeague.created_by === user.id;
-        const canManageTeams = isAdmin || isCreator;
-        const manageToolsOpen = !!openManageTools[selectedLeague.id];
-        const busy = busyId === selectedLeague.id || (typeof busyId === 'string' && busyId.startsWith(selectedLeague.id + '-'));
-        const regionLabel = creatorAreasByUserId[String(selectedLeague.created_by)] || '';
-        const creatorProfile = creatorProfilesByUserId[String(selectedLeague.created_by)];
-        const creatorLabel = String(creatorProfile?.full_name || creatorProfile?.name || '').trim();
-        const creatorInTeams = [...regTeams, ...teams].some(
-          (t) => String(t.player1_id) === String(selectedLeague.created_by)
-            || String(t.player2_id) === String(selectedLeague.created_by),
-        );
-        const totalRounds = selectedLeague.total_rounds || (maxTeams > 0 ? Math.max(1, maxTeams - 1) : null);
-        const badge = getLigaBadge(selectedLeague, { regTeamCount, maxTeams, totalRounds });
-        const teamCount = selectedLeague.status === 'registration' ? regTeamCount : teams.length;
-
-        let footer = null;
-        if (selectedLeague.status === 'registration' && !joined && !isFull && !showTeamForm) {
-          footer = (
-            <button
-              type="button"
-              className="pm-liga-v2-primary-cta"
-              style={{ ...btn(true), background: 'var(--pm-lime)', borderColor: 'transparent', color: 'var(--pm-on-lime)', boxShadow: 'none' }}
-              onClick={() => setTeamFormLeagueId(selectedLeague.id)}
-            >
-              <Plus size={15} /> Tilmeld dit hold
-            </button>
-          );
-        } else if (selectedLeague.status === 'active') {
-          footer = (
-            <button
-              type="button"
-              className="pm-liga-v2-secondary-cta"
-              style={btn(false)}
-              onClick={() => openLigaSchedule(selectedLeague.id)}
-            >
-              Se kampplan & resultater
-            </button>
-          );
-        } else if (selectedLeague.status === 'completed') {
-          footer = (
-            <button
-              type="button"
-              className="pm-liga-v2-secondary-cta"
-              style={btn(false)}
-              onClick={() => openLigaSchedule(selectedLeague.id)}
-            >
-              Se sæsonoversigt
-            </button>
-          );
-        }
+        const shownTeams = selectedLeague.status === 'registration' ? regTeams : teams;
 
         return (
           <LigaDetailSheet
-            open
-            presentation={embedInKampe ? 'page' : 'sheet'}
             onClose={closeDetailSheet}
             league={selectedLeague}
-            regionLabel={regionLabel}
-            teamCount={teamCount}
-            totalRounds={totalRounds}
-            badgeLabel={badge.label}
-            badgeTone={badge.tone}
-            footer={footer}
-            creatorInTeams={creatorInTeams}
-            creatorLabel={creatorLabel}
-            currentUserId={user.id}
+            regionLabel={leagueRegion(selectedLeague)}
+            teams={shownTeams}
+            matches={matches}
+            myTeam={myTeam}
           >
             <LigaSelectedDetail
+              key={selectedLeague.id}
               league={selectedLeague}
               user={user}
               teams={teams}
               regTeams={regTeams}
               matches={matches}
               myTeam={myTeam}
-              standings={standings}
-              joined={joined}
-              maxTeams={maxTeams}
-              filled={regTeamCount}
+              invite={invite ? inviteCard(invite) : null}
+              standings={leagueRanking(selectedLeague, teams, matches)}
+              creatorLabel={String(creatorProfile?.full_name || creatorProfile?.name || '').trim()}
+              creatorInTeams={shownTeams.some((t) => teamHasPlayer(t, selectedLeague.created_by))}
               busyId={busyId}
               busy={busy}
               isAdmin={isAdmin}
               isCreator={isCreator}
-              canManageTeams={canManageTeams}
-              showTeamForm={false}
-              teamName={teamName}
-              setTeamName={setTeamName}
-              selectedPartner={selectedPartner}
-              setSelectedPartner={setSelectedPartner}
-              onCreateTeam={() => createTeam(selectedLeague.id)}
-              onCancelTeamForm={() => { setTeamFormLeagueId(null); setTeamName(''); setSelectedPartner(null); }}
+              canManageTeams={isAdmin || isCreator}
+              onSignUp={() => setTeamFormLeagueId(selectedLeague.id)}
+              onShare={() => void shareThisLeague(selectedLeague, regTeams.length)}
+              onSchedule={() => openLigaSchedule(selectedLeague.id)}
               onLeaveLeague={() => leaveLeague(selectedLeague.id)}
               onKickTeam={kickTeam}
               onTeamProfile={(t) => openLigaTeamProfile(selectedLeague.id, t)}
-              onPlayerClick={openProfile}
-              manageToolsOpen={manageToolsOpen}
-              toggleManageTools={() => toggleManageTools(selectedLeague.id)}
               onStartLeague={() => startLeague(selectedLeague)}
               onNextRound={() => nextRound(selectedLeague)}
               onCompleteLeague={() => completeLeague(selectedLeague)}
               onDeleteLeague={isAdmin || (isCreator && selectedLeague.status === 'registration') ? () => deleteLeague(selectedLeague) : undefined}
               reportingMatch={reportingMatch}
               setReportingMatch={setReportingMatch}
-              scoreText={scoreText}
-              setScoreText={setScoreText}
-              selectedWinnerId={selectedWinnerId}
-              setSelectedWinnerId={setSelectedWinnerId}
-              confirmPending={confirmPending}
-              setConfirmPending={setConfirmPending}
-              cancelReporting={cancelReporting}
-              reportResult={reportResult}
-              showToast={showToast}
-              matchesByLeague={matchesByLeague}
+              onReportResult={reportResult}
             />
           </LigaDetailSheet>
         );
@@ -1478,38 +1417,28 @@ export function LigaTab({
 
       {scheduleLeague ? (
         <LigaScheduleSheet
-          open
-          presentation={embedInKampe ? 'page' : 'sheet'}
           onClose={() => closeLigaSchedule(scheduleLeague.id)}
           league={scheduleLeague}
           teams={teamsByLeague[scheduleLeague.id] || []}
           matches={matchesByLeague[scheduleLeague.id] || []}
           myTeam={myTeamByLeague[scheduleLeague.id]}
-          currentRound={scheduleLeague.current_round}
-          totalRounds={scheduleLeague.total_rounds}
         />
       ) : null}
 
       {showTeamProfile && activeProfileTeam ? (
         <LigaTeamProfileSheet
-          open
-          presentation={embedInKampe ? 'page' : 'sheet'}
+          key={activeProfileTeam.id}
           onClose={() => closeLigaTeamProfile(activeProfileLeagueId)}
           team={activeProfileTeam}
-          leagueId={activeProfileLeagueId}
-          matches={activeProfileLeagueId ? (matchesByLeague[activeProfileLeagueId] || []) : []}
+          league={leagues.find((l) => l.id === activeProfileLeagueId) || null}
+          teams={teamsByLeague[activeProfileLeagueId] || []}
+          matches={matchesByLeague[activeProfileLeagueId] || []}
           onPlayerClick={openProfile}
-          onOpenInMessages={(teamId) => {
-            closeLigaTeamProfile(activeProfileLeagueId);
-            navigate(`/dashboard/beskeder?hold=${teamId}`);
-          }}
+          onOpenInMessages={(teamId) => navigate(`/dashboard/beskeder?hold=${teamId}`)}
           userId={user.id}
           userName={user.full_name || user.name || 'Spiller'}
           userAvatar={user.avatar}
-          canWriteTeamChat={
-            isAdmin
-            || (activeProfileLeagueId ? !!myTeamByLeague[activeProfileLeagueId] : false)
-          }
+          canWriteTeamChat={isAdmin || Boolean(myTeamByLeague[activeProfileLeagueId])}
           showToast={showToast}
         />
       ) : null}

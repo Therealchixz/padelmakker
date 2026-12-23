@@ -82,7 +82,7 @@ test('filter-sider uden Kanaler-sektion; KampeFilterSheet uden søger-toggle', (
   const sheet = readFileSync(join(root, 'src/components/kampe/KampeFilterSheet.jsx'), 'utf8');
   assert.doesNotMatch(makkerPage, /Kanaler/);
   assert.doesNotMatch(matchPage, /Kanaler/);
-  assert.match(makkerPage, /Mit makker-filter/);
+  assert.match(makkerPage, />Besked om nye makkere</);
   assert.match(matchPage, /Vælg hvilke kampe du vil have besked om/);
   assert.doesNotMatch(sheet, /Søger kamp/);
   assert.doesNotMatch(sheet, /showSeekingToggle/);

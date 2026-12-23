@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { leagueRegionLabel } from '../../src/lib/appRegions.js';
 import { buildOpenEvents, filterOpenEvents } from '../../src/lib/openEvents.js';
 
 const raw = {
@@ -67,4 +68,12 @@ test('søgning og filtre gælder også turneringer og ligaer', () => {
 test('listen henter kun åbne turneringer fra i dag og frem', () => {
   const src = readFileSync(new URL('../../src/lib/openEventsFetch.js', import.meta.url), 'utf8');
   assert.match(src, /\.eq\('status', 'registration'\)\s*\.gte\('tournament_date', copenhagenTodayYmd\(\)\)/);
+});
+
+test('en liga viser sit eget område, og kun opretterens, når den ikke har et', () => {
+  assert.equal(leagueRegionLabel({ region: 'Fyn' }, 'Nordjylland'), 'Fyn');
+  assert.equal(leagueRegionLabel({ region: null }, 'Nordjylland'), 'Nordjylland');
+  assert.equal(buildOpenEvents(raw, 'me').leagues[0].regionLabel, 'Nordjylland');
+  const own = { ...raw, leagues: [{ ...raw.leagues[0], region: 'Fyn' }] };
+  assert.equal(buildOpenEvents(own, 'me').leagues[0].regionLabel, 'Fyn');
 });

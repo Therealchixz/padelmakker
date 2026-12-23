@@ -1,172 +1,150 @@
-import { countLabel } from '../lib/danishCount';
-import { ChevronLeft } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import '../styles/kampdetalje.css';
+import '../styles/liga-detalje.css';
 import { AvatarCircle } from '../components/AvatarCircle';
-import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
-import { LigaTeamChatPanel } from './LigaTeamChatPanel';
 import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
+import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
+import { countLabel } from '../lib/danishCount';
+import { ligaIsKnockout } from '../lib/ligaDisplayUtils';
+import { leagueRanking, leagueTeamRank } from '../lib/ligaSchedule';
+import { LigaMatchRow, TeamAvatars, pendingTeamLabel, teamHasPlayer } from './LigaParts';
+import { LigaTeamChatPanel } from './LigaTeamChatPanel';
 
-function computeStreak(matches, teamId) {
-  const teamMatches = matches
-    .filter((m) => m.status === 'reported' && m.winner_id && (m.team1_id === teamId || m.team2_id === teamId))
-    .sort((a, b) => (a.round_number || 0) - (b.round_number || 0));
-  if (teamMatches.length === 0) return null;
-  let streak = 0;
-  let kind = null;
-  for (let i = teamMatches.length - 1; i >= 0; i--) {
-    const won = teamMatches[i].winner_id === teamId;
-    const current = won ? 'W' : 'L';
-    if (kind == null) {
-      kind = current;
-      streak = 1;
-    } else if (current === kind) {
-      streak++;
-    } else {
-      break;
-    }
-  }
-  if (!kind) return null;
-  const won = kind === 'W';
-  return { won, text: won ? countLabel(streak, 'sejr', 'sejre') : countLabel(streak, 'tabt', 'tabte') };
+/** Hvor mange kampe holdet har vundet eller tabt i træk til sidst: "2 sejre" eller "1 nederlag". */
+function streakLabel(played, teamId) {
+  const newestFirst = [...played].sort((a, b) => (b.round_number || 0) - (a.round_number || 0));
+  if (newestFirst.length === 0) return '';
+  const won = newestFirst[0].winner_id === teamId;
+  const breakAt = newestFirst.findIndex((m) => (m.winner_id === teamId) !== won);
+  const count = breakAt === -1 ? newestFirst.length : breakAt;
+  return won ? countLabel(count, 'sejr', 'sejre') : countLabel(count, 'nederlag', 'nederlag');
 }
 
+function rankLine(league, teams, matches, team) {
+  // I knockout er man enten med eller ude; en plads midt i det hele giver ikke mening.
+  if (!league || !['active', 'completed'].includes(league.status) || ligaIsKnockout(league)) return '';
+  const place = leagueTeamRank(league, leagueRanking(league, teams, matches), team.id);
+  if (!place) return '';
+  const division = Number(league.num_divisions) > 1 ? ` i division ${Number(team.division) || 1}` : '';
+  return `Nr. ${place.rank} af ${place.of}${division}`;
+}
+
+/** Et holds side i en liga: hvem de er, hvordan det går, deres kampe og chatten med dem. */
 export function LigaTeamProfileSheet({
-  open,
   onClose,
-  presentation = 'sheet',
   team,
-  leagueId = null,
+  league,
+  teams = [],
   matches = [],
   onPlayerClick,
   onOpenInMessages,
-  userId = null,
+  userId,
   userName = 'Spiller',
   userAvatar = null,
   canWriteTeamChat = false,
   showToast,
 }) {
-  const isPage = presentation === 'page';
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open && !isPage,
-  });
-
-  if (!open || !team) return null;
-
-  const wins = matches.filter((m) => m.status === 'reported' && m.winner_id === team.id).length;
-  const losses = matches.filter((m) => {
-    if (m.status !== 'reported' || !m.winner_id) return false;
-    return (m.team1_id === team.id || m.team2_id === team.id) && m.winner_id !== team.id;
-  }).length;
-  const winRate = wins + losses > 0 ? Math.round((wins / (wins + losses)) * 100) : 0;
-  const streak = computeStreak(matches, team.id);
-  const streakIsWin = Boolean(streak?.won);
-
+  const [chatOpen, setChatOpen] = useState(true);
+  const mine = teamHasPlayer(team, userId);
+  const pending = team.status === 'pending';
+  const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
+  const teamMatches = matches
+    .filter((m) => m.team1_id === team.id || m.team2_id === team.id)
+    .sort((a, b) => (a.round_number || 0) - (b.round_number || 0));
+  const played = teamMatches.filter((m) => m.status === 'reported' && m.winner_id);
+  const wins = played.filter((m) => m.winner_id === team.id).length;
   const players = [
-    { id: team.player1_id, name: team.player1_name, avatar: team.player1_avatar, role: 'Holdkaptajn' },
-    { id: team.player2_id, name: team.player2_name, avatar: team.player2_avatar, role: 'Makker' },
+    { id: team.player1_id, name: team.player1_name, avatar: team.player1_avatar },
+    { id: team.player2_id, name: team.player2_name, avatar: team.player2_avatar, pending },
   ];
 
-  const teamBody = (
-    <div className="pm-liga-v2-team-body">
-      <div className="pm-liga-v2-team-info">
-        <div className="pm-liga-v2-team-head">
-          <div className="pm-liga-v2-team-avatars">
-            <AvatarCircle avatar={team.player1_avatar} name={team.player1_name} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar" />
-            <AvatarCircle avatar={team.player2_avatar} name={team.player2_name} size={52} emojiSize="22px" className="pm-liga-v2-team-avatar pm-liga-v2-team-avatar--overlap" />
-          </div>
-          <div>
-            <div className="pm-liga-v2-team-kicker">Hold</div>
-            {!isPage ? <h2 className="pm-liga-v2-team-title">{team.name}</h2> : null}
-          </div>
-        </div>
-
-        <div className="pm-liga-v2-team-stats">
-          <div className="pm-liga-v2-team-stat">
-            <div className="pm-liga-v2-team-stat-val">{wins}-{losses}</div>
-            <div className="pm-liga-v2-team-stat-lbl">Sejre</div>
-          </div>
-          <div className="pm-liga-v2-team-stat">
-            <div className="pm-liga-v2-team-stat-val pm-liga-v2-team-stat-val--green">{wins + losses > 0 ? `${winRate}%` : '—'}</div>
-            <div className="pm-liga-v2-team-stat-lbl">Vundet</div>
-          </div>
-          <div className="pm-liga-v2-team-stat">
-            <div className={`pm-liga-v2-team-stat-val${streakIsWin ? ' pm-liga-v2-team-stat-val--green' : streak ? ' pm-liga-v2-team-stat-val--red' : ''}`}>
-              {streak?.text || '—'}
+  return (
+    <div className="pm-kampe-v2-detail-page pm-kampe-v2-detail-sheet pm-americano-v2-detail-sheet pm-ld">
+      <KampeCreateHeader title="Hold" onBack={onClose} />
+      <div className="pm-americano-v2-detail-scroll">
+        <div className="pm-kd-card pm-ld-teamcard">
+          <TeamAvatars team={team} size={76} />
+          <h2 className="pm-kd-title">{team.name}</h2>
+          <p className="pm-kd-venue">
+            {[league?.name, rankLine(league, teams, matches, team)].filter(Boolean).join(' · ')}
+          </p>
+          {mine || pending ? (
+            <div className="pm-ld-teamcard-tags">
+              {mine ? <span className="pm-kd-tag pm-kd-tag--green">Dit hold</span> : null}
+              {pending ? <span className="pm-kd-tag pm-kd-tag--amber">{pendingTeamLabel(team, userId)}</span> : null}
             </div>
-            <div className="pm-liga-v2-team-stat-lbl">I træk</div>
-          </div>
+          ) : null}
         </div>
 
-        <div className="pm-liga-v2-team-players-label">Spillere</div>
-        <div className="pm-liga-v2-team-players">
-          {players.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="pm-liga-v2-team-player"
-              onClick={() => onPlayerClick?.(p.id, p.name, p.avatar)}
-            >
-              <AvatarCircle avatar={p.avatar} name={p.name} size={40} emojiSize="16px" />
-              <div className="pm-liga-v2-team-player-main">
-                <div className="pm-liga-v2-team-player-name">{p.name}</div>
-                <div className="pm-liga-v2-team-player-role">{p.role}</div>
+        {played.length > 0 ? (
+          <div className="pm-americano-v2-detail-stats pm-ld-teamstats">
+            {[['Vundet', wins], ['Tabt', played.length - wins], ['I træk', streakLabel(played, team.id)]].map(([label, value]) => (
+              <div key={label} className="pm-americano-v2-detail-stat">
+                <span className="pm-americano-v2-detail-stat-label">{label}</span>
+                <span className="pm-americano-v2-detail-stat-value">{value}</span>
               </div>
-            </button>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        ) : null}
 
-      {team?.id && leagueId ? (
-        <div className="pm-liga-v2-team-chat-wrap">
-          {onOpenInMessages ? (
-            <button type="button" className="pm-liga-v2-team-open-messages" onClick={() => onOpenInMessages(team.id)}>
+        <div className="pm-kd-section-h"><h3>Spillere</h3></div>
+        {players.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="pm-kd-slot pm-ld-player"
+            onClick={() => onPlayerClick?.(p.id, p.name, p.avatar)}
+          >
+            <AvatarCircle avatar={p.avatar} name={p.name} size={43} emojiSize="18px" />
+            <span className="pm-ld-team-copy">
+              <b>{p.name}{String(p.id) === String(userId) ? ' (dig)' : ''}</b>
+              {p.pending ? <span className="pm-ld-team-players">Har ikke svaret endnu</span> : null}
+            </span>
+            <ChevronRight size={18} className="pm-kd-action-chevron" aria-hidden />
+          </button>
+        ))}
+
+        {teamMatches.length > 0 ? (
+          <>
+            <div className="pm-kd-section-h"><h3>Kampe</h3></div>
+            <div className="pm-kd-card pm-ld-list">
+              {teamMatches.map((m) => (
+                <div key={m.id}>
+                  <h4 className="pm-ld-list-head">Runde {m.round_number}</h4>
+                  <LigaMatchRow match={m} teamsById={teamsById} />
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        <div className="pm-ld-teamchat">
+        <MatchDetailActionCard
+          canUseMatchChat
+          chatLabel={mine ? 'Chat med de andre hold' : `Chat med ${team.name}`}
+          chatOpen={chatOpen}
+          onToggleChat={() => setChatOpen((v) => !v)}
+          chatPanel={(
+            <LigaTeamChatPanel
+              teamId={team.id}
+              leagueId={league?.id}
+              mine={mine}
+              userId={userId}
+              userName={userName}
+              userAvatar={userAvatar}
+              canWrite={canWriteTeamChat}
+              showToast={showToast}
+            />
+          )}
+          extraAction={canWriteTeamChat ? (
+            <button type="button" className="pm-kd-action-btn pm-ld-open-messages" onClick={() => onOpenInMessages(team.id)}>
               Åbn i Beskeder
             </button>
           ) : null}
-          <LigaTeamChatPanel
-            teamId={team.id}
-            leagueId={leagueId}
-            teamName={team.name}
-            userId={userId}
-            userName={userName}
-            userAvatar={userAvatar}
-            canWrite={canWriteTeamChat}
-            showToast={showToast}
-          />
+        />
         </div>
-      ) : null}
+      </div>
     </div>
-  );
-
-  if (isPage) {
-    return (
-      <div className="pm-kampe-v2-detail-page pm-liga-v2-team-page">
-        <KampeCreateHeader title={team.name} onBack={onClose} />
-        {teamBody}
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <button type="button" className="pm-kampe-v2-sheet-backdrop pm-kampe-v2-sheet-backdrop--stacked" aria-label="Luk holdprofil" onClick={onClose} />
-      <div
-        ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-liga-v2-team-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Hold: ${team.name}`}
-      >
-        <div {...dragZoneProps} className="pm-kampe-v2-sheet-drag-header">
-          <div className="pm-kampe-v2-sheet-handle" aria-hidden />
-          <button type="button" className="pm-liga-v2-sheet-back" onClick={onClose}>
-            <ChevronLeft size={16} aria-hidden />
-            Tilbage
-          </button>
-        </div>
-        {teamBody}
-      </div>
-    </>
   );
 }

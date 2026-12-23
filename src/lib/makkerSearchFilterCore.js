@@ -236,7 +236,7 @@ function describeSeekingChannels(prefs, noun, channel) {
 
 export function describeMakkerFilter(prefs, profile = {}) {
   if (!isMakkerFilterConfigured(prefs, profile)) {
-    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg region og gem dit filter.' };
+    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg en region, og tryk Gem.' };
   }
   const parts = [];
   const region = resolveMakkerFilterRegion(prefs, profile);

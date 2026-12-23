@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChatInputBar } from '../components/chat/ChatInputBar';
-import { ChatMessageList } from '../components/chat/ChatMessageList';
+import { EventChat } from '../components/chat/EventChat';
 import {
   fetchLeagueTeamMessages,
   sendLeagueTeamMessage,
@@ -9,10 +8,11 @@ import {
 } from '../lib/leagueTeamChatUtils';
 import { broadcastTeamTyping, subscribeTeamTyping } from '../lib/dmTypingUtils';
 
+/** Chatten med et hold i en liga. Alle hold i ligaen kan skrive her og aftale deres kampe. */
 export function LigaTeamChatPanel({
   teamId,
   leagueId,
-  teamName = '',
+  mine = false,
   userId,
   userName = 'Spiller',
   userAvatar = null,
@@ -23,7 +23,8 @@ export function LigaTeamChatPanel({
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [otherTyping, setOtherTyping] = useState(false);
 
   useEffect(() => {
@@ -35,14 +36,14 @@ export function LigaTeamChatPanel({
 
     let cancelled = false;
     setLoading(true);
-    setError('');
+    setFailed(false);
 
     fetchLeagueTeamMessages(teamId)
       .then((rows) => {
         if (!cancelled) setMessages(rows);
       })
       .catch(() => {
-        if (!cancelled) setError('Kunne ikke hente beskeder.');
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -73,7 +74,7 @@ export function LigaTeamChatPanel({
       typingUnsub();
       setOtherTyping(false);
     };
-  }, [teamId, userId]);
+  }, [teamId, userId, attempt]);
 
   const handleDraftChange = (next) => {
     setDraft(next);
@@ -118,46 +119,25 @@ export function LigaTeamChatPanel({
   };
 
   return (
-    <div className="pm-liga-v2-team-chat-panel">
-      <div className="pm-liga-v2-team-chat-label">
-        Beskeder til {teamName || 'holdet'}
-      </div>
-      <ChatMessageList
-        key={teamId}
-        userId={userId}
-        messages={messages}
-        loading={loading}
-        error={error}
-        emptyText={
-          canWrite
-            ? 'Ingen beskeder endnu. Skriv den første til holdet.'
-            : 'Ingen beskeder endnu.'
-        }
-        groupMode
-        showSenderNames
-        typingVisible={otherTyping}
-        onReact={handleReact}
-      />
-      {canWrite ? (
-        <ChatInputBar
-          value={draft}
-          onChange={handleDraftChange}
-          onSend={handleSend}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void handleSend();
-            }
-          }}
-          placeholder="Skriv til holdet…"
-          disabled={false}
-          sending={sending}
-        />
-      ) : (
-        <p className="pm-liga-v2-team-chat-note">
-          Tilmeld et hold i ligaen for at skrive til andre hold.
-        </p>
-      )}
-    </div>
+    <EventChat
+      chatKey={teamId}
+      userId={userId}
+      messages={messages}
+      loading={loading}
+      failed={failed}
+      onRetry={() => setAttempt((n) => n + 1)}
+      draft={draft}
+      onDraftChange={handleDraftChange}
+      onSend={handleSend}
+      sending={sending}
+      canWrite={canWrite}
+      readOnlyNote="Tilmeld et hold i ligaen for at skrive til de andre hold."
+      emptyText={mine
+        ? 'Ingen beskeder endnu. Her skriver de andre hold til jer om jeres kampe.'
+        : 'Ingen beskeder endnu. Skriv, og aftal hvornår I skal spille.'}
+      placeholder={mine ? 'Skriv et svar…' : 'Skriv til holdet…'}
+      typingVisible={otherTyping}
+      onReact={handleReact}
+    />
   );
 }

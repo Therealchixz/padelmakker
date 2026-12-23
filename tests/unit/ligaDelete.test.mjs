@@ -45,5 +45,8 @@ test('uden holdgrænse: aldrig "Fuld", og ingen "0 hold max" / "0/0"', () => {
   assert.match(read('src/lib/ligaDisplayUtils.js'), /const max = Number\(league\?\.max_teams\) > 0 \?/);
   assert.doesNotMatch(read('src/dashboard/LigaDetailSheet.jsx'), /league\.max_teams \|\| teamCount\} hold max/);
   assert.match(read('src/dashboard/LigaListCard.jsx'), /Frist \{shortDateLabel\(league\.registration_deadline \|\| league\.end_date\)\}/);
-  assert.match(read('src/dashboard/LigaSelectedDetail.jsx'), /\{league\.max_teams \? \(\n\s*<div className="pm-americano-v2-list-progress-row"/);
+  // Optællingen "3/8" og linjen under den vises kun, når der er et højeste antal hold.
+  const detail = read('src/dashboard/LigaSelectedDetail.jsx');
+  assert.match(detail, /\{league\.max_teams \? \(\n\s*<div\n\s*className=\{`pm-americano-v2-detail-progress/);
+  assert.doesNotMatch(detail, /league\.max_teams \|\| teamCount/);
 });

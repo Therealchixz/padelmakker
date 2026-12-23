@@ -29,6 +29,10 @@ export interface PadelMatchResultInputProps {
   onCancel?: () => void;
   /** Om holdnavne kan redigeres (default true) */
   playersEditable?: boolean;
+  /** Må kampen gemmes med ét sæt? I en liga spilles der altid bedst af 3. */
+  allowOneSet?: boolean;
+  /** Hvad der sker, når man sender. I en liga tæller resultatet med det samme. */
+  note?: string;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -204,14 +208,19 @@ function isSetPartiallyFilled(f: SetForm): boolean {
    Komponent
 ═══════════════════════════════════════════════════════════════════════════ */
 
-const RULES_SUMMARY =
-  "Sæt vindes ved 6 games med mindst 2 games forspring (6-0 … 6-4), eller 7-5. Ved 6-6 spilles tiebreak (mindst 7 point, vind med 2). Du kan enten registrere ét afsluttet sæt (fx 6-2) som hele kampen, eller spille bedst af 3 — først til 2 sæt vinder.";
+const SET_RULES =
+  "Sæt vindes ved 6 games med mindst 2 games forspring (6-0 … 6-4), eller 7-5. Ved 6-6 spilles tiebreak (mindst 7 point, vind med 2).";
+const ONE_SET_OR_THREE =
+  "Du kan enten registrere ét afsluttet sæt (fx 6-2) som hele kampen, eller spille bedst af 3 — først til 2 sæt vinder.";
+const BEST_OF_THREE = "I spiller bedst af 3. Først til 2 sæt vinder.";
 
 export default function PadelMatchResultInput({
   initialData = null,
   onSubmit,
   onCancel,
   playersEditable = true,
+  allowOneSet = true,
+  note = "Resultatet sendes til modstanderne, som skal godkende det. Sørg for, at I er enige, før du sender.",
 }: PadelMatchResultInputProps) {
   const [team1, setTeam1] = useState(initialData?.team1 ?? "");
   const [team2, setTeam2] = useState(initialData?.team2 ?? "");
@@ -275,6 +284,7 @@ export default function PadelMatchResultInput({
 
   /** Kun sæt 1 udfyldt og gyldigt — kampen kan gemmes som ét sæt (fx 6-2). */
   const matchCompleteWithOneSet = useMemo(() => {
+    if (!allowOneSet) return false;
     if (!isSetEmpty(forms[1]) || !isSetEmpty(forms[2])) return false;
     if (isSetEmpty(forms[0])) return false;
     const s0 = padelSets[0];
@@ -285,7 +295,7 @@ export default function PadelMatchResultInput({
     };
     if (validatePadelSet(s0n) !== null) return false;
     return getSetWinner(s0n) !== null;
-  }, [forms, padelSets]);
+  }, [allowOneSet, forms, padelSets]);
 
   const setErrors = useMemo(() => {
     return padelSets.map((raw, i) => {
@@ -432,7 +442,7 @@ export default function PadelMatchResultInput({
     const tb = showTiebreak(index);
     const t1Name = team1.trim() || 'Hold 1';
     const t2Name = team2.trim() || 'Hold 2';
-    const note = n === 3
+    const setNote = n === 3
       ? (matchDecidedAfterTwo ? 'Ikke nødvendigt' : 'Kun ved 1–1 i sæt')
       : 'Skal udfyldes';
     const winner = !err && !empty ? getSetWinner(padelSets[index]) : null;
@@ -463,7 +473,7 @@ export default function PadelMatchResultInput({
       >
         <header className="pm-score-set-head">
           <h3>Sæt {n}{n === 3 ? ' (tiebreak)' : ''}</h3>
-          <span>{note}</span>
+          <span>{setNote}</span>
         </header>
 
         {scoreRow('games1', t1Name, 7, winner === 'team1')}
@@ -516,16 +526,14 @@ export default function PadelMatchResultInput({
           efterlod brugeren uden forklaring. Sammenklappet, saa den ikke fylder. */}
       <details className="pm-score-rules">
         <summary>Hvordan regnes et sæt?</summary>
-        <p>{RULES_SUMMARY}</p>
+        <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE}</p>
       </details>
 
       {setCard(0)}
       {setCard(1)}
       {setCard(2)}
 
-      <p className="pm-score-note">
-        Resultatet sendes til modstanderne, som skal godkende det. Sørg for, at I er enige, før du sender.
-      </p>
+      <p className="pm-score-note">{note}</p>
 
       <div className="pm-score-actions">
         {onCancel && (

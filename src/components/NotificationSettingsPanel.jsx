@@ -40,6 +40,7 @@ const hourTabs = (choices, current) => [...new Set([...choices, current])]
 const sectionStyle = { padding: '16px 18px', borderTop: '1px solid ' + theme.border };
 const sectionTitleStyle = { fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: '0 0 10px' };
 const helpStyle = { fontSize: 13, color: theme.textLight, lineHeight: 1.5, margin: '8px 0 0' };
+const linkRowStyle = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent, textAlign: 'left' };
 const smallLabelStyle = { fontSize: 13, fontWeight: 600, color: theme.textMid, margin: '12px 0 6px' };
 
 function SettingRow({ title, hint, checked, onChange, disabled }) {
@@ -71,9 +72,10 @@ export function NotificationSettingsPanel() {
   const [matchNotifyBusy, setMatchNotifyBusy] = useState(false);
   const matchNotifyOn = isMatchNotifyOn(profile);
   const openMatchFilter = () => navigate('/dashboard/kamp-filter', { state: { filterReturnTo: FILTER_RETURN_BESKEDER } });
+  const openMakkerFilter = () => navigate('/dashboard/makker-filter', { state: { filterReturnTo: FILTER_RETURN_BESKEDER } });
   const toggleMatchNotify = async (on) => {
     if (!profile || matchNotifyBusy) return;
-    // Uden region ved vi ikke, hvor kampene skal være: vælg den i Kampfilter først.
+    // Uden region ved vi ikke, hvor kampene skal være: vælg den på siden "Besked om nye kampe" først.
     if (on && !hasSeekingRegion(profile, 'kamp') && !profile.area) {
       openMatchFilter();
       return;
@@ -220,7 +222,7 @@ export function NotificationSettingsPanel() {
         <button
           type="button"
           onClick={openMatchFilter}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent, textAlign: 'left' }}
+          style={linkRowStyle}
         >
           <span style={{ flex: 1 }}>Vælg hvilke kampe</span>
           <ChevronRight size={16} aria-hidden />
@@ -246,6 +248,18 @@ export function NotificationSettingsPanel() {
             </p>
           </div>
         ) : null}
+      </div>
+
+      {/* Slås til og fra ét sted: "Synlig som makker" på Find makker. Her vælges kun hvem (ejeren 23. dec. 2026). */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Nye makkere</h3>
+        <p style={{ ...helpStyle, marginTop: 0 }}>
+          Når en spiller søger makker og passer til dig. Du slår det til og fra med &quot;Synlig som makker&quot; på Find makker.
+        </p>
+        <button type="button" onClick={openMakkerFilter} style={linkRowStyle}>
+          <span style={{ flex: 1 }}>Vælg hvilke makkere</span>
+          <ChevronRight size={16} aria-hidden />
+        </button>
       </div>
 
       <div style={sectionStyle}>

@@ -1,5 +1,7 @@
 import { absoluteUrl, SITE_ORIGIN } from './siteMeta';
 import { buildMatchShareText, shareMatchUrl } from './matchShareText.js';
+import { buildLeagueShareText } from './leagueShareText.js';
+import { buildKampeLigaDetailPath } from './kampeDetailRoutes.js';
 import { buildTournamentShareText, shareTournamentUrl, tournamentFormatLabel } from './tournamentShareText.js';
 
 /**
@@ -90,6 +92,21 @@ export async function shareAmericanoTournament({ tournament, hostName, participa
     title: `${tournamentFormatLabel(tournament)} på PadelMakker`,
     text: buildTournamentShareText(tournament, { hostName, participantCount }),
     url: shareTournamentUrl(SITE_ORIGIN, tournament.id),
+  });
+}
+
+/**
+ * @param {{ league: object, teamCount?: number }} options
+ * @returns {Promise<ShareResult>}
+ */
+export async function shareLeague({ league, teamCount = 0 }) {
+  if (!league?.id) {
+    return { ok: false, method: 'none', error: 'Liga mangler' };
+  }
+  return shareViaWebOrClipboard({
+    title: 'Liga på PadelMakker',
+    text: buildLeagueShareText(league, { teamCount }),
+    url: absoluteUrl(buildKampeLigaDetailPath(league.id)),
   });
 }
 

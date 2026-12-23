@@ -41,7 +41,7 @@ import { isAvatarUrl } from '../lib/avatarUpload';
 import { isDefaultAvatar } from '../components/PadelRacketIcon';
 import { sharePadelMatch, shareInviteFriendToApp } from '../lib/shareUtils';
 import { shareResultToastMessage } from '../lib/shareFeedback';
-import { computeStandings } from '../lib/ligaStandings';
+import { leagueRanking } from '../lib/ligaSchedule';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { countLabel } from '../lib/danishCount';
 import { ErrorState } from '../components/ScreenState';
@@ -573,7 +573,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .select('id, name, tournament_date, updated_at, format').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('leagues')
-          .select('id, name, updated_at, points_win, points_draw, points_loss').eq('status', 'completed')
+          .select('id, name, updated_at, points_win, points_draw, points_loss, match_system').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('matches')
           .select('id, creator_id, date, time, time_end, court_name, level_range, description, created_at').eq('status', 'open')
@@ -635,7 +635,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_elo_history').select('tournament_id, user_id, old_rating, new_rating, change').in('tournament_id', completedAmIds)                                                                     : Promise.resolve({ data: [] }),
         completedLgIds.length ? supabase.from('league_teams').select('id, league_id, name, player1_id, player1_name, player1_avatar, player2_id, player2_name, player2_avatar, elo_combined').eq('status', 'ready').in('league_id', completedLgIds)            : Promise.resolve({ data: [] }),
-        completedLgIds.length ? supabase.from('league_matches').select('league_id, team1_id, team2_id, winner_id, score_text, status').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
+        completedLgIds.length ? supabase.from('league_matches').select('league_id, round_number, team1_id, team2_id, winner_id, score_text, status').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
         creatorIds.length     ? supabase.from('profiles').select('id, full_name, name, avatar, area').in('id', creatorIds)                                                                                                                       : Promise.resolve({ data: [] }),
         regAmIds.length       ? supabase.from('americano_participants').select('tournament_id').in('tournament_id', regAmIds)                                                                                                                     : Promise.resolve({ data: [] }),
         newLigaIds.length     ? supabase.from('league_teams').select('league_id').in('league_id', newLigaIds).eq('status', 'ready')                                                                                                              : Promise.resolve({ data: [] }),
@@ -751,11 +751,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         const lTeams = lgTeams.filter(t => t.league_id === l.id);
         const lMs = lgMatches.filter(m => m.league_id === l.id);
         // Samme regler som ligaens egen tabel, så forsiden ikke kårer en anden vinder.
-        const standings = computeStandings(lTeams, lMs, {
-          pointsWin: l.points_win,
-          pointsDraw: l.points_draw,
-          pointsLoss: l.points_loss,
-        });
+        const standings = leagueRanking(l, lTeams, lMs);
         if (!standings.length) return null;
         return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, champion: standings[0], standings, created_at: l.updated_at };
       }).filter(Boolean);

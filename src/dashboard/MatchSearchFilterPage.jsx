@@ -68,7 +68,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
       return;
     }
     if ((prefs.notify || prefs.feedVisible) && !regionOk) {
-      showToast('Vælg region for at aktivere filteret.');
+      showToast('Vælg en region før du gemmer.');
       return;
     }
     setSaving(true);
@@ -80,7 +80,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
         user,
       );
       await updateProfile(patch);
-      showToast('Mit kamp-filter er gemt');
+      showToast('Dine valg er gemt');
       navigate(returnTo);
     } catch (err) {
       console.warn('save match filter:', err?.message || err);
@@ -101,7 +101,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
         >
           <ChevronLeft size={20} aria-hidden />
         </button>
-        <h1 className="pm-subpage-head-title">Kampfilter</h1>
+        <h1 className="pm-subpage-head-title">Besked om nye kampe</h1>
       </div>
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
       <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 20 }}>
@@ -121,7 +121,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
         }}
       >
         <strong style={{ color: theme.text, display: 'block', marginBottom: 4 }}>
-          {description.configured ? description.summary : 'Filter ikke fuldt sat'}
+          {description.configured ? description.summary : 'Ikke valgt endnu'}
         </strong>
         {description.detail}
       </div>
@@ -130,7 +130,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
       <RegionPickerRow
         value={prefs.region || resolveFilterRegion(prefs, user)}
         onChange={(r) => set({ region: r })}
-        sheetHint="Vælger du din egen landsdel, får du besked om spillere inden for ca. 50 km af din by. Vælger du en anden landsdel, får du besked om hele den."
+        sheetHint="Vælger du din egen landsdel, får du besked om kampe inden for ca. 50 km af din by. Vælger du en anden landsdel, får du besked om hele den."
         subtitle={notifyReachLabel(prefs.region || resolveFilterRegion(prefs, user), user, 'kampe')}
       />
 
@@ -221,7 +221,7 @@ export function MatchSearchFilterPage({ user, showToast }) {
           opacity: saving ? 0.7 : 1,
         }}
       >
-        {saving ? 'Gemmer…' : 'Gem filter'}
+        {saving ? 'Gemmer…' : 'Gem'}
       </button>
       </div>
     </div>

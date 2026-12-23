@@ -187,7 +187,7 @@ export function openMatchMatchesFilter(match, creatorProfile, prefs, profile, my
 
 export function describeMatchFilter(prefs, profile = {}) {
   if (!isMatchFilterConfigured(prefs, profile)) {
-    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg region og gem dit filter.' };
+    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg en region, og tryk Gem.' };
   }
   const parts = [];
   const region = resolveFilterRegion(prefs, profile);
