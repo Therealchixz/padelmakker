@@ -122,7 +122,7 @@
   .pm-kvit-bag { padding: 0 !important; }
   .pm-kvit-bag > .pm-app-modal-content { height: 100%; max-height: none !important; border-radius: 0 !important; }
   .pm-kvit-top { padding-top: calc(env(safe-area-inset-top, 0px) + 26px); }
-  .pm-kvit-foot { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .pm-kvit-foot { padding-bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--pm-cookie-bar-h, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -137,27 +137,53 @@
 .pm-velkommen .pm-kvit-top { padding: calc(env(safe-area-inset-top, 0px) + 30px) max(20px, calc(50% - 230px)) 64px; }
 .pm-velkommen .pm-kvit-body,
 .pm-velkommen .pm-kvit-foot { max-width: 492px; margin-inline: auto; }
-/* Cookie-baren ligger øverst i stakken; plads til den holder "Gå til appen" fri. */
+/* Cookie-baren ligger øverst i stakken; plads til den holder knapperne fri. */
 .pm-velkommen .pm-kvit-foot { padding-bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + var(--pm-cookie-bar-h, 0px)); }
-.pm-velkommen-card { border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); overflow: hidden; }
-.pm-velkommen-card button {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 80px;
-  padding: 14px 16px;
-  border: 0;
-  background: none;
-  color: var(--pm-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pm-velkommen-card button + button { border-top: 1px solid var(--pm-border); }
-.pm-velkommen-card button:active { background: var(--pm-surface-muted); }
-.pm-velkommen-card button > svg { flex-shrink: 0; color: var(--pm-text-light); }
-.pm-velkommen-ic { flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--pm-accent-bg); color: var(--pm-accent); }
-.pm-velkommen-copy { flex: 1; min-width: 0; }
-.pm-velkommen-copy b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
-.pm-velkommen-copy small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-velkommen h1 { margin-top: 10px; outline: none; }
+.pm-velkommen .pm-kvit-top p { text-wrap: pretty; }
+.pm-velkommen .pm-velkommen-hej { margin: 0; font-weight: 700; color: var(--pm-lime); }
+
+/* Dagene: hele linjen kan trykkes, og cirklen til højre viser valget. */
+.pm-velkommen-card { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); overflow: hidden; }
+.pm-velkommen-card label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 18px; box-sizing: border-box; cursor: pointer; }
+.pm-velkommen-card label + label,
+.pm-velkommen-cal { border-top: 1px solid var(--pm-border); }
+.pm-velkommen-card label:has(input:checked) { background: var(--pm-accent-bg); }
+.pm-velkommen-card label > span { flex: 1; min-width: 0; }
+.pm-velkommen-card b { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.pm-velkommen-card small { display: block; margin-top: 1px; font-size: 15px; line-height: 1.35; color: var(--pm-text-mid); }
+.pm-velkommen-card input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pm-velkommen-card i { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--pm-text-light); border-radius: 50%; color: transparent; }
+.pm-velkommen-card input:checked + i { border-color: var(--pm-accent-solid); background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+.pm-velkommen-card label:has(input:focus-visible) { box-shadow: inset 0 0 0 3px var(--pm-accent); }
+.pm-velkommen-card label:first-of-type { border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0; }
+.pm-velkommen-card label:last-child { border-radius: 0 0 var(--pm-radius-lg) var(--pm-radius-lg); }
+.pm-velkommen-cal { padding: 16px 14px 12px; scroll-margin-bottom: calc(150px + var(--pm-cookie-bar-h, 0px)); }
+.pm-velkommen-skjult { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pm-velkommen-near { display: flex; align-items: center; gap: 12px; margin: 18px 6px 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.pm-velkommen-near > span { flex-shrink: 0; display: flex; }
+.pm-velkommen-near > span > * + * { margin-left: -6px; }
+.pm-velkommen .pm-velkommen-near > span > * { box-shadow: 0 0 0 2px var(--pm-bg); }
+.pm-velkommen-near .pm-avatar-circle,
+.pm-velkommen-match .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
+.pm-velkommen-near .pm-avatar-initials,
+.pm-velkommen-match .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] .pm-velkommen-near .pm-avatar-circle,
+[data-theme="dark"] .pm-velkommen-match .pm-avatar-circle { background: var(--pm-accent-solid); }
+.pm-velkommen-fejl { margin: 0 4px 10px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--pm-red); }
+
+/* Den ene kamp, der passer. */
+.pm-velkommen-match { padding: 18px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-velkommen-match h2 { margin: 0 0 6px; font-family: var(--pm-font-brand); font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.pm-velkommen-match p { margin: 0; font-size: 16px; line-height: 1.4; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-velkommen-match ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.pm-velkommen-match li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 86px; padding: 8px 4px; box-sizing: border-box; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); font-size: 14px; font-weight: 700; text-align: center; }
+.pm-velkommen-match li > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-velkommen-match li[data-free] { border: 2px dashed var(--pm-text-light); background: none; color: var(--pm-accent); }
+
+/* Flere kampe: dagene står på den lyse bund, så listen trækkes ikke op over den mørke top. */
+.pm-velkommen-list { padding-top: 4px; }
+.pm-velkommen .pm-kvit-top:has(+ .pm-kvit-body > .pm-velkommen-list) { padding-bottom: 22px; }
+.pm-kvit-body:has(> .pm-velkommen-list) { margin-top: 0; }
+.pm-velkommen-own { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; background: none; color: var(--pm-accent); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }

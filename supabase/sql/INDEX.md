@@ -173,9 +173,9 @@ kan efterprøves direkte mod den kørende database.
 | `notify_league_invite` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `notify_league_invite_accepted` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `notify_league_invite_declined` | `00000000000000_baseline_schema.sql` | — | — |
-| `notify_makker_watchers` | `20261007183210_notify_within_50km.sql` | `notify_within_50km.sql` | 5 |
+| `notify_makker_watchers` | `20261223212049_ulaeste_beskeder_gaelder_en_uge.sql` | `ulaeste_beskeder_gaelder_en_uge.sql` | 6 |
 | `notify_match_creator_on_join` | `20260923162656_match_join_notification_grouped.sql` | `match_join_notification_grouped.sql` | 3 |
-| `notify_match_watchers` | `20261222195527_besked_om_kamp_med_gaest.sql` | `besked_om_kamp_med_gaest.sql` | 9 |
+| `notify_match_watchers` | `20261223212049_ulaeste_beskeder_gaelder_en_uge.sql` | `ulaeste_beskeder_gaelder_en_uge.sql` | 10 |
 | `notify_within_reach` | `20261007183210_notify_within_50km.sql` | `notify_within_50km.sql` | — |
 | `padel_elo_to_level` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |
 | `padel_level_to_elo` | `00000000000000_baseline_schema.sql` | `match_filter_niveau.sql` | — |

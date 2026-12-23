@@ -9,7 +9,7 @@ import { Bell } from 'lucide-react';
 import { AppModal } from '../AppModal';
 import { Forhaandsvisning, Hvor, Kort, Niveau, Pris, RetListe, Segment, SkiftRaekke, TekstFelt, tidTekst, Tidspunkt, VARIGHEDER } from '../opret/OpretDele';
 import { OpretTrin, useOpretTrin } from '../opret/OpretTrin';
-import { KampeCard } from './KampeCard';
+import { KampeCard, seatsLabel } from './KampeCard';
 import { fmtClock } from '../../lib/matchDisplayUtils';
 import { findOverlappingOpenMatches } from '../../lib/matchCreate';
 import { buildMatchRow, chosenVenue, myLevelRange, newMatchForm, timeError, venueError } from '../../lib/matchCreateRow';
@@ -36,12 +36,14 @@ const slotKey = ({ date, time, duration }) => `${date} ${time} ${duration}`;
  *   venues: { id: string, label: string, courtId: string | null }[],
  *   creating: boolean,
  *   filledIn?: object,
+ *   intro?: { dates: string[], title: string, sub: string },
  *   onCreate: (row: object) => void,
  *   onOpenMatch: (matchId: string) => void,
  * }} props
- *   filledIn: det, der allerede er valgt, når man vil have revanche.
+ *   filledIn: det, der allerede er valgt, når man vil have revanche eller kommer fra Velkommen.
+ *   intro: overskriften på første trin, når man lige har valgt en af de dage på Velkommen.
  */
-export function CreateMatchForm({ user, displayName, venues, creating, filledIn = undefined, onCreate, onOpenMatch }) {
+export function CreateMatchForm({ user, displayName, venues, creating, filledIn = undefined, intro = undefined, onCreate, onOpenMatch }) {
   const trin = useOpretTrin(3);
   const [form, setForm] = useState(() => ({ ...newMatchForm(user), ...filledIn }));
   const [error, setError] = useState('');
@@ -60,7 +62,7 @@ export function CreateMatchForm({ user, displayName, venues, creating, filledIn 
   const checkSlot = (slot) => {
     const key = slotKey(slot);
     if (!checks.current.has(key)) {
-      checks.current.set(key, findOverlappingOpenMatches({ userId: user.id, ...slot }).catch(() => []));
+      checks.current.set(key, findOverlappingOpenMatches({ user, ...slot }).catch(() => []));
     }
     return checks.current.get(key);
   };
@@ -108,14 +110,15 @@ export function CreateMatchForm({ user, displayName, venues, creating, filledIn 
   const booked = form.where.has && !form.where.booked ? ' (ikke booket endnu)' : '';
   const closed = form.matchType === 'closed';
   const when = tidTekst(form);
-  const title = ['Hvornår vil du spille?', 'Hvor og med hvem?', 'Sådan ser de andre din kamp'][trin.step - 1];
+  const welcome = trin.step === WHEN && intro?.dates?.includes(date) ? intro : null;
+  const title = welcome?.title || ['Hvornår vil du spille?', 'Hvor og med hvem?', 'Sådan ser de andre din kamp'][trin.step - 1];
 
   return (
     <OpretTrin
       name="Opret kamp"
       trin={trin}
       title={title}
-      sub={trin.step === 3 ? 'Passer det, så opret den' : when}
+      sub={welcome?.sub || (trin.step === 3 ? 'Passer det, så opret den' : when)}
       finish="Opret kamp"
       onNext={goOn}
       busy={creating ? 'Opretter…' : checking ? 'Et øjeblik…' : ''}
@@ -194,12 +197,11 @@ export function CreateMatchForm({ user, displayName, venues, creating, filledIn 
           <h2>{found?.length === 1 ? 'Der er allerede en åben kamp' : `Der er allerede ${found?.length} åbne kampe`}</h2>
           <p>{dayText(date)} i dit tidsrum. Meld dig til den i stedet, så bliver I hurtigere fire.</p>
           {(found || []).map((m) => {
-            const free = Math.max(0, (Number(m.max_players) || 4) - (Number(m.current_players) || 0));
             return (
               <button key={m.id} type="button" onClick={() => onOpenMatch(m.id)}>
                 <span>
                   <b>{fmtClock(m.time)}{m.time_end ? `–${fmtClock(m.time_end)}` : ''}</b>
-                  <small>{m.court_name || 'Bane ikke valgt endnu'} · {free === 1 ? '1 ledig' : `${free} ledige`}</small>
+                  <small>{m.court_name || 'Bane ikke valgt endnu'} · {seatsLabel(m.left)}</small>
                 </span>
                 <i>Se kampen</i>
               </button>

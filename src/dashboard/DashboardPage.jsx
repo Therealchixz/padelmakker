@@ -7,7 +7,6 @@ import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { font, theme, btn } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
-import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { Home, Users, CalendarDays, UserRound, Settings, LogOut, ChevronDown, Bug, Compass, Sun, Moon, ExternalLink } from 'lucide-react';
 import { MessagesShortcutContext } from '../lib/messagesShortcut';
 
@@ -27,7 +26,6 @@ import { supabase } from '../lib/supabase';
 import { PROFILE_REFRESH_COOLDOWN_MS } from '../lib/platformConstants';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { GuidedTourOverlay } from '../components/GuidedTourOverlay';
-import { WelcomeScreen } from '../components/WelcomeScreen';
 import { PendingResultConfirmModal } from '../components/PendingResultConfirmModal';
 import { CityRequiredModal } from '../components/CityRequiredModal';
 import { isValidCityPlace } from '../lib/dawaPlaceSearch';
@@ -45,9 +43,12 @@ import {
   scrollDashboardToTop,
   shouldScrollDashboardToTopOnTabReselect,
 } from '../lib/dashboardScroll';
-import { parseDashboardTab, isKampeDetailRoute } from '../lib/kampeDetailRoutes';
+import { buildKampe2v2DetailPath, KAMPE_FORMAT_PADEL, parseDashboardTab, isKampeDetailRoute } from '../lib/kampeDetailRoutes';
+import { leaveForm } from '../lib/useCloseOnBack';
 
 const HomeTabLazy = preloadable(() => import('./HomeTab'), (m) => m.HomeTab);
+/** Vises kun én gang, så de andre skal ikke hente den. */
+const WelcomeScreenLazy = preloadable(() => import('../components/WelcomeScreen'), (m) => m.WelcomeScreen);
 const loadMakkereTab = () => import('./MakkereTab');
 const MakkereTabLazy = preloadable(loadMakkereTab, (m) => m.MakkereTab);
 const BanerTabLazy = preloadable(() => import('./BanerTab'), (m) => m.BanerTab);
@@ -933,19 +934,23 @@ export function DashboardPage({ user, onLogout, showToast }) {
     setTourOpen(true);
   }, []);
 
-  const markWelcomeSeen = useCallback(() => {
-    try { if (welcomeStorageKey) localStorage.setItem(welcomeStorageKey, '1'); } catch { /* ignore */ }
-  }, [welcomeStorageKey]);
-
-  // Luk Velkommen. Hvis brugeren ikke valgte rundturen, markeres turen også som
-  // set, så den ikke popper op bagefter (undgå dobbelt-onboarding).
-  const dismissWelcome = useCallback((markTourDone = true) => {
-    markWelcomeSeen();
-    if (markTourDone) {
-      try { if (tourStorageKey) localStorage.setItem(tourStorageKey, '1'); } catch { /* ignore */ }
-    }
+  // Luk Velkommen. Rundturen markeres også som set, så den ikke popper op bagefter. Den kan
+  // startes fra Profil.
+  const dismissWelcome = useCallback(() => {
+    try {
+      if (welcomeStorageKey) localStorage.setItem(welcomeStorageKey, '1');
+      if (tourStorageKey) localStorage.setItem(tourStorageKey, '1');
+    } catch { /* ignore */ }
     setWelcomeOpen(false);
-  }, [markWelcomeSeen, tourStorageKey]);
+  }, [welcomeStorageKey, tourStorageKey]);
+
+  /** Fra Velkommen til kampen eller "Opret kamp". Tilbage derfra fører til Hjem. */
+  const leaveWelcome = useCallback((path, state) => {
+    leaveForm(() => {
+      dismissWelcome();
+      navigate(path, { state });
+    });
+  }, [dismissWelcome, navigate]);
 
   const closeTour = useCallback((withToastMessage) => {
     persistTourCompleted();
@@ -1036,6 +1041,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
     // Første login: vis Velkommen-skærmen i stedet for at auto-starte turen.
     if (!welcomeSeen) {
+      void WelcomeScreenLazy.preload();
       const wTimer = window.setTimeout(() => setWelcomeOpen(true), 400);
       return () => window.clearTimeout(wTimer);
     }
@@ -1672,14 +1678,15 @@ export function DashboardPage({ user, onLogout, showToast }) {
       />
 
       {welcomeOpen && isValidCityPlace(user) && (
-        <WelcomeScreen
-          name={displayName}
-          levelText={user?.level != null ? formatPlaytomicLevel(user.level) : null}
-          onFindPartner={() => { dismissWelcome(); setTab('makkere'); }}
-          onJoinMatch={() => { dismissWelcome(); setTab('kampe'); }}
-          onStartTour={() => { markWelcomeSeen(); setWelcomeOpen(false); startTour(); }}
-          onGoToApp={() => dismissWelcome()}
-        />
+        <Suspense fallback={null}>
+          <WelcomeScreenLazy
+            user={user}
+            name={displayName}
+            onOpenMatch={(matchId) => leaveWelcome(buildKampe2v2DetailPath(matchId), { tilmeld: true })}
+            onCreateMatch={(state) => leaveWelcome('/dashboard/kampe', { skaerm: `opret-${KAMPE_FORMAT_PADEL}`, ...state })}
+            onGoToApp={dismissWelcome}
+          />
+        </Suspense>
       )}
 
       <PendingResultConfirmModal user={user} />

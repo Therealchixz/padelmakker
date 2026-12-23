@@ -92,7 +92,8 @@ test('Hjem venter, til delene er klar, og gentager ikke de åbne kampe i aktivit
 
 test('kampsiden: en ledig plads er en vej ind, og hovedknappen er altid synlig', async () => {
   assert.match(await src('src/components/kampe/MatchCourtView.jsx'), /const canJoinHere = !readOnly && !joined && Boolean\(onJoin\);/);
-  assert.match(await src('src/dashboard/KampeTab.jsx'), /onJoin=\{\s*!detailBundle\.cardState\.isClosed && !detailBundle\.cardState\.joined && detailBundle\.cardState\.left > 0/);
+  assert.match(await src('src/dashboard/KampeTab.jsx'), /onJoin=\{\s*detailCanJoin \?/);
+  assert.match(await src('src/dashboard/KampeTab.jsx'), /!detailBundle\.cardState\.isClosed && !detailBundle\.cardState\.joined && detailBundle\.cardState\.left > 0;/);
   assert.match(await src('src/styles/kampdetalje.css'), /\.pm-kampe-v2-detail-page \.pm-kd-primary \{\s*position: sticky;/);
 });
 
