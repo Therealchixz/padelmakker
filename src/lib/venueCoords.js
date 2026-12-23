@@ -29,6 +29,26 @@ export function venueCoordsByName(name) {
 }
 
 /**
+ * Et udsnit af kortet for hver landsdel. En liga spilles ikke på én bestemt bane (holdene
+ * aftaler selv hvor), så her viser toppen området i stedet (ejeren 23. dec. 2026).
+ */
+const REGION_MAP_VIEW = {
+  Nordjylland: { latitude: 57.08, longitude: 9.85, zoom: 8 },
+  Vestjylland: { latitude: 56.2, longitude: 8.8, zoom: 8 },
+  Østjylland: { latitude: 56.17, longitude: 10.05, zoom: 8 },
+  Sydjylland: { latitude: 55.4, longitude: 9.1, zoom: 8 },
+  Fyn: { latitude: 55.33, longitude: 10.4, zoom: 8 },
+  Sjælland: { latitude: 55.5, longitude: 11.85, zoom: 8 },
+  Hovedstaden: { latitude: 55.76, longitude: 12.4, zoom: 9 },
+  Bornholm: { latitude: 55.12, longitude: 14.92, zoom: 9 },
+};
+
+/** Kortudsnittet for en landsdel, eller null når vi ikke kender den. */
+export function regionMapView(region) {
+  return REGION_MAP_VIEW[String(region || '').trim()] || null;
+}
+
+/**
  * "3 km" fra spilleren til banen, eller '' når vi ikke kender begge steder. Kender vi kun
  * byen og ikke den præcise adresse, står der "ca. 3 km".
  */

@@ -25,9 +25,44 @@ const setsWonBy = (sets, side) => sets.filter((set) => set[side] > set[1 - side]
 export function leagueScoreFrom(scoreText, leftWon) {
   const sets = parseLeagueSets(scoreText);
   const won = [setsWonBy(sets, 0), setsWonBy(sets, 1)];
-  const firstWon = won[0] === won[1] ? sumSide(sets, 0) >= sumSide(sets, 1) : won[0] > won[1];
-  if (firstWon === Boolean(leftWon)) return { sets, won: [won[0], won[1]] };
+  if (!isScoreTurned(sets, leftWon)) return { sets, won: [won[0], won[1]] };
   return { sets: sets.map(([a, b]) => [b, a]), won: [won[1], won[0]] };
+}
+
+/** Står scoren skrevet fra det andet holds side end det til venstre? */
+function isScoreTurned(sets, leftWon) {
+  const won = [setsWonBy(sets, 0), setsWonBy(sets, 1)];
+  const firstWon = won[0] === won[1] ? sumSide(sets, 0) >= sumSide(sets, 1) : won[0] > won[1];
+  return firstWon !== Boolean(leftWon);
+}
+
+/**
+ * En gemt ligakamp som udgangspunkt for "Indtast resultat", set fra hold 1, med tiebreak-point.
+ * @returns {{ team1: string, team2: string, sets: object[], winner: 'team1' | 'team2' | null, completed: boolean }}
+ */
+export function leagueMatchToPadelResult(match, team1 = 'Hold 1', team2 = 'Hold 2') {
+  const oneWon = Boolean(match?.winner_id) && match.winner_id === match.team1_id;
+  const turned = isScoreTurned(parseLeagueSets(match?.score_text), oneWon);
+  const pattern = /(\d+)\s*[-–]\s*(\d+)(?:\s*\(TB\s*(\d+)\s*[-–]\s*(\d+)\))?/g;
+  const sets = [...String(match?.score_text || '').matchAll(pattern)].slice(0, 3).map((m, i) => {
+    const [a, b, tbA, tbB] = m.slice(1, 5).map((n) => (n === undefined ? undefined : Number(n)));
+    // Vinduet viser et sæt med tiebreak som 6-6 plus tiebreak-point (som i 2v2).
+    const games = tbA !== undefined ? [6, 6] : turned ? [b, a] : [a, b];
+    const tiebreak = turned ? [tbB, tbA] : [tbA, tbB];
+    return {
+      setNumber: i + 1,
+      gamesTeam1: games[0],
+      gamesTeam2: games[1],
+      ...(tbA === undefined ? {} : { tiebreakTeam1: tiebreak[0], tiebreakTeam2: tiebreak[1] }),
+    };
+  });
+  return {
+    team1,
+    team2,
+    sets,
+    winner: match?.winner_id ? (oneWon ? 'team1' : 'team2') : null,
+    completed: sets.length > 0,
+  };
 }
 
 /** Forskel i partier over alle sæt, set fra team1. */

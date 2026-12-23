@@ -33,6 +33,8 @@ export interface PadelMatchResultInputProps {
   allowOneSet?: boolean;
   /** Hvad der sker, når man sender. I en liga tæller resultatet med det samme. */
   note?: string;
+  title?: string;
+  submitLabel?: string;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -221,6 +223,8 @@ export default function PadelMatchResultInput({
   playersEditable = true,
   allowOneSet = true,
   note = "Resultatet sendes til modstanderne, som skal godkende det. Sørg for, at I er enige, før du sender.",
+  title = "Indtast resultat",
+  submitLabel = "Send resultat",
 }: PadelMatchResultInputProps) {
   const [team1, setTeam1] = useState(initialData?.team1 ?? "");
   const [team2, setTeam2] = useState(initialData?.team2 ?? "");
@@ -514,7 +518,7 @@ export default function PadelMatchResultInput({
       )}
 
       <div className="pm-score-head">
-        <h2 className="pm-score-title">Indtast resultat</h2>
+        <h2 className="pm-score-title">{title}</h2>
         {(setsWon.t1 > 0 || setsWon.t2 > 0) && (
           <span className="pm-score-tally" role="status" aria-live="polite">
             {setsWon.t1}–{setsWon.t2} i sæt
@@ -542,7 +546,7 @@ export default function PadelMatchResultInput({
           </button>
         )}
         <button type="submit" className="pm-score-send" aria-disabled={!formValid}>
-          Send resultat
+          {submitLabel}
         </button>
       </div>
     </form>

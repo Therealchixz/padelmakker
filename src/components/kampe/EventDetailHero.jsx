@@ -1,17 +1,18 @@
 /**
- * Fælles top på detaljesiden for 2v2-kampe og Americano/Mexicano
+ * Fælles top på detaljesiden for 2v2-kampe, Americano/Mexicano og ligaer
  * (ejeren 25. sep. 2026: "2v2 og americano kamp kortet er lidt forskellige").
  *
  * Et kort over stedet med banens navn på en nål (H-designet) og mærker
  * (type · niveau · ledige pladser). Kender vi ikke stedet, vises banen set oppefra
- * med spillernes profilbilleder i stedet. Derunder et kort, hvor dag og tidsrum er
+ * med spillernes profilbilleder i stedet. En liga har ikke én bane, så den viser et kort
+ * over landsdelen (`region`, ejeren 23. dec. 2026). Derunder et kort, hvor dag og tidsrum er
  * overskriften (H-designet: "hvornår" er det, man kigger efter først), og
  * banens navn, "Vis på kort" og små mærker (booket/pris/ulæst) står under.
  */
 import { ArrowUpRight } from 'lucide-react';
 import { banerMapsDirectionsUrl } from '../../lib/banerMapLinks';
 import { PadelCourtTopView } from './PadelCourtTopView';
-import { venueCoordsByName } from '../../lib/venueCoords';
+import { regionMapView, venueCoordsByName } from '../../lib/venueCoords';
 import { VenueHeroMap } from './VenueHeroMap';
 
 /**
@@ -20,6 +21,7 @@ import { VenueHeroMap } from './VenueHeroMap';
  *   levelLabel?: string | null,
  *   status?: { label: string, tone?: string } | null,
  *   venue: string,
+ *   region?: string,
  *   directionsQuery?: string | null,
  *   tags?: { label: string, tone?: 'green' | 'amber' | 'navy' | 'red' }[],
  *   dateHeadline: string,
@@ -34,6 +36,7 @@ export function EventDetailHero({
   levelLabel = null,
   status = null,
   venue,
+  region = '',
   directionsQuery = null,
   tags = [],
   dateHeadline,
@@ -44,12 +47,15 @@ export function EventDetailHero({
 }) {
   const isLive = status?.tone === 'live';
   const venueCoords = venueCoordsByName(venue);
+  const regionView = venueCoords ? null : regionMapView(region);
   const visibleTags = tags.filter((t) => t && t.label);
   return (
     <>
-      <div className={`pm-kd-hero ${venueCoords ? 'pm-kd-hero--map' : 'pm-kd-hero--court'}`}>
+      <div className={`pm-kd-hero ${venueCoords || regionView ? 'pm-kd-hero--map' : 'pm-kd-hero--court'}`}>
         {venueCoords ? (
           <VenueHeroMap venue={venue} coords={venueCoords} me={me} />
+        ) : regionView ? (
+          <VenueHeroMap venue={region} coords={regionView} zoom={regionView.zoom} area />
         ) : (
           <PadelCourtTopView className="pm-kd-hero-court" courts={courts} players={players} />
         )}

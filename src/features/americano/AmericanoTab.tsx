@@ -15,6 +15,7 @@ import { canEditTournament, tournamentEditChatMessage, tournamentEditNotificatio
 import { getMatchVenueOptions } from '../../lib/matchVenueOptions'
 import { sendAmericanoMessage } from '../../lib/americanoChatUtils'
 import { createNotificationsForUsers } from '../../lib/notifications'
+import { AmericanoFinalResults } from './AmericanoFinalResults'
 import { AmericanoResultsPanel } from './AmericanoResultsPanel'
 import { AmericanoListCard } from './AmericanoListCard'
 import { AmericanoDetailSheet, type AmericanoDetailPlayer } from './AmericanoDetailSheet'
@@ -1603,19 +1604,45 @@ export function AmericanoTab({
           </div>
         ) : null
 
-        const playingPrimaryAction =
-          t.status === 'playing' && joined ? (
-            <button
-              type="button"
-              className="pm-americano-v2-detail-live-btn"
-              onClick={() => {
-                const el = document.querySelector('.pm-americano-v2-detail-results')
-                el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }}
-            >
-              Se live scoreboard
-            </button>
-          ) : null
+        const chat = joined || isCreator ? (
+          <AmericanoChatPanel
+            tournamentId={t.id}
+            userId={profileId}
+            userName={displayName}
+            userAvatar={profile?.avatar || null}
+            recipientIds={[
+              ...(participantsByTournament[t.id] || []).map((p) => String(p.user_id)),
+              String(t.creator_id),
+            ]}
+            showToast={showToast}
+            joined={joined && t.status === 'registration'}
+            onShare={tournamentFull ? () => void shareTournament(t) : null}
+            onAddToCalendar={() => addToCalendar(t)}
+            onLeave={joined && !isCreator && t.status === 'registration' ? () => void leaveTournament(t.id) : null}
+            leaveBusy={busyId === t.id}
+          />
+        ) : null
+
+        const results = t.status === 'playing' ? (
+          <AmericanoResultsPanel
+            tournament={t}
+            people={enrichedParts}
+            currentUserId={profileId}
+            onSaved={load}
+            showToast={showToast}
+            onProfileStatsRefresh={refreshProfileQuiet}
+            onPlayer={openParticipantProfile}
+            afterMatch={chat}
+          />
+        ) : t.status === 'completed' ? (
+          <AmericanoFinalResults
+            tournament={t}
+            people={enrichedParts}
+            currentUserId={profileId}
+            isCreator={isCreator}
+            onPlayer={openParticipantProfile}
+          />
+        ) : null
 
         return (
           <AmericanoDetailSheet
@@ -1645,51 +1672,12 @@ export function AmericanoTab({
             actions={
               <>
                 {registrationActions}
-                {playingPrimaryAction}
-                {joined || isCreator ? (
-                  <AmericanoChatPanel
-                    tournamentId={t.id}
-                    userId={profileId}
-                    userName={displayName}
-                    userAvatar={profile?.avatar || null}
-                    recipientIds={[
-                      ...(participantsByTournament[t.id] || []).map((p) => String(p.user_id)),
-                      String(t.creator_id),
-                    ]}
-                    showToast={showToast}
-                    joined={joined && t.status === 'registration'}
-                    onShare={tournamentFull ? () => void shareTournament(t) : null}
-                    onAddToCalendar={() => addToCalendar(t)}
-                    onLeave={joined && !isCreator && t.status === 'registration' ? () => void leaveTournament(t.id) : null}
-                    leaveBusy={busyId === t.id}
-                  />
-                ) : null}
+                {t.status === 'playing' ? null : chat}
               </>
             }
             nextStep={nextStep}
             extras={manageExtras}
-            resultsPanel={
-              joined && t.status === 'playing' ? (
-                <AmericanoResultsPanel
-                  tournament={t}
-                  currentUserId={profileId}
-                  isAdmin={isAdmin}
-                  onSaved={load}
-                  showToast={showToast}
-                  onProfileStatsRefresh={refreshProfileQuiet}
-                />
-              ) : null
-            }
-            completedTournament={
-              t.status === 'completed'
-                ? {
-                    participants: enrichedParts,
-                    currentUserId: profileId,
-                    isCreator,
-                    onParticipantView: openParticipantProfile,
-                  }
-                : null
-            }
+            results={results}
           />
         )
       })() : null}

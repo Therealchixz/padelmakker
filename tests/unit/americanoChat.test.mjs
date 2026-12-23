@@ -37,7 +37,10 @@ test('kun tilmeldte og opretteren kan læse og skrive', () => {
 
 test('chatten vises for tilmeldte og opretteren, og notifikationen åbner turneringen', () => {
   const tab = read('src/features/americano/AmericanoTab.tsx');
-  assert.match(tab, /\{joined \|\| isCreator \? \(\s*<AmericanoChatPanel/);
+  assert.match(tab, /const chat = joined \|\| isCreator \? \(\s*<AmericanoChatPanel/);
+  // Mens der spilles, står chatten lige under ens egen kamp.
+  assert.match(tab, /afterMatch=\{chat\}/);
+  assert.match(tab, /\{t\.status === 'playing' \? null : chat\}/);
   const utils = read('src/lib/americanoChatUtils.js');
   assert.match(utils, /'match_chat',/);
   assert.match(utils, /\{ entityType: 'americano', entityId: tournamentId \}/);

@@ -101,9 +101,6 @@
   --pm-danger-border:#F0BCC6;
   --pm-danger-strong:#96172F;
   --pm-on-accent:   #FFFFFF;
-  --pm-podium-gold:   #8C6400;
-  --pm-podium-silver: #5C6B85;
-  --pm-podium-bronze: #7E5236;
   /* Americano: groen = vundet, papir = uafgjort, dempet = tabt (ikke roed). */
   --pm-americano-win-bg: var(--pm-green-bg);
   --pm-americano-win-border: color-mix(in srgb, var(--pm-green) 45%, var(--pm-border));
@@ -251,9 +248,6 @@
   --pm-danger-border:#6E2B3D;
   --pm-danger-strong:#F8A5B8;
   --pm-on-accent:   #FFFFFF;
-  --pm-podium-gold:   #E9B44C;
-  --pm-podium-silver: #9AA8C2;
-  --pm-podium-bronze: #C08A68;
   --pm-americano-win-bg: var(--pm-green-bg);
   --pm-americano-win-border: color-mix(in srgb, var(--pm-green) 45%, var(--pm-border));
   --pm-americano-win-text: var(--pm-green);
