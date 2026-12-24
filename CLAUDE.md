@@ -17,6 +17,7 @@ Ejerens valg går altid forud for en skills egen husstil. Ejeren valgte 15. nov.
 - former (ejeren 17. nov. 2026): knapper, valg-knapper, faner og mærker er helt runde (`--pm-radius-pill`), kort og ark 22px (`--pm-radius-lg`), felter og små bokse inde i kort 14px (`--pm-radius-sm`), ikonknapper er cirkler. Lime kun til skærmens hovedhandling
 - valg (ejeren 24. dec. 2026): den grå, runde kasse med valg (`PillTabs`) må kun stå på én linje. Kan svarene fylde flere linjer, så brug runde knapper for sig (`ChipGroup`). Region vælges på én linje med en liste (`RegionPickerRow`)
 - Rediger profil (ejeren 24. dec. 2026, forslag "A"): en liste med ens egne svar i fire grupper. Et tryk på en linje viser valgene (`ChoiceSheet`, `ChipGroup` eller et vindue, når man skriver), og svaret gemmes med det samme. Ingen side med alle valg fremme på én gang
+- ark fra bunden (ejeren 24. dec. 2026): de skal føles som i en rigtig app. De glider op, følger fingeren, lukker, når man trækker dem ned, og glider ud igen. Det gælder alle ark, og "Luk" bliver stående. Er noget ikke gemt, spørger arket først
 - skrift: Bricolage Grotesque (fed, almindelige store/små bogstaver) til overskrifter og store tal, Schibsted Grotesk til tekst. Ingen versaler-overskrifter og ingen `tabular-nums` (giver huller i "19:30")
 - det gamle baggrundsfoto på forsiden (ikke en tegnet bane)
 - padel-ikonet "B" (skrå, fyldt ketsjer) som standardbillede

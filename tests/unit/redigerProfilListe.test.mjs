@@ -40,8 +40,8 @@ test('et nyt svar sender ikke de gamle konto-oplysninger med', () => {
 });
 
 test('et dobbelttryk lukker ikke arket igen og rammer ikke det bagved', () => {
-  assert.match(read('src/components/chat/ChatActionSheet.jsx'), /useBackdropClose\(open, onClose\)/);
-  assert.match(read('src/components/ChoiceSheet.jsx'), /if \(closing\.current\) return;/);
+  assert.match(read('src/components/BottomSheet.jsx'), /useBackdropClose\(open, onClose\)/);
+  assert.match(read('src/components/ChoiceSheet.jsx'), /if \(closing\.current \|\| isSecondTap\(openedAt\.current, performance\.now\(\)\)\) return;/);
 });
 
 test('manglende region åbner listen med regioner med det samme', () => {

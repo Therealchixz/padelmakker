@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
-import { ChatActionSheet } from './chat/ChatActionSheet';
+import { isSecondTap } from '../lib/useBackdropClose';
+import { BottomSheet } from './BottomSheet';
 
 /** Så længe ses fluebenet på det nye svar, før arket lukker. */
 const SHOW_PICK_MS = 180;
@@ -15,13 +16,15 @@ const SHOW_PICK_MS = 180;
  */
 export function ChoiceSheet({ open, title, hint = '', options, value, onPick, onClose }) {
   const closing = useRef(0);
+  const openedAt = useRef(0);
   useEffect(() => {
     closing.current = 0;
+    openedAt.current = performance.now();
     return () => window.clearTimeout(closing.current);
   }, [open]);
 
   return (
-    <ChatActionSheet open={open} title={title} onClose={onClose}>
+    <BottomSheet open={open} title={title} onClose={onClose}>
       {hint ? <p className="pm-region-sheet-hint">{hint}</p> : null}
       {options.map((option) => {
         const active = option.value === value;
@@ -32,7 +35,8 @@ export function ChoiceSheet({ open, title, hint = '', options, value, onPick, on
             className={`pm-region-sheet-option${active ? ' pm-region-sheet-option--active' : ''}`}
             aria-pressed={active}
             onClick={() => {
-              if (closing.current) return;
+              // Det andet tryk i et dobbelttryk på linjen må ikke vælge det, der kom op under fingeren.
+              if (closing.current || isSecondTap(openedAt.current, performance.now())) return;
               onPick(option.value);
               closing.current = window.setTimeout(onClose, SHOW_PICK_MS);
             }}
@@ -42,6 +46,6 @@ export function ChoiceSheet({ open, title, hint = '', options, value, onPick, on
           </button>
         );
       })}
-    </ChatActionSheet>
+    </BottomSheet>
   );
 }

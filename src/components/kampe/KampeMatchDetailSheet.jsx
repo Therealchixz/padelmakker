@@ -4,7 +4,7 @@ import { getKampeDetailStatusBadge } from '../../lib/kampeListCardStatus';
 import { resolveMatchDirectionsQuery } from '../../lib/kampeListFilterCore';
 import { btn } from '../../lib/platformTheme';
 import { formatMatchLevelRangeLabel } from '../../lib/padelLevelUtils';
-import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose';
+import { useSheet } from '../../lib/useSheet';
 import { MatchResultStrip } from '../MatchResultStrip';
 import { MatchCompletedDetail } from './MatchCompletedDetail';
 import { MatchCourtView } from './MatchCourtView';
@@ -57,10 +57,7 @@ export function KampeMatchDetailSheet({
   me = null,
 }) {
   const isPage = presentation === 'page';
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open && !isPage,
-  });
+  const { sheetRef, backdropRef } = useSheet(open && !isPage, onClose);
 
   if (!open || !match) return null;
 
@@ -223,6 +220,7 @@ export function KampeMatchDetailSheet({
   return (
     <>
       <button
+        ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop"
         aria-label="Luk kampdetaljer"
@@ -230,13 +228,12 @@ export function KampeMatchDetailSheet({
       />
       <div
         ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-kampe-v2-detail-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
+        className="pm-kampe-v2-sheet pm-kampe-v2-detail-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Kampdetaljer"
       >
-        <div {...dragZoneProps} aria-label="Træk her for at lukke">
+        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
           <div className="pm-kampe-v2-detail-head pm-kampe-v2-detail-head--hero">
             <div className="pm-kampe-v2-detail-head-toolbar">
@@ -245,7 +242,6 @@ export function KampeMatchDetailSheet({
                 type="button"
                 className="pm-kampe-v2-detail-close"
                 onClick={onClose}
-                onPointerDown={(event) => event.stopPropagation()}
                 aria-label="Luk"
               >
                 <X size={18} />

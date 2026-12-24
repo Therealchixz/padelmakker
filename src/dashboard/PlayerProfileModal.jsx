@@ -6,7 +6,8 @@ import { availabilityTags } from '../lib/platformUtils';
 import { filterRatedEloHistoryRows, sortEloHistoryChronological, statsFromEloHistoryRows, winStreaksFromEloHistory } from '../lib/eloHistoryUtils';
 import { eloOf } from '../lib/matchDisplayUtils';
 import { MessageCircle, X } from 'lucide-react';
-import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
+import { useBackdropClose } from '../lib/useBackdropClose';
+import { useSheet } from '../lib/useSheet';
 import { calcAge, normalizeStringArrayField } from '../lib/profileUtils';
 import { DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { profileLevelDisplayText, formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -35,10 +36,8 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
   const open = !!player;
   useCloseOnBack(open, onClose);
   const { profile: currentProfile } = useAuth();
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open,
-  });
+  const { sheetRef, backdropRef } = useSheet(open, onClose, { id: player?.id });
+  const onBackdropClick = useBackdropClose(open, onClose);
 
   const [dataLoading, setDataLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -314,21 +313,21 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
     <>
       <button
         key={`profile-backdrop-${player.id}`}
+        ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop pm-kampe-v2-sheet-backdrop--stacked"
         aria-label={`Luk profil for ${playerName}`}
-        onClick={onClose}
+        onClick={onBackdropClick}
       />
       <div
         key={player.id}
         ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-kampe-v2-detail-sheet pm-player-profile-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
+        className="pm-kampe-v2-sheet pm-kampe-v2-detail-sheet pm-player-profile-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={`Profil for ${playerName}`}
       >
-        <div {...dragZoneProps} aria-label="Træk her for at lukke">
+        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
           <div className="pm-kampe-v2-detail-head">
             <div className="pm-kampe-v2-detail-head-toolbar">
@@ -337,7 +336,6 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
                 type="button"
                 className="pm-kampe-v2-detail-close"
                 onClick={onClose}
-                onPointerDown={(event) => event.stopPropagation()}
                 aria-label="Luk"
               >
                 <X size={18} aria-hidden />

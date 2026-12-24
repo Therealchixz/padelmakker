@@ -24,3 +24,38 @@ export function syncThemeColorWithTheme() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   setThemeColor(dark ? THEME_COLOR_DARK : THEME_COLOR_LIGHT);
 }
+
+/** Farven, som den ser ud under det sorte bag et vindue eller et ark (`--pm-overlay`). */
+export function dimColor(hex) {
+  const parts = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!parts) return '';
+  const black = hex.toUpperCase() === THEME_COLOR_DARK ? 0.5 : 0.35;
+  return `#${parts.slice(1).map((c) => Math.round(parseInt(c, 16) * (1 - black)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+let dimmedBy = 0;
+let before = '';
+let shown = '';
+
+/**
+ * Når et ark gør siden bagved mørk, skal bjælken med klokken følge med. Ellers står der en lys
+ * stribe øverst. Giver funktionen, der gør den lys igen.
+ */
+export function dimStatusBar() {
+  const meta = typeof document === 'undefined' ? null : document.querySelector('meta[name="theme-color"]');
+  if (!meta) return () => {};
+  if (dimmedBy === 0) {
+    before = meta.getAttribute('content') || '';
+    shown = dimColor(before);
+    if (shown) setThemeColor(shown);
+  }
+  dimmedBy += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    dimmedBy -= 1;
+    // Har siden selv skiftet farve imens (lyst/mørkt), beholder den sin nye.
+    if (dimmedBy === 0 && shown && meta.getAttribute('content') === shown) setThemeColor(before);
+  };
+}

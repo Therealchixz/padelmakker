@@ -9,7 +9,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, ExternalLink, X } from 'lucide-react';
-import { useBottomSheetDragToClose } from '../lib/useBottomSheetDragToClose';
+import { useBackdropClose } from '../lib/useBackdropClose';
+import { useSheet } from '../lib/useSheet';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 import { RANKEDIN_TABS, rankedinProfileUrl } from '../lib/rankedin.js';
 
@@ -31,7 +32,8 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
     setTab(key);
     setFrameKey((k) => k + 1);
   };
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({ onClose, enabled: open });
+  const { sheetRef, backdropRef } = useSheet(open, onClose);
+  const onBackdropClick = useBackdropClose(open, onClose);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -53,20 +55,20 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
   return createPortal(
     <>
       <button
+        ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop pm-kampe-v2-sheet-backdrop--stacked pm-rankedin-backdrop"
         aria-label="Luk Rankedin-profil"
-        onClick={onClose}
+        onClick={onBackdropClick}
       />
       <div
         ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-rankedin-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
+        className="pm-kampe-v2-sheet pm-rankedin-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div {...dragZoneProps} aria-label="Træk her for at lukke">
+        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
           <div className="pm-rankedin-head">
             <div className="pm-rankedin-title">{title}</div>
@@ -75,7 +77,6 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              onPointerDown={(event) => event.stopPropagation()}
               aria-label="Åbn på Rankedin"
             >
               Åbn <ExternalLink size={13} aria-hidden />
@@ -84,7 +85,6 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
               type="button"
               className="pm-rankedin-close"
               onClick={onClose}
-              onPointerDown={(event) => event.stopPropagation()}
               aria-label="Luk"
             >
               <X size={18} aria-hidden />

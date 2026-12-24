@@ -80,6 +80,7 @@
   color: var(--pm-text);
   background: var(--pm-bg);
 }
+.pm-sheet.pm-notif-v4--sheet { --sheet-bg: var(--pm-bg); }
 .pm-notif-v4--dropdown {
   position: absolute;
   top: 100%;
@@ -96,47 +97,73 @@
   z-index: 200;
 }
 
-/* ── Ark nedefra (BottomSheet) ── */
+/* ── Ark nedefra (BottomSheet). Bevægelsen ligger i useSheet.js ── */
 .pm-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(11, 27, 51, 0.4);
-  animation: pm-sheet-fade-in 200ms ease both;
+  z-index: 1200;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pm-overlay);
+  touch-action: none;
+  /* Knapper toner ellers langsomt; det mørke skal følge fingeren. */
+  transition: none;
 }
-.pm-sheet-backdrop.is-closing { animation: pm-sheet-fade-out 220ms ease both; }
 .pm-sheet {
-  position: relative;
-  width: 100%;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1201;
   max-height: 86dvh;
   display: flex;
   flex-direction: column;
   border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
-  box-shadow: 0 -12px 40px rgba(11, 27, 51, 0.2);
+  --sheet-bg: var(--pm-surface);
+  background: var(--sheet-bg);
+  color: var(--pm-text);
+  /* Den anden skygge er arkets egen farve under kanten, så der ikke kommer et hul, når det giver
+     efter opad. */
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12), 0 48px 0 var(--sheet-bg);
   outline: none;
-  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Kun "backwards": naar indgangen er faerdig, maa traek-koden flytte arket. */
-  animation: pm-sheet-up 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.pm-sheet.is-closing { animation: pm-sheet-down 220ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+/* På en computer er arket lige så bredt som en smal side og ikke hele skærmen. */
+@media (min-width: 769px) {
+  .pm-sheet { max-width: 640px; margin-inline: auto; }
+}
+.pm-sheet-top { flex-shrink: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-sheet-top { cursor: grab; }
+  .pm-sheet-top:active { cursor: grabbing; }
+}
 .pm-sheet-grip {
-  flex-shrink: 0;
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--pm-border);
-  margin: 10px auto 4px;
+  width: 36px;
+  height: 5px;
+  margin: 8px auto 4px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-text-light);
+  opacity: 0.45;
 }
-/* Usynligt, men stoerre greb, saa det er nemt at ramme med tommelfingeren. */
-.pm-sheet-grip::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 28px;
+.pm-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px 12px;
+  border-bottom: 1px solid var(--pm-border);
+}
+.pm-sheet-head h2 { margin: 0; font-family: var(--pm-font); font-size: 16px; font-weight: 800; letter-spacing: 0; }
+.pm-sheet-head button {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .pm-sheet-scroll {
   flex: 1;
@@ -146,13 +173,7 @@
   -webkit-overflow-scrolling: touch;
   padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
 }
-@keyframes pm-sheet-up { from { transform: translate3d(0, 100%, 0); } }
-@keyframes pm-sheet-down { to { transform: translate3d(0, 100%, 0); } }
-@keyframes pm-sheet-fade-in { from { opacity: 0; } }
-@keyframes pm-sheet-fade-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .pm-sheet, .pm-sheet.is-closing, .pm-sheet-backdrop, .pm-sheet-backdrop.is-closing { animation-duration: 1ms; }
-}
+.pm-sheet-scroll--rows { padding: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
 
 /* ── Notifikationer: indhold ── */
 .pm-sr-only {

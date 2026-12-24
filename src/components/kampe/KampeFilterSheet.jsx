@@ -6,7 +6,8 @@ import {
   normalizeKampeListFilter,
   defaultKampeListFilter,
 } from '../../lib/kampeListFilterCore';
-import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose';
+import { useBackdropClose } from '../../lib/useBackdropClose';
+import { useSheet } from '../../lib/useSheet';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useCloseOnBack } from '../../lib/useCloseOnBack';
 import { formatPlaytomicLevel } from '../../lib/padelLevelUtils';
@@ -47,10 +48,8 @@ export function KampeFilterSheet({
   onSearchChange = undefined,
   searchPlaceholder = 'Søg',
 }) {
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open,
-  });
+  const { sheetRef, backdropRef } = useSheet(open, onClose);
+  const onBackdropClick = useBackdropClose(open, onClose);
   useDialogFocus(open, sheetRef, onClose);
 
   const filter = useMemo(() => normalizeKampeListFilter(listFilter), [listFilter]);
@@ -92,20 +91,20 @@ export function KampeFilterSheet({
   return (
     <>
       <button
+        ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop"
         aria-label="Luk filter"
-        onClick={onClose}
+        onClick={onBackdropClick}
       />
       <div
         ref={sheetRef}
-        className={`pm-kampe-v2-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
+        className="pm-kampe-v2-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Filtrer kampe"
       >
-        <div {...dragZoneProps} aria-label="Træk her for at lukke">
+        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
           <div className="pm-kampe-v2-sheet-head">
             <div>
@@ -118,7 +117,6 @@ export function KampeFilterSheet({
               type="button"
               className="pm-kampe-v2-filter-reset pm-hit-44"
               onClick={handleReset}
-              onPointerDown={(event) => event.stopPropagation()}
             >
               Nulstil
             </button>
