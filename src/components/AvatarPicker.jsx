@@ -78,7 +78,7 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
               aria-label={standard ? (nameInitials(name) ? 'Dine forbogstaver' : 'Padel-ikon') : undefined}
               onClick={() => onEmojiSelect?.(e)}
             >
-              <AvatarCircle avatar={e} name={name} size={38} emojiSize="20px" style={standard ? { color: theme.accent } : undefined} />
+              <AvatarCircle avatar={e} name={name} size={36} emojiSize="20px" style={standard ? { color: theme.accent } : undefined} />
             </button>
           );
         })}
