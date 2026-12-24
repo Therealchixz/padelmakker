@@ -343,7 +343,8 @@ export function AmericanoDetailSheet({
   if (isPage) {
     return (
       <div className="pm-kampe-v2-detail-page pm-kampe-v2-detail-sheet pm-americano-v2-detail-sheet">
-        <KampeCreateHeader title={getTournamentFormatLabel(tournament.format)} onBack={onClose} />
+        {/* Mærket på billedet siger allerede Americano/Mexicano, så toppen viser navnet. */}
+        <KampeCreateHeader title={tournament.name || getTournamentFormatLabel(tournament.format)} onBack={onClose} />
         {detailScroll}
       </div>
     )

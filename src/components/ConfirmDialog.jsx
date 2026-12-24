@@ -1,5 +1,6 @@
 import { Info, TriangleAlert } from 'lucide-react';
 import { theme } from '../lib/platformTheme';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 import '../styles/vindue.css';
 
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   const Icon = danger ? TriangleAlert : Info;
   // Telefonens tilbage er det samme som Fortryd (eller OK, når der kun er den knap).
   useCloseOnBack(true, notice ? onConfirm : onCancel);
+  const onBackdropClick = useBackdropClose(true, notice ? undefined : onCancel);
 
   return (
     <div
@@ -30,7 +32,7 @@ export function ConfirmDialog({
       aria-label={title || message}
       // Over de vinduer, der spørger herfra (højst: "Bekræft resultat", 2900).
       style={{ position: 'fixed', inset: 0, background: theme.overlay, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3500, padding: '20px' }}
-      onClick={notice ? undefined : onCancel}
+      onClick={onBackdropClick}
     >
       <div
         className="pm-vindue"

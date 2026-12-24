@@ -7,13 +7,19 @@
 /** @typedef {{ id: string, tournament_id?: string, round_number: number, court_index?: number, team_a_p1: string, team_a_p2: string, team_b_p1: string, team_b_p2: string, team_a_score?: number | null, team_b_score?: number | null, results_locked?: boolean | null, created_at?: string, updated_at?: string }} MexicanoMatchRow */
 
 /**
- * Total antal runder for n spillere (ulige n → n runder, lige n → n−1 runder).
+ * Total antal runder for n spillere.
+ *
+ * Går spillerne op i hele baner (4, 8, 12, 16), spiller alle hver runde, og n−1 runder er nok.
+ * Ellers sidder nogen over, og så er n runder det mindste, hvor alle når lige mange kampe.
+ * Med n−1 runder fik nogle en kamp mere end andre ved 6, 10 og 14 spillere, og stillingen
+ * tæller samlede point. Ved 6 spillere afviste databasen også at afslutte turneringen.
+ *
  * @param {number} playerCount
  * @param {1 | 2} [passes]
  */
 export function getMexicanoTotalRounds(playerCount, passes = 1) {
   const n = Math.max(4, playerCount)
-  const base = n % 2 === 0 ? n - 1 : n
+  const base = n % 4 === 0 ? n - 1 : n
   const p = passes === 2 ? 2 : 1
   return base * p
 }

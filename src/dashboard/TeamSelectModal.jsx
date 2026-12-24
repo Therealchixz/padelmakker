@@ -15,7 +15,13 @@ function teamNote(players) {
   return 'Ingen endnu';
 }
 
-export function TeamSelectModal({ matchPlayers, onSelect, onClose }) {
+/**
+ * Hold og side, når man melder sig til en 2v2-kamp. Der spørges kun om det, der er noget at vælge
+ * imellem. `seat` er den ledige plads, man har trykket på.
+ *
+ * @param {{ matchPlayers: any[], seat?: { team: 1 | 2, side: 'left' | 'right' } | null, onSelect: (team: number, side: string | null) => void, onClose: () => void }} props
+ */
+export function TeamSelectModal({ matchPlayers, seat = null, onSelect, onClose }) {
   const [pickedTeam, setPickedTeam] = useState(null);
   const rosters = { 1: teamRoster(matchPlayers, 1), 2: teamRoster(matchPlayers, 2) };
 
@@ -34,39 +40,49 @@ export function TeamSelectModal({ matchPlayers, onSelect, onClose }) {
   // at kampen er fuld.
   const openTeams = [1, 2].filter((num) => rosters[num].length < 2);
   const lastTeam = openTeams.length === 1 && rosters[openTeams[0]].length === 1 ? openTeams[0] : null;
-  if (lastTeam) {
-    const side = freeMatchCourtSides(rosters[lastTeam])[0] || null;
+  const seatIsFree = seat != null && freeMatchCourtSides(rosters[seat.team]).includes(seat.side);
+  const place = lastTeam
+    ? { team: lastTeam, side: freeMatchCourtSides(rosters[lastTeam])[0] || null }
+    : seatIsFree ? seat : null;
+  if (place) {
+    const partner = rosters[place.team][0];
     return (
-      <AppModal open onClose={onClose} title="Den sidste plads" maxWidthPreset="sm" showClose>
+      <AppModal open onClose={onClose} title={lastTeam ? 'Den sidste plads' : 'Tag pladsen'} maxWidthPreset="sm" showClose>
         <div className="pm-vindue">
           <p className="pm-vindue-lead">
-            Du kommer på hold {lastTeam} sammen med {playerFirstName(rosters[lastTeam][0])}
-            {side ? `, i ${courtSideLabel(side).toLowerCase()} side` : ''}. Så er kampen fuld, og de andre får besked.
+            Du kommer på hold {place.team}{partner ? ` sammen med ${playerFirstName(partner)}` : ''}
+            {place.side ? `, i ${courtSideLabel(place.side).toLowerCase()} side` : ''}.
+            {lastTeam ? ' Så er kampen fuld, og de andre får besked.' : ''}
           </p>
           <div className="pm-vindue-actions">
-            <button type="button" className="pm-knap pm-knap--lime" onClick={() => onSelect(lastTeam, side)}>Tilmeld mig</button>
+            <button type="button" className="pm-knap pm-knap--lime" onClick={() => onSelect(place.team, place.side)}>Tilmeld mig</button>
           </div>
         </div>
       </AppModal>
     );
   }
 
-  if (pickedTeam) {
+  // Er det ene hold fuldt, er der kun siden at vælge.
+  const onlyTeam = openTeams.length === 1 ? openTeams[0] : null;
+  const sideTeam = pickedTeam ?? onlyTeam;
+  if (sideTeam) {
     return (
       <AppModal open onClose={onClose} title="Vælg side" maxWidthPreset="sm" showClose>
         <div className="pm-vindue">
-          <p className="pm-vindue-lead">Begge sider er ledige på hold {pickedTeam}. Hvor vil du stå?</p>
+          <p className="pm-vindue-lead">{onlyTeam ? `Hold ${3 - onlyTeam} er fuldt, så du kommer på hold ${onlyTeam}.` : `Begge sider er ledige på hold ${sideTeam}.`} Hvor vil du stå?</p>
           <div className="pm-vindue-choices">
             {['left', 'right'].map((side) => (
-              <button key={side} type="button" className="pm-vindue-choice" onClick={() => onSelect(pickedTeam, side)}>
+              <button key={side} type="button" className="pm-vindue-choice" onClick={() => onSelect(sideTeam, side)}>
                 <span><b>{courtSideLabel(side)}</b></span>
                 <ChevronRight size={20} aria-hidden />
               </button>
             ))}
           </div>
-          <div className="pm-vindue-actions">
-            <button type="button" className="pm-knap pm-knap--kant" onClick={() => setPickedTeam(null)}>Tilbage til hold</button>
-          </div>
+          {onlyTeam ? null : (
+            <div className="pm-vindue-actions">
+              <button type="button" className="pm-knap pm-knap--kant" onClick={() => setPickedTeam(null)}>Tilbage til hold</button>
+            </div>
+          )}
         </div>
       </AppModal>
     );

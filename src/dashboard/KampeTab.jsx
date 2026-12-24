@@ -973,8 +973,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     return !question || ask(question);
   }, [ask, user.level]);
 
-  const startJoin = useCallback(async (matchId, levelRange) => {
-    if (await levelIsFine(levelRange, 'Tilmeld mig')) setTeamSelectMatch(matchId);
+  // Trykkede man på en bestemt ledig plads (`seat`), spørger vinduet ikke om hold og side igen.
+  const startJoin = useCallback(async (matchId, levelRange, seat = null) => {
+    if (await levelIsFine(levelRange, 'Tilmeld mig')) setTeamSelectMatch({ matchId, seat });
   }, [levelIsFine]);
 
   const joinMatchWithTeam = async (matchId, teamNum, courtSide = null) => {
@@ -3322,7 +3323,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onKickPlayer={kickPlayer}
           onProfileClick={(prof) => setViewPlayer(prof)}
           onJoin={
-            detailCanJoin ? () => void startJoin(detailMatch.id, detailMatch.level_range) : null
+            detailCanJoin ? (seat) => void startJoin(detailMatch.id, detailMatch.level_range, seat) : null
           }
           invitePanel={renderDetailInvitePanel(detailMatch, detailBundle)}
           managePanel={renderDetailManagePanel(detailMatch, detailBundle)}
@@ -3482,8 +3483,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       {/* Modals uden for liste/detail-gate — skal kunne åbne fra kampdetalje-siden */}
       {teamSelectMatch && (
         <TeamSelectModal
-          matchPlayers={matchPlayers[teamSelectMatch] || []}
-          onSelect={(teamNum, courtSide) => joinMatchWithTeam(teamSelectMatch, teamNum, courtSide)}
+          matchPlayers={matchPlayers[teamSelectMatch.matchId] || []}
+          seat={teamSelectMatch.seat}
+          onSelect={(teamNum, courtSide) => joinMatchWithTeam(teamSelectMatch.matchId, teamNum, courtSide)}
           onClose={() => setTeamSelectMatch(null)}
         />
       )}

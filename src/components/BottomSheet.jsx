@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 
 const CLOSE_DISTANCE = 110; // px traek nedad, der lukker arket
@@ -19,6 +20,7 @@ export function BottomSheet({ open, onClose, ariaLabel, children, className = ''
   const openerRef = useRef(null);
   const closeTimerRef = useRef(0);
   useCloseOnBack(open, onClose);
+  const onBackdropClick = useBackdropClose(open, onClose);
 
   useEffect(() => {
     if (open) {
@@ -132,7 +134,7 @@ export function BottomSheet({ open, onClose, ariaLabel, children, className = ''
   return createPortal(
     <div
       className={'pm-sheet-backdrop' + (closing ? ' is-closing' : '')}
-      onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}
+      onClick={onBackdropClick}
     >
       <div
         ref={sheetRef}

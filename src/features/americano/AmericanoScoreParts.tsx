@@ -9,7 +9,7 @@ import '../../styles/score-h.css'
 import '../../styles/americano-resultater.css'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
-import { americanoMatchScore, americanoRounds, otherTeamPoints } from '../../lib/americanoStandings.js'
+import { americanoMatchScore, americanoRounds } from '../../lib/americanoStandings.js'
 import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
 import type { AmericanoMatchRow } from './types'
 
@@ -290,8 +290,9 @@ export function AmericanoMyMatch({
 }
 
 /**
- * Indtast eller ret en kamps point. Man skriver det ene holds point, og det andet holds
- * regnes ud med det samme, fordi de to altid giver kampens point tilsammen.
+ * Indtast eller ret en kamps point. Man trykker på det tal, det ene hold fik, og det andet holds
+ * regnes ud med det samme, fordi de to altid giver kampens point tilsammen. Tallene ligger klar som
+ * knapper, så man ikke skal have tastaturet frem midt på banen (som i Padel Fast og PadelMix).
  */
 export function AmericanoScoreModal({
   match,
@@ -312,32 +313,27 @@ export function AmericanoScoreModal({
   onSave: (a: number, b: number) => void
   onClose: () => void
 }) {
-  const saved = americanoMatchScore(match, pointsPerMatch)
-  const [points, setPoints] = useState<[string, string]>(saved ? [String(saved[0]), String(saved[1])] : ['', ''])
-  const [error, setError] = useState('')
+  const saved = americanoMatchScore(match, pointsPerMatch) as [number, number] | null
   const teams = matchTeams(match)
   const order = teams[1].includes(myId ?? '') ? [1, 0] : [0, 1]
-  const ready = points[0] !== '' && points[1] !== ''
+  const [points, setPoints] = useState<[number, number] | null>(saved)
+  const [side, setSide] = useState(order[0])
+  const [error, setError] = useState('')
+  const label = (index: number) => pairLabel(teams[index], people, myId)
 
-  const type = (side: number, raw: string) => {
-    const text = raw.replace(/\D/g, '').slice(0, 2)
-    const other = otherTeamPoints(text, pointsPerMatch)
-    const next: [string, string] = ['', '']
-    next[side] = text
-    next[1 - side] = other == null ? '' : String(other)
-    setPoints(next)
-    setError(text !== '' && other == null ? `Der er kun ${pointsPerMatch} point i en kamp.` : '')
+  const pick = (value: number) => {
+    setPoints(side === 0 ? [value, pointsPerMatch - value] : [pointsPerMatch - value, value])
+    setError('')
   }
 
   const save = () => {
-    if (!ready) {
-      setError((prev) => prev || 'Skriv det ene holds point først.')
-      return
-    }
-    onSave(Number(points[0]), Number(points[1]))
+    if (!points) return setError('Tryk på det tal, holdet fik.')
+    onSave(points[0], points[1])
   }
 
-  const place = [`Runde ${match.round_number}`, multiCourt ? `Bane ${match.court_index + 1}` : ''].filter(Boolean).join(' · ')
+  const place = [`Runde ${match.round_number}`, multiCourt ? `Bane ${match.court_index + 1}` : '', `${pointsPerMatch} point`]
+    .filter(Boolean)
+    .join(' · ')
   const title = saved ? 'Ret resultat' : 'Indtast resultat'
 
   return (
@@ -349,35 +345,36 @@ export function AmericanoScoreModal({
           save()
         }}
       >
-        <p className="pm-vindue-lead">
-          {place}. Der spilles om {pointsPerMatch} point. Skriv det ene holds point, så regner vi det andet ud.
-        </p>
-        <div className="pm-score-set pm-ar-score">
-          {order.map((side) => {
-            const won = ready && Number(points[side]) > Number(points[1 - side])
-            const label = pairLabel(teams[side], people, myId)
+        <p className="pm-vindue-lead">{place}</p>
+        <div className="pm-ar-score" role="group" aria-label="Hvilket hold trykker du point ind for?">
+          {order.map((index) => {
+            const won = points != null && points[index] > points[1 - index]
             return (
-              <label key={side} className={`pm-score-row${won ? ' pm-score-row--won' : ''}`}>
-                <span className="pm-score-team pm-ar-score-team">{label}</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  aria-label={`Point til ${label}`}
-                  value={points[side]}
-                  onChange={(event) => type(side, event.target.value)}
-                  onFocus={(event) => event.target.select()}
-                />
-              </label>
+              <button
+                key={index}
+                type="button"
+                className={`pm-ar-score-side${won ? ' is-won' : ''}`}
+                aria-pressed={side === index}
+                aria-label={`${label(index)}, ${points ? `${points[index]} point` : 'ingen point endnu'}`}
+                onClick={() => setSide(index)}
+              >
+                <span className="pm-score-team pm-ar-score-team">{label(index)}</span>
+                <b aria-hidden>{points ? points[index] : '–'}</b>
+              </button>
             )
           })}
+        </div>
+        <div className="pm-ar-pad" role="group" aria-label={`Point til ${label(side)}`}>
+          {Array.from({ length: pointsPerMatch + 1 }, (_, value) => (
+            <button key={value} type="button" aria-pressed={points?.[side] === value} onClick={() => pick(value)}>
+              {value}
+            </button>
+          ))}
         </div>
         {error ? <p className="pm-score-msg pm-score-msg--error" role="alert">{error}</p> : null}
         <div className="pm-score-actions pm-ar-score-actions">
           <button type="button" className="pm-score-cancel" onClick={onClose} disabled={busy}>Annuller</button>
-          <button type="submit" className="pm-score-send" aria-disabled={!ready} disabled={busy}>{busy ? 'Gemmer…' : 'Gem'}</button>
+          <button type="submit" className="pm-score-send" aria-disabled={!points} disabled={busy}>{busy ? 'Gemmer…' : 'Gem'}</button>
         </div>
       </form>
     </AppModal>

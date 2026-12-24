@@ -37,17 +37,6 @@ export function currentAmericanoRound(matches) {
 }
 
 /**
- * Det andet holds point, når det ene er skrevet ("14" af 24 giver 10). Null når tallet ikke
- * kan bruges.
- */
-export function otherTeamPoints(raw, pointsPerMatch) {
-  const text = String(raw ?? '').trim();
-  if (!/^\d{1,2}$/.test(text)) return null;
-  const n = Number(text);
-  return n <= pointsPerMatch ? pointsPerMatch - n : null;
-}
-
-/**
  * Stillingen. Spillere med lige mange point deler pladsen (1, 2, 2, 4) og står i
  * alfabetisk orden, så rækkefølgen ikke skifter, fra man ser den til næste gang.
  * `lastRound` er pointene i den seneste runde med et resultat (null, hvis man sad over).

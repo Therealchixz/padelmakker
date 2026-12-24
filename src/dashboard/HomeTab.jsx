@@ -120,6 +120,11 @@ function homeRowLabel(it) {
   return <>{it.tag} · {it.title}</>;
 }
 
+/** Linjen under navnet på "Din næste kamp". Klokken står allerede i overskriften, så den gentages ikke. */
+function homeNextSub(it) {
+  return it.when ? String(it.subtitle || '').replace(/^Kl\. \d{2}:\d{2}(:\d{2})?( · |$)/, '') : it.subtitle;
+}
+
 /** Brugerens kommende 2v2, turneringer og ligakampe — køres parallelt med aktivitetsfeed. */
 async function fetchHomeUpcomingItems(userId) {
   const now = new Date();
@@ -1239,10 +1244,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   {it.kind === 'liga' ? `${it.badge.top} · Liga` : (it.when || `${it.badge.top}. ${it.badge.bottom}`)}
                 </span>
                 <span className="pm-home-next-name">{homeRowLabel(it)}</span>
-                {it.subtitle && !it.roster ? (
-                  // Klokken staar allerede i overskriften, saa den gentages ikke her.
-                  <span className="pm-home-next-sub">{it.when ? String(it.subtitle).replace(/^Kl\. \d{2}:\d{2} · /, '') : it.subtitle}</span>
-                ) : null}
+                {homeNextSub(it) && !it.roster ? <span className="pm-home-next-sub">{homeNextSub(it)}</span> : null}
               </button>
               {it.roster ? renderHomeNextRoster(it) : null}
             </div>

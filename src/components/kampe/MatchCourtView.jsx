@@ -238,7 +238,7 @@ export function MatchCourtView({
     const onClick = () => {
       if (canClaimSide) onClaimCourtSide(matchId, teamNum, side);
       else if (canSwitchTeam && onSwitchTeam) onSwitchTeam(matchId, teamNum, side);
-      else if (canJoinHere) onJoin();
+      else if (canJoinHere) onJoin({ team: teamNum, side });
     };
 
     return (

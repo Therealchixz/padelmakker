@@ -11,8 +11,14 @@ import '../styles/public-site.css';
 import { buildPublicTournamentPath } from '../lib/publicShareRoutes';
 import { authReturnSignupUrl } from '../lib/authReturnPath';
 
-function statusLabel(status) {
-  if (status === 'playing') return { text: 'I gang', bg: theme.warmBg, border: theme.warningBorder, color: theme.amberText };
+/** Er der plads, og er tilmeldingen åben? Ellers er "tilmeld dig" et løfte, vi ikke kan holde. */
+function canJoinEvent(row) {
+  return row.status === 'registration' && (Number(row.participant_count) || 0) < (Number(row.player_slots) || 0);
+}
+
+function statusLabel(row) {
+  if (row.status === 'playing') return { text: 'I gang', bg: theme.warmBg, border: theme.warningBorder, color: theme.amberText };
+  if (!canJoinEvent(row)) return { text: 'Fuld', bg: theme.bg, border: theme.border, color: theme.textMid };
   return { text: 'Tilmelding åben', bg: theme.greenBg, border: 'transparent', color: theme.green };
 }
 
@@ -68,6 +74,7 @@ export function PublicEventsPage() {
 
   const loggedIn = Boolean(user && profile);
   const hasEvents = !loading && rows.length > 0;
+  const hasOpenEvent = rows.some(canJoinEvent);
 
   /** Tom liste: log ind/opret og land direkte i opret-turnering-formularen. */
   const ctaStartTournament = () => {
@@ -93,7 +100,7 @@ export function PublicEventsPage() {
         {hasEvents && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '24px' }}>
             <button type="button" onClick={ctaPrimary} style={{ ...btn(true), minHeight: '48px', padding: '0 22px', fontSize: '17px' }}>
-              {loggedIn ? 'Gå til Kampe' : 'Opret profil og tilmeld dig'}
+              {loggedIn ? 'Gå til Kampe' : hasOpenEvent ? 'Opret profil og tilmeld dig' : 'Opret gratis profil'}
             </button>
             {!loggedIn && (
               <button type="button" onClick={ctaSecondary} style={{ ...btn(false), minHeight: '48px', padding: '0 22px', fontSize: '14px' }}>
@@ -174,7 +181,7 @@ export function PublicEventsPage() {
         {!loading && rows.length > 0 && (
           <ul style={{ listStyle: 'none', margin: '20px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {rows.map((row) => {
-              const st = statusLabel(row.status);
+              const st = statusLabel(row);
               const court = row.court_name && String(row.court_name).trim() !== '' ? row.court_name : 'Bane ikke angivet';
               const filled = Number(row.participant_count) || 0;
               const cap = Number(row.player_slots) || 0;
@@ -226,7 +233,7 @@ export function PublicEventsPage() {
                     </p>
                   )}
                   </Link>
-                  {!user && (
+                  {!user && canJoinEvent(row) && (
                     <button
                       type="button"
                       onClick={() => navigate(authReturnSignupUrl(buildPublicTournamentPath(row.id)))}
