@@ -38,8 +38,8 @@ test('getMexicanoTotalRounds: 4 spillere → 3 runder', () => {
 test('getMexicanoTotalRounds: 5 spillere → 5 runder', () => {
   assert.equal(getMexicanoTotalRounds(5, 1), 5)
 })
-test('getMexicanoTotalRounds: 6 spillere x2 passes → 10 runder', () => {
-  assert.equal(getMexicanoTotalRounds(6, 2), 10)
+test('getMexicanoTotalRounds: 6 spillere x2 passes → 12 runder', () => {
+  assert.equal(getMexicanoTotalRounds(6, 2), 12)
 })
 test('getMexicanoTotalRounds: 16 spillere → 15 runder', () => {
   assert.equal(getMexicanoTotalRounds(16, 1), 15)

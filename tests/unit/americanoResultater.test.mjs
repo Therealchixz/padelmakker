@@ -12,7 +12,6 @@ import {
   americanoStandings,
   currentAmericanoRound,
   isAmericanoMatchDone,
-  otherTeamPoints,
 } from '../../src/lib/americanoStandings.js';
 
 const read = (rel) => readFileSync(rel, 'utf8');
@@ -33,13 +32,6 @@ test('en kamp tæller kun, når holdenes point giver kampens point tilsammen', (
   assert.deepEqual(americanoMatchScore(kamp(1, [0, 1, 2, 3], 0, 24), 24), [0, 24]);
   assert.equal(americanoMatchScore(kamp(1, [0, 1, 2, 3], 14, 9), 24), null);
   assert.equal(americanoMatchScore(kamp(1, [0, 1, 2, 3]), 24), null);
-});
-
-test('det andet holds point regnes ud, mens man skriver', () => {
-  assert.equal(otherTeamPoints('14', 24), 10);
-  assert.equal(otherTeamPoints('0', 24), 24);
-  assert.equal(otherTeamPoints('24', 24), 0);
-  for (const raw of ['', '25', '-1', 'x', '1.5', '100']) assert.equal(otherTeamPoints(raw, 24), null, raw);
 });
 
 test('stillingen: alle point tæller, lige point deler pladsen, og den sidste runde vises', () => {
@@ -96,9 +88,13 @@ test('stilling og kampe bruger ligaens tabel og resultattavle', () => {
   assert.match(parts, /className="pm-ld-table pm-ar-table"/);
   assert.match(parts, /className="pm-kd-card pm-ld-list"/);
   assert.match(parts, /liga-detalje\.css/);
-  // Tallene skal være store nok til, at iPhone ikke zoomer ind, og feltet åbner taltastaturet.
-  assert.match(parts, /inputMode="numeric"/);
-  assert.match(read('src/styles/americano-resultater.css'), /input \{ font-size: 28px !important; \}/);
+});
+
+test('point trykkes ind på tal-knapper, uden tastatur, og det andet hold regnes ud', () => {
+  const parts = read('src/features/americano/AmericanoScoreParts.tsx');
+  assert.match(parts, /Array\.from\(\{ length: pointsPerMatch \+ 1 \}/, 'alle tal fra 0 til kampens point');
+  assert.match(parts, /side === 0 \? \[value, pointsPerMatch - value\] : \[pointsPerMatch - value, value\]/);
+  assert.doesNotMatch(parts, /<input/);
 });
 
 test('Mexicano laver én runde ad gangen, så siden viser det planlagte antal runder', () => {

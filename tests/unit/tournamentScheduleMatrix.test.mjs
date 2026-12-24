@@ -219,3 +219,18 @@ test('Mexicano: for mange baner klippes til floor(n/4)', () => {
   assert.equal(totalRounds, 7);
   assert.equal(matches, 7 * 2);
 });
+
+test('Mexicano: alle spiller lige mange kampe, uanset hvor mange de er', () => {
+  for (let n = 4; n <= 16; n += 1) {
+    for (const passes of [1, 2]) {
+      const { appearances } = simulateMexicanoTournament(n, recommendedCourtsPerRound(n), passes);
+      const vals = Object.values(appearances);
+      assert.equal(Math.min(...vals), Math.max(...vals), `${n} spillere, længde ${passes}: ulige antal kampe`);
+    }
+  }
+});
+
+test('Mexicano med 6 spillere giver det antal kampe, databasen vil afslutte (6 eller 12)', () => {
+  assert.equal(simulateMexicanoTournament(6, 1, 1).matches, 6);
+  assert.equal(simulateMexicanoTournament(6, 1, 2).matches, 12);
+});

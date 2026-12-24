@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { theme, resolveModalMaxWidth } from '../lib/platformTheme';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 import '../styles/vindue.css';
 
@@ -50,6 +51,7 @@ export function AppModal({
   });
   // Er lukning slået fra lige nu (fx mens der gemmes), bliver vinduet stående.
   useCloseOnBack(open && closeOnBack, closeOnEscape ? onClose : undefined);
+  const onBackdropClick = useBackdropClose(open, closeOnBackdrop ? onClose : undefined);
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;
@@ -124,10 +126,7 @@ export function AppModal({
       aria-modal="true"
       aria-label={ariaLabel}
       className={className ? `pm-app-modal-backdrop ${className}` : 'pm-app-modal-backdrop'}
-      onClick={(event) => {
-        if (!closeOnBackdrop) return;
-        if (event.target === event.currentTarget) onClose?.();
-      }}
+      onClick={onBackdropClick}
       style={{
         position: "fixed",
         inset: 0,

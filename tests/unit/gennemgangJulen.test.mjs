@@ -45,6 +45,26 @@ test('menuen spørger, før en halvt rettet profil går tabt', () => {
 
 test('er der kun én plads tilbage, er der intet hold at vælge', () => {
   const modal = read('src/dashboard/TeamSelectModal.jsx');
-  assert.match(modal, /title="Den sidste plads"/);
-  assert.match(modal, /onSelect\(lastTeam, side\)/);
+  assert.match(modal, /'Den sidste plads'/);
+  assert.match(modal, /onSelect\(place\.team, place\.side\)/);
+});
+
+test('trykker man på en ledig plads, er hold og side allerede valgt', () => {
+  assert.match(read('src/components/kampe/MatchCourtView.jsx'), /onJoin\(\{ team: teamNum, side \}\)/);
+  assert.match(read('src/dashboard/KampeTab.jsx'), /detailCanJoin \? \(seat\) => void startJoin\(detailMatch\.id, detailMatch\.level_range, seat\)/);
+  assert.match(read('src/dashboard/TeamSelectModal.jsx'), /seatIsFree \? seat : null/);
+});
+
+test('kommer nettet tilbage, prøver skærmen selv igen', () => {
+  assert.match(read('src/components/ScreenState.jsx'), /addEventListener\('online', retry\)/);
+  assert.match(read('src/lib/useLiveRefetch.js'), /addEventListener\('online', schedule\)/);
+});
+
+test('det andet tryk i et dobbelttryk lukker ikke det vindue, det første åbnede', () => {
+  const hook = read('src/lib/useBackdropClose.js');
+  assert.match(hook, /DOUBLE_TAP_MS = 350/);
+  assert.match(hook, /isSecondTap\(openedAt\.current, performance\.now\(\)\)\) return;/);
+  for (const f of ['AppModal', 'BottomSheet', 'ConfirmDialog']) {
+    assert.match(read(`src/components/${f}.jsx`), /onClick=\{onBackdropClick\}/, f);
+  }
 });

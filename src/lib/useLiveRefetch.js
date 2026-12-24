@@ -85,11 +85,14 @@ export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs
 
     connect();
     document.addEventListener('visibilitychange', onVisible);
+    // Var telefonen uden net, kan der være sket noget imens.
+    window.addEventListener('online', schedule);
     return () => {
       closed = true;
       if (timer) clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', schedule);
       if (channel) void supabase.removeChannel(channel);
     };
   }, [name, tablesKey, enabled, delayMs]);
