@@ -165,15 +165,20 @@ export function createBackStack(win) {
       }
       schedule();
     },
-    /** Hvor mange skridt tilbage der er til den forrige side. 0, hvis der ingen er i appen. */
-    stepsToPreviousPage() {
+    /**
+     * Hvor mange skridt tilbage der er til den forrige side. 0, hvis der ingen er i appen.
+     * `outside: true` på de offentlige sider: dér må den forrige side også være en af dem (FAQ → ELO).
+     */
+    stepsToPreviousPage({ outside = false } = {}) {
       const idx = index();
       if (idx <= 0) return 0;
       const before = trail.get(idx - 1);
       // Login og oprettelse ligger uden for appen: dem går pilen ikke tilbage til.
-      if (before != null && !before.startsWith('/dashboard')) return 0;
+      if (!outside && before != null && !before.startsWith('/dashboard')) return 0;
       return 1 + depth();
     },
+    /** Er man kommet hertil inde fra appen, fx fra Profil til FAQ? */
+    cameFromApp: () => [...trail].some(([i, path]) => i < index() && path.startsWith('/dashboard')),
     previousPath: () => trail.get(index() - 1) ?? null,
     startMoving,
     /** Kaldes, når routeren har skiftet side. */

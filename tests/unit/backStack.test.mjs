@@ -267,3 +267,29 @@ test('menuen spørger formularen, før den skifter side, men kun når der er nog
   await wait(10);
   stack.destroy();
 });
+
+test('fra appen til FAQ og videre til ELO går pilen ét skridt tilbage ad gangen', () => {
+  const w = fakeWindow('/dashboard/mere');
+  const stack = createBackStack(w.win);
+  stack.noteLocation('/dashboard/mere', 'POP');
+  assert.equal(stack.cameFromApp(), false);
+  w.router.push('/faq');
+  stack.noteLocation('/faq', 'PUSH');
+  assert.equal(stack.cameFromApp(), true);
+  w.router.push('/elo');
+  stack.noteLocation('/elo', 'PUSH');
+  assert.equal(stack.stepsToPreviousPage({ outside: true }), 1);
+  // Inde i appen gælder den gamle regel stadig: aldrig tilbage til en side udenfor.
+  assert.equal(stack.stepsToPreviousPage(), 0);
+  stack.destroy();
+});
+
+test('åbner man FAQ fra et link, er der ingen app at gå tilbage til', () => {
+  const w = fakeWindow('/faq');
+  const stack = createBackStack(w.win);
+  stack.noteLocation('/faq', 'POP');
+  w.router.push('/elo');
+  stack.noteLocation('/elo', 'PUSH');
+  assert.equal(stack.cameFromApp(), false);
+  stack.destroy();
+});

@@ -1,6 +1,13 @@
 /* ── Offentlige undersider (Om, FAQ, ELO, Hjælp, Første 200, App, juridiske) ──
-   Forsiden fortsat paa papir: faelles top og bund, store Anton-titler, ingen kasse.
-   Kun farver fra variables.css, saa lys og moerk tilstand virker af sig selv. */
+   Fælles top og bund, og indholdet i hvide kort som på Baner og i appen (24. dec. 2026).
+   Kun farver fra variables.css, så lys og mørk tilstand virker af sig selv. */
+
+.pm-pub-page {
+  min-height: 100dvh;
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font-family: var(--pm-font);
+}
 
 .pm-pub-inner {
   max-width: 1080px;
@@ -62,70 +69,194 @@
   border-color: var(--pm-accent-solid);
   color: var(--pm-on-accent);
 }
+/* Inde fra appen: pil til venstre, logo til højre, som på log ind. */
+.pm-pub-header--app { border-bottom: 0; }
+.pm-pub-header--app .pm-pub-header-row { justify-content: space-between; }
+.pm-pub-header--app .pm-pub-logo { margin-right: 0; }
 @media (max-width: 640px) {
-  /* Telefon: logo og Log ind paa foerste linje, menuen paa linjen under. */
-  .pm-pub-nav {
-    order: 3;
-    width: 100%;
-    border-top: 1px solid var(--pm-border);
-  }
-  .pm-pub-header-row { gap: 0 8px; }
+  /* Telefon: logo og Log ind på første linje, menuen som faner på linjen under. */
+  .pm-pub-header-row { gap: 0 8px; min-height: 60px; }
+  .pm-pub-nav { order: 3; width: 100%; }
+  .pm-pub-nav a.active { text-decoration-line: none; box-shadow: inset 0 -2px 0 var(--pm-accent-solid); }
   .pm-pub-logo img { height: 32px; }
   .pm-pub-actions { gap: 6px; }
-  .pm-pub-btn { padding: 0 14px; }
+  .pm-pub-btn { min-height: 40px; padding: 0 14px; }
 }
 
 /* Indhold */
-.pm-pub-main {
-  padding-top: clamp(36px, 7vw, 72px);
-  padding-bottom: clamp(40px, 7vw, 72px);
-}
+.pm-pub-main { padding-top: 28px; padding-bottom: 48px; }
 .pm-pub-h1 {
   font-family: var(--pm-font-brand);
   font-weight: 800;
-  font-size: clamp(30px, 8.5vw, 64px);
-  /* 1.22 i stedet for 0.92: ringen i Å og stregen i Ø ramte linjen over ("SPØRGSMÅL"). */
-  line-height: 1.22;
+  font-size: clamp(32px, 8.8vw, 52px);
+  line-height: 1.08;
   letter-spacing: -0.035em;
   color: var(--pm-text);
   margin: 0;
   max-width: 22ch;
   text-wrap: balance;
 }
-.pm-pub-updated {
-  font-family: var(--pm-font-data);
-  font-size: 12px;
-  color: var(--pm-text-light);
-  margin: 16px 0 0;
-}
-.pm-pub-prose {
-  margin-top: clamp(28px, 5vw, 44px);
-  padding-top: clamp(24px, 4vw, 36px);
-  border-top: 1px solid var(--pm-border);
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--pm-text-mid);
-}
-.pm-pub-cta {
-  margin-top: clamp(40px, 7vw, 64px);
-  padding-top: 28px;
-  border-top: 1px solid var(--pm-border);
-  display: flex;
-  flex-wrap: wrap;
+.pm-pub-lead { max-width: 48ch; margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-pub-lead a { color: var(--pm-accent); font-weight: 600; text-decoration: none; }
+.pm-pub-updated { font-size: 13px; line-height: 1.38; color: var(--pm-text-light); margin: 10px 0 0; }
+
+/* Tekstsider: titel, og så kortene. På computer står titlen til venstre. */
+.pm-tekst-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pm-tekst-nav a {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-}
-.pm-pub-cta p {
-  margin: 0;
-  font-family: var(--pm-font-brand);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  font-size: clamp(22px, 5vw, 30px);
-  line-height: 1;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
   color: var(--pm-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
 }
-.pm-pub-cta .pm-pub-btn { min-height: 48px; padding: 0 24px; font-size: 17px; }
+.pm-tekst-nav a::after { content: ''; position: absolute; inset: -2px 0; }
+.pm-tekst-krop { display: grid; gap: 12px; margin-top: 24px; font-size: 16px; line-height: 1.5; color: var(--pm-text-mid); }
+.pm-tekst-krop > .pm-pub-panel { margin-top: 20px; }
+.pm-tekst-krop p,
+.pm-tekst-krop li { max-width: 62ch; }
+.pm-tk { min-width: 0; margin: 0; padding: 18px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); overflow-wrap: anywhere; }
+.pm-tk h2,
+.pm-tk-gruppe > h2 { margin: 0; font-family: var(--pm-font-brand); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; color: var(--pm-text); }
+.pm-tk h2 { font-size: 20px; }
+.pm-tk h3 { margin: 20px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--pm-text); }
+.pm-tk p { margin: 8px 0 0; }
+.pm-tk > :first-child { margin-top: 0; }
+.pm-tk strong { color: var(--pm-text); font-weight: 700; }
+.pm-tk p a,
+.pm-tk li p a,
+.pm-tk--dokument a { color: var(--pm-accent); font-weight: 600; text-decoration: none; }
+.pm-tk-gruppe { display: grid; gap: 12px; margin-top: 20px; min-width: 0; scroll-margin-top: 16px; }
+.pm-tk-gruppe > h2 { font-size: 24px; scroll-margin-top: 16px; }
+.pm-tk-gruppe + .pm-tk { margin-top: 8px; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-pub-lead a:hover,
+  .pm-tk p a:hover,
+  .pm-tk--dokument a:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+
+/* Lange dokumenter: ét kort, tydelige overskrifter og almindelige punkter. */
+.pm-tk--dokument { padding: 20px 18px 24px; }
+.pm-tk--dokument h2 { margin-top: 32px; font-size: 18px; }
+.pm-tk--dokument ul { margin: 8px 0 0; padding-left: 18px; }
+.pm-tk--dokument li + li { margin-top: 8px; }
+
+/* Linjer med en streg imellem */
+.pm-tk .pm-tk-linjer { list-style: none; margin: 4px 0 0; padding: 0; }
+.pm-tk-linjer li { padding: 11px 0; max-width: none; text-wrap: wrap; }
+.pm-tk-linjer li + li { border-top: 1px solid var(--pm-border); }
+.pm-tk-linjer li:last-child { padding-bottom: 0; }
+.pm-tk-linjer + p { margin-top: 16px; }
+
+.pm-tk .pm-tk-trin { list-style: none; display: grid; gap: 14px; margin: 14px 0 0; padding: 0; }
+.pm-tk-trin li { display: flex; gap: 12px; }
+.pm-tk-trin b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--pm-ink);
+  color: #fff;
+  font-size: 14px;
+}
+[data-theme="dark"] .pm-tk-trin b { background: var(--pm-accent-solid); }
+.pm-tk-trin + p { margin-top: 14px; }
+
+.pm-tk-tal { margin: 6px 0 0; }
+.pm-tk-tal > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; }
+.pm-tk-tal > div + div { border-top: 1px solid var(--pm-border); }
+.pm-tk-tal > div:last-child { padding-bottom: 0; }
+.pm-tk-tal dd { margin: 0; font-weight: 700; color: var(--pm-text); }
+
+.pm-tekst-krop .pm-tk-links { list-style: none; padding: 4px 18px; }
+.pm-tk-links li { max-width: none; }
+.pm-tk-links li + li { border-top: 1px solid var(--pm-border); }
+.pm-tk-links a { display: flex; align-items: center; gap: 12px; min-height: 54px; color: var(--pm-text); font-weight: 600; text-decoration: none; }
+.pm-tk-links a span { flex: 1; min-width: 0; line-height: 1.3; }
+.pm-tk-links svg { flex: none; color: var(--pm-text-light); }
+.pm-tk-links a > svg:first-child { color: var(--pm-text-mid); }
+
+.pm-tk-knap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 24px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Siden findes ikke */
+.pm-pub-404 { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56vh; box-sizing: border-box; text-align: center; }
+.pm-pub-404 > svg { margin-bottom: 20px; }
+.pm-pub-404 .pm-tk-knap { margin-top: 24px; }
+
+/* ELO-eksemplet: tallene først, forklaringen under. */
+.pm-tk-elo figcaption { width: fit-content; padding: 3px 10px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); color: var(--pm-text); font-size: 12px; font-weight: 700; line-height: 1.5; }
+.pm-tk-elo-tal { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--pm-text-light); white-space: nowrap; }
+.pm-tk-elo-tal b { font-family: var(--pm-font-brand); font-size: clamp(32px, 10vw, 40px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--pm-text); }
+.pm-tk-elo-tal span { margin-left: auto; padding: 4px 12px; border-radius: var(--pm-radius-pill); background: var(--pm-accent-bg); color: var(--pm-accent); font-weight: 700; }
+.pm-tk.pm-tk-elo p { margin-top: 14px; }
+
+/* Mørk boks nederst: én ting, man kan gøre nu. */
+.pm-pub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 20px 22px;
+  border-radius: var(--pm-radius-lg);
+  background: #0B1B33;
+  color: #EDF1F8;
+}
+[data-theme="dark"] .pm-pub-panel { background: var(--pm-ink-raised); }
+.pm-pub-panel h2 { margin: 0; font-family: var(--pm-font-brand); font-size: clamp(26px, 6.5vw, 34px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; color: inherit; }
+.pm-pub-panel p { margin: 10px 0 0; max-width: 46ch; color: #C3CDE0; }
+.pm-pub-panel a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: var(--pm-radius-pill);
+  background: #1463F3;
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 760px) {
+  .pm-pub-main { padding-top: 48px; padding-bottom: 72px; }
+  .pm-tk { padding: 24px 28px; }
+  .pm-tk--dokument { padding: 32px 36px 36px; }
+  .pm-tekst-krop .pm-tk-links { padding: 6px 28px; }
+  .pm-tk-knap { display: inline-flex; }
+  .pm-pub-panel { flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; padding: 36px 40px; }
+  .pm-pub-panel a { flex: none; }
+}
+@media (min-width: 1000px) {
+  .pm-tekst { display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 56px; }
+  .pm-tekst-top { position: sticky; top: 40px; }
+  .pm-tekst .pm-pub-h1 { font-size: 40px; }
+  .pm-tekst-krop { margin-top: 0; }
+  .pm-tekst-krop > .pm-pub-panel { gap: 24px; padding: 32px 28px; }
+  .pm-tekst .pm-pub-panel h2 { font-size: 26px; }
+  .pm-tekst-krop > .pm-tk-gruppe:first-child { margin-top: 0; }
+}
 
 /* Bund: mørk flade med logo, to grupper links og jura nederst (ejeren 24. dec. 2026). */
 .pm-pub-footer {

@@ -6938,28 +6938,16 @@ button,
   color: var(--pm-text-light);
 }
 
-/* Juridiske sider, FAQ, Om, ELO: Tailwinds nulstilling fjerner punkt-prikker i lister.
-   Linjelængden holdes på ca. 70-75 tegn, så teksten er nem at læse på computer. */
+/* Tekstsiderne: Tailwinds nulstilling fjerner punkt-prikker i lister. */
 .pm-legal-prose ul {
   list-style: disc;
 }
-.pm-legal-prose ol {
-  list-style: decimal;
-}
 .pm-legal-prose li::marker {
   color: var(--pm-text-light);
-  /* Browseren bruger ellers tal med fast bredde i listenumre, så der står "1 ." */
-  font-variant-numeric: normal;
 }
 .pm-legal-prose p,
 .pm-legal-prose li {
-  /* Samme laengde som .pm-legal-page i app-v4.css: 54ch er ca. 65-70 tegn med Figtree (maalt 9. nov. 2026). */
-  max-width: 54ch;
   text-wrap: pretty; /* undgår et enkelt ord alene på sidste linje */
-}
-.pm-legal-prose h2,
-.pm-legal-prose h3 {
-  text-wrap: balance;
 }
 
 /* Offentlige sider: samme overskrift-skrift som appen (Bricolage Grotesque, fed). */
@@ -6976,8 +6964,11 @@ button,
 }
 
 /* FAQ: spørgsmål som fold-ud. Kort liste at skimme; svaret når man trykker. */
-.pm-faq-item {
-  border-bottom: 1px solid var(--pm-border);
+.pm-tk.pm-faq-list {
+  padding-block: 4px;
+}
+.pm-faq-item + .pm-faq-item {
+  border-top: 1px solid var(--pm-border);
 }
 .pm-faq-item summary {
   list-style: none;

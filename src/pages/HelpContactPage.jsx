@@ -1,66 +1,41 @@
 import { Link } from 'react-router-dom';
+import { BookOpen, CircleHelp, Info, Mail, MapPin, Smartphone, Trophy } from 'lucide-react';
 import { LegalPageLayout } from '../components/LegalPageLayout';
-import { theme } from '../lib/platformTheme';
+import { TekstGruppe, TekstKort, TekstLinks } from '../components/TekstKort';
+
+const LINKS = [
+  [CircleHelp, 'Ofte stillede spørgsmål', '/faq'],
+  [BookOpen, 'Sådan virker ELO', '/elo'],
+  [Smartphone, 'Læg PadelMakker på telefonen', '/app'],
+  [MapPin, 'Ledige baner i din by', '/baner'],
+  [Trophy, 'Kommende turneringer', '/events'],
+  [Info, 'Om PadelMakker', '/om'],
+];
 
 export function HelpContactPage() {
   return (
-    <LegalPageLayout title="Hjælp og kontakt" showUpdated={false}>
-      <p style={{ marginTop: 0, color: theme.textMid }}>
-        Har du spørgsmål, problemer med login eller forslag til PadelMakker? Vi hjælper gerne.
-      </p>
+    <LegalPageLayout
+      title="Hjælp og kontakt"
+      lead="Har du spørgsmål, problemer med login eller forslag til PadelMakker? Vi hjælper gerne."
+    >
+      <TekstKort title="Skriv til os">
+        <p>
+          Vi bestræber os på at svare inden for et par hverdage. Er der en fejl, så skriv gerne, hvad du gjorde, og hvilken
+          telefon eller browser du bruger, og send et skærmbillede, hvis du kan.
+        </p>
+        <a className="pm-tk-knap" href="mailto:kontakt@padelmakker.dk"><Mail size={18} aria-hidden />kontakt@padelmakker.dk</a>
+      </TekstKort>
 
-      <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Skriv til os</h2>
-      <p style={{ color: theme.textMid }}>
-        Email:{' '}
-        <a href="mailto:kontakt@padelmakker.dk" style={{ color: theme.accent, fontWeight: 600 }}>
-          kontakt@padelmakker.dk
-        </a>
-      </p>
-      <p style={{ color: theme.textMid }}>
-        Vi bestræber os på at svare inden for et par hverdage. Ved tekniske fejl: beskriv gerne hvad du gjorde, hvilken
-        browser/telefon du bruger, og om muligt et skærmbillede.
-      </p>
+      <TekstGruppe id="hjaelp-find-svar" title="Find svar selv">
+        <TekstLinks links={LINKS} />
+      </TekstGruppe>
 
-      <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Find svar selv</h2>
-      <ul style={{ margin: 0, paddingLeft: '1.25rem', color: theme.textMid }}>
-        <li style={{ marginBottom: '10px' }}>
-          <Link to="/faq" style={{ color: theme.accent, fontWeight: 600 }}>
-            Ofte stillede spørgsmål (FAQ)
-          </Link>{' '}
-          om pris, login, kampe, ELO, baner og din konto.
-        </li>
-        <li style={{ marginBottom: '10px' }}>
-          <Link to="/elo" style={{ color: theme.accent, fontWeight: 600 }}>
-            Sådan virker ELO
-          </Link>{' '}
-          med et eksempel og hele udregningen.
-        </li>
-        <li style={{ marginBottom: '10px' }}>
-          <Link to="/app" style={{ color: theme.accent, fontWeight: 600 }}>
-            Læg PadelMakker på telefonen
-          </Link>{' '}
-          på iPhone og Android.
-        </li>
-        <li style={{ marginBottom: '10px' }}>
-          <Link to="/events" style={{ color: theme.accent, fontWeight: 600 }}>
-            Kommende turneringer
-          </Link>
-        </li>
-        <li style={{ marginBottom: '10px' }}>
-          <Link to="/om" style={{ color: theme.accent, fontWeight: 600 }}>
-            Om PadelMakker
-          </Link>
-        </li>
-      </ul>
-
-      <h2 style={{ fontSize: '17px', fontWeight: 700, color: theme.text, margin: '28px 0 12px' }}>Baner og booking</h2>
-      <p style={{ color: theme.textMid }}>
-        Se <Link to="/baner" style={{ color: theme.accent, fontWeight: 600 }}>ledige baner i din by</Link>.
-      </p>
-      <p style={{ marginBottom: 0, color: theme.textMid }}>
-        Priser, afbestilling og betaling aftaler du med centret. PadelMakker viser de ledige tider og sender dig videre til
-        centrets egen side.
-      </p>
+      <TekstKort title="Baner og booking">
+        <p>
+          Priser, afbestilling og betaling aftaler du med centret. PadelMakker viser de{' '}
+          <Link to="/baner">ledige tider</Link> og sender dig videre til centrets egen side.
+        </p>
+      </TekstKort>
     </LegalPageLayout>
   );
 }
