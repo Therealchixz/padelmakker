@@ -197,12 +197,12 @@ export async function sendPushNotificationsForUsers(
  * tilbage. Her sendes de samme til telefonen. Serveren (send-push) siger kun ja, når beskeden
  * faktisk ligger der, for den, der lige er gået, er ikke længere med i kampen.
  *
- * @param {Array<{ user_id: string, type: string, title: string, body: string }> | null | undefined} notices
- * @param {string} matchId
+ * @param {Array<{ user_id: string, type: string, title: string, body: string, match_id?: string }> | null | undefined} notices
+ * @param {string | null} [matchId] Bruges, når beskederne ikke selv siger, hvilken kamp de handler om.
  */
-export async function sendMatchNoticePushes(notices, matchId) {
+export async function sendMatchNoticePushes(notices, matchId = null) {
   await Promise.allSettled((Array.isArray(notices) ? notices : []).map((n) => (
-    sendPushNotificationsForUsers([n.user_id], n.type, n.title, n.body, matchId)
+    sendPushNotificationsForUsers([n.user_id], n.type, n.title, n.body, n.match_id || matchId)
   )));
 }
 
