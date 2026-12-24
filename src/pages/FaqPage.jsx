@@ -184,7 +184,9 @@ export function FaqPage() {
 
         <Q title="Kan jeg slette min profil?">
           <p>
-            Ja. Skriv til kontakt@padelmakker.dk, så sletter vi din konto og dine persondata. Læs mere i{' '}
+            Ja, det gør du selv: Åbn <strong style={strong}>Profil</strong> i appen, tryk{' '}
+            <strong style={strong}>Rediger</strong>, og vælg <strong style={strong}>Slet min konto</strong> nederst. Kan du
+            ikke logge ind, så skriv til kontakt@padelmakker.dk. Læs mere i{' '}
             <Link to="/privatlivspolitik" style={{ color: theme.accent, fontWeight: 600 }}>privatlivspolitikken</Link>.
           </p>
         </Q>

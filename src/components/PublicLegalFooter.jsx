@@ -1,27 +1,16 @@
 import { Link } from 'react-router-dom';
-import { LEGAL_INFO } from '../lib/legalInfo';
+import { LEGAL_INFO, LEGAL_LINKS } from '../lib/legalInfo';
 import '../styles/auth-sider.css';
 
-const LINKS = [
-  ['/hjaelp', 'Hjælp'],
-  ['/om', 'Om PadelMakker'],
-  ['/faq', 'FAQ'],
-  ['/elo', 'ELO'],
-  ['/events', 'Turneringer'],
-  ['/app', 'Installér app'],
-  ['/privatlivspolitik', 'Privatlivspolitik'],
-  ['/handelsbetingelser', 'Handelsbetingelser'],
-  ['/cookies', 'Cookies'],
-];
-
-/* Ingen '·'-skilletegn: på mobil endte de alene forrest på en linje (QA 14. okt. 2026). Afstanden (gap) skiller linkene. */
+/** Den lille bund på log ind og oprettelse: kun hjælp og jura, på én linje. Resten står på de offentlige sider. */
 export function PublicLegalFooter() {
   return (
     <footer className="pm-public-legal-footer">
-      <nav aria-label="Flere sider">
-        {LINKS.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
+      <nav aria-label="Hjælp og jura">
+        <Link to="/hjaelp">Hjælp</Link>
+        {LEGAL_LINKS.map(([to, label, short]) => <Link key={to} to={to} aria-label={label}>{short}</Link>)}
       </nav>
-      <p>{LEGAL_INFO.legalName}, CVR {LEGAL_INFO.cvr}</p>
+      <p>© {new Date().getFullYear()} {LEGAL_INFO.legalName}, CVR {LEGAL_INFO.cvr}</p>
     </footer>
   );
 }
