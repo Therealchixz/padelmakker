@@ -6,7 +6,7 @@ import { isAvatarUrl } from '../../lib/avatarUpload'
 import { PadelRacketIcon, isDefaultAvatar } from '../../components/PadelRacketIcon'
 import { shortNames } from '../../lib/americanoPlayers.js'
 import { nameInitials } from '../../lib/nameInitials'
-import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose'
+import { useSheet } from '../../lib/useSheet'
 import { KampeCreateHeader } from '../../components/kampe/KampeRedesignToolbar'
 import { CreatorTag } from '../../components/kampe/CreatorTag'
 import { EventDetailHero } from '../../components/kampe/EventDetailHero'
@@ -198,10 +198,7 @@ export function AmericanoDetailSheet({
   me = null,
 }: Props) {
   const isPage = presentation === 'page'
-  const { sheetRef, dragZoneProps, sheetStyle, sheetClassName } = useBottomSheetDragToClose({
-    onClose,
-    enabled: open && !isPage,
-  })
+  const { sheetRef, backdropRef } = useSheet(open && !isPage, onClose)
 
   if (!open || !tournament) return null
 
@@ -375,6 +372,7 @@ export function AmericanoDetailSheet({
   return (
     <>
       <button
+        ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop"
         aria-label="Luk Americano/Mexicano-detaljer"
@@ -382,13 +380,12 @@ export function AmericanoDetailSheet({
       />
       <div
         ref={sheetRef}
-        className={`pm-kampe-v2-sheet pm-kampe-v2-detail-sheet pm-americano-v2-detail-sheet${sheetClassName ? ` ${sheetClassName}` : ''}`}
-        style={sheetStyle}
+        className="pm-kampe-v2-sheet pm-kampe-v2-detail-sheet pm-americano-v2-detail-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Americano/Mexicano-detaljer"
       >
-        <div {...dragZoneProps} aria-label="Træk her for at lukke">
+        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
           <div className="pm-americano-v2-detail-head">
             <div className="pm-americano-v2-detail-head-main">
@@ -404,7 +401,6 @@ export function AmericanoDetailSheet({
                 type="button"
                 className="pm-kampe-v2-detail-close"
                 onClick={onClose}
-                onPointerDown={(event) => event.stopPropagation()}
                 aria-label="Luk"
               >
                 <X size={18} />

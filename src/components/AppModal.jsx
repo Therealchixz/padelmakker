@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { theme, resolveModalMaxWidth } from '../lib/platformTheme';
+import { dimStatusBar } from '../lib/themeColor';
 import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 import '../styles/vindue.css';
@@ -115,6 +116,8 @@ export function AppModal({
       if (openerRef.current && typeof openerRef.current.focus === "function") openerRef.current.focus();
     };
   }, [closeOnEscape, lockBodyScroll, open]);
+
+  useEffect(() => (open ? dimStatusBar() : undefined), [open]);
 
   if (!open || typeof document === "undefined") return null;
 

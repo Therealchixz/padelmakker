@@ -33,7 +33,7 @@ import { CHAT_MESSAGE_TYPES, buildTimeSuggestionPayload, buildVenueSharePayload,
 import { onlineStatusLabel } from '../lib/chatPresenceUtils';
 import { useOnlineIds } from '../lib/presence';
 import { broadcastDmTyping, subscribeDmTyping, broadcastTeamTyping, subscribeTeamTyping } from '../lib/dmTypingUtils';
-import { ChatActionSheet } from '../components/chat/ChatActionSheet';
+import { BottomSheet } from '../components/BottomSheet';
 import { DateInputField } from '../components/DateInputField';
 import { fetchDmHiddenUserIds, fetchUsersIBlocked } from '../lib/userModeration';
 import { BeskedChatActions } from '../components/BeskedChatActions';
@@ -1094,7 +1094,7 @@ export function BeskedTab({ user, showToast, setTab }) {
 
     const threadSheets = (
       <>
-        <ChatActionSheet
+        <BottomSheet
           open={actionSheet === 'match'}
           title="Invitér til kamp"
           onClose={() => setActionSheet(null)}
@@ -1118,9 +1118,9 @@ export function BeskedTab({ user, showToast, setTab }) {
               </button>
             ))
           )}
-        </ChatActionSheet>
+        </BottomSheet>
 
-        <ChatActionSheet
+        <BottomSheet
           open={actionSheet === 'venue'}
           title="Del bane"
           onClose={() => setActionSheet(null)}
@@ -1142,9 +1142,9 @@ export function BeskedTab({ user, showToast, setTab }) {
               </button>
             ))
           )}
-        </ChatActionSheet>
+        </BottomSheet>
 
-        <ChatActionSheet
+        <BottomSheet
           open={actionSheet === 'time'}
           title="Foreslå tid"
           onClose={() => setActionSheet(null)}
@@ -1175,7 +1175,7 @@ export function BeskedTab({ user, showToast, setTab }) {
               Send forslag
             </button>
           </div>
-        </ChatActionSheet>
+        </BottomSheet>
       </>
     );
 

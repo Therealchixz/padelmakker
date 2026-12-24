@@ -40,6 +40,9 @@ export function useDialogFocus(open, ref, onClose) {
         return;
       }
       if (e.key !== 'Tab') return;
+      // Ligger der et spørgsmål ovenpå, er tastaturet dets.
+      const inside = document.activeElement?.closest?.('[aria-modal="true"]');
+      if (inside && inside !== el) return;
       const list = nodes();
       if (!list.length) return;
       const first = list[0];
@@ -58,7 +61,10 @@ export function useDialogFocus(open, ref, onClose) {
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+      // Har et valg selv flyttet markøren (fx til skrivefeltet), bliver den dér.
+      const active = document.activeElement;
+      const lost = !active || active === document.body || el.contains(active);
+      if (lost && opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [open, ref]);
 }

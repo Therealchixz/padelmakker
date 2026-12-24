@@ -245,13 +245,7 @@
   gap: 12px;
   padding: 18px 16px 14px;
 }
-.pm-spil-sheet-grip {
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--pm-border);
-  margin: -6px auto 2px;
-}
+.pm-sheet .pm-spil-sheet { padding: 6px 0 0; }
 .pm-spil-sheet-title {
   margin: 0;
   font-family: var(--pm-font-brand);
@@ -308,18 +302,11 @@
   font-weight: 600;
   cursor: pointer;
 }
-/* Arket glider op nedefra paa telefonen (kortere end en side-overgang, ease-out). */
-.pm-spil-sheet--sheet { animation: pm-spil-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes pm-spil-sheet-in {
-  from { transform: translateY(24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
 @media (hover: hover) and (pointer: fine) {
   .pm-spil-option:hover { border-color: var(--pm-text-light); }
   .pm-spil-sheet-cancel:hover { color: var(--pm-text); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pm-spil-sheet--sheet { animation: none; }
   .pm-spil-option { transition: none; }
 }
 

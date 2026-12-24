@@ -139,6 +139,30 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(ligaCreate.or(ligaTab).first()).toBeVisible({ timeout: 20_000 })
   })
 
+  test('Et ark fra bunden lukker, når man trækker det ned (gemmer intet)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/dashboard/hjem')
+    await page.getByRole('navigation', { name: 'Mobil navigation' }).getByRole('button', { name: /Spil/ }).click()
+    const sheet = page.getByRole('dialog', { name: 'Hvad vil du spille?' })
+    await expect(sheet.getByRole('button', { name: /2v2-kamp/ })).toBeVisible({ timeout: 20_000 })
+    const dragDown = async (px: number) => {
+      // Vent, til arket er gledet på plads.
+      await sheet.getByRole('button', { name: 'Annullér' }).click({ trial: true })
+      const box = await sheet.boundingBox()
+      if (!box) throw new Error('arket er ikke på skærmen')
+      await page.mouse.move(box.x + box.width / 2, box.y + 10)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2, box.y + 10 + px, { steps: 12 })
+      await page.waitForTimeout(150)
+      await page.mouse.up()
+    }
+    await dragDown(40)
+    await expect(sheet).toBeVisible()
+    await dragDown(300)
+    await expect(sheet).toHaveCount(0)
+    await expect(page).toHaveURL(/\/dashboard\/hjem$/)
+  })
+
   test('?spil=1 åbner opret-formularen direkte (gemmer intet)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/dashboard/hjem?spil=1')

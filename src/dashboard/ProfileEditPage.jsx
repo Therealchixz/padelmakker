@@ -25,7 +25,7 @@ import { AvatarPicker } from '../components/AvatarPicker';
 import { AppModal } from '../components/AppModal';
 import { ChoiceSheet } from '../components/ChoiceSheet';
 import { ChipGroup } from '../components/ChipGroup';
-import { ChatActionSheet } from '../components/chat/ChatActionSheet';
+import { BottomSheet } from '../components/BottomSheet';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
 import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
@@ -287,14 +287,14 @@ function WhenSheet({ form, save, onClose }) {
   const close = useCloseWithoutLosing(changed, busy, onClose);
 
   return (
-    <ChatActionSheet open title="Hvornår kan du spille?" onClose={close}>
+    <BottomSheet open title="Hvornår kan du spille?" onClose={busy ? undefined : close} asks={changed}>
       <div className="pm-svar-ark">
         <ChipGroup label="Tider" options={TIME_OPTIONS} selected={times} onPick={(v) => setTimes((t) => toggled(t, v))} />
         <ChipGroup label="Dage" oneRow options={DAY_OPTIONS} selected={days} onPick={(v) => setDays((d) => toggled(d, v))} />
         {error ? <p className="pm-vindue-error" role="alert">{error}</p> : null}
         <button type="button" className="pm-knap" disabled={busy || !changed} onClick={run}>{busy ? 'Gemmer…' : 'Gem'}</button>
       </div>
-    </ChatActionSheet>
+    </BottomSheet>
   );
 }
 
@@ -328,19 +328,19 @@ function AvatarSheet({ avatar, name, userId, save, onClose }) {
   };
 
   return (
-    <ChatActionSheet open title="Skift billede" onClose={preview ? undefined : onClose}>
+    <BottomSheet open title="Skift billede" onClose={preview ? undefined : onClose}>
       <div className="pm-svar-ark">
         <AvatarPicker value={avatar} name={name} previewUrl={preview} uploading={Boolean(preview)} onFileSelect={pickFile} onEmojiSelect={pickEmoji} />
         {error ? <p className="pm-vindue-error" role="alert">{error}</p> : null}
       </div>
-    </ChatActionSheet>
+    </BottomSheet>
   );
 }
 
 function BlockedSheet({ blocked, onUnblock, onClose }) {
   const [busyId, setBusyId] = useState('');
   return (
-    <ChatActionSheet open title="Blokerede spillere" onClose={onClose}>
+    <BottomSheet open title="Blokerede spillere" onClose={onClose}>
       <div className="pm-svar-ark">
         {blocked.status === 'loading' ? <p>Henter…</p> : null}
         {blocked.status === 'error' ? <p>Listen kunne ikke hentes. Prøv igen om lidt.</p> : null}
@@ -369,7 +369,7 @@ function BlockedSheet({ blocked, onUnblock, onClose }) {
           </ul>
         ) : null}
       </div>
-    </ChatActionSheet>
+    </BottomSheet>
   );
 }
 

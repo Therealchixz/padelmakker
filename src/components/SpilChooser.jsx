@@ -1,5 +1,6 @@
 import { ChevronRight, Swords, Shuffle, Trophy } from 'lucide-react';
 import { AppModal } from './AppModal';
+import { BottomSheet } from './BottomSheet';
 
 const OPTIONS = [
   {
@@ -35,31 +36,13 @@ const OPTIONS = [
  * Paa telefonen glider det op nedefra som et ark; paa computer er det en lille dialog.
  */
 export function SpilChooser({ open, onClose, onPick, asSheet = false, canCreateLiga = false }) {
-  return (
-    <AppModal
-      open={open}
-      onClose={onClose}
-      ariaLabel="Hvad vil du spille?"
-      maxWidthPreset="sm"
-      backdropStyle={asSheet ? { alignItems: 'flex-end', padding: 0 } : undefined}
-      contentStyle={asSheet
-        ? {
-          width: '100%',
-          maxWidth: '100%',
-          margin: 0,
-          borderRadius: '24px 24px 0 0',
-          borderBottom: 0,
-          paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))',
-        }
-        : undefined}
-    >
-      <div className={'pm-spil-sheet' + (asSheet ? ' pm-spil-sheet--sheet' : '')}>
-        {asSheet ? <div className="pm-spil-sheet-grip" aria-hidden /> : null}
-        <h2 className="pm-spil-sheet-title">Hvad vil du spille?</h2>
-        <ul className="pm-spil-sheet-list">
-          {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin }) => {
-            const limited = !canCreateLiga && Boolean(searchNoAdmin);
-            return (
+  const choices = (
+    <div className="pm-spil-sheet">
+      <h2 className="pm-spil-sheet-title">Hvad vil du spille?</h2>
+      <ul className="pm-spil-sheet-list">
+        {OPTIONS.map(({ id, title, text, textNoAdmin, icon: Icon, search, searchNoAdmin }) => {
+          const limited = !canCreateLiga && Boolean(searchNoAdmin);
+          return (
             <li key={id}>
               <button type="button" className="pm-spil-option" data-spil-option={id} onClick={() => onPick(limited ? searchNoAdmin : search)}>
                 <span className="pm-spil-option-icon" aria-hidden><Icon size={22} /></span>
@@ -70,11 +53,15 @@ export function SpilChooser({ open, onClose, onPick, asSheet = false, canCreateL
                 <ChevronRight size={18} aria-hidden className="pm-spil-option-chev" />
               </button>
             </li>
-            );
-          })}
-        </ul>
-        <button type="button" className="pm-spil-sheet-cancel" onClick={onClose}>Annullér</button>
-      </div>
-    </AppModal>
+          );
+        })}
+      </ul>
+      <button type="button" className="pm-spil-sheet-cancel" onClick={onClose}>Annullér</button>
+    </div>
   );
+
+  if (asSheet) {
+    return <BottomSheet open={open} onClose={onClose} ariaLabel="Hvad vil du spille?">{choices}</BottomSheet>;
+  }
+  return <AppModal open={open} onClose={onClose} ariaLabel="Hvad vil du spille?" maxWidthPreset="sm">{choices}</AppModal>;
 }
