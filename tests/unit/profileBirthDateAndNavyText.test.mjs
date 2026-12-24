@@ -13,16 +13,15 @@ test('rediger profil udfylder fødselsdag/-måned fra egen auth-metadata', async
   assert.match(helpers, /p\.birth_month \?\? authMeta\?\.birth_month/);
   assert.match(helpers, /p\.birth_day \?\? authMeta\?\.birth_day/);
 
-  const tab = await read('src/dashboard/ProfilTab.jsx');
-  assert.doesNotMatch(tab, /profileFormState\(user\)/, 'alle kald skal give auth-metadata med');
+  const page = await read('src/dashboard/ProfileEditPage.jsx');
+  assert.match(page, /profileFormState\(user, authUser\?\.user_metadata\)/, 'dag og måned kommer fra kontoen');
 });
 
 test('tomme fødselsdags-felter overskriver ikke den gemte dato', async () => {
-  const tab = await read('src/dashboard/ProfilTab.jsx');
-  assert.doesNotMatch(tab, /birth_month:\s*form\.birth_month\s*\?[^:]*:\s*null/);
-  assert.doesNotMatch(tab, /birth_day:\s*form\.birth_day\s*\?[^:]*:\s*null/);
-  assert.match(tab, /\.\.\.\(form\.birth_month \? \{ birth_month:/);
-  assert.match(tab, /\.\.\.\(form\.birth_day \? \{ birth_day:/);
+  const page = await read('src/dashboard/ProfileEditPage.jsx');
+  assert.doesNotMatch(page, /birth_(month|day):[^,\n]*null/);
+  assert.match(page, /\.\.\.\(month \? \{ birth_month:/);
+  assert.match(page, /\.\.\.\(day \? \{ birth_day:/);
 });
 
 function walk(dir, out = []) {

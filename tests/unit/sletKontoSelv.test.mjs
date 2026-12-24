@@ -76,7 +76,7 @@ test('appen: bekræftelse med SLET, billeder først, så databasen, så log ud',
   const dialog = read('src/components/DeleteAccountDialog.jsx');
   assert.match(dialog, /disabled=\{!confirmed \|\| busy\}/);
   assert.match(dialog, /Det kan ikke fortrydes\./);
-  const profil = read('src/dashboard/ProfilTab.jsx');
+  const profil = read('src/dashboard/ProfileEditPage.jsx');
   assert.match(profil, /await deleteMyAccount\(user\.id\);\s+try \{\s+await signOut\(\);/);
   assert.match(profil, /navigate\('\/', \{ replace: true \}\);/);
   assert.doesNotMatch(profil, /Anmod om sletning/);

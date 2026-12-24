@@ -231,7 +231,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/dashboard/profil', { state: { edit: true } })}
+          onClick={() => navigate('/dashboard/profil', { state: { edit: true, open: 'tider' } })}
           style={{ flexShrink: 0, minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent }}
         >
           Ændr

@@ -73,7 +73,7 @@ test('et bevidst tomt svar i profilen gælder også filtrene', () => {
 });
 
 test('teksten i makkerfiltret', () => {
-  assert.equal(sharedAvailabilityLabel({ availability: ['Aftener', 'Weekender'], available_days: ['sat', 'sun'] }), 'Aftener, Weekender · Lør, Søn');
+  assert.equal(sharedAvailabilityLabel({ availability: ['Aftener', 'Weekender'], available_days: ['sat', 'sun'] }), 'Aftener, weekender · lør, søn');
   assert.equal(sharedAvailabilityLabel({}), 'Alle tider · alle dage');
 });
 
@@ -81,14 +81,13 @@ test('filtrene spørger ikke selv; profilen gemmer tiderne i filtrene; appen gø
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.match(makker, /\{sharedAvailabilityLabel\(user\)\}/);
   assert.match(makker, /Samme svar som i din profil\./);
-  assert.match(makker, /navigate\('\/dashboard\/profil', \{ state: \{ edit: true \} \}\)/);
+  assert.match(makker, /navigate\('\/dashboard\/profil', \{ state: \{ edit: true, open: 'tider' \} \}\)/);
   assert.doesNotMatch(makker, /toggleAvailability|toggleDay/);
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
   assert.doesNotMatch(kamp, /Hvornår søger du kamp|Ugedage|toggleAvailability|toggleDay/);
   assert.match(kamp, /availability: slotsForFilter\(shared\.availability\), days: shared\.days/);
-  const profil = await src('src/dashboard/ProfilTab.jsx');
-  assert.match(profil, /const filterTimes = buildSharedAvailabilityPatch\(user, \{/);
-  assert.match(profil, /Bruges også, når vi finder makkere til dig\./);
+  const profil = await src('src/dashboard/ProfileEditPage.jsx');
+  assert.match(profil, /\.\.\.buildSharedAvailabilityPatch\(user, \{ availability: times, days \}\)/);
   const dash = await src('src/dashboard/DashboardPage.jsx');
   assert.match(dash, /const patch = buildSharedAvailabilityPatch\(user\);/);
   assert.match(dash, /sharedTimesSyncedRef\.current = true;/);

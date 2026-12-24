@@ -92,8 +92,8 @@ test('de tre valg er værdier, filteret allerede kender', () => {
 test('svaret gemmes ved oprettelse (begge veje) og kan rettes i profilen', () => {
   assert.match(read('src/pages/OnboardingPage.jsx'), /intent_now: form\.intent_now \|\| null/);
   assert.match(read('src/lib/profileUtils.js'), /intent_now: meta\.intent_now \|\| null/);
-  const p = read('src/dashboard/ProfilTab.jsx');
-  assert.match(p, /intent_now: form\.intent_now \|\| null/);
+  const p = read('src/dashboard/ProfileEditPage.jsx');
+  assert.match(p, /pick\(\{ intent_now: v \}, \{ intent_now: v \}\)/);
   assert.match(p, /Hvad søger du mest\?/);
   assert.match(read('src/dashboard/profileTabHelpers.jsx'), /intent_now: p\.intent_now \|\| ""/);
 });

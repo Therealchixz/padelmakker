@@ -40,7 +40,7 @@ test('Sprint C: notification dismiss is shared', () => {
 
 test('Sprint C: profile can moderate and list blocks', () => {
   const modal = read('../../src/dashboard/PlayerProfileModal.jsx');
-  const profil = read('../../src/dashboard/ProfilTab.jsx');
+  const profil = read('../../src/dashboard/ProfileEditPage.jsx');
   assert.match(modal, /BeskedChatActions/);
   assert.match(modal, /context="profile"/);
   assert.match(profil, /blocked-users-section/);

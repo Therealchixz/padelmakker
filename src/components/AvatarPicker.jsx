@@ -1,7 +1,9 @@
 import { useRef } from 'react';
 import { theme, btn } from '../lib/platformTheme';
 import { isAvatarUrl } from '../lib/avatarUpload';
-import { PadelRacketIcon, isDefaultAvatar } from './PadelRacketIcon';
+import { nameInitials } from '../lib/nameInitials';
+import { AvatarCircle } from './AvatarCircle';
+import { isDefaultAvatar } from './PadelRacketIcon';
 
 const EMOJIS = ['🎾', '👨', '👩', '🧔', '👩‍🦰', '👨‍🦱', '👩‍🦱', '🧑'];
 
@@ -12,10 +14,11 @@ const EMOJIS = ['🎾', '👨', '👩', '🧔', '👩‍🦰', '👨‍🦱', '�
  *   value       – nuværende avatar (URL eller emoji-streng)
  *   previewUrl  – midlertidig blob:-URL til forhåndsvisning (inden gem)
  *   uploading   – viser "Uploader…" tekst på knappen
+ *   name        – uden billede ser andre dine forbogstaver, så det er dem, der vises her
  *   onFileSelect(file)   – kaldt med File-objekt når bruger vælger et billede
  *   onEmojiSelect(emoji) – kaldt med emoji-streng når bruger vælger en emoji
  */
-export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, uploading = false }) {
+export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, uploading = false, name = '' }) {
   const inputRef = useRef(null);
 
   const handleFileChange = (e) => {
@@ -25,32 +28,17 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
     e.target.value = ''; // reset så samme fil kan vælges igen
   };
 
-  const displayAvatar = previewUrl || value;
-  const showingImage = Boolean(previewUrl) || isAvatarUrl(displayAvatar);
+  const showingImage = Boolean(previewUrl) || isAvatarUrl(value);
 
   return (
     <div>
       {/* Forhåndsvisning + upload-knap */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
-        <div style={{
-          width: 72,
-          height: 72,
-          borderRadius: '50%',
-          background: theme.surfaceMuted,
-          border: `2px solid ${theme.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}>
-          {showingImage
-            ? <img src={displayAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : isDefaultAvatar(displayAvatar)
-              ? <span style={{ color: theme.accent }}><PadelRacketIcon size={42} /></span>
-              : <span style={{ fontSize: '32px' }}>{displayAvatar}</span>
-          }
-        </div>
+        {previewUrl ? (
+          <img src={previewUrl} alt="" style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+        ) : (
+          <AvatarCircle avatar={value} name={name} size={72} emojiSize="32px" style={{ background: theme.accentBg, color: theme.accent }} />
+        )}
         <div>
           <button
             type="button"
@@ -78,32 +66,22 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
       <div style={{ fontSize: '13px', lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
         Eller vælg et ikon
       </div>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {EMOJIS.map(e => (
-          <button
-            key={e}
-            type="button"
-            onClick={() => onEmojiSelect?.(e)}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              fontSize: '20px',
-              border: (!previewUrl && !isAvatarUrl(value) && value === e)
-                ? `2px solid ${theme.accent}`
-                : `1px solid ${theme.border}`,
-              background: (!previewUrl && !isAvatarUrl(value) && value === e)
-                ? theme.accentBg
-                : theme.surface,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {isDefaultAvatar(e) ? <span style={{ color: theme.accent }}><PadelRacketIcon size={26} title="Padel-ikon" /></span> : e}
-          </button>
-        ))}
+      <div className="pm-avatar-icons">
+        {EMOJIS.map((e) => {
+          const standard = isDefaultAvatar(e);
+          return (
+            <button
+              key={e}
+              type="button"
+              className="pm-hit-44"
+              aria-pressed={!showingImage && (standard ? isDefaultAvatar(value) : value === e)}
+              aria-label={standard ? (nameInitials(name) ? 'Dine forbogstaver' : 'Padel-ikon') : undefined}
+              onClick={() => onEmojiSelect?.(e)}
+            >
+              <AvatarCircle avatar={e} name={name} size={38} emojiSize="20px" style={standard ? { color: theme.accent } : undefined} />
+            </button>
+          );
+        })}
       </div>
     </div>
   );

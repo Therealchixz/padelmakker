@@ -40,7 +40,9 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
   assert.match(notif, /REACTIVATION_OPEN_MATCHES_OPTIONS/);
   assert.match(notif, /Tips, til du har spillet din første kamp/);
   assert.match(profilTab, /handleQuickCitySave/);
-  assert.match(profilTab, /isValidProfileRegion\(region\)/);
+  // Mangler regionen, åbner knappen listen med regioner på Rediger profil.
+  assert.match(profilTab, /!isValidProfileRegion\(user\.area\)/);
+  assert.match(profilTab, /openEdit\('region'\)/);
   assert.match(dash, /CityRequiredModal/);
   assert.match(dash, /!isValidCityPlace\(user\)/);
   assert.match(dash, /welcomeOpen && isValidCityPlace\(user\)/);

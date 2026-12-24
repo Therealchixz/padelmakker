@@ -613,45 +613,19 @@ export function AuthProvider({ children }) {
     if (error) throw error
     const row = normalizeProfileRow(data)
     setProfile(row)
-    const meta = { ...(user.user_metadata || {}) }
-    let metaChanged = false
-    if ('area' in updates && updates.area != null) {
-      meta.area = updates.area
-      metaChanged = true
-    }
-    if ('court_side' in updates) {
-      meta.court_side = updates.court_side
-      metaChanged = true
-    }
-    if ('birth_year' in updates) {
-      meta.birth_year = updates.birth_year
-      metaChanged = true
-    }
-    if ('birth_month' in updates) {
-      meta.birth_month = updates.birth_month
-      metaChanged = true
-    }
-    if ('birth_day' in updates) {
-      meta.birth_day = updates.birth_day
-      metaChanged = true
-    }
-    if ('availability' in updates && updates.availability != null) {
-      meta.availability = updates.availability
-      metaChanged = true
-    }
-    if ('play_style' in updates && updates.play_style != null) {
-      meta.play_style = updates.play_style
-      metaChanged = true
-    }
-    if ('full_name' in next && next.full_name != null) {
-      meta.full_name = next.full_name
-      metaChanged = true
-    }
-    if ('avatar' in updates && updates.avatar != null) {
-      meta.avatar = updates.avatar
-      metaChanged = true
-    }
-    if (metaChanged) {
+    // Kun det, der er ændret: resten bliver stående på kontoen. Før sendte vi alt med, så to
+    // hurtige rettelser efter hinanden kunne sætte den første tilbage.
+    const meta = {}
+    if ('area' in updates && updates.area != null) meta.area = updates.area
+    if ('court_side' in updates) meta.court_side = updates.court_side
+    if ('birth_year' in updates) meta.birth_year = updates.birth_year
+    if ('birth_month' in updates) meta.birth_month = updates.birth_month
+    if ('birth_day' in updates) meta.birth_day = updates.birth_day
+    if ('availability' in updates && updates.availability != null) meta.availability = updates.availability
+    if ('play_style' in updates && updates.play_style != null) meta.play_style = updates.play_style
+    if ('full_name' in next && next.full_name != null) meta.full_name = next.full_name
+    if ('avatar' in updates && updates.avatar != null) meta.avatar = updates.avatar
+    if (Object.keys(meta).length > 0) {
       const { data: authData, error: metaErr } = await supabase.auth.updateUser({ data: meta })
       if (!metaErr && authData?.user) setUser(authData.user)
       else if (metaErr) console.warn('sync profile → auth metadata:', metaErr.message)

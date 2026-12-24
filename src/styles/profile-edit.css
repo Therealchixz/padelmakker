@@ -1,0 +1,75 @@
+/* ── Rediger profil: en liste med dine svar (ejeren 24. dec. 2026, forslag "A") ── */
+.pm-svar-side { padding-bottom: 24px; }
+@media (min-width: 769px) { .pm-svar-side { max-width: 640px; margin-inline: auto; } }
+
+.pm-svar-hvem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--pm-radius-lg);
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-svar-hvem > span { min-width: 0; }
+.pm-svar-hvem b { display: block; font-family: var(--pm-font-brand); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.pm-svar-hvem em { display: block; margin-top: 3px; font-size: 14px; font-style: normal; font-weight: 600; line-height: 1.38; color: var(--pm-accent); }
+
+.pm-svar-gruppe { margin-top: 16px; }
+.pm-svar-gruppe h2 { margin: 0 4px 6px; font-size: 13px; font-weight: 700; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-svar-gruppe ul { margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-svar-gruppe li + li { border-top: 1px solid var(--pm-border); }
+
+.pm-svar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px 6px 16px;
+  border: 0;
+  background: none;
+  color: var(--pm-text-mid);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.pm-svar:active { background: var(--pm-surface-muted); }
+.pm-svar:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+.pm-svar > span:first-child { flex-shrink: 0; }
+.pm-svar > svg { flex-shrink: 0; margin-left: auto; color: var(--pm-text-light); }
+.pm-svar-valg { flex: 1; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; text-wrap: balance; color: var(--pm-text); }
+.pm-svar-valg--tom { color: var(--pm-accent); }
+.pm-svar-valg--kort { overflow: hidden; padding-left: 32px; text-overflow: ellipsis; white-space: nowrap; }
+.pm-svar--roed { color: var(--pm-red); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-svar:hover { background: var(--pm-surface-alt); }
+}
+
+/* Arkene og vinduerne bag linjerne */
+.pm-svar-ark { padding: 8px 16px 4px; }
+.pm-svar-ark > p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-svar-ark > .pm-vindue-error { color: var(--pm-red); font-size: 14px; }
+.pm-svar-ark > .pm-knap { width: 100%; margin-top: 4px; }
+.pm-svar-ark > .pm-vindue-error + .pm-knap { margin-top: 14px; }
+
+.pm-vindue-head + .pm-vindue.pm-svar-vindue { padding-top: 10px; }
+.pm-svar-dato { display: grid; grid-template-columns: 82px minmax(0, 1fr) 82px; gap: 8px; }
+.pm-svar-dato .pm-vindue-field { padding-inline: 12px 6px; }
+.pm-svar-vindue .pm-niveau { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+
+.pm-svar-blokeret { margin: 0; padding: 0; list-style: none; }
+.pm-svar-blokeret li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; font-size: 15px; font-weight: 600; color: var(--pm-text); }
+.pm-svar-blokeret li + li { border-top: 1px solid var(--pm-border); }
+.pm-svar-blokeret span { min-width: 0; overflow-wrap: anywhere; }
+.pm-svar-blokeret .pm-knap { flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) { .pm-svar { transition: none; } }
