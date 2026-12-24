@@ -3,18 +3,15 @@
  */
 
 import {
-  seekingVisibilityPhrase,
   INTENTS,
   PLAY_STYLES,
   AVAILABILITY,
   INTENT_LABELS,
-  intentDisplayLabel,
 } from './platformConstants.js';
 import { canonicalRegionForForm, normalizeStringArrayField } from './profileUtils.js';
 import {
   profilePlaytomicLevel,
   migrateEloWindowToLevelWindow,
-  formatPlaytomicLevel,
 } from './padelLevelUtils.js';
 import {
   DEFAULT_LEVEL_WINDOW,
@@ -36,8 +33,6 @@ import {
   playStyleMatchesMakkerFilter,
   intentMatchesMakkerFilter,
   availabilityMatchesMakkerFilter,
-  availabilityMeansAllTimeSlots,
-  partnerCourtSideLabel,
   MAKKER_PARTNER_COURT_SIDES,
   MAKKER_COURT_SIDE_MODES,
   MAKKER_INTENT_MODES,
@@ -222,59 +217,6 @@ export function seekingProfileMatchesFilter(subjectProfile, prefs, watcherProfil
   return profileMatchesMakkerFilter(subjectProfile, prefs, watcherProfile, watcherUserId);
 }
 
-/**
- * Hvad filteret gør lige nu, i hverdagssprog (før: "notifikationer + synlig …"
- * eller "ingen kanal aktiv").
- */
-function describeSeekingChannels(prefs, noun, channel) {
-  const visible = `synlig for andre ${seekingVisibilityPhrase(channel)}`;
-  if (prefs.notify && prefs.feedVisible) return `Du får besked om nye ${noun} og er ${visible}.`;
-  if (prefs.notify) return `Du får besked om nye ${noun}.`;
-  if (prefs.feedVisible) return `Du er ${visible}, men får ingen besked om nye ${noun}.`;
-  return `Slået fra: du får ingen besked om nye ${noun} og er ikke synlig for andre.`;
-}
-
-export function describeMakkerFilter(prefs, profile = {}) {
-  if (!isMakkerFilterConfigured(prefs, profile)) {
-    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg en region, og tryk Gem.' };
-  }
-  const parts = [];
-  const region = resolveMakkerFilterRegion(prefs, profile);
-  if (region) parts.push(region.replace(/^Region /, ''));
-  const lvl = resolveMakkerFilterLevel(prefs, profile);
-  const { min, max } = makkerFilterLevelBounds(prefs, lvl, profile);
-  parts.push(min <= 1 && max >= 7
-    ? 'Alle niveauer'
-    : `Niveau ${formatPlaytomicLevel(min)}–${formatPlaytomicLevel(max)}`);
-
-  if (prefs.playStyle && prefs.playStyle !== 'all') parts.push(prefs.playStyle);
-  if (normalizeStringArrayField(prefs.intents).length > 0) {
-    const labels = normalizeStringArrayField(prefs.intents)
-      .map((k) => intentDisplayLabel(k))
-      .slice(0, 2);
-    parts.push(labels.join(', ') + (prefs.intents.length > 2 ? '…' : ''));
-  }
-  // "Ligegyldigt" alene i opsummeringen siger ikke, hvad det handler om.
-  if (prefs.partnerCourtSide && prefs.partnerCourtSide !== 'any') {
-    parts.push(partnerCourtSideLabel(prefs.partnerCourtSide));
-  }
-
-  const days = normalizeStringArrayField(prefs.days);
-  if (days.length > 0) parts.push(`${days.length} ${days.length === 1 ? 'dag' : 'dage'}`);
-  if (!availabilityMeansAllTimeSlots(prefs.availability)) {
-    const avail = normalizeStringArrayField(prefs.availability);
-    if (avail.length > 0) parts.push(`${avail.length} tidsrum`);
-  }
-
-  const channelText = describeSeekingChannels(prefs, 'makkere', 'makker');
-  return {
-    configured: true,
-    summary: parts.join(' · '),
-    detail: channelText,
-    active: isMakkerFilterActive(prefs, profile),
-  };
-}
-
 export function buildProfilePatchFromMakkerSearchPrefs(prefs, profile = {}) {
   const prev = normalizeMakkerSearchPrefs(profile?.makker_search_prefs, profile);
   const normalized = normalizeMakkerSearchPrefs(prefs, profile);
@@ -302,6 +244,8 @@ export function buildProfilePatchFromMakkerSearchPrefs(prefs, profile = {}) {
     makker_watch_at: new Date().toISOString(),
     seeking_match: feedOn,
     seeking_match_at: seekingAt,
-    ...(region && region !== profile.area ? { area: region } : {}),
+    // Kun hvis profilen mangler en region. Vælger man en anden region her, er det dér, man vil have
+    // besked fra (notify_within_reach); man flytter ikke dertil.
+    ...(region && !canonicalRegionForForm(profile.area) ? { area: region } : {}),
   };
 }

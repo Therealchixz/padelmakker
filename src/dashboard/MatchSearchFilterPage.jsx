@@ -1,223 +1,120 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { theme, btn, font } from '../lib/platformTheme';
+import { useSavedChoices } from '../lib/useSavedChoices';
+import { APP_REGIONS, canonicalAppRegion, notifyReachLabel } from '../lib/appRegions';
+import { normalizeMatchSearchPrefs, resolveFilterLevel, buildProfilePatchFromMatchSearchPrefs } from '../lib/matchSearchFilterUtils';
+import { isMatchNotifyOn } from '../lib/activeSeeking';
 import { resolveSharedAvailability, slotsForFilter } from '../lib/sharedAvailability';
-import {
-  normalizeMatchSearchPrefs,
-  describeMatchFilter,
-  isMatchFilterConfigured,
-  resolveFilterRegion,
-  resolveFilterLevel,
-  buildProfilePatchFromMatchSearchPrefs,
-} from '../lib/matchSearchFilterUtils';
-import {
-  customFilterLevelBounds,
-  formatPlaytomicLevel,
-  formatPlaytomicLevelRange,
-  levelRangeForWindow,
-  profilePlaytomicLevel,
-} from '../lib/padelLevelUtils';
+import { customFilterLevelBounds, formatPlaytomicLevel, formatPlaytomicLevelRange, levelRangeForWindow } from '../lib/padelLevelUtils';
+import { filterReturnFromState } from '../lib/filterReturnNavigation';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { AnswerGroup, AnswerRow, AnswerSwitch, AnswerWindow, SAVE_FAILED } from '../components/AnswerList';
+import { ChoiceSheet } from '../components/ChoiceSheet';
+import { ChipGroup } from '../components/ChipGroup';
 import { LevelRangeSlider } from '../components/LevelRangeSlider';
-import { RegionPickerRow } from '../components/RegionPickerRow';
-import { notifyReachLabel } from '../lib/appRegions';
-import { BackButton } from '../components/BackButton';
-import { useGoBack } from '../lib/useCloseOnBack';
-import { filterReturnFromState, filterReturnBackLabel } from '../lib/filterReturnNavigation';
 
-const labelStyle = {
-  fontSize: '17px',
-  fontWeight: 700,
-  color: theme.text,
-  letterSpacing: '-0.01em',
-  marginBottom: '8px',
-  display: 'block',
-};
+const REGION_OPTIONS = APP_REGIONS.map((r) => ({ value: r, label: r }));
 
-export function MatchSearchFilterPage({ user, showToast }) {
-  const goBack = useGoBack();
-  const location = useLocation();
-  const returnTo = filterReturnFromState(location.state);
-  const returnLabel = filterReturnBackLabel(returnTo);
-  const { updateProfile } = useAuth();
-  const initial = useMemo(
-    () => normalizeMatchSearchPrefs(user?.match_search_prefs, user),
-    [user],
+/**
+ * Samme regel som besked om nye kampe (match_fits_watcher_level i databasen): enten skal ens eget
+ * niveau være inden for kampens, eller også vælger man selv et spænd, som kampen skal ramme.
+ */
+function LevelWindow({ custom, ownLevel, save, onClose }) {
+  const [range, setRange] = useState(custom);
+  const shown = range || levelRangeForWindow(ownLevel, 0.2);
+  const changed = range?.min !== custom?.min || range?.max !== custom?.max;
+  const submit = async () => {
+    await save({ levelMin: range?.min, levelMax: range?.max });
+    return '';
+  };
+  return (
+    <AnswerWindow title="Kampens niveau" changed={changed} submit={submit} onClose={onClose}>
+      <ChipGroup
+        label="Giv mig besked om"
+        options={[{ value: 'mit', label: `Mit niveau (${formatPlaytomicLevel(ownLevel)})` }, { value: 'selv', label: 'Vælg selv' }]}
+        selected={[range ? 'selv' : 'mit']}
+        onPick={(v) => setRange(v === 'mit' ? null : range || custom || shown)}
+      />
+      {range ? (
+        <LevelRangeSlider
+          minVal={range.min}
+          maxVal={range.max}
+          onMinChange={(min) => setRange((r) => ({ ...r, min }))}
+          onMaxChange={(max) => setRange((r) => ({ ...r, max }))}
+        />
+      ) : null}
+    </AnswerWindow>
   );
-  const [prefs, setPrefs] = useState(initial);
-  const [saving, setSaving] = useState(false);
+}
 
-  const profileLevel = profilePlaytomicLevel(user);
-  const filterLevel = resolveFilterLevel(prefs, user);
-  // Selvvalgt spænd (levelMin/levelMax) eller "kampe for mit niveau".
-  const customLevel = customFilterLevelBounds(prefs);
+/**
+ * "Besked om nye kampe" som en liste med dine svar, ligesom Rediger profil og "Besked om nye
+ * makkere" (ejeren 24. dec. 2026). Beskederne følger region og niveau; tiderne spørges kun i
+ * profilen (ejeren 16. dec. 2026).
+ */
+export function MatchSearchFilterPage({ user, showToast }) {
+  const location = useLocation();
+  const { updateProfile } = useAuth();
+  const [open, setOpen] = useState('');
+  const close = () => setOpen('');
 
-  const set = (patch) => setPrefs((p) => ({ ...p, ...patch }));
-
-  const description = describeMatchFilter(prefs, user);
-  const regionOk = Boolean(resolveFilterRegion(prefs, user) || prefs.region);
-  const chooseOwnLevel = () => set({ levelMin: undefined, levelMax: undefined });
-  const chooseCustomLevel = () => {
-    if (customLevel) return;
-    const start = levelRangeForWindow(filterLevel, 0.2);
-    set({ levelMin: start.min, levelMax: start.max });
+  const shared = resolveSharedAvailability(user);
+  const stored = {
+    ...normalizeMatchSearchPrefs(user.match_search_prefs, user),
+    notify: isMatchNotifyOn(user),
+    availability: slotsForFilter(shared.availability),
+    days: shared.days,
+  };
+  const { prefs, save } = useSavedChoices(stored, async (next) => {
+    await updateProfile(buildProfilePatchFromMatchSearchPrefs(next, user));
+    showToast('Gemt', 'success');
+  });
+  /** Et svar valgt fra en liste: arket er allerede lukket, så en fejl vises som besked. */
+  const pick = (values) => {
+    if (Object.entries(values).every(([k, v]) => prefs[k] === v)) return;
+    save(values).catch((e) => {
+      console.error('kampfilter gemmes:', e);
+      showToast(SAVE_FAILED, 'error');
+    });
   };
 
-  const handleSave = async () => {
-    if (!isMatchFilterConfigured(prefs, user) && !prefs.region) {
-      showToast('Vælg en region før du gemmer.');
-      return;
-    }
-    if ((prefs.notify || prefs.feedVisible) && !regionOk) {
-      showToast('Vælg en region før du gemmer.');
-      return;
-    }
-    setSaving(true);
-    try {
-      // Tider og dage følger profilen (Rediger profil), så gamle valg her ikke hænger ved.
-      const shared = resolveSharedAvailability(user);
-      const patch = buildProfilePatchFromMatchSearchPrefs(
-        { ...prefs, myLevel: profileLevel, availability: slotsForFilter(shared.availability), days: shared.days },
-        user,
-      );
-      await updateProfile(patch);
-      showToast('Dine valg er gemt');
-      goBack(returnTo, { leavePage: true });
-    } catch (err) {
-      console.warn('save match filter:', err?.message || err);
-      showToast('Kunne ikke gemme. Prøv igen.');
-    } finally {
-      setSaving(false);
-    }
+  const region = canonicalAppRegion(prefs.region);
+  const ownLevel = resolveFilterLevel(prefs, user);
+  const custom = customFilterLevelBounds(prefs);
+  const reach = notifyReachLabel(region, user, 'kampe');
+  const levelText = !custom
+    ? `Mit niveau (${formatPlaytomicLevel(ownLevel)})`
+    : custom.min <= 1 && custom.max >= 7 ? 'Alle niveauer' : formatPlaytomicLevelRange(custom.min, custom.max);
+
+  /** Uden en region ved vi ikke, hvor man vil have besked fra. */
+  const turn = (notify) => {
+    if (!notify || region) { pick({ notify }); return; }
+    showToast('Vælg din region først', 'info');
+    setOpen('region');
   };
 
   return (
-    <div style={{ fontFamily: font }}>
-      <div className="pm-subpage-head">
-        <BackButton fallback={returnTo} label={`Tilbage til ${returnLabel}`} />
-        <h1 className="pm-subpage-head-title">Besked om nye kampe</h1>
-      </div>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
-      <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 20 }}>
-        Vælg hvilke kampe du vil have besked om. Du slår det til og fra under Profil → Indstillinger for notifikationer.
-      </p>
+    <div className="pm-svar-side">
+      <ScreenHeader title="Besked om nye kampe" className="pm-screen-header--lang" back backTo={filterReturnFromState(location.state)} showBell={false} showMessages={false} />
 
-      <div
-        style={{
-          background: theme.surfaceAlt,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 'var(--pm-radius-sm)',
-          padding: '12px 14px',
-          marginBottom: 20,
-          fontSize: 12,
-          color: theme.textMid,
-          lineHeight: 1.45,
-        }}
-      >
-        <strong style={{ color: theme.text, display: 'block', marginBottom: 4 }}>
-          {description.configured ? description.summary : 'Ikke valgt endnu'}
-        </strong>
-        {description.detail}
-      </div>
+      <AnswerSwitch label="Giv mig besked" checked={prefs.notify} onChange={turn} />
 
-      <div style={labelStyle}>Region</div>
-      <RegionPickerRow
-        value={prefs.region || resolveFilterRegion(prefs, user)}
-        onChange={(r) => set({ region: r })}
-        sheetHint="Vælger du din egen landsdel, får du besked om kampe inden for ca. 50 km af din by. Vælger du en anden landsdel, får du besked om hele den."
-        subtitle={notifyReachLabel(prefs.region || resolveFilterRegion(prefs, user), user, 'kampe')}
+      <AnswerGroup title="Kampen">
+        <AnswerRow label="Region" value={region} empty="Vælg" onClick={() => setOpen('region')} />
+        <AnswerRow label="Niveau" value={levelText} onClick={() => setOpen('niveau')} />
+      </AnswerGroup>
+
+      <ChoiceSheet
+        open={open === 'region'}
+        title="Vælg region"
+        hint={reach ? `${reach}. Vælger du en anden region end din egen, får du besked fra hele den.` : ''}
+        options={REGION_OPTIONS}
+        value={region}
+        onPick={(v) => pick({ region: v })}
+        onClose={close}
       />
-
-      {/* Samme regel som besked om nye kampe (match_fits_watcher_level i
-          databasen): kampens niveau skal passe inden for den ramme, du vælger. */}
-      <div style={labelStyle}>Kampens niveau</div>
-      <p style={{ fontSize: 12, color: theme.textMid, margin: '0 0 8px', lineHeight: 1.45 }}>
-        Dit niveau er <strong style={{ color: theme.text }}>{formatPlaytomicLevel(profileLevel)}</strong>.
-      </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: customLevel ? 10 : 20 }}>
-        {[
-          {
-            key: 'own',
-            active: !customLevel,
-            onClick: chooseOwnLevel,
-            title: 'Kampe for mit niveau',
-            hint: `Kampe, hvor ${formatPlaytomicLevel(filterLevel)} er inden for kampens niveau`,
-          },
-          {
-            key: 'custom',
-            active: Boolean(customLevel),
-            onClick: chooseCustomLevel,
-            title: 'Vælg selv fra og til',
-            hint: 'Kampe, hvis niveau overlapper dit spænd',
-          },
-        ].map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            aria-pressed={o.active}
-            onClick={o.onClick}
-            style={{
-              ...btn(o.active),
-              borderRadius: 'var(--pm-radius-sm)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: 2,
-              textAlign: 'left',
-              padding: '10px 12px',
-              fontSize: 13,
-            }}
-          >
-            <span style={{ fontWeight: 600 }}>{o.title}</span>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 400,
-                color: o.active ? 'var(--pm-on-accent)' : theme.textMid,
-              }}
-            >
-              {o.hint}
-            </span>
-          </button>
-        ))}
-      </div>
-      {customLevel ? (
-        <>
-          <div className="pm-level-range-box">
-            <LevelRangeSlider
-              minVal={customLevel.min}
-              maxVal={customLevel.max}
-              step={0.1}
-              onMinChange={(v) => set({ levelMin: v, levelMax: customLevel.max })}
-              onMaxChange={(v) => set({ levelMin: customLevel.min, levelMax: v })}
-            />
-          </div>
-          <p className="pm-level-range-hint" style={{ marginBottom: 20 }}>
-            Du får besked om kampe, hvis niveau overlapper{' '}
-            {formatPlaytomicLevelRange(customLevel.min, customLevel.max)}.
-          </p>
-        </>
-      ) : null}
-
-      {/* "Hvornår kan du spille?" spørges kun i profilen (ejeren 16. dec. 2026). Besked om nye
-          kampe følger region og niveau; tiderne her blev ikke brugt til beskederne. */}
-
-      <button
-        type="button"
-        disabled={saving}
-        onClick={handleSave}
-        style={{
-          ...btn(true),
-          width: '100%',
-          padding: '14px',
-          fontSize: 14,
-          fontWeight: 700,
-          opacity: saving ? 0.7 : 1,
-        }}
-      >
-        {saving ? 'Gemmer…' : 'Gem'}
-      </button>
-      </div>
+      {open === 'niveau' ? <LevelWindow custom={custom} ownLevel={ownLevel} save={save} onClose={close} /> : null}
     </div>
   );
 }

@@ -20,11 +20,3 @@ export function filterReturnFromState(state) {
   if (path && ALLOWED.has(path)) return path;
   return FILTER_RETURN_PROFIL;
 }
-
-export function filterReturnBackLabel(path) {
-  if (path === FILTER_RETURN_HJEM) return 'Hjem';
-  if (path === FILTER_RETURN_MAKKERE) return 'Find makker';
-  if (path === FILTER_RETURN_KAMPE) return 'Kampe';
-  if (path === FILTER_RETURN_BESKEDER) return 'Indstillinger for notifikationer';
-  return 'Profil';
-}

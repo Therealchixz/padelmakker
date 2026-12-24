@@ -1,13 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
-import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { inputStyle } from '../lib/platformTheme';
 import { APP_REGIONS } from '../lib/appRegions';
 import { PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, availabilityLabel, intentDisplayLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
-import { buildSharedAvailabilityPatch, daysLabel, timesLabel } from '../lib/sharedAvailability';
+import { buildRegionPatch, buildSharedAvailabilityPatch, daysLabel, timesLabel } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { parseRankedinId } from '../lib/rankedin.js';
@@ -23,6 +21,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { AppModal } from '../components/AppModal';
+import { AnswerGroup, AnswerRow, AnswerSheet, AnswerWindow, SAVE_FAILED, toggled } from '../components/AnswerList';
 import { ChoiceSheet } from '../components/ChoiceSheet';
 import { ChipGroup } from '../components/ChipGroup';
 import { BottomSheet } from '../components/BottomSheet';
@@ -30,10 +29,7 @@ import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
 import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
 import { birthDateLabel, profileFormState } from './profileTabHelpers';
-import '../styles/vindue.css';
-import '../styles/profile-edit.css';
 
-const SAVE_FAILED = 'Det blev ikke gemt. Tjek din forbindelse, og prøv igen.';
 const MONTHS = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
 
 const asOptions = (list) => list.map((v) => ({ value: v, label: v }));
@@ -42,103 +38,6 @@ const DAY_OPTIONS = DAYS_OF_WEEK.map((d) => ({ value: d.key, label: d.label }));
 
 /** Samme ord i listen som på det, man valgte ("Hyggekampe"). Ældre svar har deres eget navn. */
 const intentLabel = (value) => (value ? SIGNUP_INTENTS.find((i) => i.value === value)?.label || intentDisplayLabel(value) : '');
-/** Læg et svar til listen, eller tag det af igen. */
-const toggled = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
-
-/** En linje: spørgsmålet til venstre og dit svar til højre. Mangler svaret, står der `empty`. */
-function AnswerRow({ label, value, empty = 'Tilføj', oneLine = false, danger = false, onClick, ...rest }) {
-  return (
-    <li>
-      <button type="button" className={`pm-svar${danger ? ' pm-svar--roed' : ''}`} aria-haspopup="dialog" onClick={onClick} {...rest}>
-        <span>{label}</span>
-        {danger ? null : (
-          <span className={`pm-svar-valg${value ? '' : ' pm-svar-valg--tom'}${oneLine ? ' pm-svar-valg--kort' : ''}`}>
-            {value || empty}
-          </span>
-        )}
-        <ChevronRight size={16} aria-hidden />
-      </button>
-    </li>
-  );
-}
-
-function AnswerGroup({ title, children }) {
-  const id = useId();
-  return (
-    <section className="pm-svar-gruppe" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <ul>{children}</ul>
-    </section>
-  );
-}
-
-/**
- * Lukker et vindue med en Gem-knap. Er noget ændret, spørger det først, så det ikke går tabt.
- * Mens der gemmes, kan det ikke lukkes.
- */
-function useCloseWithoutLosing(changed, busy, onClose) {
-  const ask = useConfirm();
-  const asking = useRef(false);
-  return async () => {
-    if (busy || asking.current) return;
-    if (changed) {
-      asking.current = true;
-      const leave = await ask({
-        title: 'Vil du lukke uden at gemme?',
-        description: 'Din ændring går tabt.',
-        confirmLabel: 'Ja, luk',
-        cancelLabel: 'Bliv her',
-        danger: true,
-      });
-      asking.current = false;
-      if (!leave) return;
-    }
-    onClose();
-  };
-}
-
-/** Gemmer, og lukker, når det er gået godt. `submit` giver en fejltekst, hvis svaret ikke kan bruges. */
-function useSubmit(submit, onClose) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const run = async (e) => {
-    e?.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const problem = await submit();
-      if (!problem) {
-        onClose();
-        return;
-      }
-      setError(problem);
-    } catch (err) {
-      console.error('profil gemmes:', err);
-      setError(SAVE_FAILED);
-    }
-    setBusy(false);
-  };
-  return { busy, error, run };
-}
-
-/** Et svar, man skriver eller stiller på: vindue med én Gem-knap. */
-function AnswerWindow({ title, changed, submit, onClose, children }) {
-  const { busy, error, run } = useSubmit(submit, onClose);
-  const close = useCloseWithoutLosing(changed, busy, onClose);
-  return (
-    <AppModal open onClose={close} title={title} showClose maxWidthPreset="sm">
-      <form className="pm-vindue pm-svar-vindue" onSubmit={run} noValidate>
-        {children}
-        {error ? <p className="pm-vindue-error" role="alert">{error}</p> : null}
-        <div className="pm-vindue-actions">
-          <button type="submit" className="pm-knap" disabled={busy || !changed}>{busy ? 'Gemmer…' : 'Gem'}</button>
-        </div>
-      </form>
-    </AppModal>
-  );
-}
-
 function BirthDateWindow({ form, save, onClose }) {
   const [year, setYear] = useState(form.birth_year);
   const [month, setMonth] = useState(form.birth_month);
@@ -279,22 +178,17 @@ function CityWindow({ onPick, onClose }) {
 function WhenSheet({ form, save, onClose }) {
   const [times, setTimes] = useState(form.availability);
   const [days, setDays] = useState(form.available_days);
-  const { busy, error, run } = useSubmit(async () => {
+  const changed = timesLabel(times) !== timesLabel(form.availability) || daysLabel(days) !== daysLabel(form.available_days);
+  const submit = async () => {
     await save(times, days);
     return '';
-  }, onClose);
-  const changed = timesLabel(times) !== timesLabel(form.availability) || daysLabel(days) !== daysLabel(form.available_days);
-  const close = useCloseWithoutLosing(changed, busy, onClose);
+  };
 
   return (
-    <BottomSheet open title="Hvornår kan du spille?" onClose={busy ? undefined : close} asks={changed}>
-      <div className="pm-svar-ark">
-        <ChipGroup label="Tider" options={TIME_OPTIONS} selected={times} onPick={(v) => setTimes((t) => toggled(t, v))} />
-        <ChipGroup label="Dage" oneRow options={DAY_OPTIONS} selected={days} onPick={(v) => setDays((d) => toggled(d, v))} />
-        {error ? <p className="pm-vindue-error" role="alert">{error}</p> : null}
-        <button type="button" className="pm-knap" disabled={busy || !changed} onClick={run}>{busy ? 'Gemmer…' : 'Gem'}</button>
-      </div>
-    </BottomSheet>
+    <AnswerSheet title="Hvornår kan du spille?" changed={changed} submit={submit} onClose={onClose}>
+      <ChipGroup label="Tider" options={TIME_OPTIONS} selected={times} onPick={(v) => setTimes((t) => toggled(t, v))} />
+      <ChipGroup label="Dage" oneRow options={DAY_OPTIONS} selected={days} onPick={(v) => setDays((d) => toggled(d, v))} />
+    </AnswerSheet>
   );
 }
 
@@ -381,7 +275,7 @@ function BlockedSheet({ blocked, onUnblock, onClose }) {
  * Vælger man fra en liste, kommer der et ark op fra bunden. Skriver man, er det et vindue, så
  * telefonens tastatur ikke dækker feltet.
  *
- * `state.open` i adressen åbner et svar direkte (makkerfilteret: "Ændr" ved tider og dage).
+ * `state.open` i adressen åbner et svar direkte ("Besked om nye makkere": tider og dage).
  */
 export function ProfileEditPage({ user, showToast }) {
   const { updateProfile, signOut, user: authUser } = useAuth();
@@ -518,7 +412,7 @@ export function ProfileEditPage({ user, showToast }) {
         title="Vælg region"
         options={asOptions(APP_REGIONS)}
         value={form.area}
-        onPick={(area) => pick({ area }, { area })}
+        onPick={(area) => pick({ area }, buildRegionPatch(user, area))}
         onClose={close}
       />
       {open === 'by' ? (

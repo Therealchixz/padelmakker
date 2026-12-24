@@ -79,13 +79,12 @@ test('teksten i makkerfiltret', () => {
 
 test('filtrene spørger ikke selv; profilen gemmer tiderne i filtrene; appen gør gamle profiler ens', async () => {
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
-  assert.match(makker, /\{sharedAvailabilityLabel\(user\)\}/);
-  assert.match(makker, /Samme svar som i din profil\./);
+  assert.match(makker, /<AnswerGroup title="Fra din profil">\s*<AnswerRow\s*label="Du kan spille"\s*value=\{sharedAvailabilityLabel\(user\)\}/);
   assert.match(makker, /navigate\('\/dashboard\/profil', \{ state: \{ edit: true, open: 'tider' \} \}\)/);
   assert.doesNotMatch(makker, /toggleAvailability|toggleDay/);
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
   assert.doesNotMatch(kamp, /Hvornår søger du kamp|Ugedage|toggleAvailability|toggleDay/);
-  assert.match(kamp, /availability: slotsForFilter\(shared\.availability\), days: shared\.days/);
+  for (const s of [makker, kamp]) assert.match(s, /availability: slotsForFilter\(shared\.availability\),\s*days: shared\.days,/);
   const profil = await src('src/dashboard/ProfileEditPage.jsx');
   assert.match(profil, /\.\.\.buildSharedAvailabilityPatch\(user, \{ availability: times, days \}\)/);
   const dash = await src('src/dashboard/DashboardPage.jsx');
@@ -96,12 +95,8 @@ test('filtrene spørger ikke selv; profilen gemmer tiderne i filtrene; appen gø
 test('Kampfilter: "kampe" i stedet for "spillere", og ingen tale om at være synlig', async () => {
   const { notifyReachLabel } = await import('../../src/lib/appRegions.js');
   assert.equal(notifyReachLabel('Nordjylland', { area: 'Nordjylland' }, 'kampe'), 'Besked om kampe i Nordjylland');
-  const { describeMatchFilter } = await import('../../src/lib/matchSearchFilterCore.js');
-  const d = describeMatchFilter({ region: 'Region Nordjylland', notify: true, feedVisible: true }, { level: 4.2 });
-  assert.equal(d.detail, 'Du får besked om nye kampe.');
-  assert.doesNotMatch(d.summary, /dag|tidsrum/);
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
-  assert.match(kamp, /notifyReachLabel\(prefs\.region \|\| resolveFilterRegion\(prefs, user\), user, 'kampe'\)/);
+  assert.match(kamp, /notifyReachLabel\(region, user, 'kampe'\)/);
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.doesNotMatch(makker, /Intet valgt = alle dage og tider/);
 });

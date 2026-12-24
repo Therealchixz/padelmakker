@@ -18,10 +18,9 @@ test('match filter UI uses niveau not ELO window', () => {
   // Siden 24. sep. 2026: kampe for mit niveau, eller selvvalgt fra-til.
   const page = readFileSync(join(root, 'src/dashboard/MatchSearchFilterPage.jsx'), 'utf8');
   assert.match(page, /<LevelRangeSlider/);
-  assert.match(page, /Kampe for mit niveau/);
-  assert.match(page, /Dit niveau er/);
+  assert.match(page, /`Mit niveau \(\$\{formatPlaytomicLevel\(ownLevel\)\}\)`/);
+  assert.match(page, /label: 'Vælg selv'/);
   assert.doesNotMatch(page, /ELO-vindue/);
-  assert.match(page, /Vælg hvilke kampe du vil have besked om/);
 });
 
 test('match filter core stores myLevel and levelWindow', () => {

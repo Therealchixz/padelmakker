@@ -65,8 +65,9 @@ test('filtersiden fortæller den samme regel som databasen', async () => {
   assert.equal(notifyReachLabel('Nordjylland', mike), 'Besked om spillere inden for ca. 50 km af Nørresundby');
   assert.equal(notifyReachLabel('Østjylland', mike), 'Besked om spillere i Østjylland');
   assert.equal(notifyReachLabel('Nordjylland', { area: 'Nordjylland' }), 'Besked om spillere i Nordjylland');
-  for (const rel of ['src/dashboard/MakkerSearchFilterPage.jsx', 'src/dashboard/MatchSearchFilterPage.jsx', 'src/components/RegionPickerRow.jsx']) {
+  for (const rel of ['src/dashboard/MakkerSearchFilterPage.jsx', 'src/dashboard/MatchSearchFilterPage.jsx']) {
     const src = readFileSync(join(root, rel), 'utf8');
+    assert.match(src, /notifyReachLabel\(region, user/, rel);
     assert.doesNotMatch(src, /nabo-region/, `${rel}: teksten om nabo-regioner er ikke længere sand`);
   }
 });

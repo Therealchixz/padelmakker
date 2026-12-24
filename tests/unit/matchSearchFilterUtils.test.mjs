@@ -17,7 +17,7 @@ test('match search filter SQL adds prefs column and updates notify_match_watcher
 test('kamp-filter lives on dedicated page instead of ProfilTab toggles', () => {
   const filterPage = readFileSync(join(root, 'src/dashboard/MatchSearchFilterPage.jsx'), 'utf8');
   const profilTab = readFileSync(join(root, 'src/dashboard/ProfilTab.jsx'), 'utf8');
-  assert.match(filterPage, />Besked om nye kampe</);
+  assert.match(filterPage, /title="Besked om nye kampe"/);
   assert.doesNotMatch(filterPage, /🔔 Kamp-watch/);
   assert.doesNotMatch(filterPage, /⚡ Søger kamp nu/);
   assert.doesNotMatch(profilTab, /Mit kamp-filter/);

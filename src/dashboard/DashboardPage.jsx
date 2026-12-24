@@ -107,8 +107,8 @@ const SKELETON_BY_TAB = {
   profil: { title: 'Min statistik', back: true },
   beskeder: { title: 'Beskeder', back: 'mobile', showMessages: false },
   notifikationer: { title: 'Notifikationer', subpage: true },
-  'makker-filter': { title: 'Besked om nye makkere', subpage: true },
-  'kamp-filter': { title: 'Besked om nye kampe', subpage: true },
+  'makker-filter': { title: 'Besked om nye makkere', back: true, showMessages: false, showBell: false },
+  'kamp-filter': { title: 'Besked om nye kampe', back: true, showMessages: false, showBell: false },
 };
 
 const FEEDBACK_DEFAULT_CATEGORY = "bug";
@@ -1585,7 +1585,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       </div>
 
-      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${tab === "makker-filter" || tab === "kamp-filter" ? " pm-dash-main--filter" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
+      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
         <MessagesShortcutContext.Provider value={messagesShortcut}>
         {/* `key` pr. fane: er siden ikke hentet endnu, vises dens pladsholder straks, i stedet
             for at den gamle side bliver stående, som om trykket ikke virkede. */}

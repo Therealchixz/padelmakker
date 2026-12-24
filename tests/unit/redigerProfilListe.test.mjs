@@ -30,8 +30,11 @@ test('svarene gemmes ét ad gangen, og siden har ingen fælles gem-knap', () => 
 });
 
 test('et vindue med noget, der ikke er gemt, spørger, før det lukker', () => {
-  assert.match(page, /title: 'Vil du lukke uden at gemme\?'/);
-  assert.match(page, /if \(busy \|\| asking\.current\) return;/);
+  const list = read('src/components/AnswerList.jsx');
+  assert.match(list, /title: 'Vil du lukke uden at gemme\?'/);
+  assert.match(list, /if \(busy \|\| asking\.current\) return;/);
+  assert.match(page, /<AnswerWindow /);
+  assert.match(page, /<AnswerSheet /);
 });
 
 test('et nyt svar sender ikke de gamle konto-oplysninger med', () => {

@@ -17,7 +17,6 @@ import {
   resolveFilterRegion,
   resolveFilterLevel,
   isMatchFilterActive,
-  describeMatchFilter,
   dayKeyFromDate,
 } from './matchSearchFilterCore';
 import { copenhagenTodayYmd } from './matchDisplayUtils';
@@ -33,7 +32,6 @@ export {
   resolveFilterLevel,
   isMatchFilterConfigured,
   isMatchFilterActive,
-  describeMatchFilter,
   dayKeyFromDate,
   openMatchMatchesFilter,
   buildProfilePatchFromMatchSearchPrefs,

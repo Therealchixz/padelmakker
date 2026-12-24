@@ -65,13 +65,14 @@ export function hasSeekingRegion(user, channel) {
 }
 
 /**
- * Prefs siger ON (feedVisible + notify) — uafhængigt af TTL.
+ * Prefs siger ON — uafhængigt af TTL. "Synlig som makker" er kun synligheden: beskeden kan slås
+ * fra for sig på siden "Besked om nye makkere", og så er man stadig synlig for andre.
  * @param {object} user
  * @param {SeekingChannel} channel
  */
 export function isCombinedSeekingEnabled(user, channel) {
   const prefs = normalizeChannelPrefs(user, channel);
-  return Boolean(prefs.feedVisible && prefs.notify);
+  return Boolean(prefs.feedVisible && (channel === 'makker' || prefs.notify));
 }
 
 /**
@@ -328,6 +329,16 @@ export function seekingChannelHint(channel) {
  */
 export function isMatchNotifyOn(user) {
   return user?.match_watch_enabled === true;
+}
+
+/**
+ * Får spilleren besked om nye makkere? Samme regel som notify_makker_watchers i databasen: har man
+ * aldrig selv taget stilling (makker_watch_at er tom), er det til, også selv om filteret siger nej.
+ * @param {object} user
+ */
+export function isMakkerNotifyOn(user) {
+  if (normalizeChannelPrefs(user, 'makker').notify) return true;
+  return user?.makker_watch_enabled === true && !user?.makker_watch_at;
 }
 
 /**
