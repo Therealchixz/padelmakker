@@ -1,30 +1,33 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { theme, btn } from '../lib/platformTheme';
 import { isAvatarUrl } from '../lib/avatarUpload';
 import { nameInitials } from '../lib/nameInitials';
 import { AvatarCircle } from './AvatarCircle';
+import { AvatarCropper } from './AvatarCropper';
 import { isDefaultAvatar } from './PadelRacketIcon';
 
 const EMOJIS = ['🎾', '👨', '👩', '🧔', '👩‍🦰', '👨‍🦱', '👩‍🦱', '🧑'];
 
 /**
- * Lader brugeren vælge profilbillede (upload) eller emoji.
+ * Lader brugeren vælge profilbillede (upload) eller emoji. Et billede bliver først tilpasset i den
+ * runde ramme (AvatarCropper), så man selv bestemmer, hvad der er med.
  *
  * Props:
  *   value       – nuværende avatar (URL eller emoji-streng)
  *   previewUrl  – midlertidig blob:-URL til forhåndsvisning (inden gem)
  *   uploading   – viser "Uploader…" tekst på knappen
  *   name        – uden billede ser andre dine forbogstaver, så det er dem, der vises her
- *   onFileSelect(file)   – kaldt med File-objekt når bruger vælger et billede
+ *   onFileSelect(file)   – kaldt med det tilpassede billede, når brugeren har sagt ja til det
  *   onEmojiSelect(emoji) – kaldt med emoji-streng når bruger vælger en emoji
  */
 export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, uploading = false, name = '' }) {
   const inputRef = useRef(null);
+  const [picked, setPicked] = useState(null);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    onFileSelect?.(file);
+    setPicked(file);
     e.target.value = ''; // reset så samme fil kan vælges igen
   };
 
@@ -61,6 +64,14 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
+
+      {picked ? (
+        <AvatarCropper
+          file={picked}
+          onDone={(file) => { setPicked(null); onFileSelect?.(file); }}
+          onClose={() => setPicked(null)}
+        />
+      ) : null}
 
       {/* Emoji-alternativ */}
       <div style={{ fontSize: '13px', lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
