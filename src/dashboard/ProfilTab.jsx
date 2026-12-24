@@ -8,7 +8,7 @@ import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenC
 import { theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
 import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platformUtils';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
-import { REGIONS, PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
+import { PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
 import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -37,6 +37,8 @@ import { isValidCityPlace, hasIncompleteCityProfile, resolveCityPlaceFromName } 
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { PillTabs } from '../components/PillTabs';
+import { ChipGroup } from '../components/ChipGroup';
+import { RegionPickerRow } from '../components/RegionPickerRow';
 import { ProfileBadgeGallery } from '../components/ProfileBadgeGallery';
 import { getProfileBadges } from '../lib/profileBadges';
 import {
@@ -57,10 +59,11 @@ const PROFILE_OVERVIEW_TABS = [
   { id: 'liga', label: 'Liga' },
 ];
 
-const REGION_PILL_TABS = REGIONS.map((r) => ({
-  id: r,
-  label: r.replace(/^Region /, ''),
-}));
+/** Læg et svar til listen, eller tag det af igen. */
+const toggled = (list, value) => {
+  const now = list || [];
+  return now.includes(value) ? now.filter((x) => x !== value) : [...now, value];
+};
 
 const profilePromptCardStyle = {
   marginBottom: '16px',
@@ -1356,7 +1359,7 @@ export function ProfilTab({ user, showToast }) {
     <div {...editGuardProps}>
       <ScreenHeader title="Rediger profil" back showBell={false} showMessages={false} />
 
-      <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "24px", boxShadow: theme.shadow, border: "1px solid " + theme.border }}>
+      <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "20px 16px", boxShadow: theme.shadow, border: "1px solid " + theme.border }}>
         {/* Avatar */}
         <div style={labelStyle}>Profilbillede</div>
         <div style={{ marginBottom: "20px" }}>
@@ -1403,14 +1406,10 @@ export function ProfilTab({ user, showToast }) {
 
         {/* Area + City */}
         <div style={labelStyle}>Region <span style={{ color: theme.red }}>*</span></div>
-        <PillTabs
-          tabs={REGION_PILL_TABS}
+        <RegionPickerRow
+          field
           value={canonicalRegionForForm(form.area) || ''}
-          onChange={(id) => set('area', id)}
-          ariaLabel="Region"
-          size="sm"
-          className="pm-pill-tabs--wrap"
-          style={{ marginBottom: '14px' }}
+          onChange={(r) => set('area', r)}
         />
         <label htmlFor="profil-city" style={labelStyle}>By <span style={{ color: theme.red }}>*</span></label>
         <CityPlaceSearchField
@@ -1447,74 +1446,39 @@ export function ProfilTab({ user, showToast }) {
           />
         </div>
 
-        {/* Play style */}
-        <div style={labelStyle}>Spillestil</div>
-        <PillTabs
-          tabs={PLAY_STYLES.map((s) => ({ id: s, label: s }))}
-          value={PLAY_STYLES.includes(form.play_style) ? form.play_style : ""}
-          onChange={(id) => set("play_style", id)}
-          ariaLabel="Spillestil"
-          size="sm"
-          className="pm-pill-tabs--wrap"
-          style={{ marginBottom: "14px" }}
+        <ChipGroup
+          label="Spillestil"
+          options={PLAY_STYLES.map((s) => ({ value: s, label: s }))}
+          selected={[form.play_style]}
+          onPick={(v) => set('play_style', v)}
         />
-
-        {/* Court side */}
-        <div style={labelStyle}>Foretrukken side på banen</div>
-        <PillTabs
-          tabs={COURT_SIDES.map((s) => ({ id: s, label: s }))}
-          value={COURT_SIDES.includes(form.court_side) ? form.court_side : ""}
-          onChange={(id) => set("court_side", id)}
-          ariaLabel="Foretrukken baneside"
-          size="sm"
-          style={{ marginBottom: "14px" }}
+        <ChipGroup
+          label="Foretrukken side på banen"
+          options={COURT_SIDES.map((s) => ({ value: s, label: s }))}
+          selected={[form.court_side]}
+          onPick={(v) => set('court_side', v)}
         />
-
-        {/* Hvad søger du mest? (intent_now: bruges af makker-filteret og matchningen) */}
-        <div style={labelStyle}>Hvad søger du mest?</div>
-        <PillTabs
-          tabs={SIGNUP_INTENTS.map((s) => ({ id: s.value, label: s.label }))}
-          value={SIGNUP_INTENTS.some((s) => s.value === form.intent_now) ? form.intent_now : ""}
-          onChange={(id) => set("intent_now", id)}
-          ariaLabel="Hvad søger du mest"
-          size="sm"
-          className="pm-pill-tabs--wrap"
-          style={{ marginBottom: "14px" }}
+        {/* intent_now: bruges af makker-filteret og matchningen */}
+        <ChipGroup
+          label="Hvad søger du mest?"
+          options={SIGNUP_INTENTS}
+          selected={[form.intent_now]}
+          onPick={(v) => set('intent_now', v)}
         />
-
-        {/* Tilgængelighed */}
-        {(() => {
-          // Valgte knapper er blå overalt, som i filtrene (ejeren 16. dec. 2026; før mørkeblå).
-          const chip = (active) => ({
-            padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            border: `1.5px solid ${active ? theme.accentSolid : theme.border}`,
-            background: active ? theme.accentSolid : theme.surface,
-            color: active ? theme.onAccent : theme.textMid, fontFamily: 'inherit',
-          });
-          const avail = form.availability || [];
-          const days = form.available_days || [];
-          const toggleAvail = (a) => set('availability', avail.includes(a) ? avail.filter(x => x !== a) : [...avail, a]);
-          const toggleDay = (d) => set('available_days', days.includes(d) ? days.filter(x => x !== d) : [...days, d]);
-          return (
-            <>
-              <div style={labelStyle}>Hvornår kan du spille?</div>
-              <p style={{ margin: '-2px 0 8px', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
-                Bruges også, når vi finder makkere til dig.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-                {AVAILABILITY.map((a) => (
-                  <button key={a} type="button" aria-pressed={avail.includes(a)} onClick={() => toggleAvail(a)} style={chip(avail.includes(a))}>{availabilityLabel(a)}</button>
-                ))}
-              </div>
-              <div style={labelStyle}>Spilledage</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-                {DAYS_OF_WEEK.map(({ key, label }) => (
-                  <button key={key} type="button" aria-pressed={days.includes(key)} onClick={() => toggleDay(key)} style={chip(days.includes(key))}>{label}</button>
-                ))}
-              </div>
-            </>
-          );
-        })()}
+        <ChipGroup
+          label="Hvornår kan du spille?"
+          hint="Bruges også, når vi finder makkere til dig."
+          options={AVAILABILITY.map((a) => ({ value: a, label: availabilityLabel(a) }))}
+          selected={form.availability || []}
+          onPick={(v) => set('availability', toggled(form.availability, v))}
+        />
+        <ChipGroup
+          label="Spilledage"
+          oneRow
+          options={DAYS_OF_WEEK.map(({ key, label }) => ({ value: key, label }))}
+          selected={form.available_days || []}
+          onPick={(v) => set('available_days', toggled(form.available_days, v))}
+        />
 
         {/* Bio */}
         <label htmlFor="profil-bio" style={labelStyle}>Bio</label>

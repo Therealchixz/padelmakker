@@ -20,6 +20,7 @@ import { LevelRangeSlider } from '../components/LevelRangeSlider';
 import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
 import { isProfileMakkerFeedVisible } from '../lib/seekingFeedTtl';
 import { RegionPickerRow } from '../components/RegionPickerRow';
+import { ChipGroup } from '../components/ChipGroup';
 import { notifyReachLabel } from '../lib/appRegions';
 import { ChevronDown } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
@@ -53,6 +54,8 @@ const COURT_SIDE_CHOICES = [
   { value: 'venstre', label: 'Venstre side' },
   { value: 'hojre', label: 'Højre side' },
 ];
+
+const PLAY_STYLE_CHOICES = [{ value: 'all', label: 'Alle' }, ...PLAY_STYLES.map((s) => ({ value: s, label: s }))];
 
 function countMakkerFilterExtras(p) {
   return [
@@ -273,62 +276,27 @@ export function MakkerSearchFilterPage({ user, showToast }) {
 
       {moreOpen ? (
         <>
-          <div style={labelStyle}>Makkerens side på banen</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-            {COURT_SIDE_CHOICES.map(({ value, label }) => {
-              const active = (prefs.partnerCourtSide || 'any') === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => set({ partnerCourtSide: value })}
-                  style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div style={labelStyle}>Spillestil</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-            {[{ value: 'all', label: 'Alle' }, ...PLAY_STYLES.map((s) => ({ value: s, label: s }))].map(
-              ({ value, label }) => {
-                const active = (prefs.playStyle || 'all') === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => set({ playStyle: value })}
-                    style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
-                  >
-                    {label}
-                  </button>
-                );
-              },
-            )}
-          </div>
-
-          <div style={labelStyle}>Hvad vil du spille for?</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-            {INTENTS.map(({ value, label }) => {
-              const key = canonicalIntentKey(value);
-              const active = selectedIntents.some((x) => canonicalIntentKey(x) === key);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleIntent(value)}
-                  style={{ ...btn(active), padding: '6px 12px', fontSize: 12 }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <ChipGroup
+            label="Makkerens side på banen"
+            headingStyle={labelStyle}
+            options={COURT_SIDE_CHOICES}
+            selected={[prefs.partnerCourtSide || 'any']}
+            onPick={(v) => set({ partnerCourtSide: v })}
+          />
+          <ChipGroup
+            label="Spillestil"
+            headingStyle={labelStyle}
+            options={PLAY_STYLE_CHOICES}
+            selected={[prefs.playStyle || 'all']}
+            onPick={(v) => set({ playStyle: v })}
+          />
+          <ChipGroup
+            label="Hvad vil du spille for?"
+            headingStyle={labelStyle}
+            options={INTENTS}
+            selected={INTENTS.map((x) => x.value).filter((v) => selectedIntents.some((x) => canonicalIntentKey(x) === canonicalIntentKey(v)))}
+            onPick={toggleIntent}
+          />
           {selectedIntents.length > 0 ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
               <span style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
