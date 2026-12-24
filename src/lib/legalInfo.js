@@ -11,3 +11,10 @@ export const LEGAL_INFO = {
   lastUpdated: '7. oktober 2026',
   minAgeYears: 16,
 };
+
+/** Adresse, fuldt navn og det korte navn, der bruges, hvor der kun er én linje. */
+export const LEGAL_LINKS = [
+  ['/privatlivspolitik', 'Privatlivspolitik', 'Privatliv'],
+  ['/handelsbetingelser', 'Handelsbetingelser', 'Betingelser'],
+  ['/cookies', 'Cookies', 'Cookies'],
+];

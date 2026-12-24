@@ -33,7 +33,7 @@ form + .pm-auth-link { display: flex; margin: 8px auto 0; }
 
 /* Den lille bund med hjælp og jura. Linkene er 44px høje, så de er nemme at ramme. */
 .pm-public-legal-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--pm-border); font-size: 14px; color: var(--pm-text-mid); }
-.pm-public-legal-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.pm-public-legal-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
 .pm-public-legal-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 500; text-decoration: none; }
 .pm-public-legal-footer p { margin: 8px 0 0; font-size: 13px; text-align: center; }
 @media (hover: hover) and (pointer: fine) {

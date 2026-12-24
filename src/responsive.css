@@ -7003,11 +7003,13 @@ button,
   height: 9px;
   border-right: 2px solid var(--pm-text-light);
   border-bottom: 2px solid var(--pm-text-light);
-  transform: rotate(45deg) translateY(-3px);
+  /* 2px luft: den drejede firkant er bredere end sin boks, og pilen skal flugte med linjen. */
+  margin-right: 2px;
+  transform: translateY(-2px) rotate(45deg);
   transition: transform 0.2s ease;
 }
 .pm-faq-item[open] summary::after {
-  transform: rotate(-135deg) translateY(-1px);
+  transform: translateY(2px) rotate(-135deg);
 }
 .pm-faq-answer {
   padding: 0 0 16px;
