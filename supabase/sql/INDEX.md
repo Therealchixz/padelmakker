@@ -19,7 +19,7 @@ kan efterprøves direkte mod den kørende database.
 | ...med en identisk fil i `supabase/sql/` | 145 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 1 |
 
 ## Funktioner i drift
 
@@ -32,7 +32,7 @@ kan efterprøves direkte mod den kørende database.
 | `_insert_system_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_league_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
 | `_league_score_error` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | — |
-| `_match_notice` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
+| `_match_notice` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 1 |
 | `_match_when_text` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
 | `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
 | `_notify_match_waitlist` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
@@ -137,7 +137,7 @@ kan efterprøves direkte mod den kørende database.
 | `join_match` | `00000000000000_baseline_schema.sql` | — | — |
 | `join_open_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 3 |
 | `kampe_unread_badge_count` | `00000000000000_baseline_schema.sql` | `kampe_unread_badge_count.sql` | — |
-| `kick_player_from_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
+| `kick_player_from_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 3 |
 | `league_team_messages_set_league_id` | `00000000000000_baseline_schema.sql` | `league_team_chat.sql` | — |
 | `leave_match` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
 | `list_dm_conversation_summaries` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | 2 |
@@ -216,6 +216,15 @@ kan efterprøves direkte mod den kørende database.
 | `update_americano_details` | `20260925100420_americano_edit_details.sql` | `americano_edit_details.sql` | — |
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
+
+## Kun i arkivet
+
+Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
+eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
+
+| Funktion | Filer |
+|---|---|
+| `my_group_chats` | `kampchat_i_beskeder_og_faerre_mails.sql` |
 
 ## I databasen, men i ingen migration
 
