@@ -49,7 +49,7 @@ export function DeleteAccountDialog({ open, onClose, onConfirm }) {
         <ul className="pm-vindue-list" style={{ marginBottom: 0 }}>
           <li>Din profil, ELO og statistik forsvinder.</li>
           <li>Spillede kampe bliver stående hos dine medspillere, men der står {`"${DELETED_PLAYER_NAME}"`} i stedet for dit navn.</li>
-          <li>Kommende kampe, du har oprettet eller er med i, slettes, også for de andre.</li>
+          <li>Kommende kampe, du selv har oprettet, bliver aflyst. I andres kampe bliver din plads ledig.</li>
           <li>Beskeder, notifikationer og dine billeder slettes.</li>
           <li><strong>Det kan ikke fortrydes.</strong></li>
         </ul>

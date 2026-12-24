@@ -19,7 +19,7 @@ kan efterprøves direkte mod den kørende database.
 | ...med en identisk fil i `supabase/sql/` | 147 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 1 |
 
 ## Funktioner i drift
 
@@ -50,7 +50,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 3 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_delete_match` | `00000000000000_baseline_schema.sql` | `admin_delete_match.sql` | — |
-| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 5 |
+| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 6 |
 | `admin_draw_growth_campaign` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` | `admin_dm_report_context.sql` | — |
 | `admin_get_growth_campaign_draw_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
@@ -92,7 +92,7 @@ kan efterprøves direkte mod den kørende database.
 | `create_notifications_for_users` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | 4 |
 | `create_play_intent` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `create_rating_admin_flag` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
-| `delete_my_account` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 1 |
+| `delete_my_account` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 2 |
 | `detect_and_flag_suspicious_2v2_match` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `discovery_notifications_today_count` | `00000000000000_baseline_schema.sql` | `discovery_notification_limits.sql` | 1 |
 | `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 2 |
@@ -218,6 +218,15 @@ kan efterprøves direkte mod den kørende database.
 | `update_americano_details` | `20260925100420_americano_edit_details.sql` | `americano_edit_details.sql` | — |
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
+
+## Kun i arkivet
+
+Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
+eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
+
+| Funktion | Filer |
+|---|---|
+| `_remove_player_keep_played` | `slettet_spiller_admin_og_ledig_plads.sql` |
 
 ## I databasen, men i ingen migration
 

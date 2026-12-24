@@ -109,16 +109,17 @@ export async function listMatchPhotoFiles(matchId) {
 }
 
 /**
- * Alle filer, der forsvinder sammen med en spiller: spillerens egne og dem fra kampe, spilleren
- * var med i eller oprettede (de kampe slettes også). Bruges, før admin sletter spilleren.
+ * Alle filer, der forsvinder sammen med en spiller: spillerens egne og dem fra kampe, der slettes
+ * med (spillerens egne kampe, der ikke er spillet, og kampe i gang). Spillede kampe bliver stående,
+ * så medspillernes billeder derfra må ikke røres. Bruges, før admin sletter spilleren.
  */
 export async function listPlayerPhotoFiles(userId) {
   if (!userId) return [];
   const table = () => supabase.from('match_photos');
   const paths = await Promise.all([
     filePaths(table().select('storage_path').eq('user_id', userId)),
-    filePaths(table().select('storage_path, matches!inner(creator_id)').eq('matches.creator_id', userId)),
-    filePaths(table().select('storage_path, matches!inner(match_players!inner(user_id))').eq('matches.match_players.user_id', userId)),
+    filePaths(table().select('storage_path, matches!inner(creator_id, status)').eq('matches.creator_id', userId).neq('matches.status', 'completed')),
+    filePaths(table().select('storage_path, matches!inner(status, match_players!inner(user_id))').eq('matches.match_players.user_id', userId).not('matches.status', 'in', '(completed,open,full)')),
   ]);
   return [...new Set(paths.flat())];
 }

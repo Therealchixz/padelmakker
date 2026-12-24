@@ -21,7 +21,8 @@ import { ResultatTavle } from '../components/kampe/ResultatTavle';
 import { AppModal } from '../components/AppModal';
 import { AdminReportDmViewer } from '../components/AdminReportDmViewer';
 import { AdminMatchResultEditor } from '../components/AdminMatchResultEditor';
-import { hasDeletedPlayer } from '../lib/deletedPlayer';
+import { DELETED_PLAYER_NAME, hasDeletedPlayer } from '../lib/deletedPlayer';
+import { sendMatchNoticePushes } from '../lib/notifications';
 import { AdminAmericanoResultEditor } from '../components/AdminAmericanoResultEditor';
 import { AdminLeagueResultEditor } from '../components/AdminLeagueResultEditor';
 import { AdminPinField } from '../components/AdminPinField';
@@ -1050,18 +1051,9 @@ export function AdminTab({ initialSubTab = null }) {
     fetchUsers();
   };
 
-  const deleteUser = async (targetUser) => {
+  // Vinduet med koden er selve spørgsmålet: det siger, hvad der sker, og intet slettes uden koden.
+  const deleteUser = (targetUser) => {
     if (!targetUser?.id) return;
-    const displayName = adminDisplayName(targetUser);
-
-    const ok = await ask({
-      message:
-        `Slet spilleren "${displayName}" permanent?\n\n` +
-        'Dette sletter også login, profil og tilknyttede kampdata for spilleren.',
-      confirmLabel: 'Ja, slet spiller',
-      danger: true,
-    });
-    if (!ok) return;
     setDeleteTargetUser(targetUser);
     setDeletePin('');
     setDeletePinError('');
@@ -1125,6 +1117,9 @@ export function AdminTab({ initialSubTab = null }) {
         setDeletePinError(String(data.error));
         return;
       }
+
+      // De andre har fået beskeden i appen. Her kommer den også på telefonen.
+      void sendMatchNoticePushes(data?.notices);
 
       const displayName = adminDisplayName(deleteTargetUser);
       if (editingUser?.id === deleteTargetUser.id) closeUserEditor();
@@ -2035,8 +2030,12 @@ export function AdminTab({ initialSubTab = null }) {
       >
         <form className="pm-vindue" onSubmit={(event) => { event.preventDefault(); void confirmDeleteWithPin(); }}>
           <p className="pm-vindue-lead">
-            <strong>{adminDisplayName(deleteTargetUser)}</strong> bliver slettet for altid. Skriv din admin-kode for at slette.
+            <strong>{adminDisplayName(deleteTargetUser)}</strong> bliver slettet for altid.
           </p>
+          <ul className="pm-vindue-list" style={{ marginBottom: 0 }}>
+            <li>Spillede kampe bliver stående hos de andre med navnet {`"${DELETED_PLAYER_NAME}"`}.</li>
+            <li>Kommende kampe, spilleren selv har oprettet, bliver aflyst. I andres kampe bliver pladsen ledig.</li>
+          </ul>
           <AdminPinField
             value={deletePin}
             onChange={(next) => {
