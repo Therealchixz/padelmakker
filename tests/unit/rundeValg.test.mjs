@@ -15,11 +15,15 @@ test('faner i en rund kasse brydes aldrig over flere linjer (ejeren 24. dec. 202
   assert.deepEqual(hits, []);
 });
 
-test('makkerfilteret bruger de samme knapper som profilen', () => {
-  assert.match(read('src/dashboard/ProfileEditPage.jsx'), /<ChipGroup/);
-  const filter = read('src/dashboard/MakkerSearchFilterPage.jsx');
-  assert.equal(filter.match(/<ChipGroup/g)?.length, 3);
-  assert.doesNotMatch(filter, /fontSize: 12\b/);
+test('"Besked om …" er den samme liste med svar som Rediger profil (ejeren 24. dec. 2026)', () => {
+  for (const p of ['ProfileEditPage', 'MakkerSearchFilterPage', 'MatchSearchFilterPage']) {
+    const page = read(`src/dashboard/${p}.jsx`);
+    assert.match(page, /from '\.\.\/components\/AnswerList'/, p);
+    assert.match(page, /<AnswerRow /, p);
+    assert.match(page, /<ChoiceSheet/, p);
+    assert.match(page, /<ChipGroup/, p);
+    assert.doesNotMatch(page, /<PillTabs|<Btn\b/, p);
+  }
 });
 
 test('et valgt svar er markeret, så appen spørger, før ændringer går tabt', () => {

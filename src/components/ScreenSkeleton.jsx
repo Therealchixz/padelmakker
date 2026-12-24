@@ -26,7 +26,7 @@ export function SkeletonRows({ label = 'Henter…', rows = 4, tall = false, low 
  * flader, hvor indholdet kommer. Den samme bruges, både mens koden og mens tallene hentes,
  * så man kun ser ét skift i stedet for to (ejeren 22. dec. 2026: "blinker 2 gange").
  */
-export function ScreenSkeleton({ title = '', back = false, backTo = undefined, subpage = false, showMessages = true, rows = 4 }) {
+export function ScreenSkeleton({ title = '', back = false, backTo = undefined, subpage = false, showMessages = true, showBell = true, rows = 4 }) {
   if (subpage) {
     return (
       <div aria-busy="true">
@@ -40,7 +40,7 @@ export function ScreenSkeleton({ title = '', back = false, backTo = undefined, s
   }
   return (
     <div aria-busy="true">
-      {title ? <ScreenHeader title={title} back={back} showMessages={showMessages} {...(backTo ? { backTo } : {})} /> : null}
+      {title ? <ScreenHeader title={title} back={back} showMessages={showMessages} showBell={showBell} {...(backTo ? { backTo } : {})} /> : null}
       <SkeletonRows rows={rows} tall />
     </div>
   );

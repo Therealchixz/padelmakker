@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   filterReturnFromState,
-  filterReturnBackLabel,
   FILTER_RETURN_HJEM,
   FILTER_RETURN_MAKKERE,
   FILTER_RETURN_KAMPE,
@@ -22,17 +21,9 @@ test('filterReturnFromState accepterer kendte faner', () => {
   assert.equal(filterReturnFromState(null), FILTER_RETURN_PROFIL);
 });
 
-test('filterReturnBackLabel', () => {
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_MAKKERE), 'Find makker');
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_KAMPE), 'Kampe');
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_PROFIL), 'Profil');
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_HJEM), 'Hjem');
-});
-
 test('Kampfilter kan vende tilbage til Indstillinger for notifikationer', () => {
   assert.equal(FILTER_RETURN_BESKEDER, '/dashboard/notifikationer?indstillinger=1');
   assert.equal(filterReturnFromState({ filterReturnTo: FILTER_RETURN_BESKEDER }), FILTER_RETURN_BESKEDER);
-  assert.equal(filterReturnBackLabel(FILTER_RETURN_BESKEDER), 'Indstillinger for notifikationer');
   const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/pages/NotifikationerPage.jsx'), 'utf8');
   assert.match(page, /new URLSearchParams\(location\.search\)\.get\('indstillinger'\) === '1'/);
 });

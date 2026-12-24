@@ -17,7 +17,7 @@ test('activeSeeking kombinerer feedVisible og notify i én switch', () => {
   assert.match(activeSeeking, /buildActiveSeekingFilterSummary/);
   assert.match(activeSeeking, /seekingAvailabilitySummary/);
   assert.match(activeSeeking, /filterSummary/);
-  assert.match(activeSeeking, /prefs\.feedVisible && prefs\.notify/);
+  assert.match(activeSeeking, /prefs\.feedVisible && \(channel === 'makker' \|\| prefs\.notify\)/);
   assert.match(activeSeeking, /feedVisible: true,\s*\n\s*notify: true/s);
   assert.match(activeSeeking, /feedVisible: false,\s*\n\s*notify: false/s);
   assert.match(activeSeeking, /buildSeekingProfilePatch/);
@@ -82,8 +82,8 @@ test('filter-sider uden Kanaler-sektion; KampeFilterSheet uden søger-toggle', (
   const sheet = readFileSync(join(root, 'src/components/kampe/KampeFilterSheet.jsx'), 'utf8');
   assert.doesNotMatch(makkerPage, /Kanaler/);
   assert.doesNotMatch(matchPage, /Kanaler/);
-  assert.match(makkerPage, />Besked om nye makkere</);
-  assert.match(matchPage, /Vælg hvilke kampe du vil have besked om/);
+  assert.match(makkerPage, /title="Besked om nye makkere"/);
+  assert.match(matchPage, /title="Besked om nye kampe"/);
   assert.doesNotMatch(sheet, /Søger kamp/);
   assert.doesNotMatch(sheet, /showSeekingToggle/);
 });

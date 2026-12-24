@@ -29,10 +29,11 @@ test('Min statistik: 2v2-tallene og Genveje er væk, de unikke tal er tilbage', 
   assert.match(s, /winMostWith: "Vinder mest med"/);
 });
 
-test('Filter-teksterne peger ikke på Hjem længere', async () => {
+test('Beskeden slås til og fra på selve siden, ikke et andet sted (ejeren 24. dec. 2026)', async () => {
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
-  assert.match(kamp, /Du slår det til og fra under Profil → Indstillinger for notifikationer\./);
-  assert.match(makker, /Du slår det til og fra med &quot;Synlig som makker&quot; på Find makker\./);
-  assert.doesNotMatch(kamp + makker, /på Hjem eller/);
+  for (const s of [kamp, makker]) {
+    assert.match(s, /<AnswerSwitch label="Giv mig besked"/);
+    assert.doesNotMatch(s, /på Hjem eller|Du slår det til og fra/);
+  }
 });

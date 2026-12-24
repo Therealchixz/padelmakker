@@ -15,7 +15,6 @@ import {
   migrateEloWindowToLevelWindow,
   matchPassesLevelFilter,
   customFilterLevelBounds,
-  matchFilterLevelLabel,
 } from './padelLevelUtils.js';
 
 export const MATCH_FILTER_PREFS_VERSION = 2;
@@ -185,29 +184,6 @@ export function openMatchMatchesFilter(match, creatorProfile, prefs, profile, my
   return true;
 }
 
-export function describeMatchFilter(prefs, profile = {}) {
-  if (!isMatchFilterConfigured(prefs, profile)) {
-    return { configured: false, summary: 'Ikke sat op', detail: 'Vælg en region, og tryk Gem.' };
-  }
-  const parts = [];
-  const region = resolveFilterRegion(prefs, profile);
-  if (region) parts.push(region.replace(/^Region /, ''));
-  parts.push(matchFilterLevelLabel(prefs, resolveFilterLevel(prefs, profile)));
-  // Tider og dage står ikke her: besked om nye kampe følger region og niveau, og
-  // "Hvornår kan du spille?" spørges kun i profilen (ejeren 16. dec. 2026).
-  // Hverdagssprog. Besked om nye kampe gør dig ikke synlig for andre; det gør kun
-  // "Synlig som makker" på Find makker (ejeren 16. dec. 2026).
-  const channelText = prefs.notify
-    ? 'Du får besked om nye kampe.'
-    : 'Slået fra: du får ingen besked om nye kampe.';
-  return {
-    configured: true,
-    summary: parts.join(' · '),
-    detail: channelText,
-    active: isMatchFilterActive(prefs, profile),
-  };
-}
-
 export function buildProfilePatchFromMatchSearchPrefs(prefs, profile = {}) {
   const prev = normalizeMatchSearchPrefs(profile?.match_search_prefs, profile);
   const normalized = normalizeMatchSearchPrefs(prefs, profile);
@@ -235,6 +211,8 @@ export function buildProfilePatchFromMatchSearchPrefs(prefs, profile = {}) {
     match_watch_at: new Date().toISOString(),
     seeking_match: feedOn,
     seeking_match_at: seekingAt,
-    ...(region && region !== profile.area ? { area: region } : {}),
+    // Kun hvis profilen mangler en region. Vælger man en anden region her, er det dér, man vil have
+    // besked fra (notify_within_reach); man flytter ikke dertil.
+    ...(region && !canonicalRegionForForm(profile.area) ? { area: region } : {}),
   };
 }

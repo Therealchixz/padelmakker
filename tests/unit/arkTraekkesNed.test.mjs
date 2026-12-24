@@ -72,7 +72,7 @@ test('alle ark fra bunden bruger den samme bevægelse', () => {
 });
 
 test('noget, der ikke er gemt, går ikke tabt ved et træk', () => {
-  assert.match(read('src/dashboard/ProfileEditPage.jsx'), /onClose=\{busy \? undefined : close\} asks=\{changed\}/);
+  assert.match(read('src/components/AnswerList.jsx'), /onClose=\{busy \? undefined : close\} asks=\{changed\}/);
 });
 
 test('bjælken med klokken bliver mørk sammen med siden', () => {

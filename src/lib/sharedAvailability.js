@@ -12,7 +12,7 @@
  * så ingen mister det, de har valgt.
  */
 import { AVAILABILITY, DAYS_OF_WEEK, availabilityLabel } from './platformConstants.js';
-import { normalizeStringArrayField } from './profileUtils.js';
+import { canonicalRegionForForm, normalizeStringArrayField } from './profileUtils.js';
 
 const DAY_KEYS = DAYS_OF_WEEK.map((d) => d.key);
 const SLOT_SET = new Set(AVAILABILITY);
@@ -86,6 +86,20 @@ export function buildSharedAvailabilityPatch(user, override = null) {
     patch[col] = { ...prefs, availability: filterSlots, days };
   }
   return Object.keys(patch).length ? patch : null;
+}
+
+/**
+ * Skifter man region i profilen, følger filtrene med, så man ikke får besked om kampe dér, hvor man
+ * boede før. Har man selv valgt en anden region i et filter, bliver den stående.
+ */
+export function buildRegionPatch(user, area) {
+  const before = canonicalRegionForForm(user?.area);
+  const patch = { area };
+  for (const col of ['makker_search_prefs', 'match_search_prefs']) {
+    const prefs = rawPrefs(user?.[col]);
+    if (prefs?.region && canonicalRegionForForm(prefs.region) === before) patch[col] = { ...prefs, region: area };
+  }
+  return patch;
 }
 
 /** Opremsning med stort begyndelsesbogstav: "Aftener, weekender". */

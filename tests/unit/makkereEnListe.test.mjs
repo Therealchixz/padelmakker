@@ -37,8 +37,8 @@ test('Find makker har ét sted at filtrere listen', () => {
   assert.match(src, /<SlidersHorizontal size=\{13\} aria-hidden \/>\s+Filter\n/);
   assert.doesNotMatch(src, /Flere kriterier|Dine makker-kriterier|\n\s+Kriterier\n/);
   const page = read('src/dashboard/MakkerSearchFilterPage.jsx');
-  assert.match(page, />Besked om nye makkere</);
-  assert.match(page, /ændrer ikke listen på Find makker/);
+  assert.match(page, /title="Besked om nye makkere"/);
+  assert.doesNotMatch(page, />\s*Filter\s*</);
   const dash = read('src/dashboard/DashboardPage.jsx');
   assert.match(dash, /'makker-filter': \{ title: 'Besked om nye makkere'/);
   assert.match(dash, /'kamp-filter': \{ title: 'Besked om nye kampe'/);

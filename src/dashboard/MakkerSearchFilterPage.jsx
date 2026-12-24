@@ -1,337 +1,201 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { theme, btn, font } from '../lib/platformTheme';
-import { INTENTS } from '../lib/platformConstants';
-import { normalizeStringArrayField } from '../lib/profileUtils';
-import {
-  normalizeMakkerSearchPrefs,
-  describeMakkerFilter,
-  isMakkerFilterConfigured,
-  resolveMakkerFilterRegion,
-  resolveMakkerFilterLevel,
-  buildProfilePatchFromMakkerSearchPrefs,
-  PLAY_STYLES,
-} from '../lib/makkerSearchFilterUtils';
+import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { useSavedChoices } from '../lib/useSavedChoices';
+import { APP_REGIONS, canonicalAppRegion, notifyReachLabel } from '../lib/appRegions';
+import { INTENTS, PLAY_STYLES } from '../lib/platformConstants';
+import { normalizeMakkerSearchPrefs, buildProfilePatchFromMakkerSearchPrefs, resolveMakkerFilterLevel } from '../lib/makkerSearchFilterUtils';
 import { makkerFilterLevelBounds } from '../lib/makkerFilterMatch';
+import { isMakkerNotifyOn } from '../lib/activeSeeking';
 import { resolveSharedAvailability, sharedAvailabilityLabel, slotsForFilter } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel, formatPlaytomicLevelRange, profilePlaytomicLevel } from '../lib/padelLevelUtils';
-import { LevelRangeSlider } from '../components/LevelRangeSlider';
-import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
-import { isProfileMakkerFeedVisible } from '../lib/seekingFeedTtl';
-import { RegionPickerRow } from '../components/RegionPickerRow';
+import { filterReturnFromState } from '../lib/filterReturnNavigation';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { AnswerGroup, AnswerRow, AnswerSheet, AnswerSwitch, AnswerWindow, SAVE_FAILED, toggled } from '../components/AnswerList';
+import { ChoiceSheet } from '../components/ChoiceSheet';
 import { ChipGroup } from '../components/ChipGroup';
-import { notifyReachLabel } from '../lib/appRegions';
-import { ChevronDown } from 'lucide-react';
-import { BackButton } from '../components/BackButton';
-import { useGoBack } from '../lib/useCloseOnBack';
+import { LevelRangeSlider } from '../components/LevelRangeSlider';
 import { ToggleSwitch } from '../components/ToggleSwitch';
-import { filterReturnFromState, filterReturnBackLabel } from '../lib/filterReturnNavigation';
 
-const labelStyle = {
-  fontSize: '17px',
-  fontWeight: 700,
-  color: theme.text,
-  letterSpacing: '-0.01em',
-  marginBottom: '8px',
-  display: 'block',
-};
-
-function canonicalIntentKey(value) {
-  const v = String(value || '').trim().toLowerCase();
-  if (v.includes('traening') || v.includes('træning')) return 'træning';
-  if (v.includes('konkurrence')) return 'konkurrence';
-  if (v.includes('hygge')) return 'hygge';
-  if (v.includes('fast')) return 'fast_makker';
-  if (v.includes('turnering')) return 'turnering';
-  return v.replace(/\s+/g, '_');
-}
-
-
-
-const COURT_SIDE_CHOICES = [
+const REGION_OPTIONS = APP_REGIONS.map((r) => ({ value: r, label: r }));
+const SIDE_OPTIONS = [
   { value: 'any', label: 'Ligegyldigt' },
   { value: 'venstre', label: 'Venstre side' },
   { value: 'hojre', label: 'Højre side' },
 ];
+// "Ved ikke endnu" er et svar i profilen, ikke noget, man kan lede efter.
+const STYLE_OPTIONS = [
+  { value: 'all', label: 'Alle' },
+  ...PLAY_STYLES.filter((s) => s !== 'Ved ikke endnu').map((s) => ({ value: s, label: s })),
+];
 
-const PLAY_STYLE_CHOICES = [{ value: 'all', label: 'Alle' }, ...PLAY_STYLES.map((s) => ({ value: s, label: s }))];
+const labelOf = (options, value) => options.find((o) => o.value === value)?.label || '';
 
-function countMakkerFilterExtras(p) {
-  return [
-    (p.partnerCourtSide || 'any') !== 'any',
-    (p.playStyle || 'all') !== 'all',
-    normalizeStringArrayField(p.intents).length > 0,
-  ].filter(Boolean).length;
+/** "Konkurrence, fast makker" i samme rækkefølge som på knapperne. */
+function intentsLabel(intents) {
+  const text = INTENTS.filter((i) => intents.includes(i.value))
+    .map((i, n) => (n && i.value !== 'turnering' ? i.label.toLowerCase() : i.label))
+    .join(', ');
+  return text || 'Alle';
 }
 
+const levelLabel = ({ min, max }) => (min <= 1 && max >= 7 ? 'Alle niveauer' : formatPlaytomicLevelRange(min, max));
+
+function LevelWindow({ bounds, ownLevel, save, onClose }) {
+  const [range, setRange] = useState(bounds);
+  const submit = async () => {
+    await save({ levelMin: range.min, levelMax: range.max });
+    return '';
+  };
+  return (
+    <AnswerWindow title="Makkerens niveau" changed={range.min !== bounds.min || range.max !== bounds.max} submit={submit} onClose={onClose}>
+      <p className="pm-svar-note">Dit niveau er <b>{formatPlaytomicLevel(ownLevel)}</b></p>
+      <LevelRangeSlider
+        minVal={range.min}
+        maxVal={range.max}
+        onMinChange={(min) => setRange((r) => ({ ...r, min }))}
+        onMaxChange={(max) => setRange((r) => ({ ...r, max }))}
+      />
+    </AnswerWindow>
+  );
+}
+
+function IntentSheet({ prefs, save, onClose }) {
+  const [intents, setIntents] = useState(prefs.intents);
+  const [exact, setExact] = useState(prefs.intentMode === 'exact');
+  const changed = intentsLabel(intents) !== intentsLabel(prefs.intents) || exact !== (prefs.intentMode === 'exact');
+  const submit = async () => {
+    await save({ intents, intentMode: exact && intents.length > 0 ? 'exact' : 'compatible' });
+    return '';
+  };
+  return (
+    <AnswerSheet title="Hvad skal makkeren søge?" changed={changed} submit={submit} onClose={onClose}>
+      <ChipGroup label="Vælg en eller flere" options={INTENTS} selected={intents} onPick={(v) => setIntents((list) => toggled(list, v))} />
+      {intents.length > 0 ? (
+        <div className="pm-svar-kun">
+          <span>Kun spillere, der har valgt præcis det samme</span>
+          <ToggleSwitch checked={exact} onChange={setExact} ariaLabel="Kun spillere, der har valgt præcis det samme" />
+        </div>
+      ) : null}
+    </AnswerSheet>
+  );
+}
+
+/**
+ * "Besked om nye makkere" som en liste med dine svar, ligesom Rediger profil (ejeren 24. dec. 2026:
+ * "der er også mange valg på skærmen"). Et tryk på en linje viser valgene, og svaret gemmes med det
+ * samme. Valgene ændrer ikke listen på Find makker; det gør kun "Filter" dér.
+ */
 export function MakkerSearchFilterPage({ user, showToast }) {
   const navigate = useNavigate();
-  const goBack = useGoBack();
   const location = useLocation();
-  const returnTo = filterReturnFromState(location.state);
-  const returnLabel = filterReturnBackLabel(returnTo);
+  const ask = useConfirm();
   const { updateProfile } = useAuth();
-  const initial = useMemo(
-    () => normalizeMakkerSearchPrefs(user?.makker_search_prefs, user),
-    [user],
-  );
-  const [prefs, setPrefs] = useState(initial);
-  const [saving, setSaving] = useState(false);
-  // Valgfrie felter foldes ud af sig selv, hvis noget af dem allerede er valgt.
-  const [moreOpen, setMoreOpen] = useState(() => countMakkerFilterExtras(initial) > 0);
+  const [open, setOpen] = useState('');
+  const close = () => setOpen('');
 
-  const profileLevel = profilePlaytomicLevel(user);
-  const filterLevel = resolveMakkerFilterLevel(prefs, user);
-
-  const set = (patch) => setPrefs((p) => ({ ...p, ...patch }));
-
-  const toggleIntent = (value) => {
-    const key = canonicalIntentKey(value);
-    const cur = normalizeStringArrayField(prefs.intents);
-    set({
-      intents: cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key],
+  const shared = resolveSharedAvailability(user);
+  const stored = {
+    ...normalizeMakkerSearchPrefs(user.makker_search_prefs, user),
+    notify: isMakkerNotifyOn(user),
+    // Spørges kun i profilen (ejeren 16. dec. 2026): beskederne bruger profilens svar.
+    availability: slotsForFilter(shared.availability),
+    days: shared.days,
+  };
+  const { prefs, save } = useSavedChoices(stored, async (next) => {
+    await updateProfile(buildProfilePatchFromMakkerSearchPrefs(next, user));
+    showToast('Gemt', 'success');
+  });
+  /** Et svar valgt fra en liste: arket er allerede lukket, så en fejl vises som besked. */
+  const pick = (values) => {
+    if (Object.entries(values).every(([k, v]) => prefs[k] === v)) return;
+    save(values).catch((e) => {
+      console.error('makkerfilter gemmes:', e);
+      showToast(SAVE_FAILED, 'error');
     });
   };
 
-  // "Hvornår kan du spille?" kommer fra profilen (ejeren 16. dec. 2026); her vises svaret kun.
-  const shared = resolveSharedAvailability(user);
+  const region = canonicalAppRegion(prefs.region);
+  const ownLevel = resolveMakkerFilterLevel(prefs, user);
+  const bounds = makkerFilterLevelBounds(prefs, ownLevel, user);
+  const reach = notifyReachLabel(region, user);
 
-  const description = describeMakkerFilter(prefs, user);
-  const regionOk = Boolean(resolveMakkerFilterRegion(prefs, user) || prefs.region);
-  const levelBounds = makkerFilterLevelBounds(prefs, filterLevel, user);
-
-  const handleSave = async () => {
-    if (!isMakkerFilterConfigured(prefs, user) && !prefs.region) {
-      showToast('Vælg en region før du gemmer.');
-      return;
-    }
-    if ((prefs.notify || prefs.feedVisible) && !regionOk) {
-      showToast('Vælg en region før du gemmer.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const wasMakkerOn = isProfileMakkerFeedVisible(user);
-      const patch = buildProfilePatchFromMakkerSearchPrefs(
-        {
-          ...prefs,
-          myLevel: profileLevel,
-          levelMin: levelBounds.min,
-          levelMax: levelBounds.max,
-          availability: slotsForFilter(shared.availability),
-          days: shared.days,
-        },
-        user,
-      );
-      await updateProfile(patch);
-      if (isProfileMakkerFeedVisible({ ...user, ...patch }) && !wasMakkerOn && user?.id) {
-        const res = await notifyMakkerWatchersForProfile(user.id);
-        const matchMsg = makkerMatchToast(res.matches);
-        showToast(matchMsg || 'Dine valg er gemt');
-      } else {
-        showToast('Dine valg er gemt');
-      }
-      goBack(returnTo, { leavePage: true });
-    } catch (err) {
-      console.warn('save makker filter:', err?.message || err);
-      showToast('Kunne ikke gemme. Prøv igen.');
-    } finally {
-      setSaving(false);
-    }
+  // Som siden står, før man vælger noget. Om man får besked og er synlig, røres ikke.
+  const { notify: _notify, feedVisible: _visible, feedVisibleSince: _since, days: _days, availability: _times, ...plain } = normalizeMakkerSearchPrefs({}, user);
+  const standard = { levelMin: undefined, levelMax: undefined, ...plain };
+  const answers = (p) => [canonicalAppRegion(p.region), levelLabel(makkerFilterLevelBounds(p, ownLevel, user)), p.partnerCourtSide, p.playStyle, intentsLabel(p.intents)].join('|');
+  const isStandard = answers(prefs) === answers({ ...prefs, ...standard });
+  const reset = async () => {
+    const yes = await ask({
+      title: 'Vil du nulstille dine valg?',
+      description: 'Så passer beskederne til din profil igen.',
+      confirmLabel: 'Ja, nulstil',
+      cancelLabel: 'Behold dem',
+    });
+    if (yes) pick(standard);
   };
 
-  const selectedIntents = normalizeStringArrayField(prefs.intents);
-  const extrasCount = countMakkerFilterExtras(prefs);
+  /** Uden en region ved vi ikke, hvor man vil have besked fra. */
+  const turn = (notify) => {
+    if (!notify || region) { pick({ notify }); return; }
+    showToast('Vælg din region først', 'info');
+    setOpen('region');
+  };
 
   return (
-    <div style={{ fontFamily: font }}>
-      <div className="pm-subpage-head">
-        <BackButton fallback={returnTo} label={`Tilbage til ${returnLabel}`} />
-        <h1 className="pm-subpage-head-title">Besked om nye makkere</h1>
-        <button
-          type="button"
-          className="pm-subpage-head-action"
-          onClick={() => setPrefs(normalizeMakkerSearchPrefs({}, user))}
-        >
-          Nulstil
-        </button>
-      </div>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '2px clamp(12px, 3vw, 16px) 0' }}>
+    <div className="pm-svar-side">
+      <ScreenHeader title="Besked om nye makkere" className="pm-screen-header--lang" back backTo={filterReturnFromState(location.state)} showBell={false} showMessages={false} />
 
-      <p style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.5, marginBottom: 16 }}>
-        Vælg hvem du vil have besked om. Valgene ændrer ikke listen på Find makker. Du slår det til og fra med &quot;Synlig som makker&quot; på Find makker.
-      </p>
+      <AnswerSwitch label="Giv mig besked" checked={prefs.notify} onChange={turn} />
 
-      <div
-        style={{
-          background: theme.surfaceAlt,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 'var(--pm-radius-sm)',
-          padding: '12px 14px',
-          marginBottom: 20,
-          fontSize: 13,
-          color: theme.textMid,
-          lineHeight: 1.45,
-        }}
-      >
-        <strong style={{ color: theme.text, display: 'block', marginBottom: 4 }}>
-          {description.configured ? description.summary : 'Ikke valgt endnu'}
-        </strong>
-        {description.detail}
-      </div>
+      <AnswerGroup title="Makkeren">
+        <AnswerRow label="Region" value={region} empty="Vælg" onClick={() => setOpen('region')} />
+        <AnswerRow label="Niveau" value={levelLabel(bounds)} onClick={() => setOpen('niveau')} />
+        <AnswerRow label="Side på banen" value={labelOf(SIDE_OPTIONS, prefs.partnerCourtSide)} onClick={() => setOpen('side')} />
+        <AnswerRow label="Spillestil" value={labelOf(STYLE_OPTIONS, prefs.playStyle)} onClick={() => setOpen('spillestil')} />
+        <AnswerRow label="Søger" value={intentsLabel(prefs.intents)} onClick={() => setOpen('soeger')} />
+      </AnswerGroup>
 
-      <div style={labelStyle}>Region</div>
-      <RegionPickerRow
-        value={prefs.region || resolveMakkerFilterRegion(prefs, user)}
-        onChange={(r) => set({ region: r })}
-        sheetHint="Vælger du din egen landsdel, får du besked om spillere inden for ca. 50 km af din by. Vælger du en anden landsdel, får du besked om hele den."
-        subtitle={notifyReachLabel(prefs.region || resolveMakkerFilterRegion(prefs, user), user)}
-      />
-
-      {/* Man vælger selv fra og til (samme skyder som Opret kamp). Færdige
-          spænd som "tæt på mit niveau" (±0,2) var for grove: 3,3 og 3,7 kan
-          være meget forskellige spillere. */}
-      <div style={labelStyle}>Makkerens niveau</div>
-      <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 8px', lineHeight: 1.45 }}>
-        Dit niveau er <strong style={{ color: theme.text }}>{formatPlaytomicLevel(profileLevel)}</strong>.
-      </p>
-      <div className="pm-level-range-box">
-        <LevelRangeSlider
-          minVal={levelBounds.min}
-          maxVal={levelBounds.max}
-          step={0.1}
-          onMinChange={(v) => set({ levelMin: v, levelMax: levelBounds.max })}
-          onMaxChange={(v) => set({ levelMin: levelBounds.min, levelMax: v })}
-        />
-      </div>
-      <p className="pm-level-range-hint" style={{ marginBottom: 20 }}>
-        {levelBounds.min <= 1 && levelBounds.max >= 7
-          ? 'Spillere på alle niveauer matcher.'
-          : `Spillere på niveau ${formatPlaytomicLevelRange(levelBounds.min, levelBounds.max)} matcher.`}
-      </p>
-
-      {/* Spørges kun i profilen (ejeren 16. dec. 2026): filtret bruger profilens svar. */}
-      <div style={labelStyle}>Hvornår kan du spille?</div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '12px 14px',
-          marginBottom: 20,
-          borderRadius: 'var(--pm-radius-sm)',
-          background: theme.surfaceAlt,
-          border: `1px solid ${theme.border}`,
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>{sharedAvailabilityLabel(user)}</div>
-          <div style={{ fontSize: 13, color: theme.textMid, marginTop: 2, lineHeight: 1.4 }}>Samme svar som i din profil.</div>
-        </div>
-        <button
-          type="button"
+      <AnswerGroup title="Fra din profil">
+        <AnswerRow
+          label="Du kan spille"
+          value={sharedAvailabilityLabel(user)}
           onClick={() => navigate('/dashboard/profil', { state: { edit: true, open: 'tider' } })}
-          style={{ flexShrink: 0, minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 14, fontWeight: 600, color: theme.accent }}
-        >
-          Ændr
-        </button>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setMoreOpen((o) => !o)}
-        aria-expanded={moreOpen}
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          minHeight: 44,
-          padding: '10px 0',
-          marginBottom: moreOpen ? 12 : 20,
-          background: 'none',
-          border: 'none',
-          borderTop: `1px solid ${theme.border}`,
-          color: theme.text,
-          fontFamily: font,
-          fontSize: 14,
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
-      >
-        <span>
-          Flere valg (valgfrit)
-          {extrasCount > 0 ? (
-            <span style={{ fontWeight: 500, color: theme.textMid }}> · {extrasCount} valgt</span>
-          ) : null}
-        </span>
-        <ChevronDown
-          size={18}
-          aria-hidden
-          style={{ transform: moreOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
         />
-      </button>
+      </AnswerGroup>
 
-      {moreOpen ? (
-        <>
-          <ChipGroup
-            label="Makkerens side på banen"
-            headingStyle={labelStyle}
-            options={COURT_SIDE_CHOICES}
-            selected={[prefs.partnerCourtSide || 'any']}
-            onPick={(v) => set({ partnerCourtSide: v })}
-          />
-          <ChipGroup
-            label="Spillestil"
-            headingStyle={labelStyle}
-            options={PLAY_STYLE_CHOICES}
-            selected={[prefs.playStyle || 'all']}
-            onPick={(v) => set({ playStyle: v })}
-          />
-          <ChipGroup
-            label="Hvad vil du spille for?"
-            headingStyle={labelStyle}
-            options={INTENTS}
-            selected={INTENTS.map((x) => x.value).filter((v) => selectedIntents.some((x) => canonicalIntentKey(x) === canonicalIntentKey(v)))}
-            onPick={toggleIntent}
-          />
-          {selectedIntents.length > 0 ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-              <span style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
-                Kun spillere, der har valgt præcis det samme
-              </span>
-              <ToggleSwitch
-                checked={prefs.intentMode === 'exact'}
-                onChange={(on) => set({ intentMode: on ? 'exact' : 'compatible' })}
-                ariaLabel="Kun spillere, der har valgt præcis det samme"
-              />
-            </div>
-          ) : (
-            <p style={{ fontSize: 13, color: theme.textLight, margin: '0 0 18px', lineHeight: 1.45 }}>
-              Intet valgt = alle.
-            </p>
-          )}
-        </>
-      ) : null}
+      {isStandard ? null : (
+        <button type="button" className="pm-svar-nulstil" onClick={reset}>Nulstil valg</button>
+      )}
 
-      <button
-        type="button"
-        disabled={saving}
-        onClick={handleSave}
-        style={{
-          ...btn(true),
-          width: '100%',
-          padding: '14px',
-          fontSize: 14,
-          fontWeight: 700,
-          opacity: saving ? 0.7 : 1,
-        }}
-      >
-        {saving ? 'Gemmer…' : 'Gem'}
-      </button>
-    </div>
+      <ChoiceSheet
+        open={open === 'region'}
+        title="Vælg region"
+        hint={reach ? `${reach}. Vælger du en anden region end din egen, får du besked fra hele den.` : ''}
+        options={REGION_OPTIONS}
+        value={region}
+        onPick={(v) => pick({ region: v })}
+        onClose={close}
+      />
+      {open === 'niveau' ? <LevelWindow bounds={bounds} ownLevel={profilePlaytomicLevel(user)} save={save} onClose={close} /> : null}
+      <ChoiceSheet
+        open={open === 'side'}
+        title="Makkerens side på banen"
+        options={SIDE_OPTIONS}
+        value={prefs.partnerCourtSide}
+        onPick={(v) => pick({ partnerCourtSide: v })}
+        onClose={close}
+      />
+      <ChoiceSheet
+        open={open === 'spillestil'}
+        title="Makkerens spillestil"
+        options={STYLE_OPTIONS}
+        value={prefs.playStyle}
+        onPick={(v) => pick({ playStyle: v })}
+        onClose={close}
+      />
+      {open === 'soeger' ? <IntentSheet prefs={prefs} save={save} onClose={close} /> : null}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-/* ── Rediger profil: en liste med dine svar (ejeren 24. dec. 2026, forslag "A") ── */
+/* ── En side som en liste med dine svar (ejeren 24. dec. 2026, forslag "A"): Rediger profil,
+   "Besked om nye makkere" og "Besked om nye kampe" ── */
 .pm-svar-side { padding-bottom: 24px; }
 @media (min-width: 769px) { .pm-svar-side { max-width: 640px; margin-inline: auto; } }
 
@@ -54,6 +55,15 @@
   .pm-svar:hover { background: var(--pm-surface-alt); }
 }
 
+/* Øverst: slå det hele til og fra */
+.pm-svar-til { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-svar-til > span { flex: 1; min-width: 0; }
+.pm-svar-til b { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--pm-text); }
+
+.pm-svar-nulstil { display: block; min-height: 44px; margin: 12px auto 0; padding: 0 16px; border: 0; border-radius: var(--pm-radius-pill); background: none; color: var(--pm-accent); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.pm-svar-nulstil:active { opacity: 0.6; }
+.pm-svar-nulstil:focus-visible { outline: 2px solid var(--pm-accent-solid); }
+
 /* Arkene og vinduerne bag linjerne */
 .pm-svar-ark { padding: 8px 16px 4px; }
 .pm-svar-ark > p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
@@ -65,6 +75,10 @@
 .pm-svar-dato { display: grid; grid-template-columns: 82px minmax(0, 1fr) 82px; gap: 8px; }
 .pm-svar-dato .pm-vindue-field { padding-inline: 12px 6px; }
 .pm-svar-vindue .pm-niveau { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+
+.pm-svar-note { margin: 0 0 4px; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-svar-note b { color: var(--pm-text); }
+.pm-svar-kun { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 12px; font-size: 14px; line-height: 1.38; color: var(--pm-text); }
 
 .pm-svar-blokeret { margin: 0; padding: 0; list-style: none; }
 .pm-svar-blokeret li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; font-size: 15px; font-weight: 600; color: var(--pm-text); }

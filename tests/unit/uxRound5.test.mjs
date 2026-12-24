@@ -13,28 +13,12 @@ test('Beskeder: "Ny besked" erstatter søgefeltet i stedet for at lægge et ekst
   assert.match(tab, /if \(!composeOpen\) setInboxSearch\(''\)/);
 });
 
-test('makker- og kampfilter beskriver status i hverdagssprog', async () => {
-  const { describeMakkerFilter } = await import('../../src/lib/makkerSearchFilterCore.js');
-  const { describeMatchFilter } = await import('../../src/lib/matchSearchFilterCore.js');
-  const profile = { area: 'Region Hovedstaden', elo_rating: 1000 };
-  const base = { region: 'Region Hovedstaden', notify: false, feedVisible: false };
-  for (const describe of [describeMakkerFilter, describeMatchFilter]) {
-    const off = describe(base, profile);
-    assert.doesNotMatch(off.detail, /kanal/);
-    assert.match(off.detail, /^Slået fra/);
-    assert.match(describe({ ...base, notify: true }, profile).detail, /^Du får besked om nye/);
-  }
-  const makker = describeMakkerFilter({ ...base, partnerCourtSide: 'any' }, profile);
-  assert.doesNotMatch(makker.summary, /Ligegyldigt/);
-});
-
-test('makkerfilter: niveau vælges frit med skyder, valgfrie felter under "Flere valg"', async () => {
+test('makkerfilter: niveau vælges frit med skyder', async () => {
   const page = await src('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.match(page, /<LevelRangeSlider/);
-  assert.match(page, /levelMin: levelBounds\.min,\s*levelMax: levelBounds\.max,/);
+  assert.match(page, /save\(\{ levelMin: range\.min, levelMax: range\.max \}\)/);
   assert.doesNotMatch(page, /LEVEL_WINDOW_CHOICES/);
   assert.doesNotMatch(page, /MAKKER_PARTNER_LEVEL_FILTERS/);
-  assert.match(page, /Flere valg \(valgfrit\)/);
 });
 
 test('rangliste: top 3 viser ELO én gang, og "Niveau" brydes ikke', async () => {
@@ -77,8 +61,8 @@ test('SQL: makker_filter_level_bounds bruger levelMin/levelMax, når begge er sa
 test('filtersider: region som én linje med liste fra bunden', async () => {
   for (const rel of ['src/dashboard/MatchSearchFilterPage.jsx', 'src/dashboard/MakkerSearchFilterPage.jsx']) {
     const page = await src(rel);
-    assert.match(page, /<RegionPickerRow/, rel);
-    assert.doesNotMatch(page, /REGIONS\.map/, rel);
+    assert.match(page, /<AnswerRow label="Region"/, rel);
+    assert.match(page, /title="Vælg region"\s*\n\s*hint=\{reach/, rel);
   }
   const { APP_REGION_NEIGHBOURS, APP_REGIONS } = await import('../../src/lib/appRegions.js');
   // Samme naboer som public.app_region_neighbours i databasen.
