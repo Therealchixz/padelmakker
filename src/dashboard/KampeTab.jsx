@@ -1861,6 +1861,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
   };
 
+  // Skriver en anden resultatet ind, mens man selv er i gang, er der ikke mere at skrive.
+  const openResult = resultMatch ? matchResults[resultMatch] : null;
+  useEffect(() => {
+    if (openResult && String(openResult.submitted_by) !== String(user.id)) setResultMatch(null);
+  }, [openResult, user.id]);
+
   const confirmResult = async (matchId) => {
     setBusyId(matchId);
     try {
