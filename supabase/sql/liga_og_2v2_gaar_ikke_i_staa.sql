@@ -15,6 +15,10 @@
 -- 7. En kamp, der er startet for tidligt, kan sættes tilbage, så hold og spillere kan rettes.
 -- 8. Bliver et resultat afvist, er der to døgn til at skrive det rigtige ind.
 -- 9. "Slet kamp" er ét skridt, så en kamp ikke kan ende halvt aflyst på dårligt net.
+-- 10. ELO kræver fire brugere (ejeren 24. dec. 2026). En kamp med en gæst gav heller ikke ELO før,
+--     men man kunne skrive resultatet og bagefter bytte gæsten ud med en bruger. Nu ligger kampen
+--     fast, fra resultatet er skrevet, og et resultat kan først skrives, når kampen er startet.
+-- 11. De andre får at vide, at kampen ikke tæller i ELO, når nogen sætter en gæst på.
 
 ALTER TABLE public.league_teams ADD COLUMN IF NOT EXISTS stopped boolean NOT NULL DEFAULT false;
 ALTER TABLE public.league_matches ADD COLUMN IF NOT EXISTS reported_at timestamptz;
@@ -1251,6 +1255,207 @@ END;
 $function$;
 
 -- ── Hvem må hvad ───────────────────────────────────────────────────────────────────────
+
+-- ---------------------------------------------------------------------------------------------
+-- ELO kræver fire brugere: kampen ligger fast, når resultatet er skrevet
+-- ---------------------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.guard_match_result_insert()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_status text;
+  v_team1 uuid[];
+  v_team2 uuid[];
+BEGIN
+  -- SECURITY DEFINER-funktioner koerer som ejeren og skal kunne alt.
+  IF current_user NOT IN ('anon', 'authenticated') THEN
+    RETURN NEW;
+  END IF;
+  IF public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT lower(coalesce(m.status, 'open')) INTO v_status
+  FROM public.matches m WHERE m.id = NEW.match_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Kampen findes ikke længere';
+  END IF;
+  IF v_status IN ('completed', 'cancelled') THEN
+    RAISE EXCEPTION 'Kampen er allerede afsluttet eller aflyst';
+  END IF;
+  -- Holdene ligger først fast, når kampen er startet.
+  IF v_status <> 'in_progress' THEN
+    RAISE EXCEPTION 'Kampen skal startes, før resultatet kan skrives ind';
+  END IF;
+
+  -- Gaester har ingen konto (user_id er tom) og staar som NULL.
+  SELECT array_agg(mp.user_id ORDER BY mp.joined_at NULLS LAST, mp.id)
+  INTO v_team1 FROM public.match_players mp WHERE mp.match_id = NEW.match_id AND mp.team = 1;
+  SELECT array_agg(mp.user_id ORDER BY mp.joined_at NULLS LAST, mp.id)
+  INTO v_team2 FROM public.match_players mp WHERE mp.match_id = NEW.match_id AND mp.team = 2;
+
+  NEW.team1_player1_id := v_team1[1];
+  NEW.team1_player2_id := v_team1[2];
+  NEW.team2_player1_id := v_team2[1];
+  NEW.team2_player2_id := v_team2[2];
+  NEW.confirmed := false;
+  NEW.confirmed_by := NULL;
+  NEW.created_at := now();
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.guard_matches_client_update()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF TG_OP <> 'UPDATE' THEN
+    RETURN NEW;
+  END IF;
+
+  -- SECURITY DEFINER-funktioner kører som ejeren og skal kunne alt.
+  IF current_user NOT IN ('anon', 'authenticated') THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.is_admin() THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.creator_id IS DISTINCT FROM OLD.creator_id THEN
+    RAISE EXCEPTION 'Kampens opretter kan ikke ændres';
+  END IF;
+
+  -- En afsluttet kamp har fået ELO tildelt og er lukket for klient-skrivninger.
+  IF OLD.status = 'completed' THEN
+    RAISE EXCEPTION 'Afsluttet kamp kan ikke ændres';
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status IN ('completed', 'cancelled')
+     AND auth.uid() IS DISTINCT FROM OLD.creator_id THEN
+    RAISE EXCEPTION 'Kun kampens opretter kan afslutte eller aflyse kampen';
+  END IF;
+
+  -- Er resultatet tastet, kan kampen ikke aflyses for at slippe for det.
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status = 'cancelled'
+     AND EXISTS (SELECT 1 FROM public.match_results r WHERE r.match_id = OLD.id) THEN
+    RAISE EXCEPTION 'Kampen har et resultat og kan ikke aflyses';
+  END IF;
+
+  -- Heller ikke åbnes igen (så kunne en gæst byttes ud og give ELO) eller lukkes uden om resultatet.
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND EXISTS (SELECT 1 FROM public.match_results r WHERE r.match_id = OLD.id) THEN
+    RAISE EXCEPTION 'Kampen har et resultat og kan ikke ændres';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.add_match_guest(p_match_id uuid, p_name text, p_team integer DEFAULT NULL::integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+ SET row_security TO 'off'
+AS $function$
+DECLARE
+  v_caller uuid := auth.uid();
+  v_match public.matches%ROWTYPE;
+  v_name text := left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40);
+  v_t1 int;
+  v_t2 int;
+  v_team int;
+  v_id uuid;
+  v_adder text;
+  v_full boolean;
+  v_uid uuid;
+BEGIN
+  IF v_caller IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'not_authenticated');
+  END IF;
+  IF public.is_banned() THEN
+    RETURN jsonb_build_object('success', false, 'error', 'banned');
+  END IF;
+  IF v_name = '' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'missing_name');
+  END IF;
+  PERFORM public._rpc_rate_limit_or_raise('add_match_guest', 20, 3600);
+
+  SELECT * INTO v_match FROM public.matches WHERE id = p_match_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'error', 'match_not_found');
+  END IF;
+  IF lower(coalesce(v_match.status, 'open')) <> 'open' THEN
+    RETURN jsonb_build_object('success', false, 'error', 'match_not_open');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.match_players mp WHERE mp.match_id = p_match_id AND mp.user_id = v_caller
+  ) AND NOT public.is_admin() THEN
+    RETURN jsonb_build_object('success', false, 'error', 'not_in_match');
+  END IF;
+  -- I en lukket kamp bestemmer opretteren, hvem der er med.
+  IF lower(coalesce(v_match.match_type, 'open')) = 'closed'
+     AND v_match.creator_id IS DISTINCT FROM v_caller AND NOT public.is_admin() THEN
+    RETURN jsonb_build_object('success', false, 'error', 'not_creator');
+  END IF;
+
+  SELECT count(*) FILTER (WHERE team = 1), count(*) FILTER (WHERE team = 2)
+  INTO v_t1, v_t2 FROM public.match_players WHERE match_id = p_match_id;
+  v_team := CASE
+    WHEN p_team IN (1, 2) THEN p_team
+    WHEN v_t1 <= v_t2 THEN 1
+    ELSE 2
+  END;
+  IF (v_team = 1 AND v_t1 >= 2) OR (v_team = 2 AND v_t2 >= 2) THEN
+    v_team := 3 - v_team;
+  END IF;
+  IF (v_team = 1 AND v_t1 >= 2) OR (v_team = 2 AND v_t2 >= 2) THEN
+    RETURN jsonb_build_object('success', false, 'error', 'match_full');
+  END IF;
+
+  INSERT INTO public.match_players (match_id, user_id, user_name, user_emoji, team, is_guest, added_by)
+  VALUES (p_match_id, NULL, v_name, NULL, v_team, true, v_caller)
+  RETURNING id INTO v_id;
+
+  IF v_team = 1 THEN v_t1 := v_t1 + 1; ELSE v_t2 := v_t2 + 1; END IF;
+  v_full := v_t1 >= 2 AND v_t2 >= 2;
+  UPDATE public.matches
+  SET status = CASE WHEN v_full THEN 'full' ELSE 'open' END,
+      current_players = v_t1 + v_t2,
+      seeking_player = CASE WHEN v_full THEN false ELSE seeking_player END
+  WHERE id = p_match_id;
+
+  SELECT coalesce(nullif(split_part(btrim(coalesce(full_name, name, '')), ' ', 1), ''), 'En spiller')
+  INTO v_adder FROM public.profiles WHERE id = v_caller;
+
+  FOR v_uid IN
+    SELECT mp.user_id FROM public.match_players mp
+    WHERE mp.match_id = p_match_id AND mp.user_id IS NOT NULL AND mp.user_id <> v_caller
+  LOOP
+    IF v_full THEN
+      PERFORM public._insert_system_notification(
+        v_uid, 'match_full', 'Kampen er fuld',
+        v_adder || ' har sat ' || v_name || ' på som gæst, så nu er I fire. Kampen tæller ikke i ELO.', p_match_id);
+    ELSIF v_uid = v_match.creator_id THEN
+      PERFORM public._insert_system_notification(
+        v_uid, 'match_join', 'Der er sat en gæst på din kamp',
+        v_adder || ' har sat ' || v_name || ' på som gæst. Kampen tæller ikke i ELO.', p_match_id);
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object('success', true, 'id', v_id, 'team', v_team, 'is_full', v_full,
+                            'current_players', v_t1 + v_t2);
+END;
+$function$;
 
 REVOKE ALL ON FUNCTION public._league_is_host(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._league_system(text) FROM PUBLIC, anon, authenticated;

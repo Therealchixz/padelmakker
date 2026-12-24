@@ -17,8 +17,8 @@ kan efterprøves direkte mod den kørende database.
 |---|---|
 | Funktioner i migrations (= i drift) | 211 |
 | ...med en identisk fil i `supabase/sql/` | 166 |
-| ...hvor ingen arkivfil matcher (alle er forældede) | 21 |
-| ...som slet ikke findes i arkivet | 24 |
+| ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
+| ...som slet ikke findes i arkivet | 23 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 25 |
 
 ## Funktioner i drift
@@ -50,7 +50,7 @@ kan efterprøves direkte mod den kørende database.
 | `_skip_duplicate_match_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_team_name_without_player` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | — |
 | `add_americano_players` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | — |
-| `add_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | — |
+| `add_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
 | `admin_adjust_americano_elo` | `00000000000000_baseline_schema.sql` | `admin_adjust_americano_elo.sql` | — |
 | `admin_adjust_elo` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 8 |
 | `admin_audit_log_recent` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
@@ -139,8 +139,8 @@ kan efterprøves direkte mod den kørende database.
 | `guard_league_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_league_teams_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_match_result_confirmation` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `guard_match_result_insert` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
-| `guard_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `guard_match_result_insert` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 1 |
+| `guard_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 2 |
 | `handle_new_user` | `00000000000000_baseline_schema.sql` | — | — |
 | `has_admin_role` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`add_admin_role.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `has_valid_match_result_confirmation` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_security_phase3_deploy.sql`<br>`admin_security_phase3_rpc.sql`<br>`security_hardening_phase2.sql` | 2 |

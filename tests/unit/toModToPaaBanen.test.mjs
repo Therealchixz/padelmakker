@@ -67,3 +67,17 @@ test('man bytter ikke sin makkers side væk ved at melde sig til', () => {
   assert.doesNotMatch(join2, /set_match_player_court_side/);
   assert.match(join2, /result\?\.court_side \|\| courtSide/);
 });
+
+test('ELO kræver fire brugere: en gæst kan ikke byttes ud, når resultatet er skrevet', () => {
+  const insert = fn('guard_match_result_insert');
+  assert.match(insert, /FOR UPDATE/, 'kampen låses, så den ikke kan åbnes igen på samme tid');
+  assert.match(insert, /v_status <> 'in_progress'[\s\S]*Kampen skal startes, før resultatet kan skrives ind/);
+  const update = fn('guard_matches_client_update');
+  assert.match(update, /NEW\.status IS DISTINCT FROM OLD\.status\s+AND EXISTS \(SELECT 1 FROM public\.match_results r WHERE r\.match_id = OLD\.id\) THEN\s+RAISE EXCEPTION 'Kampen har et resultat og kan ikke ændres'/);
+  assert.match(fn('undo_match_start'), /has_result/);
+});
+
+test('de andre får at vide, at kampen ikke tæller i ELO, når en gæst kommer på', () => {
+  assert.equal(fn('add_match_guest').split('Kampen tæller ikke i ELO.').length - 1, 2);
+  assert.match(read('src/components/kampe/AddGuestModal.jsx'), /tæller så ikke i ELO for nogen af jer/);
+});
