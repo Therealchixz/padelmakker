@@ -70,7 +70,7 @@ function buildContent(row: DueRow): { title: string; body: string } {
     const when = row.kind === "need_players_24h" ? `i morgen kl. ${hhmm}` : `i dag kl. ${hhmm}`;
     return {
       title: `Din kamp mangler ${spillere}`,
-      body: `Kampen${onCourt} er ${when}. Del linket, eller sæt en ven på som gæst. Ellers bliver den aflyst.`,
+      body: `Kampen${onCourt} er ${when}. Del linket, eller sæt en makker på som gæst. Ellers bliver den aflyst.`,
     };
   }
   if (row.kind === "match_expired") {

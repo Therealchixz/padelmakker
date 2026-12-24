@@ -549,7 +549,7 @@
 }
 @media (min-width: 769px) { .pm-home-where { margin-left: 0; } }
 
-/* "Invitér en ven" på Hjem, når der ingen kamp er på vej */
+/* "Invitér en makker" på Hjem, når der ingen kamp er på vej */
 .pm-home-friend {
   display: flex;
   align-items: center;

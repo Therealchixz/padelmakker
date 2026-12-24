@@ -79,9 +79,9 @@ test('Playtomic-centre har kun link, og linket får datoen med', () => {
   assert.equal(memberlinkBookingUrlWithDate('https://eksempel.dk/book', '2026-12-23'), 'https://eksempel.dk/book');
 });
 
-test('første besøg genindlæser ikke siden, når service workeren tager over', async () => {
+test('siden starter aldrig forfra, fordi service workeren bliver skiftet ud', async () => {
   const { readFile } = await import('node:fs/promises');
   const sw = await readFile(new URL('../../public/sw-register.js', import.meta.url), 'utf8');
-  assert.match(sw, /const hadController = Boolean\(navigator\.serviceWorker\.controller\);/);
-  assert.match(sw, /if \(!hadController \|\| refreshing\) return;/);
+  assert.match(sw, /register\('\/sw\.js'\)/);
+  assert.doesNotMatch(sw, /location\.reload|controllerchange/);
 });

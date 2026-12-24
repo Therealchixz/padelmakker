@@ -782,7 +782,7 @@ export function MakkereTab({ user, showToast }) {
             ) : (
               <EmptyState
                 title="Ingen spillere endnu"
-                copy="Invitér dine venner til PadelMakker, så I kan finde hinanden her."
+                copy="Invitér dine makkere til PadelMakker, så I kan finde hinanden her."
               />
             )}
           </div>
@@ -812,11 +812,11 @@ export function MakkereTab({ user, showToast }) {
       </div>
       ) : null}
 
-      {/* Få spillere i nærheden? Invitér venner til appen (ejeren 16. dec. 2026). */}
+      {/* Få spillere i nærheden? Invitér makkere til appen (ejeren 16. dec. 2026). */}
       <section className="pm-makker-invite" aria-labelledby="pm-makker-invite-title">
         <span className="pm-makker-invite-text">
           <b id="pm-makker-invite-title">Mangler du nogen at spille med?</b>
-          <small>Invitér dine venner til PadelMakker, så I kan finde hinanden.</small>
+          <small>Invitér dine makkere til PadelMakker, så I kan finde hinanden.</small>
         </span>
         <button
           type="button"
@@ -827,7 +827,7 @@ export function MakkereTab({ user, showToast }) {
           }}
         >
           <UserPlus size={16} aria-hidden />
-          Invitér venner
+          Invitér makkere
         </button>
       </section>
 

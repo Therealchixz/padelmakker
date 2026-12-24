@@ -35,7 +35,7 @@ export function PrivacyPage() {
           Americano-deltagelse, makkersøgning, beskeder/notifikationer i appen og præferencer for notifikationer.
         </li>
         <li>
-          <strong>Gæster på en kamp:</strong> sætter du en ven uden konto på en kamp, gemmer vi kun
+          <strong>Gæster på en kamp:</strong> sætter du en makker uden konto på en kamp, gemmer vi kun
           det navn, du skriver. Brug gerne kun fornavnet. Du kan fjerne gæsten igen, så længe kampen ikke er gået i gang.
         </li>
         <li>

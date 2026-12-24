@@ -115,7 +115,7 @@ test('gæster får ingen besked, og kun rigtige modstandere bliver bedt om at be
 });
 
 test('teksten på kampsiden foreslår en gæst, når man må sætte en på', () => {
-  assert.equal(matchNextStepNote({ status: 'open', joined: true, left: 1, canAddGuest: true }), 'I mangler 1 spiller. Del linket, eller sæt en ven på som gæst.');
+  assert.equal(matchNextStepNote({ status: 'open', joined: true, left: 1, canAddGuest: true }), 'I mangler 1 spiller. Del linket, eller sæt en makker på som gæst.');
 });
 
 test('tomme id-er fra gæster sendes ikke med i opslag efter profiler', () => {

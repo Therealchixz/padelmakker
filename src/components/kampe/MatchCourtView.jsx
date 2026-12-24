@@ -305,7 +305,7 @@ export function MatchCourtView({
           <UserPlus size={16} aria-hidden />
           <span>
             <b>Sæt en gæst på</b>
-            <small>Til en ven, der ikke er på PadelMakker</small>
+            <small>Til en makker, der ikke er på PadelMakker</small>
           </span>
         </button>
       ) : null}

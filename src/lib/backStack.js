@@ -150,6 +150,8 @@ export function createBackStack(win) {
       guard.leaveTo(go);
       return true;
     },
+    /** Intet vindue, ark, trin eller udfyldt formular er åbent. */
+    isClear: () => layers.length === 0 && depth() === 0 && !moving,
     hasWindow: () => layers.some((l) => l.kind === 'window'),
     isOnLayerEntry: () => depth() > 0,
     isMoving: () => moving,

@@ -1,7 +1,7 @@
 /**
  * Service worker: ryd gamle caches + håndter browser push-notifikationer.
  */
-const VERSION = 'padelmakker-sw-v66-proposal-popup';
+const VERSION = 'padelmakker-sw-v67-selv-opdatering';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -128,6 +128,8 @@ self.addEventListener('notificationclick', (event) => {
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
         for (const client of clients) {
           if (client.url.includes('/dashboard') && 'focus' in client) {
+            // Så starter appen ikke forfra imens (src/lib/autoUpdate.js).
+            client.postMessage({ type: 'pm-skifter-side' });
             client.navigate(url);
             return client.focus();
           }

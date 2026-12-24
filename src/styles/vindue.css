@@ -113,6 +113,8 @@ fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
   font-weight: 700;
   cursor: pointer;
 }
+/* To valg ved siden af hinanden er lige brede, uanset teksten. */
+.pm-vindue-pills--to button { flex-basis: calc(50% - 4px); }
 .pm-vindue-pills button[aria-pressed="true"] { border-color: var(--pm-accent-solid); background: var(--pm-accent-solid); color: var(--pm-on-accent); }
 
 .pm-vindue-person { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

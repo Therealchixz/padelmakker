@@ -26,7 +26,7 @@ const STEPS = [
 const QUESTIONS = [
   ['Koster det noget?', 'Nej. Du betaler kun for banen hos centret.'],
   ['Booker jeg banen her?', 'Du vælger tiden her og bliver sendt videre til centrets egen booking.'],
-  ['Skal alle fire have appen?', 'Nej. Du kan sætte en ven på som gæst.'],
+  ['Skal alle fire have appen?', 'Nej. Du kan sætte en makker på som gæst.'],
 ];
 
 /** Eksempel på en kamp, der mangler én. Ingen rigtige navne, og det står der. */

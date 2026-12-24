@@ -7,7 +7,7 @@ import { KvitteringTop } from '../KvitteringTop';
  * Kvitteringen, når en kamp, turnering eller liga er oprettet (ejeren 23. dec. 2026: den gamle
  * "passer ikke så meget ind i temaet"). Den fortsætter trinnene: samme mørke top, nu med et lime
  * flueben, og samme kort, som de andre ser på Kampe. Det næste, der hjælper, er at sende den til
- * vennerne, så det er den lime knap.
+ * makkerne, så det er den lime knap.
  *
  * Fylder hele skærmen på telefonen og er et vindue på en computer. "Færdig", telefonens tilbage og
  * Escape lukker den.
@@ -39,7 +39,7 @@ export function OpretKvittering({
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
-      showToast('Linket kunne ikke kopieres. Brug "Send til venner".', 'error');
+      showToast('Linket kunne ikke kopieres. Brug "Send til makkere".', 'error');
     }
   };
 
@@ -82,7 +82,7 @@ export function OpretKvittering({
           ) : (
             <button type="button" className="pm-kvit-share" onClick={onShare}>
               <Share2 size={20} aria-hidden />
-              Send til venner
+              Send til makkere
             </button>
           )}
           <button type="button" className="pm-kvit-done" onClick={onClose}>Færdig</button>
