@@ -3,7 +3,9 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 
 /**
  * @typedef {Object} ConfirmOptions
- * @property {string} message
+ * @property {string} [message] ét kort spørgsmål; ellers `title` og `description`
+ * @property {string} [title]
+ * @property {string} [description]
  * @property {string} [confirmLabel]
  * @property {string} [cancelLabel]
  * @property {boolean} [danger]

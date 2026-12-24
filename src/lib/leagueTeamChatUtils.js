@@ -158,20 +158,12 @@ export async function fetchLeagueTeamConversations(userId) {
   return Object.entries(latestByTeam)
     .map(([teamId, lastMessage]) => {
       const team = (teams || []).find((t) => t.id === teamId);
-      const isFromMe = String(lastMessage.sender_id) === String(userId);
-      const previewText = messagePreview(lastMessage);
       return {
-        type: 'league_team',
         teamId,
         teamName: team?.name || 'Hold',
         leagueId: team?.league_id,
         leagueName: team?.leagues?.name || '',
         lastMessage,
-        preview: isFromMe ? `Dig: ${previewText}` : `${lastMessage.sender_name || 'Spiller'}: ${previewText}`,
-        unread: 0,
       };
-    })
-    .sort(
-      (a, b) => new Date(b.lastMessage.created_at).getTime() - new Date(a.lastMessage.created_at).getTime()
-    );
+    });
 }

@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import { sanitizeText } from './platformUtils';
+import { createNotificationsForUsers } from './notifications';
+import { uniqueChannelName } from './realtimeChannel';
 
 /**
  * Henter totalt antal beskeder per kamp i bulk — bruges til at vise
@@ -96,6 +98,27 @@ export async function sendMatchMessage({
   return data;
 }
 
+/** Giv de andre i kampen besked om en ny besked i chatten. */
+export async function notifyMatchChat({ matchId, senderId, senderName, content }) {
+  if (!matchId || !content) return;
+  const { data, error } = await supabase.from('match_players').select('user_id').eq('match_id', matchId);
+  if (error) {
+    console.warn('kamp-chat, modtagere:', error.message || error);
+    return;
+  }
+  const ids = [...new Set((data || []).map((p) => p.user_id).filter((id) => id && String(id) !== String(senderId)))];
+  if (!ids.length) return;
+  const preview = content.length > 90 ? `${content.slice(0, 87)}...` : content;
+  const notifyError = await createNotificationsForUsers(
+    ids,
+    'match_chat',
+    'Ny besked i kamp-chat 💬',
+    `${senderName || 'Spiller'}: ${preview}`,
+    matchId,
+  );
+  if (notifyError) console.warn('kamp-chat, besked:', notifyError.message || notifyError);
+}
+
 export async function fetchLastMatchMessage(matchId) {
   if (!matchId) return null;
   const { data, error } = await supabase
@@ -115,7 +138,7 @@ export function subscribeToMatchMessages(matchId, onInsert) {
   if (!matchId || typeof onInsert !== 'function') return () => {};
 
   const channel = supabase
-    .channel(`match-chat-${matchId}`)
+    .channel(uniqueChannelName(`match-chat-${matchId}`))
     .on(
       'postgres_changes',
       {

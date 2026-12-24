@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Trash2, Pencil } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
+import { levelWarning } from '../../lib/matchLevelWarning.js'
 import { leaveForm, useGoBack } from '../../lib/useCloseOnBack'
 import { fetchCourtsCached } from '../../lib/courtsCache'
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../../lib/screenCache.js'
@@ -1026,6 +1027,13 @@ export function AmericanoTab({
       showToast('Tilmeldingen er lukket.')
       return
     }
+    // Er turneringen kun for ét niveau, siger den selv nej længere nede.
+    const question = tournament.enforce_level_interval ? null : levelWarning(
+      { min: tournament.level_min, max: tournament.level_max },
+      profile?.level,
+      { what: 'Turneringen' },
+    )
+    if (question && !(await ask(question))) return
     setBusyId(tournamentId)
     try {
       const { count, error: cErr } = await supabase

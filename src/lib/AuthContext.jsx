@@ -240,8 +240,10 @@ export function AuthProvider({ children }) {
       if (loadingUidRef.current === uid) return
       if (profileIdRef.current === uid && Date.now() - profileLoadedAtRef.current < PROFILE_FRESH_MS) return
     }
-    // Er profilen allerede vist, opdateres den i stilhed, så appen ikke blinker.
-    const quiet = opts.quiet === true || (opts.dedupe === true && profileIdRef.current === uid)
+    // Er profilen allerede vist, opdateres den i stilhed, så appen ikke blinker. Er den ikke,
+    // skal appen vente på den: fornyes loginnet ved opstart (TOKEN_REFRESHED), ville et link til
+    // en kamp ellers ende på Hjem, fordi appen troede, man ingen profil havde.
+    const quiet = (opts.quiet === true || opts.dedupe === true) && profileIdRef.current === uid
     const id = ++profileReqId.current
     if (!userRow?.id) {
       setProfile(null)
@@ -249,11 +251,11 @@ export function AuthProvider({ children }) {
       profileIdRef.current = ''
       loadingUidRef.current = ''
       setProfileLoadError(false)
-      if (!quiet) setProfileLoading(false)
+      setProfileLoading(false)
       return
     }
 
-    if (quiet && profileIdRef.current === uid) {
+    if (quiet) {
       loadingUidRef.current = ''
       void fetchProfileQuery(userRow.id).then((fresh) => {
         if (profileReqId.current !== id) return
@@ -271,7 +273,7 @@ export function AuthProvider({ children }) {
       return
     }
 
-    if (!quiet) setProfileLoading(true)
+    setProfileLoading(true)
     setProfileLoadError(false)
     loadingUidRef.current = uid
 

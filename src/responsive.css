@@ -5671,10 +5671,28 @@ button,
   font-size: 12px;
   font-weight: 600;
   color: var(--pm-text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pm-chat-v2-thread-sub--online {
   color: var(--pm-green);
+}
+
+.pm-chat-v2-thread-link {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface);
+  color: var(--pm-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .pm-chat-v2-message-area {
@@ -6522,8 +6540,8 @@ button,
   flex-shrink: 0;
 }
 
-.pm-chat-v2-avatar-wrap .pm-avatar-circle { background: var(--pm-ink); }
-.pm-chat-v2-avatar-wrap .pm-avatar-initials { color: var(--pm-on-accent); }
+.pm-chat-v2-avatar-wrap .pm-avatar-circle { background: var(--pm-ink); color: var(--pm-on-accent); }
+.pm-chat-v2-avatar-wrap .pm-avatar-initials { color: inherit; }
 [data-theme='dark'] .pm-chat-v2-avatar-wrap .pm-avatar-circle { background: var(--pm-accent-solid); }
 
 .pm-chat-v2-avatar-online {

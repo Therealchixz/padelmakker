@@ -55,8 +55,9 @@ test('americanoBaseRounds: 5 spillere, 1 bane → 5 runder', () => {
 test('americanoBaseRounds: 6 spillere, 1 bane → 9 runder (fair pauser + dækning)', () => {
   assert.equal(americanoBaseRounds(6, 1), 9)
 })
-test('americanoBaseRounds: 8 spillere, 2 baner → 9 runder (fuld dækning)', () => {
-  assert.equal(americanoBaseRounds(8, 2), 9)
+test('americanoBaseRounds: 8 spillere, 2 baner → 7 runder (ejeren 24. dec. 2026, før 9)', () => {
+  assert.equal(americanoBaseRounds(8, 2), 7)
+  assert.equal(americanoTotalRounds(8, 2, 2), 14)
 })
 test('americanoTotalRounds: 6 spillere Lang → 18 runder', () => {
   assert.equal(americanoTotalRounds(6, 1, 2), 18)
@@ -275,5 +276,32 @@ test('ingen spiller i to matches i samme runde – 12 spillere 3 baner', () => {
     const roundRows = rows.filter((r) => r.round_number === round)
     const players = roundRows.flatMap((r) => [r.team_a_p1, r.team_a_p2, r.team_b_p1, r.team_b_p2])
     assert.equal(new Set(players).size, players.length, `Runde ${round}: spiller overlap`)
+  }
+})
+
+test('8 spillere: alle er makkere præcis én gang, modstandere præcis to gange, og ingen sidder over', () => {
+  const rows = buildAmericanoRoundRobinMatchRows('tid', ids(8), 2, 1)
+  assert.equal(rows.length, 14, '7 runder × 2 baner')
+  const partners = new Map()
+  const opponents = new Map()
+  const add = (map, a, b) => {
+    const key = [a, b].sort().join('+')
+    map.set(key, (map.get(key) || 0) + 1)
+  }
+  for (const r of rows) {
+    const a = [r.team_a_p1, r.team_a_p2]
+    const b = [r.team_b_p1, r.team_b_p2]
+    add(partners, ...a)
+    add(partners, ...b)
+    for (const x of a) for (const y of b) add(opponents, x, y)
+  }
+  assert.equal(partners.size, 28)
+  assert.equal(opponents.size, 28)
+  assert.ok([...partners.values()].every((v) => v === 1))
+  assert.ok([...opponents.values()].every((v) => v === 2))
+  for (let round = 1; round <= 7; round += 1) {
+    const players = rows.filter((r) => r.round_number === round)
+      .flatMap((r) => [r.team_a_p1, r.team_a_p2, r.team_b_p1, r.team_b_p2])
+    assert.equal(new Set(players).size, 8, `runde ${round}`)
   }
 })

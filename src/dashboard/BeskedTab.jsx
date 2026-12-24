@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { theme } from '../lib/platformTheme';
 import { levelAndEloLabel } from '../lib/padelLevelUtils';
+import { matchLevelWarning } from '../lib/matchLevelWarning.js';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { Search, X } from 'lucide-react';
 import {
@@ -12,16 +13,21 @@ import {
   setDmMessageReaction,
 } from '../lib/chatUtils';
 import {
-  fetchLeagueTeamConversations,
-  fetchLeagueTeamMessages,
-  fetchLeagueTeamMeta,
-  sendLeagueTeamMessage,
-  subscribeToLeagueTeamMessages,
-  setLeagueTeamMessageReaction,
-} from '../lib/leagueTeamChatUtils';
-import { markLeagueChatNoticesRead } from '../lib/leagueNotices';
+  cleanGroupText,
+  fetchGroupChats,
+  fetchGroupMessages,
+  fetchGroupMeta,
+  groupIsRich,
+  markGroupRead,
+  sendGroupMessage,
+  subscribeToGroup,
+} from '../lib/groupChats';
+import { GROUP_KINDS, describeGroup, groupChatPath, groupPreview, groupRef, parseGroupRef } from '../lib/groupChatText';
+import { setLeagueTeamMessageReaction } from '../lib/leagueTeamChatUtils';
+import { useLiveRefetch } from '../lib/useLiveRefetch';
 import { fetchInvitableMatches, buildInvitePayloadForMatch, joinMatchFromChatInvite, fetchShareableCourts } from '../lib/chatInviteUtils';
 import { mapUserFacingError } from '../lib/userFacingErrors';
+import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes';
 import { CHAT_MESSAGE_TYPES, buildTimeSuggestionPayload, buildVenueSharePayload, formatMatchInviteTitle, messagePreview, timeAcceptText } from '../lib/chatMessageUtils';
 import { onlineStatusLabel } from '../lib/chatPresenceUtils';
@@ -65,17 +71,19 @@ const TYPING_VISIBLE_MS = 3200;
 const THREAD_FRESH_MS = 5000;
 const NO_DRAFTS = {};
 
-/** Den åbne samtale står i adressen (`?med=`, `?hold=`) eller i historikken (`pmThread`). */
+/** Den åbne samtale står i adressen (`?med=`, `?hold=`, `?kamp=`, `?turnering=`) eller i historikken (`pmThread`). */
 function threadFromLocation({ search, state }) {
   const query = new URLSearchParams(search);
-  const [, kind, id] = /^(dm|hold):(.+)$/.exec(state?.pmThread || '') || [];
-  const team = query.get('hold') || (kind === 'hold' ? id : null);
-  return { dm: team ? null : query.get('med') || (kind === 'dm' ? id : null), team };
+  const thread = state?.pmThread || '';
+  const kind = GROUP_KINDS.find((k) => query.get(k));
+  const group = kind ? groupRef(kind, query.get(kind)) : (parseGroupRef(thread) ? thread : null);
+  return { dm: group ? null : query.get('med') || /^dm:(.+)$/.exec(thread)?.[1] || null, group };
 }
 
 export function BeskedTab({ user, showToast, setTab }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const ask = useConfirm();
 
   const [initial] = useState(() => threadFromLocation(location));
   const initWithUser = initial.dm;
@@ -92,14 +100,16 @@ export function BeskedTab({ user, showToast, setTab }) {
     return cached?.ok ? cached : null;
   });
   const [conversations, setConversations] = useState(knownInbox?.conversations || []);
-  const [teamConversations, setTeamConversations] = useState(knownInbox?.teamConversations || []);
+  /** Liga-hold, kampe og turneringer (se lib/groupChats.js). */
+  const [groups, setGroups] = useState(knownInbox?.groups || []);
   const [profiles, setProfiles] = useState(() => ({
     ...(knownInbox?.profiles || {}),
     ...(seededPartner?.id ? { [seededPartner.id]: { ...knownInbox?.profiles?.[seededPartner.id], ...seededPartner } } : {}),
   }));
   const [selectedId, setSelectedId] = useState(initial.dm);
-  const [selectedTeamId, setSelectedTeamId] = useState(initial.team);
-  const [teamMeta, setTeamMeta] = useState(null);
+  const [selectedGroup, setSelectedGroup] = useState(initial.group);
+  /** Navn, dag og bane på en samtale, der er åbnet fra et link og ikke står på listen. */
+  const [linkedGroup, setLinkedGroup] = useState(null);
   const [inboxSearch, setInboxSearch] = useState('');
   const [otherTyping, setOtherTyping] = useState(false);
   const [actionSheet, setActionSheet] = useState(null);
@@ -125,7 +135,7 @@ export function BeskedTab({ user, showToast, setTab }) {
 
   const threadKey = selectedId
     ? `${user?.id}:${selectedId}`
-    : (selectedTeamId ? `${user?.id}:hold:${selectedTeamId}` : null);
+    : (selectedGroup ? `${user?.id}:${selectedGroup}` : null);
   const { messages, loaded: threadLoaded, update: updateThread, sync: syncThread } = useChatThread(threadKey);
   const [threadError, setThreadError] = useState(null);
   const threadFailed = !threadLoaded && threadError === threadKey;
@@ -160,6 +170,12 @@ export function BeskedTab({ user, showToast, setTab }) {
   const sendQueueRef = useRef(Promise.resolve());
   const openDmRef = useRef(null);
   const dmHiddenRef = useRef(dmHiddenIds);
+  const openGroupRef = useRef(null);
+  const group = useMemo(() => {
+    if (!selectedGroup) return null;
+    return groups.find((g) => g.ref === selectedGroup)
+      || (linkedGroup?.ref === selectedGroup ? linkedGroup : { ref: selectedGroup });
+  }, [groups, linkedGroup, selectedGroup]);
 
   useEffect(() => {
     profilesRef.current = profiles;
@@ -168,6 +184,10 @@ export function BeskedTab({ user, showToast, setTab }) {
   useEffect(() => {
     openDmRef.current = selectedId ? String(selectedId) : null;
   }, [selectedId]);
+
+  useEffect(() => {
+    openGroupRef.current = group;
+  }, [group]);
 
   useEffect(() => {
     dmHiddenRef.current = dmHiddenIds;
@@ -284,6 +304,21 @@ export function BeskedTab({ user, showToast, setTab }) {
     void refreshBlockState();
   }, [refreshBlockState]);
 
+  /** Den åbne samtale er læst, også selv om serveren ikke har nået at notere det. */
+  const showGroups = useCallback((rows) => {
+    setGroups(rows.map((g) => (g.ref === openGroupRef.current?.ref ? { ...g, unread: 0 } : g)));
+  }, []);
+
+  const refreshGroups = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      if (openGroupRef.current) await markGroupRead(openGroupRef.current.ref, user.id, openGroupRef.current);
+      showGroups(await fetchGroupChats(user.id));
+    } catch (e) {
+      console.warn('gruppesamtaler:', e?.message || e);
+    }
+  }, [showGroups, user?.id]);
+
   const loadConversations = useCallback(async ({ force = false } = {}) => {
     if (!user?.id) return;
     const cacheKey = String(user.id);
@@ -294,13 +329,16 @@ export function BeskedTab({ user, showToast, setTab }) {
     }
     setConvoLoadError(false);
     try {
-      const [convos, teamConvos] = await Promise.all([
+      const [convos, groupChats] = await Promise.all([
         fetchConversations(user.id),
-        fetchLeagueTeamConversations(user.id).catch(() => []),
+        fetchGroupChats(user.id).catch((e) => {
+          console.warn('gruppesamtaler:', e?.message || e);
+          return null;
+        }),
       ]);
       // Den åbne samtale er læst, også selv om serveren ikke har nået at notere det.
       setConversations(convos.map((c) => (String(c.otherId) === openDmRef.current ? { ...c, unread: 0 } : c)));
-      setTeamConversations(teamConvos);
+      if (groupChats) showGroups(groupChats);
 
       const otherIds = convos.map(c => c.otherId);
       const missingIds = otherIds.filter((id) => !profilesRef.current[id] && !profileRequestsRef.current.has(id));
@@ -324,7 +362,7 @@ export function BeskedTab({ user, showToast, setTab }) {
         fetchedAt: Date.now(),
         ok: true,
         conversations: convos,
-        teamConversations: teamConvos,
+        groups: groupChats || cached?.groups || [],
         profiles: profilesRef.current,
       });
       // De øverste samtaler gøres klar i baggrunden.
@@ -338,7 +376,7 @@ export function BeskedTab({ user, showToast, setTab }) {
     } finally {
       setLoadingConvos(false);
     }
-  }, [user?.id]);
+  }, [showGroups, user?.id]);
 
   useEffect(() => { void loadConversations(); }, [loadConversations]);
 
@@ -454,36 +492,37 @@ export function BeskedTab({ user, showToast, setTab }) {
     };
   }, [scheduleMarkRead, selectedId, showTyping, updateThread, upsertConversationFromMessage, user?.id]);
 
-  // Liga-hold chat
+  // Den åbne gruppesamtale (liga-hold, kamp eller turnering).
   useEffect(() => {
-    if (!selectedTeamId || !user?.id) return undefined;
-    const key = `${user.id}:hold:${selectedTeamId}`;
+    if (!selectedGroup || !user?.id) return undefined;
+    const key = `${user.id}:${selectedGroup}`;
     let cancelled = false;
     setThreadError(null);
+    setGroups((prev) => prev.map((g) => (g.ref === selectedGroup && g.unread ? { ...g, unread: 0 } : g)));
 
-    fetchLeagueTeamMeta(selectedTeamId)
-      .then((meta) => { if (!cancelled && meta) setTeamMeta(meta); })
+    fetchGroupMeta(selectedGroup)
+      .then((meta) => {
+        if (cancelled || !meta) return;
+        setLinkedGroup(meta);
+        void markGroupRead(selectedGroup, user.id, meta);
+      })
       .catch(() => {});
 
-    fetchLeagueTeamMessages(selectedTeamId)
+    fetchGroupMessages(selectedGroup)
       .then((rows) => updateThread(key, (list) => mergeFetched(list, rows), { loaded: true }))
       .catch(() => { if (!cancelled) setThreadError(key); });
 
     return () => {
       cancelled = true;
     };
-  }, [refreshTick, selectedTeamId, updateThread, user?.id]);
-
-  const teamLeagueId = selectedTeamId ? teamMeta?.leagueId : null;
-  useEffect(() => {
-    void markLeagueChatNoticesRead(user?.id, teamLeagueId);
-  }, [refreshTick, teamLeagueId, user?.id]);
+  }, [refreshTick, selectedGroup, updateThread, user?.id]);
 
   useEffect(() => {
-    if (!selectedTeamId || !user?.id) return undefined;
-    const key = `${user.id}:hold:${selectedTeamId}`;
-    const unsubscribe = subscribeToLeagueTeamMessages(
-      selectedTeamId,
+    if (!selectedGroup || !user?.id) return undefined;
+    const key = `${user.id}:${selectedGroup}`;
+    const { id } = parseGroupRef(selectedGroup);
+    const unsubscribe = subscribeToGroup(
+      selectedGroup,
       (row) => {
         if (!row?.id) return;
         updateThread(key, (list) => receiveMessage(list, row));
@@ -494,51 +533,45 @@ export function BeskedTab({ user, showToast, setTab }) {
         updateThread(key, (list) => list.map((m) => (m.id === row.id ? { ...m, ...row } : m)));
       }
     );
-    const typingUnsub = subscribeTeamTyping(selectedTeamId, user.id, () => showTyping(true));
+    const typingUnsub = subscribeTeamTyping(id, user.id, () => showTyping(true));
 
     return () => {
       unsubscribe();
       typingUnsub();
       showTyping(false);
     };
-  }, [selectedTeamId, showTyping, updateThread, user?.id]);
+  }, [selectedGroup, showTyping, updateThread, user?.id]);
 
-  const upsertTeamConversationFromMessage = useCallback((msg, teamId) => {
-    if (!msg || !teamId) return;
-    setTeamConversations((prev) => {
-      const existing = prev.find((c) => c.teamId === teamId);
-      const nextItem = {
-        type: 'league_team',
-        teamId,
-        teamName: teamMeta?.teamName || existing?.teamName || 'Hold',
-        leagueId: teamMeta?.leagueId || existing?.leagueId,
-        leagueName: teamMeta?.leagueName || existing?.leagueName || '',
-        lastMessage: msg,
-        preview: `${msg.sendState === 'failed' ? 'Ikke sendt' : 'Dig'}: ${messagePreview(msg)}`,
-        unread: 0,
-      };
-      return [nextItem, ...prev.filter((c) => c.teamId !== teamId)];
-    });
-  }, [teamMeta?.leagueId, teamMeta?.leagueName, teamMeta?.teamName]);
+  // Skriver nogen i en kamp, en turnering eller et hold, rykker den samtale øverst med det samme.
+  useLiveRefetch({
+    name: `chat-grupper-${user?.id}`,
+    enabled: Boolean(user?.id),
+    delayMs: 250,
+    tables: [
+      { table: 'notifications', filter: `user_id=eq.${user?.id}` },
+      { table: 'match_messages', event: 'INSERT' },
+      { table: 'americano_messages', event: 'INSERT' },
+      { table: 'league_team_messages', event: 'INSERT' },
+    ],
+    onChange: () => void refreshGroups(),
+  });
+
+  const showGroupMessage = useCallback((message, target) => {
+    setGroups((prev) => [
+      { ...target, ...prev.find((g) => g.ref === target.ref), lastMessage: message, unread: 0 },
+      ...prev.filter((g) => g.ref !== target.ref),
+    ]);
+  }, []);
 
   /** Send en besked, der allerede står i samtalen. Én ad gangen, så rækkefølgen holder. */
   const deliver = (key, target, pending) => {
     const run = async () => {
-      const upsert = target.teamId
-        ? (msg) => upsertTeamConversationFromMessage(msg, target.teamId)
+      const upsert = target.group
+        ? (msg) => showGroupMessage(msg, target.group)
         : upsertConversationFromMessage;
       try {
-        const real = target.teamId
-          ? await sendLeagueTeamMessage({
-            teamId: target.teamId,
-            leagueId: target.leagueId,
-            senderId: user.id,
-            senderName: pending.sender_name,
-            senderAvatar: pending.sender_avatar,
-            content: pending.content,
-            messageType: pending.message_type,
-            payload: pending.payload,
-          })
+        const real = target.group
+          ? await sendGroupMessage(target.group.ref, pending, target.group)
           : await sendMessage(user.id, target.otherId, pending.content, {
             messageType: pending.message_type,
             payload: pending.payload,
@@ -564,21 +597,21 @@ export function BeskedTab({ user, showToast, setTab }) {
 
   const send = ({ content = '', messageType = CHAT_MESSAGE_TYPES.TEXT, payload = null }) => {
     if (!threadKey || !user?.id) return Promise.resolve(false);
-    const isTeam = Boolean(selectedTeamId);
-    const text = (isTeam ? content : sanitizeText(content)).trim() || messagePreview({ message_type: messageType, payload });
+    const text = (selectedGroup ? cleanGroupText(selectedGroup, content) : sanitizeText(content).trim())
+      || messagePreview({ message_type: messageType, payload });
     if (!text) return Promise.resolve(false);
     const pending = createPendingMessage({
       senderId: user.id,
       content: text,
       messageType,
       payload,
-      ...(isTeam
-        ? { team_id: selectedTeamId, sender_name: user.full_name || user.name || 'Spiller', sender_avatar: user.avatar || null }
+      ...(selectedGroup
+        ? { group: selectedGroup, sender_name: user.full_name || user.name || 'Spiller', sender_avatar: user.avatar || null }
         : { receiver_id: selectedId }),
     });
-    const target = isTeam ? { teamId: selectedTeamId, leagueId: teamMeta?.leagueId } : { otherId: selectedId };
+    const target = selectedGroup ? { group } : { otherId: selectedId };
     updateThread(threadKey, (list) => [...list, pending]);
-    if (isTeam) upsertTeamConversationFromMessage(pending, selectedTeamId);
+    if (selectedGroup) showGroupMessage(pending, group);
     else upsertConversationFromMessage(pending);
     return deliver(threadKey, target, pending);
   };
@@ -589,7 +622,7 @@ export function BeskedTab({ user, showToast, setTab }) {
     updateThread(threadKey, (list) => markUnsent(list, id, 'sending'));
     void deliver(
       threadKey,
-      pending.team_id ? { teamId: pending.team_id, leagueId: teamMeta?.leagueId } : { otherId: pending.receiver_id },
+      pending.group ? { group } : { otherId: pending.receiver_id },
       pending,
     );
   };
@@ -597,8 +630,8 @@ export function BeskedTab({ user, showToast, setTab }) {
   const handleDiscard = ({ id }) => {
     const rest = removeMessage(messages, id);
     updateThread(threadKey, (list) => removeMessage(list, id));
-    if (selectedTeamId) {
-      void loadConversations({ force: true });
+    if (selectedGroup) {
+      void refreshGroups();
     } else if (rest.length > 0) {
       upsertConversationFromMessage(rest[rest.length - 1], { incomingRead: true });
     } else {
@@ -609,12 +642,12 @@ export function BeskedTab({ user, showToast, setTab }) {
   const handleInputChange = useCallback((next) => {
     setInputText(next);
     if (!next.trim()) return;
-    if (selectedTeamId && user?.id) {
-      broadcastTeamTyping(selectedTeamId, user.id);
+    if (selectedGroup && user?.id) {
+      broadcastTeamTyping(parseGroupRef(selectedGroup).id, user.id);
     } else if (selectedId && user?.id) {
       broadcastDmTyping(user.id, selectedId);
     }
-  }, [selectedId, selectedTeamId, setInputText, user?.id]);
+  }, [selectedGroup, selectedId, setInputText, user?.id]);
 
   const handleAcceptTime = ({ payload }) => {
     if (payload) void send({ content: timeAcceptText(payload) });
@@ -626,13 +659,13 @@ export function BeskedTab({ user, showToast, setTab }) {
     const show = (reaction) => updateThread(threadKey, (list) => list.map((m) => (m.id === message.id ? { ...m, reaction } : m)));
     show(nextReaction);
     try {
-      if (selectedTeamId) await setLeagueTeamMessageReaction(message.id, nextReaction);
+      if (selectedGroup) await setLeagueTeamMessageReaction(message.id, nextReaction);
       else await setDmMessageReaction(message.id, nextReaction);
     } catch {
       show(before);
       showToast?.('Kunne ikke gemme reaktion.');
     }
-  }, [selectedTeamId, showToast, threadKey, updateThread]);
+  }, [selectedGroup, showToast, threadKey, updateThread]);
 
   const handleJoinInvite = useCallback(async (invite) => {
     if (!invite?.match_id || !user?.id || joiningInviteId) return;
@@ -644,7 +677,12 @@ export function BeskedTab({ user, showToast, setTab }) {
         userName: user.full_name || user.name || 'Spiller',
         userEmail: user.email,
         userAvatar: user.avatar,
+        confirmLevel: (match) => {
+          const question = matchLevelWarning(match, user.level, match.match_type === 'closed' ? 'Bed om plads' : 'Tilmeld mig');
+          return !question || ask(question);
+        },
       });
+      if (result?.cancelled) return;
       if (result?.alreadyJoined) showToast?.('Du er allerede tilmeldt kampen.');
       else if (result?.alreadyRequested) showToast?.('Du har allerede bedt om en plads i kampen.');
       else if (result?.requested) showToast?.('Du har bedt om en plads. Du får besked, når opretteren har svaret.', 'success');
@@ -654,7 +692,7 @@ export function BeskedTab({ user, showToast, setTab }) {
     } finally {
       setJoiningInviteId(null);
     }
-  }, [joiningInviteId, showToast, user]);
+  }, [ask, joiningInviteId, showToast, user]);
 
   const openMatchPicker = async () => {
     setActionSheet('match');
@@ -743,7 +781,7 @@ export function BeskedTab({ user, showToast, setTab }) {
   const openConversation = (otherId) => {
     setSlide(true);
     setSelectedId(otherId);
-    setSelectedTeamId(null);
+    setSelectedGroup(null);
     // Samtalen er et skridt i historikken (uden ny adresse), saa telefonens tilbage lukker
     // samtalen og viser indbakken i stedet for at springe til den forrige fane.
     navigate('/dashboard/beskeder', { replace: Boolean(location.state?.pmThread), state: { pmThread: `dm:${otherId}` } });
@@ -751,13 +789,11 @@ export function BeskedTab({ user, showToast, setTab }) {
     closeCompose();
   };
 
-  const openTeamConversation = (teamId) => {
-    const known = teamConversations.find((c) => c.teamId === teamId);
-    setTeamMeta(known ? { teamId, teamName: known.teamName, leagueId: known.leagueId, leagueName: known.leagueName } : null);
+  const openGroupConversation = (ref) => {
     setSlide(true);
-    setSelectedTeamId(teamId);
+    setSelectedGroup(ref);
     setSelectedId(null);
-    navigate(`/dashboard/beskeder?hold=${teamId}`, { replace: Boolean(location.state?.pmThread), state: { pmThread: `hold:${teamId}` } });
+    navigate(groupChatPath(ref), { replace: Boolean(location.state?.pmThread), state: { pmThread: ref } });
     closeCompose();
   };
 
@@ -767,8 +803,7 @@ export function BeskedTab({ user, showToast, setTab }) {
       setSlide(false);
       setLeaving(false);
       setSelectedId(null);
-      setSelectedTeamId(null);
-      setTeamMeta(null);
+      setSelectedGroup(null);
       // Aabnet herfra: gaa et skridt tilbage (samme som telefonens tilbage). Ellers (direkte link) erstat.
       if (location.state?.pmThread) navigate(-1);
       else navigate('/dashboard/beskeder', { replace: true });
@@ -787,14 +822,13 @@ export function BeskedTab({ user, showToast, setTab }) {
   // til en anden samtale (fx fra en notifikation), mens man står på Beskeder, åbner den.
   useEffect(() => {
     const next = threadFromLocation(location);
-    if (next.dm === selectedId && next.team === selectedTeamId) return;
+    if (next.dm === selectedId && next.group === selectedGroup) return;
     clearTimeout(leaveTimerRef.current);
     setSlide(false);
     setLeaving(false);
     setActionSheet(null);
-    setTeamMeta(null);
     setSelectedId(next.dm);
-    setSelectedTeamId(next.team);
+    setSelectedGroup(next.group);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- kun naar historikken skifter
   }, [location.key]);
 
@@ -853,8 +887,8 @@ export function BeskedTab({ user, showToast, setTab }) {
   useEffect(() => {
     const cached = CONVO_CACHE_BY_USER.get(String(user?.id));
     if (!cached?.ok) return;
-    CONVO_CACHE_BY_USER.set(String(user.id), { ...cached, conversations, teamConversations, profiles });
-  }, [conversations, teamConversations, profiles, user?.id]);
+    CONVO_CACHE_BY_USER.set(String(user.id), { ...cached, conversations, groups, profiles });
+  }, [conversations, groups, profiles, user?.id]);
 
   const getName = (id) => {
     const p = profiles[id] || getCachedChatPartner(id);
@@ -881,38 +915,43 @@ export function BeskedTab({ user, showToast, setTab }) {
       };
     });
 
-    const teamItems = teamConversations.map((convo) => ({
-      key: `team:${convo.teamId}`,
-      kind: 'team',
-      id: convo.teamId,
-      title: convo.teamName,
-      tag: 'Hold',
-      preview: convo.preview || convo.lastMessage?.content || '',
-      time: convo.lastMessage?.created_at,
-      unread: convo.unread || 0,
-    }));
+    const groupItems = groups.map((chat) => {
+      const text = describeGroup(chat);
+      return {
+        key: chat.ref,
+        kind: 'group',
+        id: chat.ref,
+        title: text.title,
+        // En kamp har ikke forbogstaver som en person; uden navn vises ketsjeren.
+        avatarName: text.to ? '' : text.title,
+        search: text.sub,
+        tag: text.tag,
+        preview: groupPreview(chat.lastMessage, user.id),
+        time: chat.lastMessage?.created_at,
+        unread: chat.unread,
+      };
+    });
 
-    return [...dmItems, ...teamItems].sort(
+    return [...dmItems, ...groupItems].sort(
       (a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime()
     );
-  }, [conversations, teamConversations, profiles, user.id, onlineIds]);
+  }, [conversations, groups, profiles, user.id, onlineIds]);
 
-  // ── Beskedtråd (DM eller liga-hold) ───────────────────────────────────────
+  // ── Beskedtråd (DM, liga-hold, kamp eller turnering) ───────────────────────────────────────
   const renderThread = () => {
-    const isTeamThread = Boolean(selectedTeamId);
-    const otherProfile = !isTeamThread ? (profiles[selectedId] || getCachedChatPartner(selectedId)) : null;
-    const chatIsBlocked = !isTeamThread && dmHiddenIds.has(String(selectedId));
-    const iBlockedThem = !isTeamThread && blockedByMeIds.has(String(selectedId));
-    const partnerOnline = !isTeamThread && onlineIds.has(String(selectedId));
-    const threadTitle = isTeamThread
-      ? (teamMeta?.teamName || 'Hold')
-      : getName(selectedId);
-    const partnerLevelTag = !isTeamThread && otherProfile
+    const groupText = group ? describeGroup(group) : null;
+    const richThread = !selectedGroup || groupIsRich(selectedGroup);
+    const otherProfile = !groupText ? (profiles[selectedId] || getCachedChatPartner(selectedId)) : null;
+    const chatIsBlocked = !groupText && dmHiddenIds.has(String(selectedId));
+    const iBlockedThem = !groupText && blockedByMeIds.has(String(selectedId));
+    const partnerOnline = !groupText && onlineIds.has(String(selectedId));
+    const threadTitle = groupText ? groupText.title : getName(selectedId);
+    const partnerLevelTag = !groupText && otherProfile
       ? (levelAndEloLabel({ level: otherProfile.level, elo: otherProfile.elo_rating, games: otherProfile.games_played }) || null)
       : null;
 
-    const threadSubtitle = isTeamThread
-      ? (teamMeta?.leagueName ? `Liga · ${teamMeta.leagueName}` : 'Liga-hold')
+    const threadSubtitle = groupText
+      ? groupText.sub
       : onlineStatusLabel(partnerOnline, otherProfile?.last_active_at, partnerLevelTag || '');
 
     const threadHeader = (
@@ -920,11 +959,20 @@ export function BeskedTab({ user, showToast, setTab }) {
         title={threadTitle}
         subtitle={threadSubtitle}
         avatarName={threadTitle}
+        showAvatar={!groupText?.to}
         avatarUrl={otherProfile?.avatar || null}
         online={partnerOnline}
         onBack={closeThread}
         levelTag={threadSubtitle === partnerLevelTag ? null : partnerLevelTag}
-        actionsSlot={!isTeamThread ? (
+        actionsSlot={groupText ? (groupText.to ? (
+          <button
+            type="button"
+            className="pm-chat-v2-thread-link"
+            onClick={() => navigate(groupText.to, { state: { backTo: groupChatPath(selectedGroup) } })}
+          >
+            {groupText.toLabel}
+          </button>
+        ) : null) : (
           <BeskedChatActions
             otherUserId={selectedId}
             otherName={getName(selectedId)}
@@ -940,13 +988,13 @@ export function BeskedTab({ user, showToast, setTab }) {
               void loadConversations({ force: true });
             }}
           />
-        ) : null}
+        )}
       />
     );
 
     const threadMessages = (
       <>
-        {!isTeamThread && chatIsBlocked && (
+        {chatIsBlocked && (
           <div className="pm-chat-v2-blocked">
             {iBlockedThem
               ? `Du har blokeret ${getName(selectedId)}. Fjern blokeringen via ⋮ for at skrive igen.`
@@ -966,8 +1014,8 @@ export function BeskedTab({ user, showToast, setTab }) {
             </>
           ) : null}
           emptyText={
-            isTeamThread
-              ? `Skriv den første besked til ${threadTitle}.`
+            groupText
+              ? groupText.empty
               : (
                 <>
                   {`Start samtalen med ${getName(selectedId)}`}
@@ -982,9 +1030,9 @@ export function BeskedTab({ user, showToast, setTab }) {
               )
           }
           groupMode
-          showSenderNames={isTeamThread}
+          showSenderNames={Boolean(groupText)}
           profilesById={
-            isTeamThread
+            groupText
               ? null
               : {
                   ...profiles,
@@ -994,7 +1042,7 @@ export function BeskedTab({ user, showToast, setTab }) {
           }
           selfProfile={user}
           typingVisible={otherTyping}
-          onReact={handleReact}
+          onReact={richThread ? handleReact : undefined}
           onRetry={handleRetry}
           onDiscard={handleDiscard}
           onJoinInvite={handleJoinInvite}
@@ -1002,8 +1050,8 @@ export function BeskedTab({ user, showToast, setTab }) {
           onOpenInviteMatch={(invite) => {
             if (!invite?.match_id) return;
             // backTo: tilbage-knappen på kampdetaljer skal lande i denne tråd igen.
-            const backTo = selectedTeamId
-              ? `/dashboard/beskeder?hold=${selectedTeamId}`
+            const backTo = selectedGroup
+              ? groupChatPath(selectedGroup)
               : selectedId
                 ? `/dashboard/beskeder?med=${selectedId}`
                 : '/dashboard/beskeder';
@@ -1033,16 +1081,16 @@ export function BeskedTab({ user, showToast, setTab }) {
         onSend={handleSend}
         onKeyDown={handleKeyDown}
         onBlur={mobileChatActive ? () => nudgeMobileChatViewportAfterKeyboard() : undefined}
-        enableQuickActions={!chatIsBlocked}
+        enableQuickActions={richThread && !chatIsBlocked}
         onInviteMatch={() => void openMatchPicker()}
         onShareVenue={() => void openVenuePicker()}
         onSuggestTime={openTimePicker}
         placeholder={
-          isTeamThread
-            ? 'Skriv til holdet…'
+          groupText
+            ? groupText.placeholder
             : (chatIsBlocked ? 'Beskeder er blokeret' : 'Besked…')
         }
-        disabled={!isTeamThread && chatIsBlocked}
+        disabled={chatIsBlocked}
       />
     );
 
@@ -1188,7 +1236,7 @@ export function BeskedTab({ user, showToast, setTab }) {
         onSearchChange={setInboxSearch}
         composeOpen={composeOpen}
         onOpenItem={(item) => {
-          if (item.kind === 'team') openTeamConversation(item.id);
+          if (item.kind === 'group') openGroupConversation(item.id);
           else openConversation(item.id);
         }}
         onPrepareItem={(item) => {

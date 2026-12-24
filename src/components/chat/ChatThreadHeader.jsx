@@ -7,6 +7,8 @@ export function ChatThreadHeader({
   subtitle = '',
   avatarName,
   avatarUrl = null,
+  /** En kamp har intet billede; der er mere brug for pladsen til navnet. */
+  showAvatar = true,
   online = false,
   onBack,
   actionsSlot = null,
@@ -15,12 +17,14 @@ export function ChatThreadHeader({
   return (
     <div className="pm-chat-v2-thread-header">
       <BackButton onBack={onBack} className="pm-subpage-head-back pm-chat-v2-thread-back" />
-      <ChatInitialsAvatar
-        name={avatarName || title}
-        avatar={avatarUrl}
-        size={38}
-        online={online}
-      />
+      {showAvatar ? (
+        <ChatInitialsAvatar
+          name={avatarName || title}
+          avatar={avatarUrl}
+          size={38}
+          online={online}
+        />
+      ) : null}
       <div className="pm-chat-v2-thread-head-main">
         <div className="pm-chat-v2-thread-title">{title}</div>
         {subtitle ? (

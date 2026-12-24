@@ -5,6 +5,7 @@
 import { supabase } from './supabase';
 import { sanitizeText } from './platformUtils';
 import { createNotificationsForUsers } from './notifications';
+import { uniqueChannelName } from './realtimeChannel';
 
 const COLS = 'id, tournament_id, sender_id, sender_name, sender_avatar, content, created_at';
 
@@ -49,7 +50,7 @@ export async function sendAmericanoMessage({ tournamentId, senderId, senderName,
 export function subscribeToAmericanoMessages(tournamentId, onInsert) {
   if (!tournamentId || typeof onInsert !== 'function') return () => {};
   const channel = supabase
-    .channel(`americano-chat-${tournamentId}`)
+    .channel(uniqueChannelName(`americano-chat-${tournamentId}`))
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'americano_messages', filter: `tournament_id=eq.${tournamentId}` },
@@ -59,6 +60,16 @@ export function subscribeToAmericanoMessages(tournamentId, onInsert) {
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+/** Alle, der er med i chatten: de tilmeldte og opretteren. */
+export async function fetchAmericanoChatPeople(tournamentId) {
+  const [people, tournament] = await Promise.all([
+    supabase.from('americano_participants').select('user_id').eq('tournament_id', tournamentId),
+    supabase.from('americano_tournaments').select('creator_id').eq('id', tournamentId).maybeSingle(),
+  ]);
+  if (people.error || tournament.error) throw people.error || tournament.error;
+  return [...new Set([...(people.data || []).map((p) => p.user_id), tournament.data?.creator_id].filter(Boolean).map(String))];
 }
 
 /**
