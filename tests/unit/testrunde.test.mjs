@@ -42,10 +42,12 @@ test('en besked om en kamp siger, hvilken kamp det er', () => {
 });
 
 test('en turnering startes ikke ved et fejltryk, og slet ikke dagen før', () => {
-  const t = { name: 'Juleturnering', tournament_date: '2026-12-26' };
-  assert.match(americanoStartQuestion(t, '2026-12-23'), /skal først spilles lørdag 26\. dec\. Vil du starte den allerede nu\?/);
-  assert.match(americanoStartQuestion(t, '2026-12-26'), /Er alle klar\?/);
-  assert.match(read('src/features/americano/AmericanoTab.tsx'), /ask\(\{ message: americanoStartQuestion\(t\)/);
+  const t = { name: 'Juleturnering', tournament_date: '2026-12-26', player_slots: 8 };
+  assert.match(americanoStartQuestion(t, 8, '2026-12-23'), /skal først spilles lørdag 26\. dec\. Vil du starte den allerede nu\?/);
+  assert.match(americanoStartQuestion(t, 8, '2026-12-26'), /Er alle klar\?/);
+  // Mangler der nogen, siger den, hvordan det bliver uden dem.
+  assert.match(americanoStartQuestion(t, 7, '2026-12-26'), /I bliver 7 spillere på 1 bane, og 3 sidder over ad gangen\./);
+  assert.match(read('src/features/americano/AmericanoTab.tsx'), /ask\(\{ message: americanoStartQuestion\(t, players\)/);
 });
 
 test('et resultat afvises ikke med ét tryk, og man får svar på skærmen', () => {

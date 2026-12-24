@@ -10,7 +10,8 @@ import { ErrorState } from '../../components/ScreenState'
 import { SkeletonRows } from '../../components/ScreenSkeleton'
 import { ReportResultErrorButton } from '../../components/ReportResultErrorButton'
 import { completionMsForAmericano } from '../../lib/resultErrorReports'
-import { americanoPointsPerMatch, americanoStandings } from '../../lib/americanoStandings.js'
+import { americanoPointsPerMatch, americanoStandings, americanoWinners, pointsPerGameText, sameGames } from '../../lib/americanoStandings.js'
+import { totalRounds } from '../../lib/americanoRun.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
 import {
   AmericanoMatchList,
@@ -80,10 +81,13 @@ export function AmericanoFinalResults({
   if (failed) return <ErrorState title="Resultaterne kunne ikke hentes" onRetry={() => void load()} />
   if (!matches) return <SkeletonRows label="Henter resultater…" rows={3} tall />
 
-  const rows = americanoStandings(people, matches, P) as AmericanoStandingRow[]
+  const rows = americanoStandings(people, matches, P, { perGame: true }) as AmericanoStandingRow[]
+  // Er tiden løbet ud, eller måtte en stoppe, har alle ikke spillet lige mange kampe.
+  const perGame = !sameGames(rows)
   // Med spillere uden appen tæller turneringen ikke i ELO.
   const hasElo = Object.keys(elo).length > 0
-  const winners = rows.filter((row) => row.rank === 1 && row.points > 0)
+  const winners = americanoWinners(rows) as AmericanoStandingRow[]
+  const playedRounds = Math.max(0, ...matches.map((m) => m.round_number))
 
   return (
     <>
@@ -101,12 +105,14 @@ export function AmericanoFinalResults({
                 ? `${winners.length} spillere`
                 : winners.map((row) => (row.id === myId ? 'Dig' : row.name)).join(' og ')}
             </b>
-            <span>{winners[0].points} point</span>
+            <span>{perGame ? `${pointsPerGameText(winners[0])} point pr. kamp` : `${winners[0].points} point`}</span>
           </span>
         </div>
       ) : null}
 
-      <SectionHead title="Slutstilling" />
+      <SectionHead title="Slutstilling">
+        {tournament.ended_early ? <span className="pm-ar-after">Efter {playedRounds} af {totalRounds(tournament, people.length, matches)} runder</span> : null}
+      </SectionHead>
       <AmericanoStandings
         rows={rows}
         people={peopleById}
@@ -122,8 +128,10 @@ export function AmericanoFinalResults({
           const rating = elo[row.userId]?.new_rating
           return rating == null ? '' : `ELO nu ${Math.round(rating)}`
         }}
+        perGame={perGame}
         onPlayer={onPlayer}
       />
+      {perGame ? <p className="pm-ld-caption">Alle har ikke spillet lige mange kampe, så det er snittet pr. kamp, der tæller.</p> : null}
 
       {matches.length > 0 ? (
         <button

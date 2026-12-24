@@ -1,7 +1,6 @@
 /**
- * Matrix: Americano og Mexicano for 4–16 spillere, i flere længder.
- *
- * Americano bruger altid floor(n/4) baner. Mexicano tillader 1..floor(n/4) baner.
+ * Matrix: Americano for 4–16 spillere, i flere længder, på floor(n/4) baner.
+ * Mexicano laves af databasen (_americano_next_round).
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -11,21 +10,9 @@ import {
   benchCountPerRound,
   recommendedCourtsPerRound,
 } from '../../src/lib/americanoRoundRobinSchedule.ts';
-import {
-  buildMexicanoRoundMatches,
-  buildNextMexicanoRoundIfReady,
-  getMexicanoTotalRounds,
-  isRoundComplete,
-} from '../../src/lib/mexicanoSchedule.js';
-
-const P = 16;
 
 function ids(n) {
   return Array.from({ length: n }, (_, i) => `p${i}`);
-}
-
-function maxCourts(n) {
-  return Math.max(1, Math.floor(n / 4));
 }
 
 function assertValidRound(rows, roundNumber, n, courts) {
@@ -45,23 +32,6 @@ function assertValidRound(rows, roundNumber, n, courts) {
   const indexes = roundRows.map((r) => Number(r.court_index ?? 0)).sort((a, b) => a - b);
   assert.deepEqual(indexes, Array.from({ length: courts }, (_, i) => i));
 }
-
-function lockRound(rows, roundNumber, pointsPerMatch = P) {
-  return rows
-    .filter((r) => r.round_number === roundNumber)
-    .map((r, i) => {
-      const a = 8 + (i % 5);
-      const b = pointsPerMatch - a;
-      return {
-        ...r,
-        team_a_score: a,
-        team_b_score: b,
-        results_locked: true,
-      };
-    });
-}
-
-// ── Americano ───────────────────────────────────────────────────────────────
 
 test('Americano anbefalet baner = floor(n/4) for 4–16', () => {
   for (let n = 4; n <= 16; n += 1) {
@@ -101,100 +71,4 @@ test('Americano: hver spiller har samme antal kampe (lige pauser)', () => {
     const vals = Object.values(play);
     assert.equal(Math.min(...vals), Math.max(...vals), `${n}p: ulige antal kampe`);
   }
-});
-
-// ── Mexicano: fulde turneringer simuleret ────────────────────────────────────
-
-function simulateMexicanoTournament(n, courts, passes = 1) {
-  const participantIds = ids(n);
-  const totalRounds = getMexicanoTotalRounds(n, passes);
-  const expectedCourts = Math.min(courts, maxCourts(n));
-  const tournament = {
-    id: `mx-${n}-${courts}-${passes}`,
-    format: 'mexicano',
-    opponent_passes: passes,
-    courts_per_round: courts,
-  };
-
-  let all = [];
-  const round1 = buildMexicanoRoundMatches({
-    tournamentId: tournament.id,
-    roundNumber: 1,
-    participantIdsInJoinOrder: participantIds,
-    priorMatches: [],
-    pointsPerMatch: P,
-    totalRounds,
-    courtsPerRound: courts,
-  });
-  assert.equal(round1.length, expectedCourts);
-  assertValidRound(round1, 1, n, expectedCourts);
-  all = all.concat(lockRound(round1, 1));
-
-  for (let rn = 1; rn < totalRounds; rn += 1) {
-    assert.equal(isRoundComplete(all, rn), true);
-    const next = buildNextMexicanoRoundIfReady(tournament, participantIds, all, P);
-    assert.ok(Array.isArray(next), `forventede runde ${rn + 1}`);
-    assert.equal(next.length, expectedCourts);
-    assertValidRound(next, rn + 1, n, expectedCourts);
-    all = all.concat(lockRound(next, rn + 1));
-  }
-
-  assert.equal(buildNextMexicanoRoundIfReady(tournament, participantIds, all, P), null);
-  assert.equal(isRoundComplete(all, totalRounds), true);
-
-  const appearances = Object.fromEntries(participantIds.map((id) => [id, 0]));
-  for (const m of all) {
-    for (const id of [m.team_a_p1, m.team_a_p2, m.team_b_p1, m.team_b_p2]) {
-      appearances[id] += 1;
-    }
-  }
-  const vals = Object.values(appearances);
-  const minA = Math.min(...vals);
-  const maxA = Math.max(...vals);
-  assert.ok(maxA - minA <= 1, `appearances unfair for ${n}p/${courts}c: ${minA}-${maxA}`);
-
-  return { totalRounds, matches: all.length, appearances };
-}
-
-test('Mexicano matrix: 1..floor(n/4) baner for udvalgte n + fulde turneringer', () => {
-  const failures = [];
-  for (const n of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
-    for (let courts = 1; courts <= maxCourts(n); courts += 1) {
-      try {
-        simulateMexicanoTournament(n, courts, 1);
-      } catch (err) {
-        failures.push(`${n}p/${courts}c: ${err.message || err}`);
-      }
-    }
-  }
-  // Lang for et par size'r
-  for (const [n, courts] of [[6, 1], [8, 2], [12, 3]]) {
-    try {
-      simulateMexicanoTournament(n, courts, 2);
-    } catch (err) {
-      failures.push(`${n}p/${courts}c/Lang: ${err.message || err}`);
-    }
-  }
-  assert.equal(failures.length, 0, failures.slice(0, 15).join('\n'));
-});
-
-test('Mexicano: for mange baner klippes til floor(n/4)', () => {
-  const { matches, totalRounds } = simulateMexicanoTournament(8, 99, 1);
-  assert.equal(totalRounds, 7);
-  assert.equal(matches, 7 * 2);
-});
-
-test('Mexicano: alle spiller lige mange kampe, uanset hvor mange de er', () => {
-  for (let n = 4; n <= 16; n += 1) {
-    for (const passes of [1, 2]) {
-      const { appearances } = simulateMexicanoTournament(n, recommendedCourtsPerRound(n), passes);
-      const vals = Object.values(appearances);
-      assert.equal(Math.min(...vals), Math.max(...vals), `${n} spillere, længde ${passes}: ulige antal kampe`);
-    }
-  }
-});
-
-test('Mexicano med 6 spillere giver det antal kampe, databasen vil afslutte (6 eller 12)', () => {
-  assert.equal(simulateMexicanoTournament(6, 1, 1).matches, 6);
-  assert.equal(simulateMexicanoTournament(6, 1, 2).matches, 12);
 });

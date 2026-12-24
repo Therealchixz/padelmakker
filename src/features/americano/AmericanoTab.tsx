@@ -29,20 +29,17 @@ import {
   resolveAmericanoCourtName,
 } from './americanoDisplayUtils'
 import { computeAmericanoPlayedDurationMinutes } from '../../lib/americanoPlayedDuration.js'
-import { buildMexicanoStartRoundRows, isMexicanoFormat } from '../../lib/mexicanoSchedule.js'
-import { buildAmericanoMatchRows } from '../../lib/americanoRoundRobinSchedule'
-import { roundsAtStart } from '../../lib/turneringRunder.js'
+import { isMexicanoFormat } from '../../lib/mexicanoSchedule.js'
+import { startAmericano } from '../../lib/americanoRun.js'
 import {
   addAmericanoPlayers,
   answerAmericanoSeat,
   isWaitingPlayer,
-  namesText,
   playerNote,
   type NewPlayer,
 } from '../../lib/americanoPlayers.js'
 import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
-import { orderParticipantsForSchedule } from '../../lib/americanoParticipantOrder'
 import type { AmericanoTournament } from './types'
 import { formatMatchDateDa, formatTimeSlotDa, copenhagenTodayYmd } from '../../lib/matchDisplayUtils'
 import {
@@ -57,7 +54,7 @@ import { KampeDetailState } from '../../components/kampe/KampeDetailState'
 import { EmptyState, ErrorState, HelpBox } from '../../components/ScreenState'
 import { REFRESH_FAILED_TOAST, mapUserFacingError } from '../../lib/userFacingErrors'
 import { useLiveRefetch } from '../../lib/useLiveRefetch'
-import { americanoStartQuestion } from '../../lib/americanoStart.js'
+import { americanoStartQuestion, isStartDay } from '../../lib/americanoStart.js'
 import { countLabel } from '../../lib/danishCount'
 import { whenKey } from '../../lib/kampeDayGroups.js'
 import { venueDistanceLabel } from '../../lib/venueCoords.js'
@@ -92,6 +89,9 @@ import { addTournamentToCalendar, calendarResultText } from '../../lib/calendarE
 
 const font = 'var(--pm-font)'
 
+/** Står man og venter på, at turneringen starter, hentes den så tit, også når nettet driller. */
+const WAITING_REFRESH_MS = 20000
+
 const AMERICANO_LIVE_TABLES = [{ table: 'americano_tournaments' }, { table: 'americano_participants' }]
 
 /** Man kan melde sig til: den er ikke startet, og dagen er ikke gået. */
@@ -115,6 +115,9 @@ type TournamentEditPatch = {
   duration_minutes: number
   court_id: string | null
   court_name: string
+  player_slots: number
+  /** Kun når pladserne eller tiden er ændret. */
+  rounds: number | null
 }
 
 type Props = {
@@ -154,6 +157,8 @@ type ParticipantListRow = {
   is_guest: boolean
   /** false: sat på af opretteren og har ikke svaret. */
   accepted: boolean
+  /** Måtte stoppe undervejs. */
+  stopped: boolean
 }
 
 const asParticipantRow = (raw: Record<string, unknown>): ParticipantListRow => ({
@@ -164,6 +169,7 @@ const asParticipantRow = (raw: Record<string, unknown>): ParticipantListRow => (
   joined_at: String(raw.joined_at || ''),
   is_guest: raw.is_guest === true,
   accepted: raw.accepted !== false,
+  stopped: raw.stopped === true,
 })
 
 type ProfileSnippet = {
@@ -193,7 +199,7 @@ const EMPTY_AMERICANO_LIST_META: AmericanoListMeta = {
 const AMERICANO_OPEN_LIMIT = 150
 const AMERICANO_PLAYING_LIMIT = 150
 const AMERICANO_COMPLETED_LIMIT = 80
-const AMERICANO_PARTICIPANT_LIST_SELECT = 'id, tournament_id, user_id, display_name, joined_at, is_guest, accepted'
+const AMERICANO_PARTICIPANT_LIST_SELECT = 'id, tournament_id, user_id, display_name, joined_at, is_guest, accepted, stopped'
 const AMERICANO_SNIPPET_SELECT = 'id, avatar, full_name, name, americano_elo_rating'
 
 /** Så mange spillede turneringer står der under listen, før man trykker "Vis alle". */
@@ -437,6 +443,8 @@ export function AmericanoTab({
   const [loadError, setLoadError] = useState(false)
   const [detailFetchStatus, setDetailFetchStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle')
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0)
+  /** Runden i den turnering, der er åben, som kampene på siden viser den. */
+  const [openedRound, setOpenedRound] = useState<{ id: string; round: number } | null>(null)
   const [createOpenInternal, setCreateOpenInternal] = useState(false)
   const createControlled = typeof createOpen === 'boolean'
   const showCreate = createControlled ? createOpen : createOpenInternal
@@ -650,6 +658,15 @@ export function AmericanoTab({
     tables: AMERICANO_LIVE_TABLES,
     onChange: () => void load(),
   })
+
+  const openedStatus = rows.find((t) => String(t.id) === String(embedDetailId))?.status
+  useEffect(() => {
+    if (!tabActive || !embedDetailId || (openedStatus !== 'registration' && openedStatus !== 'playing')) return undefined
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') setDetailHydrateNonce((n) => n + 1)
+    }, WAITING_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [tabActive, embedDetailId, openedStatus])
 
   /* Hurtig fetch af én turnering til detail-rute (chat/notifikation). */
   useEffect(() => {
@@ -944,77 +961,27 @@ export function AmericanoTab({
     onFilteredCountChange?.(openCount)
   }, [openCount, onFilteredCountChange])
 
-  const startTournament = async (t: AmericanoTournament, forceAsAdmin = false) => {
-    const isCreatorOrAdmin = String(t.creator_id) === String(profileId) || isAdmin
-    if (!isCreatorOrAdmin) {
-      showToast('Kun opretteren eller en admin kan starte Americano/Mexicano.')
-      return
-    }
-    if (forceAsAdmin) {
-      const ok = await ask({
-        message: `Start "${t.name}" som admin, selv om den ikke er fuld endnu? Kampene bliver lagt for dem, der er tilmeldt nu.`,
-        confirmLabel: 'Ja, start',
-      })
-      if (!ok) return
-    } else if (!(await ask({ message: americanoStartQuestion(t), confirmLabel: 'Ja, start' }))) {
-      return
-    }
+  /** Det, vi lige har gemt, står der med det samme, og resten hentes bagefter. */
+  const patchTournament = (id: string, now: Partial<AmericanoTournament>) => {
+    setRows((prev) => prev.map((x) => (x.id === id ? { ...x, ...now } : x)))
+    void load()
+  }
+
+  const startTournament = async (t: AmericanoTournament) => {
+    const players = (participantsByTournament[t.id] || []).length
+    if (!(await ask({ message: americanoStartQuestion(t, players), confirmLabel: 'Ja, start' }))) return
     setBusyId(t.id)
     try {
-      const { data: parts, error: pErr } = await supabase
-        .from('americano_participants')
-        .select(AMERICANO_PARTICIPANT_LIST_SELECT)
-        .eq('tournament_id', t.id)
-        .order('joined_at', { ascending: true })
-        .order('id', { ascending: true })
-      if (pErr) throw pErr
-      const list = (parts || []).map(asParticipantRow)
-      const slots = Number(t.player_slots)
-      const n = list.length
-      const waiting = list.filter(isWaitingPlayer)
-      if (waiting.length > 0) {
-        showToast(`${namesText(waiting.map((p) => firstNameOrDeleted(p.display_name)))} har ikke svaret endnu.`)
-        await load()
-        return
-      }
-      // En admin kan starte med dem, der er tilmeldt nu.
-      if (!forceAsAdmin && n !== slots) {
-        showToast(`Americano/Mexicano skal være fyldt før start: ${slots} tilmeldte kræves (nu: ${n}).`)
-        return
-      }
-      if (n < 4 || n > 16) {
-        showToast(`Turneringen kan ikke startes med ${n} spillere. Der skal være 4 til 16.`)
-        return
-      }
-      const participantIds = orderParticipantsForSchedule(list, t.id)
-      const format = t.format ?? 'americano'
-      const rounds = roundsAtStart(t, n)
-      const ppm = Number(t.points_per_match)
-      const matchRows = isMexicanoFormat(format)
-        ? buildMexicanoStartRoundRows(t.id, participantIds, ppm === 24 || ppm === 32 ? ppm : 16, Math.max(1, Number(t.courts_per_round) || 1))
-        : buildAmericanoMatchRows(t.id, participantIds, rounds)
-
-      await supabase.from('americano_matches').delete().eq('tournament_id', t.id)
-
-      const { error: mErr } = await supabase.from('americano_matches').insert(matchRows)
-      if (mErr) throw mErr
-
-      const { error: uErr } = await supabase
-        .from('americano_tournaments')
-        .update({ status: 'playing', updated_at: new Date().toISOString(), ...(t.rounds ? { rounds } : {}) })
-        .eq('id', t.id)
-      if (uErr) throw uErr
-
-      void notifyAmericanoTournamentStarted(t, profileId)
-      showToast(
-        isMexicanoFormat(format)
-          ? 'Mexicano er startet. Runde 1 er klar, og resten kommer efterhånden som I spiller.'
-          : 'Americano er startet. Alle runder er klar.',
-        'success',
-      )
-      await load()
+      const started = await startAmericano(supabase, t, players)
+      if (!started.already) void notifyAmericanoTournamentStarted(t, profileId)
+      showToast(`${getTournamentFormatLabel(t.format)} er startet.`, 'success')
+      patchTournament(t.id, {
+        status: 'playing',
+        ...(started.already ? {} : { player_slots: started.players, rounds: started.rounds }),
+      })
     } catch (e: unknown) {
-      showToast(mapUserFacingError(e, 'Turneringen blev ikke startet. Prøv igen.'), 'error')
+      showToast((e as Error).message, 'error')
+      void load()
     } finally {
       setBusyId(null)
     }
@@ -1171,7 +1138,8 @@ export function AmericanoTab({
       await load()
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
-      showToast('Kunne ikke fjerne spiller: ' + msg)
+      console.warn('kickParticipant:', msg)
+      showToast('Spilleren blev ikke fjernet. Prøv igen.', 'error')
     } finally {
       setBusyId(null)
     }
@@ -1188,6 +1156,8 @@ export function AmericanoTab({
         p_duration_minutes: patch.duration_minutes,
         p_court_id: patch.court_id,
         p_court_name: patch.court_name,
+        p_player_slots: patch.player_slots,
+        p_rounds: patch.rounds,
       })
       if (error) throw error
       const myName = String(profile?.full_name || profile?.name || displayName || '')
@@ -1197,7 +1167,7 @@ export function AmericanoTab({
           senderId: profileId,
           senderName: myName || 'Spiller',
           senderAvatar: profile?.avatar || null,
-          content: tournamentEditChatMessage(patch),
+          content: tournamentEditChatMessage(patch, t),
         })
       } catch (chatErr) {
         console.warn('americano edit chat:', chatErr)
@@ -1213,7 +1183,7 @@ export function AmericanoTab({
           recipients,
           'match_updated',
           `${formatLabel} er ændret 📅`,
-          tournamentEditNotificationBody(patch, myName, formatLabel),
+          tournamentEditNotificationBody(patch, myName, formatLabel, t),
           null,
           { entityType: 'americano', entityId: t.id },
         )
@@ -1337,6 +1307,8 @@ export function AmericanoTab({
   const detailTournament = activeDetailId
     ? rows.find((x) => x.id === activeDetailId) ?? null
     : null
+  // Uden spillerne ville siden kort vise "0 af 8" og en forkert besked om, hvor mange der mangler.
+  const detailReady = detailTournament != null && loadedRosterIds.has(String(detailTournament.id))
 
   const buildDetailPlayers = (
     t: AmericanoTournament,
@@ -1477,7 +1449,7 @@ export function AmericanoTab({
         </>
       ) : null}
 
-      {embedDetailId && !detailTournament ? (
+      {embedDetailId && !detailReady ? (
         <KampeDetailState
           title="Americano/Mexicano"
           status={detailFetchStatus}
@@ -1488,7 +1460,7 @@ export function AmericanoTab({
         />
       ) : null}
 
-      {detailTournament ? (() => {
+      {detailTournament && detailReady ? (() => {
         const t = detailTournament
         const isCreator = String(t.creator_id) === String(profileId)
         const joined = joinedIds.has(t.id)
@@ -1515,11 +1487,15 @@ export function AmericanoTab({
             avatar: snap?.avatar || null,
             full_name: snap?.full_name || null,
             is_guest: p.is_guest,
+            stopped: p.stopped,
           }
         })
         const waitingPlayers = (participantsByTournament[t.id] || []).filter(isWaitingPlayer)
         const asked = waitingPlayers.some((p) => String(p.user_id) === String(profileId))
         const canAddPlayers = canManageTournament && isOpenTournament(t) && !tournamentFull
+        // Mangler der nogen på dagen, starter man med dem, der er kommet.
+        const canStartFewer = canManageTournament && !tournamentFull && partCount >= 4 && isStartDay(t)
+        const canStart = canStartFewer || (canManageTournament && tournamentFull)
 
         const registrationActions =
           t.status === 'registration' ? (
@@ -1546,15 +1522,20 @@ export function AmericanoTab({
                     Ja, jeg er med
                   </button>
                 </div>
-              ) : joined && !tournamentFull ? (
-                // Mangler der spillere, er det vigtigste at få delt linket, som på en 2v2-kamp.
-                <button type="button" className="pm-kd-primary" onClick={() => void shareTournament(t)}>
-                  Del turneringen
+              ) : null}
+              {canStart ? (
+                <button type="button" className="pm-kd-primary" disabled={busyId === t.id || waitingPlayers.length > 0} onClick={() => void startTournament(t)}>
+                  {busyId === t.id
+                    ? 'Starter…'
+                    : canStartFewer && waitingPlayers.length === 0
+                      ? `Start med ${partCount} spillere`
+                      : `Start ${isMexicanoFormat(t.format || '') ? 'Mexicano' : 'Americano'}`}
                 </button>
               ) : null}
-              {canManageTournament && tournamentFull ? (
-                <button type="button" className="pm-kd-primary" disabled={busyId === t.id || waitingPlayers.length > 0} onClick={() => startTournament(t)}>
-                  {busyId === t.id ? 'Starter…' : `Start ${isMexicanoFormat(t.format || '') ? 'Mexicano' : 'Americano'}`}
+              {joined && !asked && !tournamentFull ? (
+                // Mangler der spillere, er det vigtigste at få delt linket, som på en 2v2-kamp.
+                <button type="button" className={canStartFewer ? 'pm-kd-btn-ghost pm-ar-share' : 'pm-kd-primary'} onClick={() => void shareTournament(t)}>
+                  Del turneringen
                 </button>
               ) : null}
             </>
@@ -1564,6 +1545,7 @@ export function AmericanoTab({
           status: t.status,
           joined,
           canStart: canManageTournament,
+          canStartFewer,
           left: Math.max(0, slotsConfigured - partCount),
           slots: slotsConfigured,
           asked,
@@ -1601,31 +1583,14 @@ export function AmericanoTab({
             </button>
             {manageToolsOpen && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                {isAdmin && !tournamentFull && partCount >= 5 && (
-                  <button
-                    type="button"
-                    disabled={busyId === t.id}
-                    onClick={() => startTournament(t, true)}
-                    style={{
-                      ...btn(false),
-                      fontSize: 13,
-                      padding: '8px 14px',
-                      borderColor: theme.warm,
-                      color: theme.warm,
-                      cursor: busyId === t.id ? 'wait' : 'pointer',
-                    }}
-                  >
-                    ⚡ Gennemtving start (Admin)
-                  </button>
-                )}
-                {canEditTournament({ isCreator, status: t.status }) && (
+                {canEditTournament({ isCreator: canManageTournament, status: t.status }) && (
                   <button
                     type="button"
                     onClick={() => setEditTournament(t)}
                     style={{ ...btn(false), fontSize: 13, padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                   >
                     <Pencil size={14} aria-hidden />
-                    Ret bane, dato og tid
+                    Ret turneringen
                   </button>
                 )}
                 {isCreator && (
@@ -1678,10 +1643,12 @@ export function AmericanoTab({
             tournament={t}
             people={enrichedParts}
             currentUserId={profileId}
-            onSaved={load}
+            isHost={isCreator || isAdmin}
+            onSaved={(now) => patchTournament(t.id, now ?? {})}
             showToast={showToast}
             onProfileStatsRefresh={refreshProfileQuiet}
             onPlayer={openParticipantProfile}
+            onRound={(round) => setOpenedRound({ id: t.id, round })}
             afterMatch={chat}
           />
         ) : t.status === 'completed' ? (
@@ -1708,7 +1675,9 @@ export function AmericanoTab({
             joined={joined}
             tournamentFull={tournamentFull}
             liveRound={
-              listMeta.roundProgress[t.id]?.liveRound ?? listMeta.liveRound[t.id] ?? null
+              openedRound?.id === t.id
+                ? openedRound.round
+                : listMeta.roundProgress[t.id]?.liveRound ?? listMeta.liveRound[t.id] ?? null
             }
             roundProgress={listMeta.roundProgress[t.id] ?? null}
             playedDurationMinutes={
@@ -1765,6 +1734,7 @@ export function AmericanoTab({
         <EditAmericanoModal
           tournament={editTournament}
           venueOptions={editVenueOptions}
+          players={(participantsByTournament[editTournament.id] || []).length}
           saving={savingTournamentEdit}
           onSave={(patch: TournamentEditPatch) => { void saveTournamentEdit(editTournament, patch) }}
           onClose={() => setEditTournament(null)}

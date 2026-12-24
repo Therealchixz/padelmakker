@@ -32,17 +32,16 @@ export function plannedRounds(tournament, players = Number(tournament?.player_sl
 }
 
 /**
- * Runderne, når turneringen starter. Starter en admin den, før den er fuld, passer det valgte antal
- * måske ikke til dem, der er med, og så rettes det ned til et, hvor alle får lige mange kampe.
+ * Runderne, når turneringen starter. Er der kommet færre (eller flere), end den blev lavet til,
+ * passer det valgte antal måske ikke, og så rettes det ned til et, hvor alle får lige mange kampe.
  *
  * @param {Parameters<typeof plannedRounds>[0]} tournament
  * @param {number} players
  */
 export function roundsAtStart(tournament, players) {
-  const rounds = plannedRounds(tournament, players)
-  if (players === Number(tournament?.player_slots)) return rounds
   const step = fairRoundStep(players)
-  return Math.max(step, Math.floor(rounds / step) * step)
+  const fair = Math.floor(plannedRounds(tournament, players) / step) * step
+  return Math.max(fair, Math.ceil(ROUNDS_MIN / step) * step)
 }
 
 /** Så mange kampe får hver spiller. @param {number} players @param {number} rounds */

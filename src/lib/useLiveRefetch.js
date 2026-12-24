@@ -3,6 +3,8 @@ import { supabase } from './supabase';
 import { uniqueChannelName } from './realtimeChannel';
 
 const RETRY_MS = [2000, 5000, 15000, 30000];
+/** Har telefonen ligget i lommen så længe, kan forbindelsen være væk, uden at vi har fået det at vide. */
+const ASLEEP_MS = 5000;
 
 /**
  * Henter igen, når andre ændrer noget: fx et resultat fra bane 2, mens man selv kigger på bane 1.
@@ -18,9 +20,12 @@ const RETRY_MS = [2000, 5000, 15000, 30000];
  *   onChange: () => void,
  *   enabled?: boolean,
  *   delayMs?: number,
+ *   everyMs?: number,
  * }} args
+ *   everyMs: hent også så tit, mens siden er fremme. Til skærme, hvor alle står og venter, hvis
+ *   nettet i hallen ikke lader ændringerne komme igennem af sig selv.
  */
-export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs = 800 }) {
+export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs = 800, everyMs = 0 }) {
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -32,6 +37,7 @@ export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs
     if (!enabled) return undefined;
     let closed = false;
     let missedWhileHidden = false;
+    let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
     let failures = 0;
     let timer = null;
     let retryTimer = null;
@@ -78,12 +84,21 @@ export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs
       });
     };
     const onVisible = () => {
-      if (document.visibilityState === 'hidden' || !missedWhileHidden) return;
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      const asleep = hiddenAt != null && Date.now() - hiddenAt > ASLEEP_MS;
+      hiddenAt = null;
+      if (!asleep && !missedWhileHidden) return;
       missedWhileHidden = false;
       schedule();
     };
 
     connect();
+    const interval = everyMs > 0 ? setInterval(() => {
+      if (document.visibilityState !== 'hidden') run();
+    }, everyMs) : null;
     document.addEventListener('visibilitychange', onVisible);
     // Var telefonen uden net, kan der være sket noget imens.
     window.addEventListener('online', schedule);
@@ -91,9 +106,10 @@ export function useLiveRefetch({ name, tables, onChange, enabled = true, delayMs
       closed = true;
       if (timer) clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
+      if (interval) clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', schedule);
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [name, tablesKey, enabled, delayMs]);
+  }, [name, tablesKey, enabled, delayMs, everyMs]);
 }

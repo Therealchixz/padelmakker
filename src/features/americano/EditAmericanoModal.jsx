@@ -1,11 +1,14 @@
 /**
- * "Ret bane, dato og tid" for opretteren af en Americano/Mexicano (før start).
+ * "Ret turneringen" (bane, tid og antal spillere) for opretteren af en Americano/Mexicano (før start).
  * Samme opbygning som EditMatchModal for kampe. Gemningen sker i AmericanoTab.
  */
 import { useMemo, useState } from 'react'
 import { AppModal } from '../../components/AppModal'
 import { DateInputField } from '../../components/DateInputField'
+import { TalRaekke } from '../../components/opret/OpretDele'
 import { VenueRegionPicker } from '../../components/VenueRegionPicker'
+import '../../styles/opret-trin.css'
+import { countLabel } from '../../lib/danishCount'
 import { inputStyle, labelStyle } from '../../lib/platformTheme'
 import { TIME_OPTIONS } from '../../lib/timeSlotOptions'
 import {
@@ -14,12 +17,14 @@ import {
   MATCH_VENUE_TBD,
   isMatchVenueCustom,
 } from '../../lib/matchVenueOptions'
-import { buildTournamentEditPatch, initialTournamentEditForm } from '../../lib/americanoEdit.js'
+import { buildTournamentEditPatch, initialTournamentEditForm, roundsAfterEdit } from '../../lib/americanoEdit.js'
+import { recommendedCourtsPerRound } from '../../lib/americanoRoundRobinSchedule'
 import { copenhagenTodayYmd } from '../../lib/matchDisplayUtils';
 
 const fieldStyle = { ...inputStyle, fontSize: '16px', minHeight: 50 }
 
-export function EditAmericanoModal({ tournament, venueOptions, saving = false, onSave, onClose }) {
+/** `players`: så mange, der er med nu, så der ikke kan blive færre pladser end det. */
+export function EditAmericanoModal({ tournament, venueOptions, players = 0, saving = false, onSave, onClose }) {
   const [form, setForm] = useState(() => initialTournamentEditForm(tournament, venueOptions))
   const [error, setError] = useState('')
 
@@ -44,7 +49,7 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
   }
 
   return (
-    <AppModal open onClose={saving ? undefined : onClose} title="Ret bane, dato og tid" maxWidthPreset="md" showClose>
+    <AppModal open onClose={saving ? undefined : onClose} title="Ret turneringen" maxWidthPreset="md" showClose>
       <div className="pm-vindue">
         <p className="pm-vindue-lead">De tilmeldte spillere får besked om ændringen.</p>
 
@@ -96,6 +101,17 @@ export function EditAmericanoModal({ tournament, venueOptions, saving = false, o
               <option value="180">3 timer</option>
             </select>
           </div>
+        </div>
+
+        <div className="pm-ret-slots">
+          <TalRaekke
+            title="Spillere"
+            text={`${countLabel(recommendedCourtsPerRound(form.slots), 'bane', 'baner')} og ${countLabel(roundsAfterEdit(tournament, form.slots, Number(form.duration)), 'runde', 'runder')}`}
+            value={form.slots}
+            min={Math.max(4, players)}
+            max={16}
+            onChange={(slots) => set({ slots })}
+          />
         </div>
 
         {error ? <p role="alert" className="pm-vindue-error">{error}</p> : null}
