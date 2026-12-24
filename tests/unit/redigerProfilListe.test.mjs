@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { daysLabel, sharedAvailabilityLabel, timesLabel } from '../../src/lib/sharedAvailability.js';
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const page = read('src/dashboard/ProfileEditPage.jsx');
+
+// Ejeren 24. dec. 2026, forslag "A": Rediger profil er en liste med dine svar.
+
+test('alle svar har en linje, og intet er faldet ud', () => {
+  const labels = [...page.matchAll(/<AnswerRow label="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(labels, [
+    'Navn', 'Fødselsdato', 'Region', 'By',
+    'Niveau', 'Spillestil', 'Side på banen', 'Du søger mest',
+    'Tider', 'Dage',
+    'Bio', 'Rankedin', 'Blokerede spillere', 'Slet min konto',
+  ]);
+  assert.match(page, /Skift billede/);
+  // Hver linje åbner noget, der findes.
+  for (const [, key] of page.matchAll(/setOpen\('(\w+)'\)/g)) assert.match(page, new RegExp(`open === '${key}'`), key);
+});
+
+test('svarene gemmes ét ad gangen, og siden har ingen fælles gem-knap', () => {
+  assert.doesNotMatch(page, /Gem ændringer/);
+  assert.match(page, /queue\.current\.then\(\(\) => updateProfile\(fields\)\)/);
+  // Går det galt, kommer det gamle svar tilbage, og man får det at vide.
+  assert.match(page, /finally \{\s+setSaving\(/);
+  assert.match(page, /showToast\(SAVE_FAILED, 'error'\)/);
+});
+
+test('et vindue med noget, der ikke er gemt, spørger, før det lukker', () => {
+  assert.match(page, /title: 'Vil du lukke uden at gemme\?'/);
+  assert.match(page, /if \(busy \|\| asking\.current\) return;/);
+});
+
+test('et nyt svar sender ikke de gamle konto-oplysninger med', () => {
+  const auth = read('src/lib/AuthContext.jsx');
+  assert.doesNotMatch(auth, /const meta = \{ \.\.\.\(user\.user_metadata/);
+});
+
+test('et dobbelttryk lukker ikke arket igen og rammer ikke det bagved', () => {
+  assert.match(read('src/components/chat/ChatActionSheet.jsx'), /useBackdropClose\(open, onClose\)/);
+  assert.match(read('src/components/ChoiceSheet.jsx'), /if \(closing\.current\) return;/);
+});
+
+test('manglende region åbner listen med regioner med det samme', () => {
+  assert.match(read('src/dashboard/ProfilTab.jsx'), /openEdit\('region'\)/);
+  assert.match(page, /useState\(\(\) => location\.state\?\.open \|\| ''\)/);
+});
+
+test('tider og dage som korte svar', () => {
+  assert.equal(timesLabel(['Weekender', 'Aftener']), 'Aftener, weekender');
+  assert.equal(timesLabel(['Flexibel']), 'Fleksibel');
+  assert.equal(timesLabel([]), '');
+  assert.equal(daysLabel(['sun', 'thu']), 'Tor, søn');
+  assert.equal(daysLabel(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']), 'Alle dage');
+  assert.equal(daysLabel(null), '');
+  assert.equal(sharedAvailabilityLabel({ availability: ['Aftener'], available_days: [] }), 'Aftener · alle dage');
+});

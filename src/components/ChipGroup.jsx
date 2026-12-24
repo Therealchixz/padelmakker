@@ -13,13 +13,12 @@ import { chipStyle } from '../lib/onboardingStyles';
  * @param {boolean} [oneRow] korte svar (ugens dage) deler én linje ligeligt
  * @param {object} [headingStyle] filtersidernes større overskrift
  */
-export function ChipGroup({ label, hint = '', options, selected, onPick, oneRow = false, headingStyle = labelStyle }) {
+export function ChipGroup({ label, options, selected, onPick, oneRow = false, headingStyle = labelStyle }) {
   const id = useId();
 
   return (
     <div className={`pm-chip-group${oneRow ? ' pm-chip-group--row' : ''}`}>
       <div id={id} style={headingStyle}>{label}</div>
-      {hint ? <p>{hint}</p> : null}
       <div role="group" aria-labelledby={id}>
         {options.map(({ value, label: text }) => {
           const active = selected.includes(value);

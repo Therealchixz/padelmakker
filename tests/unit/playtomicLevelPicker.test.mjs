@@ -22,7 +22,7 @@ test('PlaytomicLevelPicker supports fine-tuned decimal level', () => {
 
 test('onboarding and profil use same PlaytomicLevelPicker', () => {
   const onboarding = readFileSync(join(root, 'src/pages/OnboardingPage.jsx'), 'utf8');
-  const profil = readFileSync(join(root, 'src/dashboard/ProfilTab.jsx'), 'utf8');
+  const profil = readFileSync(join(root, 'src/dashboard/ProfileEditPage.jsx'), 'utf8');
   assert.match(onboarding, /levelNumeric/);
   assert.match(onboarding, /PlaytomicLevelPicker/);
   assert.match(profil, /levelNumeric/);

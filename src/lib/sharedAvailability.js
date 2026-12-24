@@ -88,13 +88,28 @@ export function buildSharedAvailabilityPatch(user, override = null) {
   return Object.keys(patch).length ? patch : null;
 }
 
-/** Fx "Aftener, Weekender · Lør, Søn" eller "Alle tider · alle dage". */
+/** Opremsning med stort begyndelsesbogstav: "Aftener, weekender". */
+function listed(labels) {
+  const text = labels.join(', ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Fx "Aftener, weekender". Tomt, hvis intet er valgt. */
+export function timesLabel(slots) {
+  const chosen = cleanSlots(slots);
+  return listed(AVAILABILITY.filter((a) => chosen.includes(a)).map(availabilityLabel));
+}
+
+/** Fx "Tor, søn" eller "Alle dage". Tomt, hvis intet er valgt. */
+export function daysLabel(days) {
+  const chosen = cleanDays(days);
+  if (chosen.length === DAYS_OF_WEEK.length) return 'Alle dage';
+  return listed(DAYS_OF_WEEK.filter((d) => chosen.includes(d.key)).map((d) => d.label));
+}
+
+/** Fx "Aftener, weekender · lør, søn" eller "Alle tider · alle dage". */
 export function sharedAvailabilityLabel(user) {
   const { availability, days } = resolveSharedAvailability(user);
-  const slots = slotsForFilter(availability);
-  const times = slots.length ? slots.map(availabilityLabel).join(', ') : 'Alle tider';
-  const dayText = days.length
-    ? DAYS_OF_WEEK.filter((d) => days.includes(d.key)).map((d) => d.label).join(', ')
-    : 'alle dage';
-  return `${times} · ${dayText}`;
+  const times = timesLabel(slotsForFilter(availability)) || 'Alle tider';
+  return `${times} · ${(daysLabel(days) || 'alle dage').toLowerCase()}`;
 }

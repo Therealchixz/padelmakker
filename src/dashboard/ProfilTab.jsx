@@ -1,44 +1,33 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { RankedinButton, RankedinSheet } from '../components/RankedinSheet';
-import { parseRankedinId } from '../lib/rankedin.js';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
-import { theme, btn, inputStyle, labelStyle, tag } from '../lib/platformTheme';
-import { resolveDisplayName, sanitizeText, displayUserText } from '../lib/platformUtils';
+import { theme, btn, inputStyle, tag } from '../lib/platformTheme';
+import { resolveDisplayName, displayUserText } from '../lib/platformUtils';
 import { useLigaPartnerOpponentStats } from '../lib/ligaRelationStats';
-import { PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
-import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
-import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
+import { intentDisplayLabel } from '../lib/platformConstants';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
-import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
-import { canonicalRegionForForm, calcAge } from '../lib/profileUtils';
+import { calcAge } from '../lib/profileUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats, sortEloHistoryChronological } from '../lib/eloHistoryUtils';
 import { useAmericanoPartnerOpponentStats } from '../lib/americanoRelationStats';
 import { americanoOutcomeColors } from '../features/americano/americanoOutcomeColors';
 import { EloGraph } from '../components/EloGraph';
-import { Settings, Save, TrendingUp, TrendingDown } from 'lucide-react';
+import { Settings, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { useGoBack, useLeaveGuard } from '../lib/useCloseOnBack';
 import { SkeletonRows } from '../components/ScreenSkeleton';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
-import { profileFormState } from './profileTabHelpers';
+import { ProfileEditPage } from './ProfileEditPage';
 import { isValidProfileRegion } from '../lib/profileUtils';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
-import { deleteMyAccount } from '../lib/deleteMyAccount';
-import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
-import { uploadAvatar, hasPendingAvatar, applyPendingAvatar } from '../lib/avatarUpload';
-import { birthDateProblem } from '../lib/birthDate';
+import { hasPendingAvatar, applyPendingAvatar } from '../lib/avatarUpload';
 import { mapUserFacingError } from '../lib/userFacingErrors';
-import { AvatarPicker } from '../components/AvatarPicker';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { isValidCityPlace, hasIncompleteCityProfile, resolveCityPlaceFromName } from '../lib/dawaPlaceSearch';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { PillTabs } from '../components/PillTabs';
-import { ChipGroup } from '../components/ChipGroup';
-import { RegionPickerRow } from '../components/RegionPickerRow';
 import { ProfileBadgeGallery } from '../components/ProfileBadgeGallery';
 import { getProfileBadges } from '../lib/profileBadges';
 import {
@@ -48,8 +37,6 @@ import {
   TOURNAMENT_ELO_LABEL,
   TOURNAMENT_MODE_LABEL,
 } from '../lib/tournamentCopy';
-import { fetchUsersIBlocked, unblockUser } from '../lib/userModeration';
-import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { kampeCount } from '../lib/danishCount';
 import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
@@ -58,12 +45,6 @@ const PROFILE_OVERVIEW_TABS = [
   { id: 'americano', label: TOURNAMENT_MODE_LABEL },
   { id: 'liga', label: 'Liga' },
 ];
-
-/** Læg et svar til listen, eller tag det af igen. */
-const toggled = (list, value) => {
-  const now = list || [];
-  return now.includes(value) ? now.filter((x) => x !== value) : [...now, value];
-};
 
 const profilePromptCardStyle = {
   marginBottom: '16px',
@@ -135,67 +116,12 @@ function RelationRow({ emoji, name, subtitle, statValue, statColor, statLabel, a
 }
 
 export function ProfilTab({ user, showToast }) {
-  const { updateProfile, signOut, user: authUser } = useAuth();
+  const { updateProfile, user: authUser } = useAuth();
   const navigate = useNavigate();
-  // Slet konto (ejeren 16. dec. 2026): man sletter selv, i stedet for at skrive til os.
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const handleDeleteAccount = async () => {
-    await deleteMyAccount(user.id);
-    try {
-      await signOut();
-    } catch {
-      // Kontoen er allerede væk; log ud lokalt uanset svar.
-    }
-    showToast('Din konto er slettet.', 'success');
-    navigate('/', { replace: true });
-  };
   const displayName = resolveDisplayName(user, authUser);
   // "Rediger profil" er en side for sig (ogsaa i historikken): tilbage foerer derhen, man kom fra.
   const editing = useLocation().state?.edit === true;
-  const openEdit = () => {
-    setForm(profileFormState(user, authUser?.user_metadata));
-    navigate('/dashboard/profil', { state: { edit: true } });
-  };
-  const goBack = useGoBack();
-  const { guardProps: editGuardProps, leaveNow: leaveEdit } = useLeaveGuard(() => {
-    setPendingAvatarFile(null);
-    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-    setAvatarPreviewUrl(null);
-    goBack('/dashboard/mere', { leavePage: true });
-  }, { on: editing });
-  const [saving, setSaving] = useState(false);
-  const [blockedUsers, setBlockedUsers] = useState(/** @type {{ id: string, name: string }[]} */ ([]));
-  const [blockedLoading, setBlockedLoading] = useState(false);
-  const [unblockingId, setUnblockingId] = useState(/** @type {string | null} */ (null));
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!user?.id || !editing) return undefined;
-    setBlockedLoading(true);
-    void (async () => {
-      try {
-        const ids = [...(await fetchUsersIBlocked(user.id))];
-        if (!ids.length) {
-          if (!cancelled) setBlockedUsers([]);
-          return;
-        }
-        const map = await fetchProfilesByIdMap(ids, 'id, full_name, name');
-        if (cancelled) return;
-        setBlockedUsers(
-          ids.map((id) => ({
-            id,
-            name: resolveDisplayName(map[id] || { id }, null) || 'Spiller',
-          })),
-        );
-      } catch (e) {
-        console.warn('blocked users load:', e?.message || e);
-        if (!cancelled) setBlockedUsers([]);
-      } finally {
-        if (!cancelled) setBlockedLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [user?.id, editing]);
+  const openEdit = (answer = '') => navigate('/dashboard/profil', { state: { edit: true, open: answer } });
   const eloSyncKey = `${user.elo_rating}|${user.games_played}|${user.games_won}`;
   const { bundleLoading, profileFresh, ratedRows } = useProfileEloBundle(user.id, eloSyncKey);
   const pStats = profileFresh || user;
@@ -243,7 +169,6 @@ export function ProfilTab({ user, showToast }) {
   );
   const { ligaRelationStats, ligaRelationLoading } = useLigaPartnerOpponentStats(user?.id, !!user?.id);
 
-  const [form, setForm] = useState(() => profileFormState(user, authUser?.user_metadata));
   const [rankedinOpen, setRankedinOpen] = useState(false);
   const [quickCityPlace, setQuickCityPlace] = useState(() => (
     isValidCityPlace(user) ? {
@@ -254,10 +179,6 @@ export function ProfilTab({ user, showToast }) {
     } : null
   ));
   const [quickCitySaving, setQuickCitySaving] = useState(false);
-
-  useEffect(() => {
-    if (!editing) setForm(profileFormState(user, authUser?.user_metadata));
-  }, [user, authUser?.user_metadata, editing]);
 
   useEffect(() => {
     if (!editing) {
@@ -342,9 +263,6 @@ export function ProfilTab({ user, showToast }) {
   }, [user?.id]);
 
   const [viewPlayer, setViewPlayer] = useState(null);
-  const [pendingAvatarFile, setPendingAvatarFile]   = useState(null);
-  const [avatarPreviewUrl, setAvatarPreviewUrl]     = useState(null);
-  const [avatarUploading, setAvatarUploading]       = useState(false);
   // Starter altid på 2v2. Før blev den sidste fane husket for altid (ejeren 22. dec. 2026).
   const [overviewMode, setOverviewMode] = useState("2v2");
   // Huskes (screenCache), så grafen og tallene står der med det samme, når man kommer tilbage.
@@ -365,7 +283,6 @@ export function ProfilTab({ user, showToast }) {
     americano: null,
     liga: null,
   });
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
     if (!user?.id) {
@@ -523,112 +440,6 @@ export function ProfilTab({ user, showToast }) {
     return () => { cancelled = true; };
   }, [user?.id, ligaKey, setLigaStats]);
 
-  const handleSave = async () => {
-    const rankedinInput = String(form.rankedin || '').trim();
-    const rankedinId = parseRankedinId(rankedinInput);
-    if (rankedinInput && !rankedinId) {
-      showToast('Rankedin-linket ser forkert ud. Kopiér linket til din spillerside på rankedin.com.', 'error');
-      return;
-    }
-    const region = canonicalRegionForForm(form.area) || form.area;
-    if (!isValidProfileRegion(region)) {
-      showToast('Vælg din region.', 'error');
-      return;
-    }
-    // Kun en ændret fødselsdato tjekkes, så en ældre profil altid kan gemme resten.
-    const savedBirth = profileFormState(user, authUser?.user_metadata);
-    const birthChanged = ['birth_year', 'birth_month', 'birth_day'].some(
-      (k) => String(form[k] || '') !== String(savedBirth[k] || ''),
-    );
-    const birthProblem = birthChanged
-      ? birthDateProblem(
-        { year: form.birth_year, month: form.birth_month, day: form.birth_day },
-        // Dag og måned kan mangle på ældre profiler. Er de sat, må de ikke fjernes igen.
-        { requireDayAndMonth: Boolean(savedBirth.birth_month && savedBirth.birth_day) },
-      )
-      : '';
-    if (birthProblem) {
-      showToast(birthProblem, 'error');
-      return;
-    }
-    const cityText = String(form.city || '').trim();
-    let cityFields = { city: null, latitude: null, longitude: null };
-    if (cityText) {
-      if (isValidCityPlace(form)) {
-        cityFields = { city: cityText, latitude: form.latitude, longitude: form.longitude };
-      } else {
-        setSaving(true);
-        try {
-          const resolved = await resolveCityPlaceFromName(cityText);
-          if (!resolved) {
-            showToast('Vælg din by fra listen — vi skal bruge præcis placering for afstand.', 'error');
-            return;
-          }
-          cityFields = {
-            city: resolved.city,
-            latitude: resolved.latitude,
-            longitude: resolved.longitude,
-          };
-        } catch (e) {
-          showToast(mapUserFacingError(e, 'Byen kunne ikke slås op. Prøv igen.'), 'error');
-          return;
-        } finally {
-          setSaving(false);
-        }
-      }
-    } else {
-      showToast('Vælg din by fra listen.', 'error');
-      return;
-    }
-    setSaving(true);
-    let avatarValue = form.avatar;
-    if (pendingAvatarFile) {
-      setAvatarUploading(true);
-      try {
-        avatarValue = await uploadAvatar(user.id, pendingAvatarFile);
-      } catch (e) {
-        console.warn('avatar upload:', e?.message || e);
-        showToast(mapUserFacingError(e, 'Billedet kunne ikke uploades. Vælg et JPG-, PNG- eller WebP-billede.'), 'error');
-        setSaving(false);
-        setAvatarUploading(false);
-        return;
-      }
-      setAvatarUploading(false);
-    }
-    try {
-      // "Hvornår kan du spille?" gælder også makker- og kampfiltret (ejeren 16. dec. 2026),
-      // så filtrene gemmes med de samme tider og dage.
-      const filterTimes = buildSharedAvailabilityPatch(user, {
-        availability: form.availability || [],
-        days: form.available_days || [],
-      }) || {};
-      await updateProfile({
-        ...filterTimes,
-        area: region,
-        ...cityFields,
-        level: form.levelNumeric,
-        play_style: form.play_style,
-        court_side: form.court_side || null,
-        intent_now: form.intent_now || null,
-        availability: form.availability || [],
-        available_days: form.available_days || [],
-        bio: sanitizeText(form.bio.trim()),
-        rankedin_id: rankedinId,
-        avatar: avatarValue,
-        birth_year: form.birth_year ? parseInt(form.birth_year, 10) : null,
-        // Tomme felter udelades: måned/dag kan ikke læses tilbage, så null ville
-        // overskrive en gemt dato, som formularen bare ikke kunne vise.
-        ...(form.birth_month ? { birth_month: parseInt(form.birth_month, 10) } : {}),
-        ...(form.birth_day ? { birth_day: parseInt(form.birth_day, 10) } : {}),
-      });
-      leaveEdit();
-      showToast('Profil opdateret!', 'success');
-    } catch (e) {
-      console.error(e);
-      showToast('Kunne ikke gemme. Prøv igen.', 'error');
-    } finally { setSaving(false); }
-  };
-
   const winPct = games > 0 ? Math.round((wins / games) * 100) : 0;
   const americanoElo = Math.round(Number(pStats.americano_elo_rating) || 1000);
   const americanoPlayed = Number(pStats.americano_played) || 0;
@@ -771,7 +582,7 @@ export function ProfilTab({ user, showToast }) {
           {/* Edit button floating in top-right corner */}
           <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 1 }}>
             <button
-              onClick={openEdit}
+              onClick={() => openEdit()}
               style={{ ...btn(false), padding: "5px 10px", fontSize: "12px", color: theme.textMid, background: theme.surfaceAlt, borderColor: theme.border }}
             >
               <Settings size={12} /> Rediger
@@ -835,10 +646,10 @@ export function ProfilTab({ user, showToast }) {
               </p>
               <button
                 type="button"
-                onClick={openEdit}
+                onClick={() => openEdit('region')}
                 style={{ ...btn(true), padding: '8px 14px', fontSize: '12px' }}
               >
-                Vælg region under Rediger
+                Vælg region
               </button>
             </div>
           ) : null}
@@ -1356,246 +1167,7 @@ export function ProfilTab({ user, showToast }) {
         </div>
       </div>
       ) : (
-    <div {...editGuardProps}>
-      <ScreenHeader title="Rediger profil" back showBell={false} showMessages={false} />
-
-      <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "20px 16px", boxShadow: theme.shadow, border: "1px solid " + theme.border }}>
-        {/* Avatar */}
-        <div style={labelStyle}>Profilbillede</div>
-        <div style={{ marginBottom: "20px" }}>
-          <AvatarPicker
-            value={form.avatar}
-            previewUrl={avatarPreviewUrl}
-            uploading={avatarUploading}
-            onFileSelect={(file) => {
-              if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-              setAvatarPreviewUrl(URL.createObjectURL(file));
-              setPendingAvatarFile(file);
-            }}
-            onEmojiSelect={(emoji) => {
-              set("avatar", emoji);
-              setPendingAvatarFile(null);
-              if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
-              setAvatarPreviewUrl(null);
-            }}
-          />
-        </div>
-
-        {/* Name — read-only */}
-        <label htmlFor="profil-first-name" style={labelStyle}>Fornavn</label>
-        <input id="profil-first-name" value={form.first_name} readOnly style={{ ...inputStyle, marginBottom: "10px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
-        <label htmlFor="profil-last-name" style={labelStyle}>Efternavn</label>
-        <input id="profil-last-name" value={form.last_name} readOnly style={{ ...inputStyle, marginBottom: "6px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
-        <p style={{ color: theme.textLight, fontSize: "13px", lineHeight: 1.45, marginBottom: "14px" }}>
-          Navn kan ikke ændres efter oprettelse. Kontakt support hvis der er en fejl.
-        </p>
-
-        {/* Birth date */}
-        <div id="profil-birth-label" style={labelStyle}>Fødselsdato</div>
-        <div role="group" aria-labelledby="profil-birth-label" style={{ display: "grid", gridTemplateColumns: "72px 1fr 90px", gap: "8px", marginBottom: "14px" }}>
-          <select aria-label="Fødselsdag" value={form.birth_day || ""} onChange={e => set("birth_day", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
-            <option value="">Dag</option>
-            {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}.</option>)}
-          </select>
-          <select aria-label="Fødselsmåned" value={form.birth_month || ""} onChange={e => set("birth_month", e.target.value)} style={{ ...inputStyle, paddingLeft: "10px", paddingRight: "4px" }}>
-            <option value="">Måned</option>
-            {["Januar","Februar","Marts","April","Maj","Juni","Juli","August","September","Oktober","November","December"].map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-          </select>
-          <input aria-label="Fødselsår" value={form.birth_year || ""} onChange={e => set("birth_year", e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="År" type="text" inputMode="numeric" style={{ ...inputStyle, paddingLeft: "10px" }} />
-        </div>
-
-        {/* Area + City */}
-        <div style={labelStyle}>Region <span style={{ color: theme.red }}>*</span></div>
-        <RegionPickerRow
-          field
-          value={canonicalRegionForForm(form.area) || ''}
-          onChange={(r) => set('area', r)}
-        />
-        <label htmlFor="profil-city" style={labelStyle}>By <span style={{ color: theme.red }}>*</span></label>
-        <CityPlaceSearchField
-          id="profil-city"
-          required
-          seedQuery={form.city || ''}
-          value={isValidCityPlace(form) ? {
-            city: form.city,
-            latitude: form.latitude,
-            longitude: form.longitude,
-            label: form.city,
-          } : null}
-          onChange={(place) => {
-            if (!place) {
-              setForm((f) => ({ ...f, city: '', latitude: null, longitude: null }));
-              return;
-            }
-            setForm((f) => ({
-              ...f,
-              city: place.city,
-              latitude: place.latitude,
-              longitude: place.longitude,
-            }));
-          }}
-          inputStyle={{ ...inputStyle, marginBottom: '14px' }}
-          placeholder="Søg efter by eller postnummer…"
-        />
-
-        <div style={labelStyle}>Niveau</div>
-        <div style={{ marginBottom: 14 }}>
-          <PlaytomicLevelPicker
-            value={form.levelNumeric}
-            onChange={(n) => set('levelNumeric', n)}
-          />
-        </div>
-
-        <ChipGroup
-          label="Spillestil"
-          options={PLAY_STYLES.map((s) => ({ value: s, label: s }))}
-          selected={[form.play_style]}
-          onPick={(v) => set('play_style', v)}
-        />
-        <ChipGroup
-          label="Foretrukken side på banen"
-          options={COURT_SIDES.map((s) => ({ value: s, label: s }))}
-          selected={[form.court_side]}
-          onPick={(v) => set('court_side', v)}
-        />
-        {/* intent_now: bruges af makker-filteret og matchningen */}
-        <ChipGroup
-          label="Hvad søger du mest?"
-          options={SIGNUP_INTENTS}
-          selected={[form.intent_now]}
-          onPick={(v) => set('intent_now', v)}
-        />
-        <ChipGroup
-          label="Hvornår kan du spille?"
-          hint="Bruges også, når vi finder makkere til dig."
-          options={AVAILABILITY.map((a) => ({ value: a, label: availabilityLabel(a) }))}
-          selected={form.availability || []}
-          onPick={(v) => set('availability', toggled(form.availability, v))}
-        />
-        <ChipGroup
-          label="Spilledage"
-          oneRow
-          options={DAYS_OF_WEEK.map(({ key, label }) => ({ value: key, label }))}
-          selected={form.available_days || []}
-          onPick={(v) => set('available_days', toggled(form.available_days, v))}
-        />
-
-        {/* Bio */}
-        <label htmlFor="profil-bio" style={labelStyle}>Bio</label>
-        <textarea id="profil-bio" value={form.bio} onChange={e => set("bio", e.target.value)} placeholder="Fortæl lidt om dig som spiller..." style={{ ...inputStyle, height: "80px", resize: "vertical", marginBottom: "20px" }} />
-
-        {/* Rankedin (valgfri) — andre kan se dine turneringskampe og resultater. */}
-        <label htmlFor="profil-rankedin" style={labelStyle}>Rankedin-profil <span style={{ fontWeight: 400, opacity: 0.7 }}>(valgfri)</span></label>
-        <input
-          id="profil-rankedin"
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          value={form.rankedin}
-          onChange={e => set("rankedin", e.target.value)}
-          placeholder="Indsæt link til din spillerside på rankedin.com"
-          style={{ ...inputStyle, marginBottom: "6px" }}
-        />
-        <p style={{ fontSize: "13px", color: theme.textLight, lineHeight: 1.45, margin: "0 0 20px" }}>
-          Find dig selv på rankedin.com, kopiér linket og sæt det ind her. Så kan andre se dine kampe og resultater fra Rankedin.
-        </p>
-
-        <div
-          data-tour="blocked-users-section"
-          style={{
-            marginTop: '20px',
-            marginBottom: '12px',
-            padding: '14px',
-            borderRadius: theme.radius,
-            border: `1px solid ${theme.border}`,
-            background: theme.surfaceAlt,
-          }}
-        >
-          <div style={{ fontSize: '13px', lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
-            Blokerede spillere
-          </div>
-          <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>
-            Blokerede spillere kan ikke sende dig beskeder, og I ser ikke hinanden under Find makker. Du kan også blokere fra en spillerprofil eller i chat.
-          </p>
-          {blockedLoading ? (
-            <p style={{ margin: 0, fontSize: '13px', color: theme.textMid }}>Henter…</p>
-          ) : blockedUsers.length === 0 ? (
-            <p style={{ margin: 0, fontSize: '13px', color: theme.textMid }}>
-              Du har ikke blokeret nogen endnu.
-            </p>
-          ) : (
-            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {blockedUsers.map((b) => (
-                <li
-                  key={b.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '8px 10px',
-                    borderRadius: 'var(--pm-radius-sm)',
-                    background: theme.surface,
-                    border: `1px solid ${theme.border}`,
-                  }}
-                >
-                  <span style={{ fontSize: 13, fontWeight: 600, color: theme.text }}>{b.name}</span>
-                  <button
-                    type="button"
-                    disabled={unblockingId === b.id}
-                    onClick={async () => {
-                      setUnblockingId(b.id);
-                      try {
-                        await unblockUser(b.id);
-                        setBlockedUsers((prev) => prev.filter((x) => x.id !== b.id));
-                        showToast?.(`${b.name} er ikke længere blokeret`, 'success');
-                      } catch (e) {
-                        showToast?.(mapUserFacingError(e, 'Blokeringen kunne ikke fjernes. Prøv igen.'), 'error');
-                      } finally {
-                        setUnblockingId(null);
-                      }
-                    }}
-                    style={{ ...btn(false), fontSize: 12, padding: '6px 10px', opacity: unblockingId === b.id ? 0.6 : 1 }}
-                  >
-                    {unblockingId === b.id ? 'Fjerner…' : 'Fjern blokering'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div
-          data-tour="account-deletion-section"
-          style={{
-            marginBottom: '16px',
-            padding: '14px',
-            borderRadius: theme.radius,
-            border: `1px solid ${theme.border}`,
-            background: theme.surface,
-          }}
-        >
-          <div style={{ fontSize: '13px', lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
-            Slet konto
-          </div>
-          <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>
-            Sletter din profil og dine data med det samme. Det kan ikke fortrydes.
-          </p>
-          <button type="button" className="pm-delete-open" onClick={() => setDeleteOpen(true)}>
-            Slet min konto
-          </button>
-          <DeleteAccountDialog
-            open={deleteOpen}
-            onClose={() => setDeleteOpen(false)}
-            onConfirm={handleDeleteAccount}
-          />
-        </div>
-
-        <button onClick={handleSave} disabled={saving} style={{ ...btn(true), width: "100%", justifyContent: "center", opacity: saving ? 0.6 : 1 }}>
-          {saving ? "Gemmer..." : <><Save size={14} /> Gem ændringer</>}
-        </button>
-      </div>
-    </div>
+        <ProfileEditPage user={user} showToast={showToast} />
       )}
       {viewPlayer && <PlayerProfileModal player={viewPlayer} onClose={() => setViewPlayer(null)} />}
     </div>

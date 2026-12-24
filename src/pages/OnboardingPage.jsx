@@ -42,6 +42,7 @@ import {
 import { savePendingAvatar, tagPendingAvatarEmail, clearPendingAvatar } from '../lib/avatarUpload';
 import { birthDateProblem } from '../lib/birthDate';
 
+import { AvatarCircle } from '../components/AvatarCircle';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
@@ -1016,7 +1017,7 @@ export function OnboardingPage() {
         >
           {avatarPreviewUrl
             ? <img src={avatarPreviewUrl} alt="Valgt profilbillede" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            : <span style={{ fontSize: "30px", lineHeight: 1 }}>{form.avatar}</span>}
+            : <AvatarCircle avatar={form.avatar} name={`${form.first_name} ${form.last_name}`} size={72} emojiSize="30px" />}
         </div>
         <div style={{ fontSize: "14px", fontWeight: 600, color: theme.text, marginTop: "10px" }}>Vælg et profilbillede</div>
         <div style={{ fontSize: "13px", color: theme.textMid, marginTop: "2px" }}>Et billede eller et ikon. Du kan altid skifte det.</div>
@@ -1024,6 +1025,7 @@ export function OnboardingPage() {
       <div style={{ marginBottom: "10px" }}>
         <AvatarPicker
           value={form.avatar}
+          name={`${form.first_name} ${form.last_name}`}
           previewUrl={avatarPreviewUrl}
           onFileSelect={async (file) => {
             avatarChosenRef.current = true;

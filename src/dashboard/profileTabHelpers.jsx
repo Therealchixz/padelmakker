@@ -34,3 +34,10 @@ export function profileFormState(p, authMeta = {}) {
     birth_day: (p.birth_day ?? authMeta?.birth_day) ? String(p.birth_day ?? authMeta.birth_day) : "",
   };
 }
+
+/** Fx "12. maj 1990", eller kun året, hvis dag og måned mangler på en ældre profil. */
+export function birthDateLabel({ birth_year: year, birth_month: month, birth_day: day }) {
+  if (!year || !month || !day) return year || '';
+  return new Date(Number(year), Number(month) - 1, Number(day))
+    .toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' });
+}

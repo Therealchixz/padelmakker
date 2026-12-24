@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { APP_REGIONS, canonicalAppRegion } from '../lib/appRegions';
-import { ChatActionSheet } from './chat/ChatActionSheet';
+import { ChoiceSheet } from './ChoiceSheet';
+
+const REGION_OPTIONS = APP_REGIONS.map((r) => ({ value: r, label: r }));
 
 /**
  * Region som én linje ("Nordjylland ›" + hvem man får besked om), der åbner en liste
  * fra bunden. Før fyldte otte knapper ca. en tredjedel af filtersiderne, selv
- * om man sjældent skifter region. `field`: samme højde og skrift som felterne i en formular.
+ * om man sjældent skifter region.
  */
-export function RegionPickerRow({ value, onChange, sheetHint = '', subtitle = '', field = false }) {
+export function RegionPickerRow({ value, onChange, sheetHint = '', subtitle = '' }) {
   const [open, setOpen] = useState(false);
   const region = canonicalAppRegion(value);
 
@@ -16,7 +18,7 @@ export function RegionPickerRow({ value, onChange, sheetHint = '', subtitle = ''
     <>
       <button
         type="button"
-        className={`pm-region-row${field ? ' pm-region-row--field' : ''}`}
+        className="pm-region-row"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Region: ${region || 'ikke valgt'}. Skift region`}
@@ -28,27 +30,15 @@ export function RegionPickerRow({ value, onChange, sheetHint = '', subtitle = ''
         <ChevronRight size={18} aria-hidden className="pm-region-row-chevron" />
       </button>
 
-      <ChatActionSheet open={open} title="Vælg region" onClose={() => setOpen(false)}>
-        {sheetHint ? <p className="pm-region-sheet-hint">{sheetHint}</p> : null}
-        {APP_REGIONS.map((r) => {
-          const active = r === region;
-          return (
-            <button
-              key={r}
-              type="button"
-              className={`pm-region-sheet-option${active ? ' pm-region-sheet-option--active' : ''}`}
-              aria-pressed={active}
-              onClick={() => {
-                onChange(r);
-                setOpen(false);
-              }}
-            >
-              <span>{r}</span>
-              {active ? <Check size={18} aria-hidden /> : null}
-            </button>
-          );
-        })}
-      </ChatActionSheet>
+      <ChoiceSheet
+        open={open}
+        title="Vælg region"
+        hint={sheetHint}
+        options={REGION_OPTIONS}
+        value={region}
+        onPick={onChange}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }

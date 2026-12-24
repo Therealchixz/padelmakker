@@ -61,9 +61,10 @@ test('vinduet må vise rankedin.com, og intet andet nyt', () => {
 });
 
 test('profilen gemmer og viser Rankedin', () => {
-  const tab = read('src/dashboard/ProfilTab.jsx');
-  assert.match(tab, /rankedin_id: rankedinId,/);
-  assert.match(tab, /Rankedin-linket ser forkert ud/);
+  const page = read('src/dashboard/ProfileEditPage.jsx');
+  assert.match(page, /\{ rankedin_id: rankedinId \}/);
+  assert.match(page, /Rankedin-linket ser forkert ud/);
+  assert.match(read('src/dashboard/ProfilTab.jsx'), /<RankedinButton rankedinId=\{user\.rankedin_id\}/);
   assert.match(read('src/dashboard/PlayerProfileModal.jsx'), /<RankedinButton rankedinId=\{pRef\.rankedin_id\}/);
   assert.match(read('src/pages/PrivacyPage.jsx'), /Rankedin/);
 });

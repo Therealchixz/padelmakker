@@ -15,15 +15,8 @@ test('faner i en rund kasse brydes aldrig over flere linjer (ejeren 24. dec. 202
   assert.deepEqual(hits, []);
 });
 
-test('Rediger profil: region er én linje med en liste, og svarene er runde knapper', () => {
-  const profil = read('src/dashboard/ProfilTab.jsx');
-  assert.match(profil, /<RegionPickerRow\s+field/);
-  for (const label of ['Spillestil', 'Foretrukken side på banen', 'Hvad søger du mest?', 'Hvornår kan du spille?', 'Spilledage']) {
-    assert.match(profil, new RegExp(`<ChipGroup\\s+label="${label.replace('?', '\\?')}"`), label);
-  }
-});
-
 test('makkerfilteret bruger de samme knapper som profilen', () => {
+  assert.match(read('src/dashboard/ProfileEditPage.jsx'), /<ChipGroup/);
   const filter = read('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.equal(filter.match(/<ChipGroup/g)?.length, 3);
   assert.doesNotMatch(filter, /fontSize: 12\b/);
