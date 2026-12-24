@@ -123,7 +123,7 @@
 
 /* ── Foto-chips på hero (mockup .chip-photo) ── */
 .pm-kd-chip {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
@@ -214,7 +214,7 @@
 
 .pm-kd-price small {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--pm-text-light);
   font-weight: 400;
   margin-top: 3px;
@@ -283,7 +283,7 @@
   flex-shrink: 0;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--pm-text);
   background: var(--pm-surface-muted);
@@ -318,7 +318,7 @@
 
 /* ── Tags (mockup .tag) ── */
 .pm-kd-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 999px;
@@ -353,7 +353,7 @@
 .pm-kd-slot-side {
   display: block;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pm-text-mid);
 }
@@ -363,7 +363,7 @@
   background: none;
   padding: 0;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pm-accent);
   cursor: pointer;
@@ -455,7 +455,7 @@
 }
 
 .pm-kd-slot-kampe {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--pm-text-light);
   display: inline-flex;
   align-items: center;
@@ -505,7 +505,7 @@
 
 .pm-kd-slot--empty .pm-kd-empty-sub {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pm-text-light);
   margin-top: 2px;
@@ -542,7 +542,7 @@
 .pm-kd-add-guest small {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--pm-text-mid);
 }
 
@@ -556,8 +556,8 @@
 /* Slot-handlinger (kick / flyt hold) */
 .pm-kd-slot-action {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--pm-radius-sm);
   border: 1px solid var(--pm-kd-card-border);
   background: var(--pm-kd-inset);
@@ -598,7 +598,7 @@
 
 .pm-kd-winner-tag {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .pm-kd-avstack {
@@ -629,7 +629,7 @@
 }
 
 .pm-kd-elo-card-sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--pm-text-light);
   margin-top: 1px;
 }
@@ -658,7 +658,7 @@
 }
 
 .pm-kd-slot-new-elo small {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   margin-left: 2px;
 }
@@ -700,7 +700,7 @@
 .pm-kd-set-score-big .pm-kd-set-score-sep { color: var(--pm-kd-card-border); }
 
 .pm-kd-set-score-detail {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--pm-text-light);
   font-weight: 600;
   margin-top: 2px;
@@ -747,13 +747,13 @@
 
 .pm-kd-elo-pname span {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--pm-text-light);
   font-weight: 400;
 }
 
 .pm-kd-eyebrow {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--pm-text-light);
 }
@@ -817,7 +817,7 @@
   text-align: center;
 }
 
-.pm-kd-stat .pm-kd-eyebrow { font-size: 11px; letter-spacing: 0; }
+.pm-kd-stat .pm-kd-eyebrow { font-size: 13px; letter-spacing: 0; }
 
 .pm-kd-stat b {
   display: block;
@@ -829,7 +829,7 @@
 
 .pm-kd-stat .pm-kd-stat-sub {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--pm-text-light);
   margin-top: 1px;
 }

@@ -21,7 +21,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--pm-surface) 92%, transparent);
   color: var(--pm-text-mid);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   pointer-events: none;
 }
@@ -84,7 +84,7 @@
 .pm-makker-sheet-head h2 {
   margin: 0;
   font-family: var(--pm-font-brand);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -132,7 +132,7 @@
   flex-direction: column;
   gap: 2px;
 }
-.pm-makker-best-kicker { font-size: 12px; font-weight: 700; }
+.pm-makker-best-kicker { font-size: 13px; font-weight: 700; }
 .pm-makker-best-name {
   font-family: var(--pm-font-brand);
   font-size: 18px;
@@ -247,7 +247,7 @@
   border-radius: 999px;
   background: var(--pm-green-bg);
   color: var(--pm-green);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   vertical-align: 1px;
 }

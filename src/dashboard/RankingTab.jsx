@@ -711,7 +711,7 @@ export function RankingTab({ user }) {
   // Står du allerede i listen (top 3 eller rækkerne under)? Så vises "Dig"-kortet ikke.
   const meInList = displaySorted.some((p) => String(p.id) === myId);
   const renderRankChange = () => (
-    <div style={{ fontSize: 11, fontWeight: 600, color: rankChange > 0 ? theme.green : theme.loss, marginTop: 1 }}>
+    <div style={{ fontSize: 13, fontWeight: 600, color: rankChange > 0 ? theme.green : theme.loss, marginTop: 1 }}>
       {rankChange > 0
         ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</>
         : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
@@ -749,13 +749,13 @@ export function RankingTab({ user }) {
         {/* ELO stod før både her og i det store tal nedenunder (podiet vises kun
             for "Alle tider", hvor score er ELO), og "Niveau" brød over to linjer. */}
         {p.level ? (
-          <span style={{ display: 'block', fontSize: 12, color: 'var(--pm-hero-subtitle)', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'block', fontSize: 13, color: 'var(--pm-hero-subtitle)', whiteSpace: 'nowrap' }}>
             Niveau {formatPlaytomicLevel(p.level)}
           </span>
         ) : null}
         <div style={{ fontFamily: 'var(--pm-font-display)', fontSize: isFirst ? 24 : 20, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 3, color: 'var(--pm-on-accent)', whiteSpace: 'nowrap' }}>
           {p.score}
-          <span style={{ fontFamily: 'var(--pm-font)', fontSize: 12, fontWeight: 600, letterSpacing: 0, color: 'var(--pm-hero-subtitle)' }}> ELO</span>
+          <span style={{ fontFamily: 'var(--pm-font)', fontSize: 13, fontWeight: 600, letterSpacing: 0, color: 'var(--pm-hero-subtitle)' }}> ELO</span>
         </div>
         <div style={{
           width: 22, height: 22, borderRadius: '50%',
@@ -811,7 +811,7 @@ export function RankingTab({ user }) {
         </label>
       </div>
 
-      <div style={{ fontSize: '12px', color: theme.textLight, marginBottom: '16px', textAlign: 'center' }}>
+      <div style={{ fontSize: '13px', color: theme.textLight, marginBottom: '16px', textAlign: 'center' }}>
         {rankModeLabel} · {periodLabels[period]} · {periodInfo[period]}
       </div>
 
@@ -854,7 +854,7 @@ export function RankingTab({ user }) {
                     ? `+${displayScore}`
                     : displayScore}
             </div>
-            <div style={{ fontSize: '11px', opacity: 0.65 }}>
+            <div style={{ fontSize: '13px', opacity: 0.65 }}>
               {period === 'all' ? (isAmericano ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL) : 'ELO-ændring'}
             </div>
           </div>
@@ -874,7 +874,7 @@ export function RankingTab({ user }) {
         )}
 
         {userEntry && (period !== 'all' || !myBundleLoading) && (
-          <div style={{ marginTop: '12px', fontSize: '12px', opacity: 0.7 }}>
+          <div style={{ marginTop: '12px', fontSize: '13px', opacity: 0.7 }}>
             {isAmericano
               ? period === 'all'
                 ? `${userEntry.periodGames} Americano/Mexicano · ${userEntry.periodWins} vundne runder`
@@ -883,7 +883,7 @@ export function RankingTab({ user }) {
           </div>
         )}
         {rankChange !== 0 && (
-          <div style={{ marginTop: '8px', fontSize: '11px', fontWeight: 600, color: rankChange > 0 ? 'var(--pm-success-border)' : 'var(--pm-danger-border)' }}>
+          <div style={{ marginTop: '8px', fontSize: '13px', fontWeight: 600, color: rankChange > 0 ? 'var(--pm-success-border)' : 'var(--pm-danger-border)' }}>
             {rankChange > 0 ? <><TrendingUp size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(rankChange, 'plads', 'pladser')}</> : <><TrendingDown size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {countLabel(Math.abs(rankChange), 'plads', 'pladser')}</>}
           </div>
         )}
@@ -964,7 +964,7 @@ export function RankingTab({ user }) {
                       }}
                     >
                       <div style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>Har ikke spillet endnu</div>
-                      <div style={{ fontSize: 12, color: theme.textMid, marginTop: 2 }}>Får en placering efter første kamp</div>
+                      <div style={{ fontSize: 13, color: theme.textMid, marginTop: 2 }}>Får en placering efter første kamp</div>
                     </div>
                   )}
                   <div
@@ -1004,7 +1004,7 @@ export function RankingTab({ user }) {
                       <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', wordBreak: 'break-word' }}>
                         {p.full_name || p.name}{me ? ' (dig)' : ''}
                       </div>
-                      <div style={{ fontSize: 11, color: theme.textLight, marginTop: 1 }}>
+                      <div style={{ fontSize: 13, color: theme.textLight, marginTop: 1 }}>
                         {isAmericano
                           ? period === 'all'
                             ? `${p.area || '?'} · ${p.periodGames} Americano/Mexicano`
@@ -1082,7 +1082,7 @@ export function RankingTab({ user }) {
             <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em' }}>
               Dig
             </div>
-            <div style={{ fontSize: 11, color: theme.textLight, marginTop: 1 }}>
+            <div style={{ fontSize: 13, color: theme.textLight, marginTop: 1 }}>
               {isAmericano
                 ? `${userEntry.periodGames || 0} Americano/Mexicano`
                 : [userEntry.level ? `Niveau ${formatPlaytomicLevel(userEntry.level)}` : null, kampeLabel(userEntry.periodGames || 0)].filter(Boolean).join(' · ')}

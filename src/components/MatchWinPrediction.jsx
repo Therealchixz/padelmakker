@@ -26,13 +26,13 @@ export function MatchWinPrediction({ prediction }) {
           justifyContent: 'space-between',
           alignItems: 'baseline',
           gap: 8,
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: 700,
           marginBottom: 4,
         }}
       >
         <span style={{ color: theme.text }}>{t1Label}</span>
-        <span style={{ color: theme.textMid, fontWeight: 600, fontSize: 11 }}>
+        <span style={{ color: theme.textMid, fontWeight: 600, fontSize: 13 }}>
           Sejrschance
         </span>
         <span style={{ color: theme.textMid }}>{t2Label}</span>
@@ -44,11 +44,11 @@ export function MatchWinPrediction({ prediction }) {
         <div style={{ width: '2px', background: theme.onAccent, flexShrink: 0 }} />
         <div style={{ flex: 1, background: theme.textLight }} />
       </div>
-      <div style={{ textAlign: 'center', marginTop: 6, fontSize: 11, color: theme.textMid, lineHeight: 1.45 }}>
+      <div style={{ textAlign: 'center', marginTop: 6, fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
         {quality}
         {eloDiff > 0 ? ` · ${eloDiff} ELO i forskel` : ''}
         {approximate ? (
-          <span style={{ display: 'block', marginTop: 2, fontSize: 11, opacity: 0.9 }}>
+          <span style={{ display: 'block', marginTop: 2, fontSize: 13, opacity: 0.9 }}>
             Et gæt: mindst én af jer har ikke spillet så mange kampe endnu
           </span>
         ) : null}

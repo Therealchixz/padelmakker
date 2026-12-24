@@ -136,7 +136,7 @@
 .pm-ld-teamcard .pm-kd-venue { font-size: 15px; font-weight: 600; color: var(--pm-text-mid); text-wrap: balance; }
 .pm-ld-teamcard-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .pm-ld-teamstats { margin: 12px 0 0; }
-.pm-ld .pm-americano-v2-detail-stat-label { font-size: 12px; font-weight: 700; color: var(--pm-text-mid); }
+.pm-ld .pm-americano-v2-detail-stat-label { font-size: 13px; font-weight: 700; color: var(--pm-text-mid); }
 .pm-ld .pm-americano-v2-detail-stat-value { font-size: 15px; }
 
 /* ── Værktøjer til opretter og admin ── */

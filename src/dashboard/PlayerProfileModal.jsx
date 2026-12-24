@@ -360,7 +360,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
               </div>
             )}
           </div>
-          <div className="pm-v4-display" style={{ fontSize: '28px', wordBreak: 'break-word' }}>{pRef.full_name || pRef.name || 'Spiller'}</div>
+          <div className="pm-v4-display" style={{ fontSize: '24px', wordBreak: 'break-word' }}>{pRef.full_name || pRef.name || 'Spiller'}</div>
           {(locationDisplay || pRef.created_at) && (
             <div className="pm-pp-meta">
               {[locationDisplay, pRef.created_at ? `Medlem siden ${new Date(pRef.created_at).getFullYear()}` : null].filter(Boolean).join(' · ')}
@@ -425,7 +425,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginTop: 9 }}>
                   {s.form.length > 0 ? s.form.map((r, j) => (
                     <div key={j} style={{ width: 21, height: 21, borderRadius: '50%', background: r === 'V' ? 'var(--pm-green)' : r === 'T' ? 'var(--pm-red)' : 'var(--pm-border)', color: 'var(--pm-on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r}</div>
-                  )) : <div style={{ fontSize: '12px', color: theme.textLight, marginTop: 4 }}>—</div>}
+                  )) : <div style={{ fontSize: '13px', color: theme.textLight, marginTop: 4 }}>—</div>}
                 </div>
               ) : (
                 <div className="pm-pp-tile-value">{s.value}</div>
@@ -445,7 +445,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
               <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.text }}>
                 🏅 {ligaStats.wins}
               </div>
-              <div style={{ fontSize: '11px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '13px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
                 {ligaStats.leagues > 0
                   ? `${ligaStats.leagues} liga${ligaStats.leagues === 1 ? '' : 'er'} · ${kampeCount(ligaStats.played)} i alt`
                   : 'Ingen afsluttede ligakampe endnu.'}
@@ -466,16 +466,16 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
                   </div>
                 ))
               ) : (
-                <div style={{ fontSize: '12px', color: theme.textMid }}>Ingen afsluttede Americano/Mexicano endnu.</div>
+                <div style={{ fontSize: '13px', color: theme.textMid }}>Ingen afsluttede Americano/Mexicano endnu.</div>
               )}
             </div>
-            <div style={{ fontSize: '11px', color: theme.textMid }}>Seneste {americanoForm.length} Americano/Mexicano</div>
+            <div style={{ fontSize: '13px', color: theme.textMid }}>Seneste {americanoForm.length} Americano/Mexicano</div>
           </div>
         ) : statsMode === '2v2' ? (
           <div className="pm-pp-box">
             <div className="pm-pp-box-label">Sejre i træk</div>
             {streakError ? (
-              <div style={{ fontSize: '12px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '13px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
                 Kamphistorik kunne ikke hentes.
                 <button type="button" onClick={() => void loadProfileData()} style={{ ...btn(false), display: 'block', marginTop: '8px', padding: '6px 12px', fontSize: '12px' }}>
                   Prøv igen
@@ -486,7 +486,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
                 <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.text, marginTop: '4px' }}>
                   {streakStats.currentStreak}
                 </div>
-                <div style={{ fontSize: '11px', color: theme.textMid, marginTop: '4px' }}>Bedste: {streakStats.bestStreak} i træk</div>
+                <div style={{ fontSize: '13px', color: theme.textMid, marginTop: '4px' }}>Bedste: {streakStats.bestStreak} i træk</div>
               </>
             )}
           </div>

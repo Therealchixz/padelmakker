@@ -121,11 +121,11 @@ function RelationRow({ emoji, name, subtitle, statValue, statColor, statLabel, a
       <AvatarCircle avatar={emoji} name={name} size={40} emojiSize="16px" style={{ ...avatarStyle, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: "13px", fontWeight: 600, color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
-        <div style={{ fontSize: "11px", color: theme.textLight }}>{subtitle}</div>
+        <div style={{ fontSize: "13px", color: theme.textLight }}>{subtitle}</div>
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
         <div style={{ fontSize: "15px", fontWeight: 800, color: statColor }}>{statValue}</div>
-        <div style={{ fontSize: "11px", color: theme.textLight }}>{statLabel}</div>
+        <div style={{ fontSize: "13px", color: theme.textLight }}>{statLabel}</div>
       </div>
     </div>
   );
@@ -789,7 +789,7 @@ export function ProfilTab({ user, showToast }) {
                 </div>
               )}
             </div>
-            <h2 className="pm-v4-display" style={{ fontSize: 30, color: theme.text, margin: '12px 0 0' }}>{displayName}</h2>
+            <h2 className="pm-v4-display" style={{ fontSize: 24, color: theme.text, margin: '12px 0 0' }}>{displayName}</h2>
             <p style={{ color: theme.textLight, fontSize: 13, marginTop: 3 }}>
               {user.city ? `${user.city}, ` : ''}{user.area || authUser?.email}
             </p>
@@ -827,7 +827,7 @@ export function ProfilTab({ user, showToast }) {
               <div style={{ fontSize: '13px', fontWeight: 700, color: theme.text, marginBottom: '4px' }}>
                 Vælg region
               </div>
-              <p style={{ fontSize: '12px', color: theme.textLight, lineHeight: 1.45, marginBottom: '10px' }}>
+              <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.45, marginBottom: '10px' }}>
                 Din profil mangler en region. Det er påkrævet, så andre kan finde dig i det rigtige område.
               </p>
               <button
@@ -845,7 +845,7 @@ export function ProfilTab({ user, showToast }) {
               <div style={{ fontSize: '13px', fontWeight: 700, color: theme.text, marginBottom: '4px' }}>
                 {hasIncompleteCityProfile(user) ? 'Bekræft din by' : 'Tilføj din by'}
               </div>
-              <p style={{ fontSize: '12px', color: theme.textLight, lineHeight: 1.55, marginBottom: '10px' }}>
+              <p style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.55, marginBottom: '10px' }}>
                 {hasIncompleteCityProfile(user) ? (
                   <>
                     Du har angivet &quot;{user.city}&quot;, men vi mangler præcis placering for at vise ca. afstand til andre makkere.
@@ -909,7 +909,7 @@ export function ProfilTab({ user, showToast }) {
           <>
           {/* Kun hvornår tallene sidst blev opdateret; "Datakilde: …" var teknisk sprog. */}
           {activeOverviewCards.length > 0 && activeOverviewUpdatedAt !== 'ukendt' ? (
-            <div style={{ fontSize: 11, color: theme.textLight, marginBottom: 10, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 13, color: theme.textLight, marginBottom: 10, lineHeight: 1.45 }}>
               Opdateret {activeOverviewUpdatedAt}
             </div>
           ) : null}
@@ -917,7 +917,7 @@ export function ProfilTab({ user, showToast }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11, marginBottom: 20 }}>
             {activeOverviewCards.map((s, i) => (
               <div key={i} style={{ textAlign: 'center', padding: '13px 15px', background: 'var(--pm-surface-muted)', borderRadius: 'var(--pm-radius-sm)', border: '1px solid var(--pm-americano-tie-border)' }}>
-                <div style={{ fontSize: '11px', fontWeight: 600, color: theme.textLight, letterSpacing: '0.03em' }}>{s.label}</div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: theme.textLight, letterSpacing: '0.03em' }}>{s.label}</div>
                 {s.form ? (
                   <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginTop: 9 }}>
                     {s.form.length > 0 ? s.form.map((r, j) => (
@@ -937,7 +937,7 @@ export function ProfilTab({ user, showToast }) {
               (ejeren 16. dec. 2026). */}
           {isAmericanoMode && (
             <div style={{ margin: '0 0 20px', borderRadius: 'var(--pm-radius-sm)', padding: '17px', background: 'linear-gradient(150deg, var(--pm-navy-deep), var(--pm-navy-soft))', color: 'var(--pm-on-accent)', boxShadow: theme.shadowLg }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--pm-hero-subtitle)', marginBottom: '6px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--pm-hero-subtitle)', marginBottom: '6px' }}>
                 Aktuel {isAmericanoMode ? TOURNAMENT_ELO_LABEL : TWO_V_TWO_ELO_LABEL}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: '12px' }}>
@@ -975,7 +975,7 @@ export function ProfilTab({ user, showToast }) {
 
         {showPerformanceSection ? (
         <>
-        <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
+        <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
           Højdepunkter · {activeModeLabel}
         </div>
         {/* Ekstra statistik — kun 2v2: samlet 2×2 gitter */}
@@ -1008,16 +1008,16 @@ export function ProfilTab({ user, showToast }) {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
               {statCard(<>
                 {/* Din bedste stime er det nye her; stimen lige nu står også på Profil. */}
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Flest sejre i træk</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Flest sejre i træk</div>
                 <div className="pm-v4-num" style={{ fontSize: "32px", color: theme.text }}>{bestStreak}</div>
-                <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>Lige nu: {currentStreak} i træk</div>
+                <div style={{ fontSize: "13px", color: theme.textMid, marginTop: "4px" }}>Lige nu: {currentStreak} i træk</div>
               </>)}
               {statCard(<>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Bedste måned</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Bedste måned</div>
                 {bestMonth && bestMonth.month ? (
                   <>
                     <div style={{ fontSize: "15px", fontWeight: 800, color: theme.text, letterSpacing: "-0.02em" }}>{fmtMonth(bestMonth.month)}</div>
-                    <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>
+                    <div style={{ fontSize: "13px", color: theme.textMid, marginTop: "4px" }}>
                       {bestMonth.wins}/{bestMonth.games} sejre · {bestMonth.change > 0 ? "+" : ""}{bestMonth.change} ELO
                     </div>
                   </>
@@ -1026,18 +1026,18 @@ export function ProfilTab({ user, showToast }) {
                 )}
               </>)}
               {statCard(<>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Højeste ELO</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "6px" }}>Højeste ELO</div>
                 {peakElo ? (
                   <>
                     <div className="pm-v4-num" style={{ fontSize: "30px", color: theme.text }}>🏆 {peakElo}</div>
-                    <div style={{ fontSize: "11px", color: theme.textMid, marginTop: "4px" }}>Bedste nogensinde</div>
+                    <div style={{ fontSize: "13px", color: theme.textMid, marginTop: "4px" }}>Bedste nogensinde</div>
                   </>
                 ) : (
                   <div style={{ fontSize: "22px", fontWeight: 800, color: theme.textLight }}>—</div>
                 )}
               </>)}
               {statCard(<>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "10px" }}>Seneste form</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "10px" }}>Seneste form</div>
                 {recentForm.length > 0 ? (
                   <>
                     <div style={{ display: "flex", gap: "5px", alignItems: "center", justifyContent: "center", marginBottom: "6px" }}>
@@ -1046,13 +1046,13 @@ export function ProfilTab({ user, showToast }) {
                           width: "24px", height: "24px", borderRadius: "50%", flexShrink: 0,
                           background: r.result === 'win' ? 'var(--pm-form-win)' : r.result === 'loss' ? 'var(--pm-form-loss)' : 'var(--pm-form-draw)',
                           display: "flex", alignItems: "center", justifyContent: "center",
-                          fontSize: "11px", fontWeight: 700, color: "var(--pm-on-accent)",
+                          fontSize: "13px", fontWeight: 700, color: "var(--pm-on-accent)",
                         }}>
                           {r.result === 'win' ? 'V' : r.result === 'loss' ? 'T' : 'U'}
                         </div>
                       ))}
                     </div>
-                    <div style={{ fontSize: "11px", color: theme.textMid }}>{recentForm.length === 1 ? "Seneste kamp" : `Seneste ${recentForm.length} kampe`}</div>
+                    <div style={{ fontSize: "13px", color: theme.textMid }}>{recentForm.length === 1 ? "Seneste kamp" : `Seneste ${recentForm.length} kampe`}</div>
                   </>
                 ) : (
                   <div style={{ fontSize: "13px", color: theme.textMid }}>Ingen kampe endnu</div>
@@ -1065,7 +1065,7 @@ export function ProfilTab({ user, showToast }) {
         ) : null}
 
         {showRelationsSection && (
-          <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, margin: "14px 18px 8px" }}>
             Relationer · {activeModeLabel}
           </div>
         )}
@@ -1076,7 +1076,7 @@ export function ProfilTab({ user, showToast }) {
         )}
         {isAmericanoMode && !americanoRelationLoading && americanoRelationStats
           && !showAmericanoRelationsSection && americanoRounds > 0 && (
-          <div style={{ fontSize: "12px", color: theme.textMid, marginBottom: "16px", lineHeight: 1.45 }}>
+          <div style={{ fontSize: "13px", color: theme.textMid, marginBottom: "16px", lineHeight: 1.45 }}>
             Spil kampe på banen med makkere og modstandere i afsluttede Americano/Mexicano — så vises dine relationer her.
           </div>
         )}
@@ -1087,7 +1087,7 @@ export function ProfilTab({ user, showToast }) {
         )}
         {isLigaMode && !ligaRelationLoading && ligaRelationStats
           && !showLigaRelationsSection && ligaStats.matches > 0 && (
-          <div style={{ fontSize: "12px", color: theme.textMid, marginBottom: "16px", lineHeight: 1.45 }}>
+          <div style={{ fontSize: "13px", color: theme.textMid, marginBottom: "16px", lineHeight: 1.45 }}>
             Spil rapporterede ligakampe med makkere og modstandere — så vises dine relationer her.
           </div>
         )}
@@ -1096,7 +1096,7 @@ export function ProfilTab({ user, showToast }) {
           <>
             {partnerOpponentStats.partners.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
                 {partnerOpponentStats.partners.map((p, i) => (
                   <div key={p.userId} style={{ marginBottom: i < partnerOpponentStats.partners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1115,7 +1115,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {(partnerOpponentStats.worstPartners || []).length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
                 {partnerOpponentStats.worstPartners.map((p, i) => (
                   <div key={p.userId} style={{ marginBottom: i < partnerOpponentStats.worstPartners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1134,7 +1134,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {(partnerOpponentStats.bestOpponents || []).length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
                 {partnerOpponentStats.bestOpponents.map((p, i) => (
                   <div key={p.userId} style={{ marginBottom: i < partnerOpponentStats.bestOpponents.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1156,7 +1156,7 @@ export function ProfilTab({ user, showToast }) {
               if (hardOpponents.length === 0) return null;
               return (
                 <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "16px" }}>
-                  <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
                   {hardOpponents.map((p, i) => {
                     const theirWinPct = Math.round((1 - p.asOpponent.wins / p.asOpponent.games) * 100);
                     return (
@@ -1185,7 +1185,7 @@ export function ProfilTab({ user, showToast }) {
           <>
             {americanoRelationStats.bestPartners.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
                 {americanoRelationStats.bestPartners.map((p, i) => (
                   <div key={p.userId} style={{ marginBottom: i < americanoRelationStats.bestPartners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1204,7 +1204,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {americanoRelationStats.toughestPartners.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
                 {americanoRelationStats.toughestPartners.map((p, i) => (
                   <div key={`tough-${p.userId}`} style={{ marginBottom: i < americanoRelationStats.toughestPartners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1223,7 +1223,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {americanoRelationStats.hardestOpponents.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
                 {americanoRelationStats.hardestOpponents.map((p, i) => {
                   const theirWinPct = Math.round((1 - p.asOpponent.wins / p.asOpponent.rounds) * 100);
                   return (
@@ -1245,7 +1245,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {americanoRelationStats.easiestOpponents.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "16px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
                 {americanoRelationStats.easiestOpponents.map((p, i) => (
                   <div key={`easy-${p.userId}`} style={{ marginBottom: i < americanoRelationStats.easiestOpponents.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1269,7 +1269,7 @@ export function ProfilTab({ user, showToast }) {
           <>
             {ligaRelationStats.bestPartners.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostWith}</div>
                 {ligaRelationStats.bestPartners.map((p, i) => (
                   <div key={p.userId} style={{ marginBottom: i < ligaRelationStats.bestPartners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1288,7 +1288,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {ligaRelationStats.toughestPartners.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostWith}</div>
                 {ligaRelationStats.toughestPartners.map((p, i) => (
                   <div key={`liga-tough-${p.userId}`} style={{ marginBottom: i < ligaRelationStats.toughestPartners.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1307,7 +1307,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {ligaRelationStats.hardestOpponents.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "10px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
                 {ligaRelationStats.hardestOpponents.map((p, i) => {
                   const theirWinPct = Math.round((1 - p.asOpponent.wins / p.asOpponent.matches) * 100);
                   return (
@@ -1329,7 +1329,7 @@ export function ProfilTab({ user, showToast }) {
             )}
             {ligaRelationStats.easiestOpponents.length > 0 && (
               <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "16px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.winMostAgainst}</div>
                 {ligaRelationStats.easiestOpponents.map((p, i) => (
                   <div key={`liga-easy-${p.userId}`} style={{ marginBottom: i < ligaRelationStats.easiestOpponents.length - 1 ? "10px" : 0 }}>
                     <RelationRow
@@ -1382,7 +1382,7 @@ export function ProfilTab({ user, showToast }) {
         <input id="profil-first-name" value={form.first_name} readOnly style={{ ...inputStyle, marginBottom: "10px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
         <label htmlFor="profil-last-name" style={labelStyle}>Efternavn</label>
         <input id="profil-last-name" value={form.last_name} readOnly style={{ ...inputStyle, marginBottom: "6px", background: theme.surfaceAlt, color: theme.textLight, cursor: "not-allowed" }} />
-        <p style={{ color: theme.textLight, fontSize: "12px", lineHeight: 1.45, marginBottom: "14px" }}>
+        <p style={{ color: theme.textLight, fontSize: "13px", lineHeight: 1.45, marginBottom: "14px" }}>
           Navn kan ikke ændres efter oprettelse. Kontakt support hvis der er en fejl.
         </p>
 
@@ -1497,7 +1497,7 @@ export function ProfilTab({ user, showToast }) {
           return (
             <>
               <div style={labelStyle}>Hvornår kan du spille?</div>
-              <p style={{ margin: '-2px 0 8px', fontSize: 12, lineHeight: 1.45, color: theme.textMid }}>
+              <p style={{ margin: '-2px 0 8px', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
                 Bruges også, når vi finder makkere til dig.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
@@ -1531,7 +1531,7 @@ export function ProfilTab({ user, showToast }) {
           placeholder="Indsæt link til din spillerside på rankedin.com"
           style={{ ...inputStyle, marginBottom: "6px" }}
         />
-        <p style={{ fontSize: "12px", color: theme.textLight, lineHeight: 1.45, margin: "0 0 20px" }}>
+        <p style={{ fontSize: "13px", color: theme.textLight, lineHeight: 1.45, margin: "0 0 20px" }}>
           Find dig selv på rankedin.com, kopiér linket og sæt det ind her. Så kan andre se dine kampe og resultater fra Rankedin.
         </p>
 
@@ -1546,7 +1546,7 @@ export function ProfilTab({ user, showToast }) {
             background: theme.surfaceAlt,
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
             Blokerede spillere
           </div>
           <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>
@@ -1610,7 +1610,7 @@ export function ProfilTab({ user, showToast }) {
             background: theme.surface,
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
             Slet konto
           </div>
           <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>

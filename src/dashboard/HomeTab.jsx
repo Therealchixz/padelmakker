@@ -932,7 +932,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   };
 
   const activityMetaTextStyle = {
-    fontSize: "12px",
+    fontSize: "13px",
     color: theme.textMid,
     fontWeight: 600,
     overflow: "hidden",
@@ -952,7 +952,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   };
 
   const activitySubtitleStyle = {
-    fontSize: "12px",
+    fontSize: "13px",
     color: theme.textMid,
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -968,7 +968,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     border: "1px solid " + tone + "44",
     background: theme.surfaceAlt,
     color: tone,
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: 700,
     letterSpacing: 0,
 
@@ -993,7 +993,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   };
 
   const activityStatPillStyle = (tone) => ({
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: 700,
     padding: "5px 8px",
     borderRadius: "999px",
@@ -1198,7 +1198,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <h2 className="pm-home-h">Dine kommende</h2>
           {!upcomingLoading && upcomingItems.length > 0 && (
             // "Se alle" viser dine egne kampe, ikke alle kampe (ejeren 16. dec. 2026).
-            <button type="button" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
+            <button type="button" className="pm-hit-44" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
           )}
         </div>
         {upcomingLoading ? (
@@ -1257,10 +1257,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{homeRowLabel(it)}</div>
-                <div style={{ fontSize: 12, color: theme.textMid, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.subtitle}</div>
+                <div style={{ fontSize: 13, color: theme.textMid, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.subtitle}</div>
               </div>
               {it.statusLabel ? (
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: it.bg, color: it.tone, border: `1px solid ${it.tone}40`, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: it.bg, color: it.tone, border: `1px solid ${it.tone}40`, flexShrink: 0, whiteSpace: 'nowrap' }}>
                   {it.statusLabel}
                 </span>
               ) : null}
@@ -1456,7 +1456,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div
                     key={entry.key}
                     style={{
-                      fontSize: "12px",
+                      fontSize: "13px",
                       color: theme.textMid,
                       fontWeight: 700,
                       letterSpacing: 0,
@@ -1768,7 +1768,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div className="pm-home-invite-title">{it.title}</div>
                     {it.subtitle ? <div className="pm-home-invite-sub">{it.subtitle}</div> : null}
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
                 </div>
                 {it.kind === 'inbound' ? (
                   <div className="pm-home-invite-actions">

@@ -644,7 +644,7 @@ export function MakkereTab({ user, showToast }) {
                 background: showFilters || activeFilterCount > 0 ? 'color-mix(in srgb, var(--pm-on-accent) 30%, transparent)' : theme.accent,
                 color: theme.onAccent,
                 borderRadius: 'var(--pm-radius-sm)',
-                fontSize: '11px',
+                fontSize: '13px',
                 fontWeight: 800,
                 padding: '1px 6px',
                 marginLeft: '2px',
@@ -658,7 +658,7 @@ export function MakkereTab({ user, showToast }) {
           <button
             type="button"
             onClick={resetCriteria}
-            style={{ fontSize: '12px', color: theme.red, background: 'none', border: 'none', cursor: 'pointer', padding: '4px', fontWeight: 600 }}
+            style={{ fontSize: '13px', color: theme.red, background: 'none', border: 'none', cursor: 'pointer', padding: '4px', fontWeight: 600 }}
           >
             Nulstil
           </button>
