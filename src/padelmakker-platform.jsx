@@ -20,6 +20,7 @@ import {
   readAuthReturnFromSearch,
   consumeAuthReturnPath,
   mapAuthReturnToDashboardPath,
+  loggedOutTarget,
 } from "./lib/authReturnPath";
 
 const ResetPasswordPageLazy = lazy(() =>
@@ -98,8 +99,12 @@ export default function PadelMakker() {
 
   // Lige logget ind: hent appens sider, mens profilen hentes.
   const isLoggedIn = Boolean(user);
+  // Loggede man selv ud (eller slettede kontoen), skal man ikke bedes om at logge ind igen.
+  const [hasBeenLoggedIn, setHasBeenLoggedIn] = useState(false);
   useEffect(() => {
-    if (isLoggedIn) void DashboardPageLazy.preload();
+    if (!isLoggedIn) return;
+    setHasBeenLoggedIn(true);
+    void DashboardPageLazy.preload();
   }, [isLoggedIn]);
 
   useEffect(() => {
@@ -258,7 +263,7 @@ export default function PadelMakker() {
                     ? <DashboardPageLazy user={profile} onLogout={handleLogout} showToast={showToast} />
                     : hasProfile
                       ? <Navigate to="/opret" replace />
-                      : <Navigate to="/" replace />)
+                      : <Navigate to={user || hasBeenLoggedIn ? "/" : loggedOutTarget(location.pathname, location.search)} replace />)
               }
             />
             <Route path="*" element={<NotFoundPageLazy />} />

@@ -4,6 +4,7 @@ import {
   sanitizeAuthReturnPath,
   authReturnSignupUrl,
   mapAuthReturnToDashboardPath,
+  loggedOutTarget,
   readAuthReturnFromSearch,
   peekAuthReturnPath,
 } from '../../src/lib/authReturnPath.js';
@@ -53,4 +54,20 @@ test('mapAuthReturnToDashboardPath maps public paths to dashboard detail routes'
   assert.equal(mapAuthReturnToDashboardPath(`/kamp/${MATCH_ID}`), `/dashboard/kampe/2v2/${MATCH_ID}`);
   assert.equal(mapAuthReturnToDashboardPath(`/turnering/${TOURNAMENT_ID}`), `/dashboard/kampe/americano/${TOURNAMENT_ID}`);
   assert.equal(mapAuthReturnToDashboardPath('/unknown'), '/dashboard/hjem');
+});
+
+test('et link fra en mail huskes, når man først skal logge ind', () => {
+  const kamp = `/dashboard/kampe/2v2/${MATCH_ID}`;
+  assert.equal(loggedOutTarget(kamp), `/login?next=${encodeURIComponent(kamp)}`);
+  const besked = `/dashboard/beskeder?med=${MATCH_ID}&kilde=mail`;
+  assert.equal(loggedOutTarget('/dashboard/beskeder', `?med=${MATCH_ID}&kilde=mail`), `/login?next=${encodeURIComponent(besked)}`);
+  assert.equal(mapAuthReturnToDashboardPath(besked), besked);
+  // Åbner man bare appen, vises forsiden.
+  assert.equal(loggedOutTarget('/dashboard'), '/');
+  assert.equal(loggedOutTarget('/dashboard/hjem'), '/');
+  assert.equal(loggedOutTarget('/dashboard/hjem', '?forslag=open'), `/login?next=${encodeURIComponent('/dashboard/hjem?forslag=open')}`);
+  // Mærkelige tegn i linket: siden uden dem, aldrig ud af appen.
+  assert.equal(loggedOutTarget('/dashboard/kampe', '?x=<script>'), `/login?next=${encodeURIComponent('/dashboard/kampe')}`);
+  assert.equal(sanitizeAuthReturnPath('/dashboard/../login'), null);
+  assert.equal(sanitizeAuthReturnPath('/dashboard//evil.test/\\x'), null);
 });

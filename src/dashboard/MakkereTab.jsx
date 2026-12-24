@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
+import { fetchDmHiddenUserIds } from '../lib/userModeration';
 import { theme, btn, inputStyle } from '../lib/platformTheme';
 import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
@@ -82,7 +83,13 @@ export function MakkereTab({ user, showToast }) {
   const [showFilters, setShowFilters] = useState(false);
   // Spillerne huskes (screenCache), så siden står der med det samme, når man kommer tilbage.
   const cacheKey = `makkere:${user.id}`;
-  const [players, setPlayers]         = useScreenState(`${cacheKey}:players`, []);
+  const [allPlayers, setPlayers]      = useScreenState(`${cacheKey}:players`, []);
+  // Har den ene blokeret den anden, ser I ikke hinanden her (samme regel som "Makkere nær dig").
+  const [hidden, setHidden]           = useScreenState(`${cacheKey}:hidden`, null);
+  const players = useMemo(
+    () => (hidden?.size ? allPlayers.filter((p) => !hidden.has(String(p.id))) : allPlayers),
+    [allPlayers, hidden],
+  );
   const [loading, setLoading]         = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError]     = useState(false);
   const [page, setPage]               = useState(0);
@@ -176,7 +183,8 @@ export function MakkereTab({ user, showToast }) {
     if (!hasList) setLoading(true);
     setLoadError(false);
     try {
-      const data = await fetchMakkerePlayerProfiles();
+      const [data, hiddenIds] = await Promise.all([fetchMakkerePlayerProfiles(), fetchDmHiddenUserIds(user.id)]);
+      setHidden(hiddenIds);
       const list = (data || []).filter((p) => p.id !== user.id);
       setPlayers(list);
       markScreenLoaded(cacheKey);
@@ -187,7 +195,7 @@ export function MakkereTab({ user, showToast }) {
     } finally {
       setLoading(false);
     }
-  }, [user.id, cacheKey, setPlayers]);
+  }, [user.id, cacheKey, setHidden, setPlayers]);
 
   useEffect(() => {
     loadPlayers();
@@ -824,6 +832,12 @@ export function MakkereTab({ user, showToast }) {
           onClose={() => setViewPlayer(null)}
           onMessage={() => openPlayerChat(navigate, viewPlayer)}
           onInviteMatch={() => setInviteTarget(viewPlayer)}
+          onBlockChange={(id, blocked) => setHidden((prev) => {
+            const next = new Set(prev || []);
+            if (blocked) next.add(String(id));
+            else next.delete(String(id));
+            return next;
+          })}
           closeOnEscape={!inviteTarget}
         />
       )}

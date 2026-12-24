@@ -134,8 +134,8 @@
 .pm-kd-chip--amber { background: #D8F34A; color: #0B1B33; }
 .pm-kd-chip--light { background: rgba(255, 255, 255, 0.93); color: #0B1B33; }
 .pm-kd-chip--live {
-  background: #E5484D;
-  color: #fff;
+  background: var(--pm-red-solid);
+  color: var(--pm-on-accent);
   margin-left: auto;
   display: inline-flex;
   align-items: center;

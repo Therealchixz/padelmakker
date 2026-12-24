@@ -90,8 +90,8 @@ export function leaveForm(go) {
 const CHOICE = '[aria-pressed], [aria-checked], [role="option"], .pm-trin-round';
 
 /**
- * Har man udfyldt noget, spørger tilbage først, så det ikke går tabt ved et uheld. Formularens
- * egen "Annullér" spørger ikke.
+ * Har man udfyldt noget, spørger tilbage og menuen først, så det ikke går tabt ved et uheld.
+ * Formularens egen "Annullér" spørger ikke.
  *
  * @param {() => void} leave går ud af formularen
  * @param {{ on?: boolean, dirty?: boolean }} [options] on: formularen er åben. dirty: formularen ved
@@ -123,20 +123,24 @@ export function useLeaveGuard(leave, { on = true, dirty = undefined } = {}) {
 
   useEffect(() => {
     if (!active || leaving) return undefined;
-    const close = async () => {
+    const askThen = async (title, confirmLabel, go) => {
       if (askingRef.current) return;
       askingRef.current = true;
       const ok = await latest.current.ask({
-        title: 'Vil du gå tilbage?',
+        title,
         description: 'Det, du har udfyldt, bliver ikke gemt.',
-        confirmLabel: 'Ja, gå tilbage',
+        confirmLabel,
         cancelLabel: 'Bliv her',
         danger: true,
       });
       askingRef.current = false;
-      if (ok) leaveNow();
+      if (ok) leaveNow(go);
     };
-    return backStack().add({ kind: 'guard', close });
+    return backStack().add({
+      kind: 'guard',
+      close: () => askThen('Vil du gå tilbage?', 'Ja, gå tilbage'),
+      leaveTo: (go) => askThen('Vil du forlade siden?', 'Ja, forlad siden', go),
+    });
   }, [active, leaving, leaveNow]);
 
   // Ikke i "capture": så gengives formularen, før feltet selv har set tegnet, og React sætter feltet

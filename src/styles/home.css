@@ -214,8 +214,9 @@
 }
 .pm-home-open-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   font-family: var(--pm-font-data);
   font-size: 11px;
   color: var(--pm-text-mid);

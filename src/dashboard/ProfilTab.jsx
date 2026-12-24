@@ -1550,7 +1550,7 @@ export function ProfilTab({ user, showToast }) {
             Blokerede spillere
           </div>
           <p style={{ margin: '0 0 10px', fontSize: '13px', color: theme.textMid, lineHeight: 1.5 }}>
-            Blokerede spillere kan ikke sende dig beskeder. Du kan også blokere fra en spillerprofil eller i chat.
+            Blokerede spillere kan ikke sende dig beskeder, og I ser ikke hinanden under Find makker. Du kan også blokere fra en spillerprofil eller i chat.
           </p>
           {blockedLoading ? (
             <p style={{ margin: 0, fontSize: '13px', color: theme.textMid }}>Henter…</p>

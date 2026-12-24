@@ -1,9 +1,23 @@
-import { formatMatchDateHeadlineDa } from './matchDisplayUtils';
+import { formatMatchDateHeadlineDa } from './matchDisplayUtils.js';
 
 /** Headline date without weekday prefix, e.g. "lør. 12. jun" → "12. jun" */
 export function shortLigaDate(dateVal) {
   const headline = formatMatchDateHeadlineDa(dateVal);
   return headline.replace(/^[^\s]+\s/, '') || headline;
+}
+
+/**
+ * Dagen, ligaen sluttede. Spilles den færdig før tid, er det dén dag og ikke den planlagte slutdato
+ * (så stod der "Sluttede 24. feb." om en liga, der var slut i december).
+ * @param {{ end_date?: string | null, completed_at?: string | null }} league
+ * @returns {string | null} YYYY-MM-DD
+ */
+export function leagueEndedOn(league) {
+  const planned = league?.end_date ? String(league.end_date).slice(0, 10) : null;
+  const doneAt = league?.completed_at ? new Date(league.completed_at) : null;
+  if (!doneAt || Number.isNaN(doneAt.getTime())) return planned;
+  const done = doneAt.toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+  return planned && planned < done ? planned : done;
 }
 
 const MATCH_SYSTEM_LABELS = {

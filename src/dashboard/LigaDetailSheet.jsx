@@ -7,7 +7,7 @@ import '../styles/liga-detalje.css';
 import { EventDetailHero } from '../components/kampe/EventDetailHero';
 import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
 import { countLabel } from '../lib/danishCount';
-import { ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
+import { leagueEndedOn, ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
 import { plannedLigaRounds } from '../lib/ligaSchedule';
 
 /** Holdene på banen: din kamp i runden, når ligaen er i gang, ellers de første to hold. */
@@ -43,7 +43,7 @@ function statBoxes({ league, teamCount, matches, planned }) {
     return [
       ['Hold', String(teamCount)],
       planned && ['Runder', String(planned.rounds)],
-      ['Sluttede', shortLigaDate(league.end_date)],
+      ['Sluttede', shortLigaDate(leagueEndedOn(league))],
     ].filter(Boolean);
   }
   return [

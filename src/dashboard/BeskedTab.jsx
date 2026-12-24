@@ -1016,16 +1016,14 @@ export function BeskedTab({ user, showToast, setTab }) {
           emptyText={
             groupText
               ? groupText.empty
-              : (
+              : chatIsBlocked ? 'Ingen beskeder' : (
                 <>
                   {`Start samtalen med ${getName(selectedId)}`}
-                  {chatIsBlocked ? null : (
-                    <span className="pm-chat-starters">
-                      {chatStarters(otherProfile || profiles[selectedId]).map((text) => (
-                        <button key={text} type="button" onClick={() => handleInputChange(text)}>{text}</button>
-                      ))}
-                    </span>
-                  )}
+                  <span className="pm-chat-starters">
+                    {chatStarters(otherProfile || profiles[selectedId]).map((text) => (
+                      <button key={text} type="button" onClick={() => handleInputChange(text)}>{text}</button>
+                    ))}
+                  </span>
                 </>
               )
           }

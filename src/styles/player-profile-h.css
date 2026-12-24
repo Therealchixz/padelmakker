@@ -44,3 +44,13 @@
   color: var(--pm-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
 }
 .pm-pp-action--main { border-color: transparent; background: var(--pm-lime); color: var(--pm-on-lime); }
+
+/* I stedet for knapperne, når man selv har blokeret spilleren. */
+.pm-player-profile-blocked {
+  margin: 0;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--pm-border);
+  color: var(--pm-text-mid);
+  font-size: 14px;
+  line-height: 1.45;
+}

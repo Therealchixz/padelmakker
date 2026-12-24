@@ -20,7 +20,7 @@ import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { matchTimeLabel, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { matchPlayerActions } from '../lib/matchLifecycle';
-import { regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
+import { otherRegionLabel, regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
 import { createNotification } from '../lib/notifications';
@@ -1073,7 +1073,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .filter((r) => !(r.players || []).some((pl) => String(pl.userId) === String(user?.id)))
       .filter((r) => !r.date || r.date >= today)
       .filter(fitsMyLevel)
-      .sort((a, b) => `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`))
+      // Kampe i din egen region først. De andre vises med regionens navn, så man kan se, at der er langt.
+      .map((r) => ({ ...r, awayRegion: otherRegionLabel(r.creatorArea, user?.area) }))
+      .sort((a, b) => (
+        Number(Boolean(a.awayRegion)) - Number(Boolean(b.awayRegion))
+        || `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`)
+      ))
       .slice(0, 3);
   }, [openMatchFeed, user]);
 
@@ -1377,6 +1382,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                           {[0, 1, 2, 3].map((n) => <span key={n} className={n < (row.playerCount || 0) ? 'is-on' : ''} />)}
                         </span>
                         {lvl ? <span>{lvl}</span> : null}
+                        {row.awayRegion ? <span>{row.awayRegion}</span> : null}
                       </span>
                     </span>
                     <span className="pm-home-open-cta">Tilmeld mig</span>

@@ -694,9 +694,15 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const setTab = useCallback((tabId, opts = {}) => {
     const raw = opts.search != null ? String(opts.search) : "";
     const q = raw ? (raw.startsWith("?") ? raw : `?${raw}`) : "";
-    // Vaelges noget i et aabent ark (fx Spil), erstatter vi arkets tilbage-skridt, saa tilbage ikke skal trykkes to gange.
-    const replace = opts.replace ?? isOnOverlayHistoryEntry();
-    navigate(`/dashboard/${tabId}${q}`, { ...(opts.state != null ? { state: opts.state } : {}), ...(replace ? { replace: true } : {}) });
+    const go = () => {
+      // Vaelges noget i et aabent ark (fx Spil), erstatter vi arkets tilbage-skridt, saa tilbage ikke skal trykkes to gange.
+      const replace = opts.replace ?? isOnOverlayHistoryEntry();
+      navigate(`/dashboard/${tabId}${q}`, { ...(opts.state != null ? { state: opts.state } : {}), ...(replace ? { replace: true } : {}) });
+    };
+    // Er man i gang med at rette noget, spørger formularen, før det går tabt.
+    if (backStack().askBeforeLeaving(go)) return false;
+    go();
+    return true;
   }, [navigate]);
 
   useEffect(() => {
@@ -1318,17 +1324,17 @@ export function DashboardPage({ user, onLogout, showToast }) {
     const isCurrentTab = tab === tabId;
     if (isMobileView && isCurrentTab && !location.state?.skaerm && shouldScrollDashboardToTopOnTabReselect()) {
       scrollDashboardToTop('smooth');
-      return;
+      return true;
     }
     // Fra en hovedside til en anden lægges der ikke et nyt skridt: tilbage fører altid til Hjem og
     // derefter ud af appen, ikke gennem alle de faner, man har trykket på (Androids retningslinje).
     const fromMainScreen = MAIN_SCREENS.includes(location.pathname) && location.pathname !== '/dashboard/hjem';
     if (fromMainScreen && tabId === 'hjem' && backStack().previousPath() === '/dashboard/hjem') {
       goBack('/dashboard/hjem');
-      return;
+      return true;
     }
     // Som i andre apps: fanen åbner der, hvor man slap den. Et tryk til går til toppen.
-    setTab(tabId, { state: { keepScroll: true }, ...(fromMainScreen || isCurrentTab ? { replace: true } : {}) });
+    return setTab(tabId, { state: { keepScroll: true }, ...(fromMainScreen || isCurrentTab ? { replace: true } : {}) });
   }, [tab, isMobileView, setTab, location.pathname, location.state, goBack]);
 
   const hideMobileBottomNavForKampeDetail = isMobileView && isKampeDetailRoute(location.pathname);
