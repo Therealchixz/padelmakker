@@ -42,11 +42,12 @@ test('en besked om en kamp siger, hvilken kamp det er', () => {
 });
 
 test('en turnering startes ikke ved et fejltryk, og slet ikke dagen før', () => {
-  const t = { name: 'Juleturnering', tournament_date: '2026-12-26', player_slots: 8 };
+  const t = { name: 'Juleturnering', tournament_date: '2026-12-26', player_slots: 8, format: 'americano', rounds: 7, points_per_match: 16, duration_minutes: 90 };
   assert.match(americanoStartQuestion(t, 8, '2026-12-23'), /skal først spilles lørdag 26\. dec\. Vil du starte den allerede nu\?/);
   assert.match(americanoStartQuestion(t, 8, '2026-12-26'), /Er alle klar\?/);
   // Mangler der nogen, siger den, hvordan det bliver uden dem.
-  assert.match(americanoStartQuestion(t, 7, '2026-12-26'), /I bliver 7 spillere på 1 bane, og 3 sidder over ad gangen\./);
+  assert.match(americanoStartQuestion(t, 7, '2026-12-26'), /I bliver 7 spillere på 1 bane, og 3 sidder over ad gangen\. Det giver 7 runder på ca\. 63 min\. Du kan fortryde/);
+  assert.match(americanoStartQuestion({ ...t, rounds: 5, duration_minutes: 60 }, 7, '2026-12-26'), /Når I det ikke, kan du slutte før tid\./);
   assert.match(read('src/features/americano/AmericanoTab.tsx'), /ask\(\{ message: americanoStartQuestion\(t, players\)/);
 });
 
