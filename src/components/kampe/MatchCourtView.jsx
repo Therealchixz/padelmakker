@@ -13,6 +13,7 @@ import {
 } from '../../lib/matchPlayerCourtSide';
 import { kampeCount } from '../../lib/danishCount';
 import { canRemoveGuest, hasGuest, isGuestPlayer } from '../../lib/matchGuests';
+import { DELETED_PLAYER_NAME, isDeletedPlayer } from '../../lib/deletedPlayer';
 
 const SLOTS_PER_TEAM = 2;
 
@@ -85,8 +86,22 @@ export function MatchCourtView({
     );
   };
 
+  // Spilleren har slettet sin konto: kampen står der stadig, men der er ingen profil at åbne.
+  const renderDeletedSlot = (player, side) => (
+    <div key={player.id || `slettet-${side}`} className="pm-kd-slot">
+      <div className="pm-kd-slot-main">
+        <AvatarCircle avatar={null} name={DELETED_PLAYER_NAME} size={43} emojiSize="18px" />
+        <div className="pm-kd-slot-copy">
+          <span className="pm-kd-slot-name pm-kd-slot-name--guest">{DELETED_PLAYER_NAME}</span>
+          <div className="pm-kd-slot-side">{courtSideLabel(side)}</div>
+        </div>
+      </div>
+    </div>
+  );
+
   const renderPlayerSlot = (player, teamNum, side) => {
     if (isGuestPlayer(player)) return renderGuestSlot(player, side);
+    if (isDeletedPlayer(player)) return renderDeletedSlot(player, side);
     const prof = profilesById[String(player.user_id)];
     const games = Number(prof?.games_played) || 0;
     const otherTeam = teamNum === 1 ? 2 : 1;

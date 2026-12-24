@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 192 |
-| ...med en identisk fil i `supabase/sql/` | 146 |
+| Funktioner i migrations (= i drift) | 193 |
+| ...med en identisk fil i `supabase/sql/` | 147 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -40,6 +40,7 @@ kan efterprøves direkte mod den kørende database.
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_skip_duplicate_match_notification` | `00000000000000_baseline_schema.sql` | — | — |
+| `_team_name_without_player` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | — |
 | `add_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `admin_adjust_americano_elo` | `00000000000000_baseline_schema.sql` | `admin_adjust_americano_elo.sql` | — |
 | `admin_adjust_elo` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 8 |
@@ -91,7 +92,7 @@ kan efterprøves direkte mod den kørende database.
 | `create_notifications_for_users` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | 4 |
 | `create_play_intent` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `create_rating_admin_flag` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
-| `delete_my_account` | `20261217062525_delete_my_account.sql` | `delete_my_account.sql` | — |
+| `delete_my_account` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 1 |
 | `detect_and_flag_suspicious_2v2_match` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `discovery_notifications_today_count` | `00000000000000_baseline_schema.sql` | `discovery_notification_limits.sql` | 1 |
 | `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 2 |
@@ -119,7 +120,7 @@ kan efterprøves direkte mod den kørende database.
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
 | `glicko2_shadow_update_one` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
-| `guard_americano_complete_transition` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
+| `guard_americano_complete_transition` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 1 |
 | `guard_americano_participant_insert` | `00000000000000_baseline_schema.sql` | `harden_kampe_lifecycle_guards.sql` | — |
 | `guard_league_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_league_teams_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |

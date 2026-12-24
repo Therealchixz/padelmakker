@@ -5,6 +5,7 @@
 import { ChevronRight } from 'lucide-react';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { CreatorTag } from '../components/kampe/CreatorTag';
+import { firstNameOrDeleted } from '../lib/deletedPlayer';
 import { groupByDivision, leagueScoreFrom } from '../lib/ligaStandings';
 import '../styles/kampdetalje.css';
 import '../styles/liga-detalje.css';
@@ -30,7 +31,7 @@ export function TeamAvatars({ team, size = 38 }) {
 
 /** "Dig og Jonas Kvist" (én selv først). */
 export function teamPlayersLabel(team, userId, { firstNames = false } = {}) {
-  const short = (name) => (firstNames ? String(name || '?').trim().split(/\s+/)[0] : name || '?');
+  const short = (name) => (firstNames ? firstNameOrDeleted(name) : name || '?');
   const names = [1, 2].map((n) => (same(team?.[`player${n}_id`], userId) ? 'Dig' : short(team?.[`player${n}_name`])));
   if (names[1] === 'Dig') names.reverse();
   return names.join(' og ');

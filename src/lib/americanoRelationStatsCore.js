@@ -71,8 +71,9 @@ export function aggregateAmericanoRelationStats({
   pointsPerMatchByTournamentId,
   userId,
 }) {
+  // Slettede spillere har ingen konto og tæller ikke med som makker eller modstander.
   const participantUserById = new Map(
-    (participants || []).map((p) => [p.id, String(p.user_id)]),
+    (participants || []).filter((p) => p.user_id != null).map((p) => [p.id, String(p.user_id)]),
   );
   const metaByUserId = new Map();
   for (const p of participants || []) {

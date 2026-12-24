@@ -1490,7 +1490,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                   meta: formatTimeAgo(row.created_at),
                   title: (
                     <>
-                      <span className="pm-home-feed-name" onClick={() => setViewPlayer(player)} style={{ cursor: "pointer", fontWeight: 700 }}>{row.name}</span> vandt en {formatLabel}
+                      {row.userId
+                        ? <span className="pm-home-feed-name" onClick={() => setViewPlayer(player)} style={{ cursor: "pointer", fontWeight: 700 }}>{row.name}</span>
+                        : <span style={{ fontWeight: 700 }}>{row.name}</span>} vandt en {formatLabel}
                     </>
                   ),
                   subtitle: row.tournamentName ? `"${row.tournamentName}"` : null,

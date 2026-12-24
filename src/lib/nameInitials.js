@@ -1,9 +1,12 @@
+import { isDeletedPlayerName } from './deletedPlayer.js';
+
 /**
  * Forbogstaver til en rund avatar: "Sofie Holm Jensen" → "SJ", "Mike" → "M".
  * Bruges, når en spiller ikke har et billede (ejeren 16. dec. 2026: forbogstaver
- * siger mere end det samme ketsjer-ikon på alle).
+ * siger mere end det samme ketsjer-ikon på alle). En slettet spiller får ingen, så ikonet vises.
  */
 export function nameInitials(name) {
+  if (isDeletedPlayerName(name)) return '';
   const parts = String(name || '')
     .trim()
     .split(/\s+/)

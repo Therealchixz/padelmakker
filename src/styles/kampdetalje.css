@@ -465,7 +465,7 @@
 /* Har spilleren intet billede, står forbogstaverne i en fyldt cirkel, som på kampkortene. */
 .pm-kd-slot .pm-avatar-circle,
 .pm-kd-avstack .pm-avatar-circle,
-.pm-ld-avs .pm-avatar-circle { background: var(--pm-ink); }
+.pm-ld-avs .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
 .pm-kd-slot .pm-avatar-initials,
 .pm-kd-avstack .pm-avatar-initials,
 .pm-ld-avs .pm-avatar-initials { color: #fff; }

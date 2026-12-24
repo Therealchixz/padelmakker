@@ -3,7 +3,8 @@ import { Plus, X } from 'lucide-react'
 import '../../styles/kampdetalje.css'
 import { resolveCourtNameDirectionsQuery } from '../../lib/kampeListFilterCore'
 import { isAvatarUrl } from '../../lib/avatarUpload'
-import { isDefaultAvatar } from '../../components/PadelRacketIcon'
+import { PadelRacketIcon, isDefaultAvatar } from '../../components/PadelRacketIcon'
+import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
 import { nameInitials } from '../../lib/nameInitials'
 import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose'
 import { KampeCreateHeader } from '../../components/kampe/KampeRedesignToolbar'
@@ -99,7 +100,7 @@ function PlayerTile({
     ) : av && !isDefaultAvatar(av) ? (
       <span>{av}</span>
     ) : (
-      <span>{nameInitials(player.name) || '?'}</span>
+      <span>{nameInitials(player.name) || <PadelRacketIcon size={24} />}</span>
     )
 
   const avatarEl = (
@@ -132,7 +133,7 @@ function PlayerTile({
         </button>
       ) : null}
       <span className={`pm-americano-v2-detail-player-name${player.isMe ? ' pm-americano-v2-detail-player-name--me' : ''}`}>
-        {player.name.split(' ')[0]}
+        {firstNameOrDeleted(player.name)}
         {player.isMe ? ' (dig)' : ''}
         {player.isCreator ? <CreatorTag /> : null}
       </span>
