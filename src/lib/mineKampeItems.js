@@ -87,7 +87,7 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
       whenLabel: [cap(mineDayWord(date, false, todayYmd)), time ? `kl. ${time}` : null].filter(Boolean).join(' '),
       title: t.name || tag,
       subtitle: '',
-      status: t.status === 'playing' ? 'I gang' : 'Tilmeldt',
+      status: t.status === 'playing' ? 'I gang' : t.asked ? 'Er du med?' : 'Tilmeldt',
       sortKey: `${date} ${time}`,
     });
   }

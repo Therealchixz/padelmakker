@@ -7,6 +7,7 @@
 .pm-ar-who { display: flex; align-items: center; gap: 8px; }
 .pm-ar-who > span:last-child { min-width: 0; }
 .pm-ar-table .pm-ar-quiet { color: var(--pm-text-mid); font-weight: 500; }
+.pm-ar-after { font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--pm-text); }
 .pm-ar-elo { display: block; font-weight: 700; }
 .pm-ar-elo--up { color: var(--pm-green); }
 .pm-ar-elo--down { color: var(--pm-loss); }

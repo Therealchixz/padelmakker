@@ -34,6 +34,12 @@ test('turneringer: kommende er tilmeldte og i gang; afsluttede står under Spill
   assert.equal(played[0].kind, 'americano');
 });
 
+test('har opretteren sat dig på en turnering, står der "Er du med?" indtil du svarer', () => {
+  const t = { id: 'a1', name: 'Fredags-Americano', tournament_date: '2026-12-19', time_slot: '18:00', status: 'registration', format: 'americano' };
+  assert.equal(buildMineOtherItems({ tournaments: [{ ...t, asked: true }] }, TODAY).upcoming[0].status, 'Er du med?');
+  assert.equal(buildMineOtherItems({ tournaments: [{ ...t, asked: false }] }, TODAY).upcoming[0].status, 'Tilmeldt');
+});
+
 test('liga: ventende kampe er kommende, rapporterede er spillede med vundet/tabt', () => {
   const teams = [{ id: 't1', name: 'Smash Brothers', league_id: 'L1', leagues: { id: 'L1', name: 'Nordjysk Liga', status: 'active' } }];
   const { upcoming, played } = buildMineOtherItems({

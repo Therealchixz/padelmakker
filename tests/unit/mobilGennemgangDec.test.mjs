@@ -16,7 +16,7 @@ test('Hjem viser de samme tal som Profil (kamphistorikken først)', async () => 
 
 test('Dine kommende: "Tilmeldt" og intet dobbelt formatnavn', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
-  assert.match(s, /const statusLabel = t\.status === 'playing' \? 'I gang' : 'Tilmeldt';/);
+  assert.match(s, /const statusLabel = t\.status === 'playing' \? 'I gang' : r\.accepted === false \? 'Er du med\?' : 'Tilmeldt';/);
   assert.doesNotMatch(s, /\{it\.tag\} · \{it\.title\}<\/span>/);
   assert.match(s, /function homeRowLabel\(it\)/);
   assert.match(s, /if \(tag && name\.includes\(tag\)\) return it\.title;/);

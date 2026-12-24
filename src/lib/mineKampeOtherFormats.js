@@ -12,7 +12,7 @@ export async function fetchMineOtherItems(userId) {
   if (!userId) return EMPTY_MINE_OTHER;
   const [amRes, ltRes] = await Promise.all([
     supabase.from('americano_participants')
-      .select('americano_tournaments!inner(id, name, tournament_date, time_slot, status, format, completed_at)')
+      .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format, completed_at)')
       .eq('user_id', userId)
       .limit(60),
     supabase.from('league_teams')
@@ -22,7 +22,7 @@ export async function fetchMineOtherItems(userId) {
   ]);
   if (amRes.error) throw amRes.error;
   if (ltRes.error) throw ltRes.error;
-  const tournaments = (amRes.data || []).map((r) => r.americano_tournaments).filter(Boolean);
+  const tournaments = (amRes.data || []).filter((r) => r.americano_tournaments).map((r) => ({ ...r.americano_tournaments, asked: r.accepted === false }));
   const teams = ltRes.data || [];
   let leagueMatches = [];
   const teamNames = {};

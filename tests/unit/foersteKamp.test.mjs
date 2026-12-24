@@ -135,5 +135,5 @@ test('"Tilmeld mig" på Velkommen spørger om holdet på kampens side', () => {
 test('cookie-linjen dækker hverken "Næste" eller menuen for en ny spiller', () => {
   assert.equal(read('src/styles/opret-trin.css').match(/\.pm-trin-foot \{[^}]*--pm-cookie-bar-h/g)?.length, 2);
   assert.match(read('src/responsive.css'), /\.pm-mobile-bottom-nav \{[^}]*bottom: var\(--pm-cookie-bar-h, 0px\)/);
-  assert.match(read('src/styles/kampdetalje.css'), /\.pm-kd-primary \{[^}]*--pm-cookie-bar-h/);
+  assert.match(read('src/styles/kampdetalje.css'), /\.pm-kd-primary,\s*\.pm-kampe-v2-detail-page \.pm-kd-answer \{[^}]*--pm-cookie-bar-h/);
 });

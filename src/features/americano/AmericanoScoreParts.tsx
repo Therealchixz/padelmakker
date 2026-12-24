@@ -11,6 +11,7 @@ import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
 import { americanoMatchScore, americanoRounds } from '../../lib/americanoStandings.js'
 import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
+import { isGuestPlayer } from '../../lib/matchGuests.js'
 import type { AmericanoMatchRow } from './types'
 
 /** En deltager med det navn og billede, vi viser. */
@@ -19,6 +20,8 @@ export type AmericanoPerson = {
   user_id: string
   display_name: string
   avatar?: string | null
+  /** En ven uden appen. */
+  is_guest?: boolean | null
 }
 
 export type AmericanoStandingRow = {
@@ -98,13 +101,14 @@ export function AmericanoStandings({
       </div>
       {rows.map((row) => {
         const mine = row.id === myId
-        const small = [mine ? 'Dig' : '', note?.(row) ?? ''].filter(Boolean).join(' · ')
+        const guest = isGuestPlayer(people.get(row.id))
+        const small = guest ? 'Uden appen' : [mine ? 'Dig' : '', note?.(row) ?? ''].filter(Boolean).join(' · ')
         const content = (
           <>
             <span className="pm-ld-rank">{started ? row.rank : '–'}</span>
             <span className="pm-ld-table-name pm-ar-who">
               <span className="pm-ld-avs" aria-hidden>
-                <AvatarCircle avatar={people.get(row.id)?.avatar} name={row.name} size={32} emojiSize="14px" />
+                <AvatarCircle avatar={people.get(row.id)?.avatar} name={row.name} size={32} emojiSize="14px" guest={guest} />
               </span>
               <span>
                 <b>{row.name}</b>
@@ -115,7 +119,7 @@ export function AmericanoStandings({
             <b className="pm-ld-points">{row.points}</b>
           </>
         )
-        // En slettet spiller har ingen statistik at åbne.
+        // En slettet spiller og en ven uden appen har ingen statistik at åbne.
         if (!row.userId) return <div key={row.id} className="pm-ld-table-row is-static">{content}</div>
         return (
           <button
@@ -261,7 +265,7 @@ export function AmericanoMyMatch({
         <span className="pm-kd-avstack">
           <span className="pm-ld-avs" aria-hidden>
             {ids.map((id) => (
-              <AvatarCircle key={id} avatar={people.get(id)?.avatar} name={people.get(id)?.display_name || ''} size={44} emojiSize="18px" />
+              <AvatarCircle key={id} avatar={people.get(id)?.avatar} name={people.get(id)?.display_name || ''} size={44} emojiSize="18px" guest={isGuestPlayer(people.get(id))} />
             ))}
           </span>
         </span>

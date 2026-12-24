@@ -138,7 +138,7 @@ async function fetchHomeUpcomingItems(userId) {
       .order('date', { referencedTable: 'matches', ascending: true })
       .limit(8),
     supabase.from('americano_participants')
-      .select('americano_tournaments!inner(id, name, tournament_date, time_slot, status, format)')
+      .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format)')
       .eq('user_id', userId)
       .gte('americano_tournaments.tournament_date', todayYMD)
       .neq('americano_tournaments.status', 'completed')
@@ -179,7 +179,8 @@ async function fetchHomeUpcomingItems(userId) {
     if (!t) continue;
     const fmt = String(t.format || '').toLowerCase() === 'mexicano' ? 'Mexicano' : 'Americano';
     // Du står på listen, fordi du er tilmeldt: "Tilmeldt" før start, "I gang" når den spilles.
-    const statusLabel = t.status === 'playing' ? 'I gang' : 'Tilmeldt';
+    // Har opretteren sat dig på, skal du selv svare først.
+    const statusLabel = t.status === 'playing' ? 'I gang' : r.accepted === false ? 'Er du med?' : 'Tilmeldt';
     items.push({
       key: `am-${t.id}`, kind: 'americano', when: homeNextWhen(t.tournament_date, t.time_slot), tone: theme.warm, bg: theme.warmBg, badge: homeDayMonBadge(t.tournament_date), sortKey: `${t.tournament_date} ${t.time_slot || ''}`,
       title: <strong style={{ fontWeight: 700 }}>{t.name || fmt}</strong>, titleText: t.name || fmt, tag: fmt,
@@ -545,7 +546,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .neq('change', 0).not('change', 'is', null).neq('result', 'adjustment')
           .order('created_at', { ascending: false, nullsFirst: false }).limit(100),
         supabase.from('americano_tournaments')
-          .select('id, name, tournament_date, updated_at, format').eq('status', 'completed')
+          // Dem, der kun er for de inviterede, står ikke i aktiviteten for alle.
+          .select('id, name, tournament_date, updated_at, format').eq('status', 'completed').not('is_public', 'is', false)
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('leagues')
           .select('id, name, updated_at, points_win, points_draw, points_loss, match_system').eq('status', 'completed')
@@ -554,7 +556,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .select('id, creator_id, date, time, time_end, court_name, level_range, created_at').eq('status', 'open')
           .gte('date', today).order('created_at', { ascending: false }).limit(5),
         supabase.from('americano_tournaments')
-          .select('id, name, tournament_date, time_slot, player_slots, court_id, court_name, creator_id, created_at, format').eq('status', 'registration')
+          .select('id, name, tournament_date, time_slot, player_slots, court_id, court_name, creator_id, created_at, format').eq('status', 'registration').not('is_public', 'is', false)
           .order('created_at', { ascending: false }).limit(5),
         supabase.from('profiles')
           .select('id, full_name, name, avatar, level, area, intent_now, seeking_match_at, match_search_prefs, makker_search_prefs')

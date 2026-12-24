@@ -30,7 +30,7 @@ export async function fetchOpenEvents(userId) {
   const tournaments = tournamentRes.data || [];
   const leagues = leagueRes.data || [];
   const [participants, teams] = await Promise.all([
-    fetchRowsInChunks(supabase, 'americano_participants', 'tournament_id', tournaments.map((t) => t.id), 'tournament_id, user_id, display_name, joined_at'),
+    fetchRowsInChunks(supabase, 'americano_participants', 'tournament_id', tournaments.map((t) => t.id), 'tournament_id, user_id, display_name, joined_at, is_guest, accepted'),
     fetchRowsInChunks(supabase, 'league_teams', 'league_id', leagues.map((l) => l.id), 'id, league_id, player1_id, player2_id, status'),
   ]);
   const profilesById = await fetchProfilesByIdMap([

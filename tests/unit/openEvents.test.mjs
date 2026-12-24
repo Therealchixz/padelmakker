@@ -49,6 +49,22 @@ test('er man kun spurgt som makker, er man ikke med i ligaen endnu', () => {
   assert.equal(buildOpenEvents(raw, 'a').leagues[0].joined, true);
 });
 
+test('venner uden appen tæller med på pladserne, og den, opretteren har sat på, bliver spurgt', () => {
+  const events = buildOpenEvents({
+    ...raw,
+    participants: [
+      { tournament_id: 't1', user_id: 'a', display_name: 'Anders', joined_at: '1', is_guest: false, accepted: true },
+      { tournament_id: 't1', user_id: null, display_name: 'Morten', joined_at: '2', is_guest: true, accepted: true },
+      { tournament_id: 't1', user_id: 'me', display_name: 'Mig', joined_at: '3', is_guest: false, accepted: false },
+    ],
+  }, 'me');
+  const [t1] = events.tournaments;
+  assert.equal(t1.left, 1);
+  assert.equal(t1.asked, true);
+  assert.deepEqual(t1.participants.map((p) => [p.display_name, p.is_guest]), [['Anders', false], ['Morten', true], ['Mig', false]]);
+  assert.equal(buildOpenEvents(raw, 'a').tournaments[0].asked, false);
+});
+
 test('søgning og filtre gælder også turneringer og ligaer', () => {
   const events = buildOpenEvents(raw, 'me');
   const ids = (opts) => {

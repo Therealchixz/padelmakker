@@ -25,6 +25,17 @@ export function getMexicanoTotalRounds(playerCount, passes = 1) {
 }
 
 /**
+ * Runderne i en Mexicano: det antal, der er valgt, eller normal/dobbelt længde (før 24. dec. 2026).
+ *
+ * @param {{ rounds?: number | null, opponent_passes?: number | null }} tournament
+ * @param {number} playerCount
+ */
+export function mexicanoRounds(tournament, playerCount) {
+  const chosen = Number(tournament?.rounds)
+  return chosen > 0 ? chosen : getMexicanoTotalRounds(playerCount, Number(tournament?.opponent_passes) === 2 ? 2 : 1)
+}
+
+/**
  * @param {string} format
  */
 export function isMexicanoFormat(format) {
@@ -201,9 +212,8 @@ export function buildMexicanoRoundMatch(params) {
  * @returns {import('../features/americano/types').AmericanoMatchInsert[] | null}
  */
 export function buildNextMexicanoRoundIfReady(tournament, participantIdsInJoinOrder, matches, pointsPerMatch) {
-  const passes = Number(tournament.opponent_passes) === 2 ? 2 : 1
   const courts = Math.max(1, Number(tournament.courts_per_round) || 1)
-  const totalRounds = getMexicanoTotalRounds(participantIdsInJoinOrder.length, passes)
+  const totalRounds = mexicanoRounds(tournament, participantIdsInJoinOrder.length)
   const maxRound = getMaxRoundNumber(matches)
 
   if (maxRound >= totalRounds) return null
@@ -227,25 +237,21 @@ export function buildNextMexicanoRoundIfReady(tournament, participantIdsInJoinOr
  * @param {string} tournamentId
  * @param {string[]} participantIdsInJoinOrder
  * @param {number} pointsPerMatch
- * @param {number} [passes]
  * @param {number} [courtsPerRound]
  */
 export function buildMexicanoStartRoundRows(
   tournamentId,
   participantIdsInJoinOrder,
   pointsPerMatch,
-  passes = 1,
   courtsPerRound = 1,
 ) {
-  const p = passes === 2 ? 2 : 1
-  const totalRounds = getMexicanoTotalRounds(participantIdsInJoinOrder.length, p)
   const rows = buildMexicanoRoundMatches({
     tournamentId,
     roundNumber: 1,
     participantIdsInJoinOrder,
     priorMatches: [],
     pointsPerMatch,
-    totalRounds,
+    totalRounds: 1,
     courtsPerRound,
   })
   if (!rows.length) throw new Error('Kunne ikke oprette Mexicano runde 1')

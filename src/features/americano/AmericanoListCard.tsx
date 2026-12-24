@@ -1,6 +1,7 @@
 import { KampeCard, seatsLabel } from '../../components/kampe/KampeCard'
 import { listDateParts } from '../../components/kampe/listDateParts.js'
 import { formatTimeSlotDa } from '../../lib/matchDisplayUtils'
+import { isGuestPlayer } from '../../lib/matchGuests.js'
 import { levelRangeText } from '../../lib/padelLevelUtils'
 import { shownTotalRounds, getAmericanoTournamentMeta, getTournamentFormatLabel } from './americanoDisplayUtils'
 import type { AmericanoTournament } from './types'
@@ -10,6 +11,7 @@ type ParticipantPreview = {
   user_id: string
   display_name: string
   avatar?: string | null
+  is_guest?: boolean | null
 }
 
 type Props = {
@@ -20,6 +22,8 @@ type Props = {
   participants: ParticipantPreview[]
   status: 'registration' | 'playing' | 'completed'
   joined?: boolean
+  /** Opretteren har sat dig på, og du har ikke svaret endnu. */
+  asked?: boolean
   tournamentFull?: boolean
   liveRound?: number | null
   roundProgress?: {
@@ -56,6 +60,7 @@ export function AmericanoListCard({
   participants,
   status,
   joined = false,
+  asked = false,
   tournamentFull = false,
   liveRound = null,
   roundProgress = null,
@@ -88,9 +93,11 @@ export function AmericanoListCard({
     ? { label: 'Se resultat', secondary: true }
     : isPlaying
       ? { label: 'Se stillingen', secondary: true }
-      : joined || isFull
-        ? { label: 'Se turneringen', secondary: true }
-        : { label: 'Tilmeld mig' }
+      : asked
+        ? { label: 'Svar' }
+        : joined || isFull
+          ? { label: 'Se turneringen', secondary: true }
+          : { label: 'Tilmeld mig' }
 
   return (
     <KampeCard
@@ -102,10 +109,10 @@ export function AmericanoListCard({
       tags={[
         { label: getTournamentFormatLabel(tournament.format) },
         ...(isPlaying ? [{ label: 'I gang', tone: 'live' as const }] : []),
-        ...(joined && !isCompleted ? [{ label: 'Du er med', tone: 'mine' as const }] : []),
+        ...(joined && !isCompleted ? [{ label: asked ? 'Er du med?' : 'Du er med', tone: 'mine' as const }] : []),
       ]}
       detail={detail}
-      people={participants.map((p) => ({ id: p.user_id, name: p.display_name, avatar: p.avatar }))}
+      people={participants.map((p) => ({ id: p.user_id, name: p.display_name, avatar: p.avatar, guest: isGuestPlayer(p) }))}
       seats={
         isCompleted || isPlaying
           ? delta != null

@@ -3,7 +3,7 @@ export type AmericanoPlayerSlots = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 1
 export type AmericanoPoints = 16 | 24 | 32
 export type AmericanoStatus = 'registration' | 'playing' | 'completed'
 
-/** 1 = normal længde; 2 = rundeplanen køres to gange (længere, flere modstander-/makker-møder) */
+/** 1 = normal længde; 2 = dobbelt. Fra før 24. dec. 2026, hvor man ikke kunne vælge antallet af runder. */
 export type AmericanoOpponentPasses = 1 | 2
 
 export type AmericanoTournamentFormat = 'americano' | 'mexicano'
@@ -21,6 +21,8 @@ export type AmericanoTournament = {
   courts_per_round?: number | null
   points_per_match: AmericanoPoints
   opponent_passes?: AmericanoOpponentPasses | null
+  /** Det valgte antal runder. Tom på turneringer fra før 24. dec. 2026 (se plannedRounds). */
+  rounds?: number | null
   format?: AmericanoTournamentFormat | null
   description: string | null
   status: AmericanoStatus
@@ -44,6 +46,10 @@ export type AmericanoParticipant = {
   user_id: string | null
   display_name: string
   joined_at: string
+  /** En ven uden appen: kun et navn, ingen user_id. */
+  is_guest?: boolean | null
+  /** false: opretteren har sat spilleren på, og han eller hun har ikke svaret endnu. */
+  accepted?: boolean | null
 }
 
 export type AmericanoMatchRow = {

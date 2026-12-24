@@ -27,7 +27,7 @@ export function seatsLabel(left) {
  *   meta?: string,
  *   tags?: { label: string, tone?: 'mine' | 'live' | 'neutral' }[],
  *   detail?: string,
- *   people?: { id?: string, name?: string, avatar?: string | null }[],
+ *   people?: { id?: string, name?: string, avatar?: string | null, guest?: boolean }[],
  *   emptySeats?: number,
  *   seats?: string,
  *   seatsTone?: 'open' | 'quiet',
@@ -91,7 +91,7 @@ export function KampeCard({
           {faces.length + empties > 0 ? (
             <span className="pm-kc-people" aria-hidden>
               {faces.map((p, i) => (
-                <AvatarCircle key={p.id || `${p.name}-${i}`} avatar={p.avatar} name={p.name} size={32} emojiSize="15px" />
+                <AvatarCircle key={p.id || `${p.name}-${i}`} avatar={p.avatar} name={p.name} size={32} emojiSize="15px" guest={p.guest} />
               ))}
               {more > 0 ? <span className="pm-kc-more">+{more}</span> : null}
               {Array.from({ length: empties }, (_, i) => <span key={`tom-${i}`} className="pm-kc-seat" />)}

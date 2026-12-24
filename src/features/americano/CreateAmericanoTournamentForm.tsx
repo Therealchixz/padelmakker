@@ -4,17 +4,23 @@ import {
   Forhaandsvisning, Hvor, Kort, Niveau, PadelBaner, Pris, RetListe, RundKnap, Segment, SkiftRaekke, TekstFelt, tidTekst, Tidspunkt, ValgKort, VARIGHEDER,
 } from '../../components/opret/OpretDele'
 import { OpretTrin, useOpretTrin } from '../../components/opret/OpretTrin'
+import { SpillerFelt, SpillerRaekke } from '../../components/opret/SpillerFelt'
+import { addAmericanoPlayers, asParticipants, typedName, type NewPlayer } from '../../lib/americanoPlayers.js'
+import { benchCountPerRound, recommendedCourtsPerRound } from '../../lib/americanoRoundRobinSchedule'
+import { countLabel } from '../../lib/danishCount'
 import { chosenVenue, myLevelRange, timeError, venueError } from '../../lib/matchCreateRow'
 import { getMatchVenueOptions } from '../../lib/matchVenueOptions'
+import { sendMatchNoticePushes } from '../../lib/notifications'
 import { priceNumber, priceWithPayment } from '../../lib/opretPris'
 import { nextStart, spanText, suggestedName } from '../../lib/opretTid'
-import { levelRangeText } from '../../lib/padelLevelUtils'
+import { levelRangeText, PLAYTOMIC_LEVEL_MAX, PLAYTOMIC_LEVEL_MIN } from '../../lib/padelLevelUtils'
 import { sanitizeText } from '../../lib/platformUtils'
 import { supabase } from '../../lib/supabase'
+import { gamesEach, minutesPerRound, roundChoices } from '../../lib/turneringRunder.js'
 import { mapUserFacingError } from '../../lib/userFacingErrors'
 import { AmericanoListCard } from './AmericanoListCard'
-import { getCreateFormSchedulePreview, getTournamentFormatLabel, recommendedCourtsPerRound } from './americanoDisplayUtils'
-import type { AmericanoOpponentPasses, AmericanoPlayerSlots, AmericanoPoints, AmericanoTournament, AmericanoTournamentFormat } from './types'
+import { getTournamentFormatLabel } from './americanoDisplayUtils'
+import type { AmericanoPlayerSlots, AmericanoPoints, AmericanoTournament, AmericanoTournamentFormat } from './types'
 
 type Props = {
   userId: string
@@ -23,7 +29,8 @@ type Props = {
   /** Spillerens eget niveau, som turneringen er for, hvis man ikke vælger andet. */
   level?: number | null
   courts: { id: string; name: string }[]
-  onCreated: (tournament: AmericanoTournament) => Promise<void> | void
+  /** `people`: dem, opretteren har sat på. `failed`: turneringen blev oprettet, men de kom ikke med. */
+  onCreated: (tournament: AmericanoTournament, people: NewPlayer[], failed: boolean) => Promise<void> | void
 }
 
 type Form = {
@@ -34,7 +41,11 @@ type Form = {
   duration: number
   players: number
   points: AmericanoPoints
-  passes: AmericanoOpponentPasses
+  /** Det valgte antal runder, eller null, så længe man lader tiden bestemme. */
+  rounds: number | null
+  people: NewPlayer[]
+  /** Det navn, der er ved at blive skrevet. */
+  typed: string
   where: { has: boolean; courtId: string; customCourt: string }
   level: { way: string; min: number; max: number }
   levelOnly: boolean
@@ -47,7 +58,7 @@ type Form = {
 const WHAT = 1
 const WHEN = 2
 const PLAYERS = 3
-const WHERE = 4
+const WHO = 4
 const PLAYERS_MIN = 4
 const PLAYERS_MAX = 16
 const NAME_MAX = 60
@@ -59,7 +70,9 @@ const newForm = (level?: number | null): Form => ({
   duration: 120,
   players: 8,
   points: 16,
-  passes: 1,
+  rounds: null,
+  people: [],
+  typed: '',
   where: { has: false, courtId: '', customCourt: '' },
   level: { way: 'mine', ...myLevelRange({ level }) },
   levelOnly: false,
@@ -69,9 +82,18 @@ const newForm = (level?: number | null): Form => ({
   rules: '',
 })
 
+/** Ledige pladser, når opretteren og dem, der er sat på, har taget deres. */
+const seatsLeft = (form: Form) => form.players - 1 - form.people.length
+
+/** Må andre end dem, man selv vælger, melde sig til? */
+const isOpenToAll = (form: Form) => form.isPublic && seatsLeft(form) > 0
+
 /** Rækken i americano_tournaments ud fra det, man har valgt. */
 function buildTournamentRow(form: Form, userId: string, venues: ReturnType<typeof getMatchVenueOptions>) {
   const venue = chosenVenue(form.where, venues)
+  const open = isOpenToAll(form)
+  const { options, best, normal } = roundChoices(form)
+  const rounds = form.rounds && options.includes(form.rounds) ? form.rounds : best
   const price = priceNumber(form.price)
   return {
     creator_id: userId,
@@ -83,17 +105,20 @@ function buildTournamentRow(form: Form, userId: string, venues: ReturnType<typeo
     player_slots: form.players as AmericanoPlayerSlots,
     courts_per_round: recommendedCourtsPerRound(form.players),
     points_per_match: form.points,
-    opponent_passes: form.passes,
+    rounds,
+    // Telefoner med en ældre udgave af appen kender kun normal og dobbelt længde.
+    opponent_passes: (rounds === normal * 2 ? 2 : 1) as 1 | 2,
     format: form.format,
     description: sanitizeText(form.rules.trim()) || null,
     status: 'registration' as const,
     price_per_person: price,
     payment_method: price > 0 ? form.payment : 'free',
-    is_public: form.isPublic,
+    is_public: open,
     has_waitlist: false,
-    enforce_level_interval: form.levelOnly && form.level.way !== 'all',
-    level_min: form.level.min,
-    level_max: form.level.max,
+    enforce_level_interval: open && form.levelOnly && form.level.way !== 'all',
+    // Niveauet er til dem, man ikke kender.
+    level_min: open ? form.level.min : PLAYTOMIC_LEVEL_MIN,
+    level_max: open ? form.level.max : PLAYTOMIC_LEVEL_MAX,
     duration_minutes: form.duration,
   }
 }
@@ -104,7 +129,7 @@ const asTournament = (row: ReturnType<typeof buildTournamentRow>, id: string): A
 })
 
 /** Når runderne på den tid, der er sat af? Ellers er der en knap, som retter tiden. */
-function TimeCheck({ rounds, minutes, duration, onFix }: { rounds: number; minutes: number; duration: number; onFix: (duration: number) => void }) {
+function TimeCheck({ rounds, minutes, duration, games, onFix }: { rounds: number; minutes: number; duration: number; games: number; onFix: (duration: number) => void }) {
   const ok = minutes <= duration
   const enough = VARIGHEDER.find((v) => v.value >= minutes)
   return (
@@ -112,18 +137,18 @@ function TimeCheck({ rounds, minutes, duration, onFix }: { rounds: number; minut
       <Clock size={20} aria-hidden />
       <div>
         {rounds} runder tager ca. {spanText(minutes)}.{' '}
-        {ok ? `Det kan I nå på ${spanText(duration)}.` : `I har kun ${spanText(duration)}.`}
+        {ok ? `Det kan I nå på ${spanText(duration)}. Alle spiller ${games} kampe.` : `I har kun ${spanText(duration)}.`}
         {ok ? null : enough
           ? <button type="button" onClick={() => onFix(enough.value)}>Sæt tiden til {enough.label}</button>
-          : ' Vælg færre spillere eller færre point.'}
+          : ' Vælg færre runder eller færre point.'}
       </div>
     </div>
   )
 }
 
 /**
- * Opret Americano/Mexicano i fem trin: Hvad → Hvornår → Hvor mange → Hvor og med hvem → Se og opret
- * (forslag B, ejeren 23. dec. 2026).
+ * Opret Americano/Mexicano i fem trin: Hvad → Hvornår og hvor → Hvor mange → Hvem er med → Se og
+ * opret (forslag B, ejeren 23. dec. 2026, og "Americano for alle dine venner" 24. dec. 2026).
  */
 export function CreateAmericanoTournamentForm({ userId, displayName, avatar, level, courts, onCreated }: Props) {
   const trin = useOpretTrin(5)
@@ -133,13 +158,9 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
   const venues = useMemo(() => getMatchVenueOptions(courts), [courts])
   const row = buildTournamentRow(form, userId, venues)
   const formatName = getTournamentFormatLabel(form.format)
-  const plan = getCreateFormSchedulePreview({
-    format: form.format,
-    playerSlots: form.players,
-    courtsPerRound: row.courts_per_round,
-    opponentPasses: form.passes,
-    pointsPerMatch: form.points,
-  })
+  const bench = benchCountPerRound(form.players)
+  const left = seatsLeft(form)
+  const asked = form.people.filter((p) => p.user_id)
 
   const change = (patch: Partial<Form>) => {
     setForm((f) => ({ ...f, ...patch }))
@@ -157,7 +178,18 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
         display_name: displayName.trim() || 'Spiller',
       })
       if (joinError) console.warn('opret americano/mexicano, opretteren blev ikke meldt til:', joinError.message)
-      await onCreated(asTournament(row, data.id))
+      let failed = false
+      if (form.people.length > 0) {
+        try {
+          const added = await addAmericanoPlayers(supabase, data.id, form.people)
+          void sendMatchNoticePushes(added.notices)
+          failed = added.skipped > 0
+        } catch (err: unknown) {
+          console.error('opret americano/mexicano, spillerne:', err)
+          failed = true
+        }
+      }
+      await onCreated(asTournament(row, data.id), failed ? [] : form.people, failed)
     } catch (err: unknown) {
       console.error('opret americano/mexicano:', err)
       setError(mapUserFacingError(err, 'Kunne ikke oprette turneringen. Prøv igen.'))
@@ -167,27 +199,31 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
   }
 
   const goOn = () => {
-    const late = timeError(form)
-    const noVenue = venueError(form.where)
-    if (trin.step === WHEN && late) return setError(late)
-    if (trin.step === WHERE && noVenue) return setError(noVenue)
+    const badWhen = timeError(form) || venueError(form.where)
+    const typed = left > 0 ? typedName(form.typed) : ''
+    if (trin.step === WHEN && badWhen) return setError(badWhen)
+    if (trin.step === WHO && typed) return setError(`Tryk "Tilføj", hvis ${typed} skal med, eller slet navnet i feltet.`)
     if (trin.step < trin.total) return trin.next()
-    if (late || noVenue) {
-      trin.edit(late ? WHEN : WHERE)
-      return setError(late || noVenue)
+    if (badWhen) {
+      trin.edit(WHEN)
+      return setError(badWhen)
     }
     return void create()
   }
 
   const when = tidTekst(form)
   const levelText = levelRangeText(form.level.min, form.level.max)
-  const courtsText = `${plan.effectiveCourts} ${plan.effectiveCourts === 1 ? 'bane' : 'baner'}`
-  const benchText = plan.bench === 0 ? 'alle spiller hver runde' : `${plan.bench} sidder over ad gangen`
+  const courtsText = countLabel(row.courts_per_round, 'bane', 'baner')
+  const benchText = bench === 0 ? 'alle spiller hver runde' : `${bench} sidder over ad gangen`
+  const peopleText = [
+    form.people.length > 0 ? `Dig og ${countLabel(form.people.length, 'anden', 'andre')}` : '',
+    left === 0 ? '' : row.is_public ? `${levelText}${row.enforce_level_interval ? ', kun dem' : ''}` : 'kun dem, du inviterer',
+  ].filter(Boolean).join(' · ')
   const { title, sub } = [
     { title: 'Hvad vil I spille?', sub: 'Alle spiller med skiftende makkere' },
-    { title: 'Hvornår spiller I?', sub: when },
+    { title: 'Hvornår og hvor?', sub: when },
     { title: 'Hvor mange er I?', sub: `${row.name} · ${when}` },
-    { title: 'Hvor og med hvem?', sub: `${form.players} spillere · ${when}` },
+    { title: 'Hvem er med?', sub: `${row.name} · ${form.players} spillere` },
     { title: 'Sådan ser de andre den', sub: 'Passer det, så opret den' },
   ][trin.step - 1]
 
@@ -233,20 +269,31 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
         </>
       ) : null}
 
-      {trin.step === WHEN ? <Tidspunkt value={form} onChange={change} /> : null}
+      {trin.step === WHEN ? (
+        <>
+          <Tidspunkt value={form} onChange={change} />
+          <Hvor
+            value={form.where}
+            onChange={(patch) => change({ where: { ...form.where, ...patch } })}
+            venues={venues}
+            later={{ title: 'Vi finder et sted senere', text: 'Du kan skrive det på bagefter' }}
+            have="Jeg ved, hvor vi spiller"
+          />
+        </>
+      ) : null}
 
       {trin.step === PLAYERS ? (
         <>
           <Kort>
             <div className="pm-trin-big">
-              <RundKnap label="Færre spillere" onClick={() => change({ players: form.players - 1 })} disabled={form.players <= PLAYERS_MIN} />
+              <RundKnap label="Færre spillere" onClick={() => change({ players: form.players - 1 })} disabled={form.players <= Math.max(PLAYERS_MIN, form.people.length + 1)} />
               <div className="pm-trin-big-mid" aria-live="polite">
                 <span className="pm-trin-big-num">{form.players}</span>
                 <small>spillere</small>
               </div>
               <RundKnap plus label="Flere spillere" onClick={() => change({ players: form.players + 1 })} disabled={form.players >= PLAYERS_MAX} />
             </div>
-            <PadelBaner courts={plan.effectiveCourts} bench={plan.bench} label={`${courtsText}, ${benchText}`} />
+            <PadelBaner courts={row.courts_per_round} bench={bench} label={`${courtsText}, ${benchText}`} />
             <p className="pm-trin-note pm-trin-note--mid">{courtsText} · {benchText}</p>
           </Kort>
           <Kort title="Point pr. kamp">
@@ -258,42 +305,69 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
             />
             <Segment
               label="Antal runder"
-              options={[{ value: 1, label: `${plan.normalRounds} runder` }, { value: 2, label: `${plan.longRounds} runder` }]}
-              value={form.passes}
-              onChange={(passes) => change({ passes })}
+              options={roundChoices(form).options.map((n) => ({ value: n, label: `${n} runder` }))}
+              value={row.rounds}
+              onChange={(rounds) => change({ rounds })}
             />
-            <TimeCheck rounds={plan.selectedRounds} minutes={plan.estSelectedMin} duration={form.duration} onFix={(duration) => change({ duration })} />
+            <TimeCheck
+              rounds={row.rounds}
+              minutes={row.rounds * minutesPerRound(form.points)}
+              duration={form.duration}
+              games={gamesEach(form.players, row.rounds)}
+              onFix={(duration) => change({ duration, rounds: row.rounds })}
+            />
           </Kort>
         </>
       ) : null}
 
-      {trin.step === WHERE ? (
+      {trin.step === WHO ? (
         <>
-          <Hvor
-            value={form.where}
-            onChange={(patch) => change({ where: { ...form.where, ...patch } })}
-            venues={venues}
-            later={{ title: 'Vi finder et sted senere', text: 'Du kan skrive det på bagefter' }}
-            have="Jeg ved, hvor vi spiller"
-          />
-          <Niveau value={form.level} mine={myLevelRange({ level })} onChange={(v) => change({ level: v })}>
-            {form.level.way === 'all' ? null : (
-              <SkiftRaekke
-                title="Kun det niveau kan melde sig"
-                text={form.levelOnly ? 'Andre kan ikke tilmelde sig' : 'Andre kan også tilmelde sig'}
-                on={form.levelOnly}
-                onChange={(levelOnly) => change({ levelOnly })}
+          <Kort title="Spillere" value={`${form.people.length + 1} af ${form.players}`}>
+            {left > 0 ? (
+              <SpillerFelt
+                userId={userId}
+                players={[{ name: displayName, user_id: userId }, ...form.people]}
+                text={form.typed}
+                onText={(typed) => change({ typed })}
+                onAdd={(player) => setForm((f) => ({ ...f, people: [...f.people, player] }))}
               />
-            )}
-          </Niveau>
-          <Kort>
-            <SkiftRaekke
-              title="Alle kan finde turneringen"
-              text={form.isPublic ? 'Den står på Kampe og kan deles' : 'Kun dem, du deler den med, kan se den'}
-              on={form.isPublic}
-              onChange={(isPublic) => change({ isPublic })}
-            />
+            ) : null}
+            <ul className="pm-hvem-list">
+              <SpillerRaekke player={{ name: displayName, user_id: userId, avatar }} note="Dig" />
+              {form.people.map((p) => (
+                <SpillerRaekke
+                  key={p.user_id || p.name}
+                  player={p}
+                  onRemove={() => change({ people: form.people.filter((x) => x !== p) })}
+                />
+              ))}
+            </ul>
+            {form.people.length > asked.length ? (
+              <p className="pm-trin-note">Turneringen tæller ikke i ELO, når der er spillere uden appen.</p>
+            ) : null}
           </Kort>
+          {left > 0 ? (
+            <Kort>
+              <SkiftRaekke
+                title={left === 1 ? 'Andre må tage den sidste plads' : `Andre må tage de ${left} sidste pladser`}
+                text={form.isPublic ? 'Turneringen står på Kampe' : 'Kun dem, du deler den med, kan se den'}
+                on={form.isPublic}
+                onChange={(isPublic) => change({ isPublic })}
+              />
+            </Kort>
+          ) : null}
+          {row.is_public ? (
+            <Niveau value={form.level} mine={myLevelRange({ level })} onChange={(v) => change({ level: v })}>
+              {form.level.way === 'all' ? null : (
+                <SkiftRaekke
+                  title="Kun det niveau kan melde sig"
+                  text={form.levelOnly ? 'Andre kan ikke tilmelde sig' : 'Andre kan også tilmelde sig'}
+                  on={form.levelOnly}
+                  onChange={(levelOnly) => change({ levelOnly })}
+                />
+              )}
+            </Niveau>
+          ) : null}
           <Pris price={form.price} payment={form.payment} onChange={change} />
         </>
       ) : null}
@@ -304,7 +378,8 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
             <AmericanoListCard
               tournament={asTournament(row, 'ny')}
               courtName={row.court_name || 'Bane ikke valgt'}
-              participants={[{ user_id: userId, display_name: displayName, avatar }]}
+              participants={asParticipants([{ user_id: userId, name: displayName, avatar }, ...form.people])}
+              tournamentFull={left === 0}
               status="registration"
             />
           </Forhaandsvisning>
@@ -312,11 +387,11 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
             rows={[
               { label: 'Navn', value: row.name, onEdit: () => trin.edit(WHAT) },
               { label: 'Hvornår', value: when, onEdit: () => trin.edit(WHEN) },
+              { label: 'Hvor', value: row.court_name || 'Findes senere', onEdit: () => trin.edit(WHEN) },
               { label: 'Spillere', value: `${form.players} spillere · ${courtsText}`, onEdit: () => trin.edit(PLAYERS) },
-              { label: 'Kampe', value: `${plan.selectedRounds} runder til ${form.points} point`, onEdit: () => trin.edit(PLAYERS) },
-              { label: 'Hvor', value: row.court_name || 'Findes senere', onEdit: () => trin.edit(WHERE) },
-              { label: 'Hvem', value: `${levelText}${row.enforce_level_interval ? ', kun dem' : ''}`, onEdit: () => trin.edit(WHERE) },
-              { label: 'Pris', value: priceWithPayment(form.price, form.payment), onEdit: () => trin.edit(WHERE) },
+              { label: 'Kampe', value: `${row.rounds} runder til ${form.points} point`, onEdit: () => trin.edit(PLAYERS) },
+              { label: 'Hvem', value: peopleText, onEdit: () => trin.edit(WHO) },
+              { label: 'Pris', value: priceWithPayment(form.price, form.payment), onEdit: () => trin.edit(WHO) },
             ]}
           />
           <Kort>

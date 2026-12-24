@@ -8,114 +8,23 @@ export {
 } from '../../lib/americanoPlayedDuration.js'
 
 import { tournamentFormatLabel } from '../../lib/tournamentCopy.js'
-import { getMexicanoTotalRounds } from '../../lib/mexicanoSchedule.js'
-import {
-  americanoBaseRounds,
-  americanoTotalRounds,
-  benchCountPerRound,
-  recommendedCourtsPerRound,
-} from '../../lib/americanoRoundRobinSchedule'
-export { benchCountPerRound, americanoBaseRounds, americanoTotalRounds, recommendedCourtsPerRound }
-
-/** Legacy default — brug estimateMinutesPerRound(points) til nye estimater. */
-export const MIN_PER_ROUND = 12
-
-/** Grov minutter pr. runde efter pointformat (inkl. skift/pause). */
-export function estimateMinutesPerRound(pointsPerMatch: number): number {
-  if (pointsPerMatch === 32) return 16
-  if (pointsPerMatch === 24) return 12
-  return 9
-}
-
-export function formatEstimatedDuration(minutes: number): string {
-  if (!Number.isFinite(minutes) || minutes <= 0) return '—'
-  if (minutes >= 60) {
-    const h = Math.floor(minutes / 60)
-    const m = minutes % 60
-    return m > 0 ? `ca. ${h} t ${m} min` : `ca. ${h} t`
-  }
-  return `ca. ${minutes} min`
-}
-
-export type CreateFormSchedulePreview = {
-  format: AmericanoTournament['format']
-  effectiveCourts: number
-  normalRounds: number
-  longRounds: number
-  selectedRounds: number
-  bench: number
-  minPerRound: number
-  estNormalMin: number
-  estLongMin: number
-  estSelectedMin: number
-  estSelectedLabel: string
-  lengthLabel: 'Normal' | 'Lang'
-}
-
-/** Forhåndsvisning i opret-form: runder + tid ud fra alle valg. */
-export function getCreateFormSchedulePreview(input: {
-  format: AmericanoTournament['format']
-  playerSlots: number
-  courtsPerRound: number
-  opponentPasses: number
-  pointsPerMatch: number
-}): CreateFormSchedulePreview {
-  const format = input.format ?? 'americano'
-  const playerSlots = Math.max(4, Number(input.playerSlots) || 6)
-  const courts = Math.max(1, Number(input.courtsPerRound) || 1)
-  const effectiveCourts = Math.max(recommendedCourtsPerRound(playerSlots), courts)
-  const passes = Number(input.opponentPasses) === 2 ? 2 : 1
-  const points = Number(input.pointsPerMatch) || 16
-  const minPerRound = estimateMinutesPerRound(points)
-  const bench = benchCountPerRound(playerSlots, effectiveCourts)
-
-  const normalRounds =
-    format === 'mexicano'
-      ? getMexicanoTotalRounds(playerSlots, 1)
-      : americanoBaseRounds(playerSlots, effectiveCourts)
-  const longRounds =
-    format === 'mexicano'
-      ? getMexicanoTotalRounds(playerSlots, 2)
-      : americanoTotalRounds(playerSlots, effectiveCourts, 2)
-  const selectedRounds = passes === 2 ? longRounds : normalRounds
-
-  const estSelectedMin = selectedRounds * minPerRound
-  return {
-    format,
-    effectiveCourts,
-    normalRounds,
-    longRounds,
-    selectedRounds,
-    bench,
-    minPerRound,
-    estNormalMin: normalRounds * minPerRound,
-    estLongMin: longRounds * minPerRound,
-    estSelectedMin,
-    estSelectedLabel: formatEstimatedDuration(estSelectedMin),
-    lengthLabel: passes === 2 ? 'Lang' : 'Normal',
-  }
-}
+import { benchCountPerRound, recommendedCourtsPerRound } from '../../lib/americanoRoundRobinSchedule'
+import { minutesPerRound, plannedRounds } from '../../lib/turneringRunder.js'
 
 export function getAmericanoTournamentMeta(
   tournament: Pick<
     AmericanoTournament,
-    'player_slots' | 'opponent_passes' | 'courts_per_round' | 'points_per_match' | 'format'
+    'player_slots' | 'rounds' | 'opponent_passes' | 'points_per_match' | 'format'
   >,
 ) {
-  const preview = getCreateFormSchedulePreview({
-    format: tournament.format ?? 'americano',
-    playerSlots: Number(tournament.player_slots) || 5,
-    courtsPerRound: Number(tournament.courts_per_round) || 1,
-    opponentPasses: Number(tournament.opponent_passes) || 1,
-    pointsPerMatch: Number(tournament.points_per_match) || 16,
-  })
-  const maxPlayers = Number(tournament.player_slots) || 5
+  const maxPlayers = Math.max(4, Number(tournament.player_slots) || 5)
+  const totalRounds = plannedRounds(tournament, maxPlayers)
   return {
     maxPlayers,
-    totalRounds: preview.selectedRounds,
-    estMinutes: preview.estSelectedMin,
-    courts: preview.effectiveCourts,
-    bench: preview.bench,
+    totalRounds,
+    estMinutes: totalRounds * minutesPerRound(Number(tournament.points_per_match)),
+    courts: recommendedCourtsPerRound(maxPlayers),
+    bench: benchCountPerRound(maxPlayers),
   }
 }
 
