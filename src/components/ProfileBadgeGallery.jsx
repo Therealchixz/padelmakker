@@ -143,7 +143,8 @@ export function ProfileBadgeGallery({ badges, modeLabel }) {
               border: 'none',
               padding: 0,
               fontFamily: 'inherit',
-              fontSize: 12,
+              fontSize: 13,
+              lineHeight: 1.38,
               fontWeight: 700,
               color: theme.accent,
               cursor: 'pointer',
@@ -194,13 +195,14 @@ export function ProfileBadgeGallery({ badges, modeLabel }) {
                   background: theme.surfaceAlt,
                   border: `1px dashed ${theme.border}`,
                   color: theme.textMid,
-                  fontSize: 12,
+                  fontSize: 13,
+                  lineHeight: 1.38,
                   fontWeight: 800,
                 }}
               >
                 +{badges.length - previewBadges.length}
               </div>
-              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, marginTop: 4, color: theme.textLight }}>
+              <span style={{ display: 'block', fontSize: 12, lineHeight: 1.34, fontWeight: 600, marginTop: 4, color: theme.textLight }}>
                 Flere
               </span>
             </button>

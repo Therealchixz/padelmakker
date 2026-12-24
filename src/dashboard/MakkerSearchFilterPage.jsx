@@ -167,7 +167,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           borderRadius: 'var(--pm-radius-sm)',
           padding: '12px 14px',
           marginBottom: 20,
-          fontSize: 12,
+          fontSize: 13,
           color: theme.textMid,
           lineHeight: 1.45,
         }}
@@ -190,9 +190,8 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           spænd som "tæt på mit niveau" (±0,2) var for grove: 3,3 og 3,7 kan
           være meget forskellige spillere. */}
       <div style={labelStyle}>Makkerens niveau</div>
-      <p style={{ fontSize: 12, color: theme.textMid, margin: '0 0 8px', lineHeight: 1.45 }}>
+      <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 8px', lineHeight: 1.45 }}>
         Dit niveau er <strong style={{ color: theme.text }}>{formatPlaytomicLevel(profileLevel)}</strong>.
-        Vælg selv, hvilket niveau din makker skal have.
       </p>
       <div className="pm-level-range-box">
         <LevelRangeSlider
@@ -225,7 +224,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       >
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>{sharedAvailabilityLabel(user)}</div>
-          <div style={{ fontSize: 12, color: theme.textMid, marginTop: 2, lineHeight: 1.4 }}>Samme svar som i din profil.</div>
+          <div style={{ fontSize: 13, color: theme.textMid, marginTop: 2, lineHeight: 1.4 }}>Samme svar som i din profil.</div>
         </div>
         <button
           type="button"
@@ -332,7 +331,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
           </div>
           {selectedIntents.length > 0 ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-              <span style={{ fontSize: 12, color: theme.textMid, lineHeight: 1.45 }}>
+              <span style={{ fontSize: 13, color: theme.textMid, lineHeight: 1.45 }}>
                 Kun spillere, der har valgt præcis det samme
               </span>
               <ToggleSwitch
@@ -342,7 +341,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
               />
             </div>
           ) : (
-            <p style={{ fontSize: 11, color: theme.textLight, margin: '0 0 18px', lineHeight: 1.45 }}>
+            <p style={{ fontSize: 13, color: theme.textLight, margin: '0 0 18px', lineHeight: 1.45 }}>
               Intet valgt = alle.
             </p>
           )}

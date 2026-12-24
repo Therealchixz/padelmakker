@@ -93,7 +93,7 @@
 /* Holdinvitationer øverst på Liga */
 .pm-lh-invites { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .pm-lh-invite { padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); border: 2px solid var(--pm-lime); }
-.pm-lh-invite-eyebrow { font-size: 12px; font-weight: 700; color: var(--pm-text-mid); }
+.pm-lh-invite-eyebrow { font-size: 13px; line-height: 1.38; font-weight: 700; color: var(--pm-text-mid); }
 .pm-lh-invite h3 { margin: 2px 0 4px; font-family: var(--pm-font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 .pm-lh-invite p { margin: 0 0 12px; font-size: 14px; color: var(--pm-text-mid); }
 .pm-lh-invite-actions { display: flex; gap: 8px; }

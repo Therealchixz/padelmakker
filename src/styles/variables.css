@@ -325,8 +325,11 @@ a:focus-visible {
 .pm-chat-v2-input-emoji-btn,
 .pm-kd-slot-side--btn,
 .pm-home-link,
+.pm-kd-slot-action,
+.pm-kd-slot-name,
 .pm-kampe-v2-filter-toggle,
 .pm-feed-filter-chip,
+.pm-pill-tab--sm,
 .pm-pill-tabs--fill .pm-pill-tab {
   position: relative;
 }
@@ -337,8 +340,11 @@ a:focus-visible {
 .pm-chat-v2-input-emoji-btn::after,
 .pm-kd-slot-side--btn::after,
 .pm-home-link::after,
+.pm-kd-slot-action::after,
+.pm-kd-slot-name::after,
 .pm-kampe-v2-filter-toggle::after,
 .pm-feed-filter-chip::after,
+.pm-pill-tab--sm::after,
 .pm-pill-tabs--fill .pm-pill-tab::after {
   content: '';
   position: absolute;

@@ -60,7 +60,7 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
           >
             {uploading ? 'Uploader…' : showingImage ? 'Skift billede' : 'Upload profilbillede'}
           </button>
-          <div style={{ fontSize: '11px', color: theme.textLight, lineHeight: 1.4 }}>
+          <div style={{ fontSize: '13px', color: theme.textLight, lineHeight: 1.4 }}>
             JPG, PNG eller WebP
           </div>
         </div>
@@ -75,7 +75,7 @@ export function AvatarPicker({ value, previewUrl, onFileSelect, onEmojiSelect, u
       />
 
       {/* Emoji-alternativ */}
-      <div style={{ fontSize: '11px', fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
+      <div style={{ fontSize: '13px', lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: '8px' }}>
         Eller vælg et ikon
       </div>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
