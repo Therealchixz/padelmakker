@@ -23,6 +23,29 @@ export function scrollTopFor({ navigationType, key, pathname, keepScroll }) {
   return 0;
 }
 
+const CARRY_KEY = 'pm_rul_med';
+
+/** Appen starter forfra for at hente en ny udgave: husk, hvor langt man var rullet ned. */
+export function carryScroll(win) {
+  try {
+    const key = win.history.state?.key || 'default';
+    win.sessionStorage.setItem(CARRY_KEY, JSON.stringify({ key, y: Math.round(win.scrollY) }));
+  } catch {
+    /* så starter siden øverst */
+  }
+}
+
+/** Den nye udgave er startet: tag stedet med. Køres, før siden vises. */
+export function pickUpScroll(win) {
+  try {
+    const saved = JSON.parse(win.sessionStorage.getItem(CARRY_KEY) || 'null');
+    win.sessionStorage.removeItem(CARRY_KEY);
+    if (saved?.key) rememberScroll({ key: saved.key }, saved.y);
+  } catch {
+    /* så starter siden øverst */
+  }
+}
+
 export function clearScrollMemory() {
   byEntry.clear();
   byPath.clear();

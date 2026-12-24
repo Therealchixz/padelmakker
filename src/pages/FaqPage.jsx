@@ -116,7 +116,7 @@ export function FaqPage() {
           </p>
         </Q>
 
-        <Q title="Kan jeg spille med en ven, der ikke er på PadelMakker?">
+        <Q title="Kan jeg spille med en makker, der ikke er på PadelMakker?">
           <p>
             Ja. Åbn kampen, og tryk <strong>Sæt en gæst på</strong>. Du skriver bare et navn. I kan stadig taste
             resultatet, men kampen tæller ikke i ELO, fordi gæsten ikke har en rating at spille imod.

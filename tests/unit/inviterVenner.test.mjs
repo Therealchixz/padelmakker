@@ -1,13 +1,13 @@
-/** Ejeren 16. dec. 2026: "Invitér venner" på Profil og Find makker deler et link til appen. */
+/** Ejeren 16. dec. 2026: "Invitér makkere" på Profil og Find makker deler et link til appen. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const src = (p) => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
 
-test('Profil og Find makker har "Invitér venner", som deler linket til /opret', async () => {
+test('Profil og Find makker har "Invitér makkere", som deler linket til /opret', async () => {
   const mere = await src('src/dashboard/MereTab.jsx');
-  assert.match(mere, /label="Invitér venner"/);
+  assert.match(mere, /label="Invitér makkere"/);
   assert.match(mere, /shareResultToastMessage\(await shareInviteFriendToApp\(\)\)/);
   const makker = await src('src/dashboard/MakkereTab.jsx');
   assert.match(makker, /className="pm-makker-invite"/);

@@ -1412,7 +1412,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       ) : null;
 
   // Har du ingen kamp på vej, vises det, der kan give dig en: ledige baner i aften og et link
-  // til en ven. Så er Hjem heller ikke tom for en ny spiller (ejeren 22. dec. 2026).
+  // til en makker. Så er Hjem heller ikke tom for en ny spiller (ejeren 22. dec. 2026).
   const homeStart = nothingPlanned ? (
         <>
           <Suspense fallback={<HomeGhost blocks={[330]} />}>
@@ -1428,7 +1428,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           >
             <span className="pm-home-friend-icon" aria-hidden><UserPlus size={20} /></span>
             <span className="pm-home-friend-text">
-              <b>Invitér en ven</b>
+              <b>Invitér en makker</b>
               <small>Send et link, så kan I spille sammen</small>
             </span>
             <ChevronRight size={18} aria-hidden />

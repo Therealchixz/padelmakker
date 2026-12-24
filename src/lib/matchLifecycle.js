@@ -68,7 +68,7 @@ export function matchNextStepNote({ match, status, joined, left, isFull, hasResu
   if (status === 'open' && !isFull && left > 0) {
     const spillere = left === 1 ? '1 spiller' : `${left} spillere`;
     return canAddGuest
-      ? `I mangler ${spillere}. Del linket, eller sæt en ven på som gæst.`
+      ? `I mangler ${spillere}. Del linket, eller sæt en makker på som gæst.`
       : `I mangler ${spillere}. Del linket, så I bliver fire.`;
   }
   const can = matchPlayerActions({ match, status, joined, isFull }, now);

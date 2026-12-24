@@ -1,5 +1,5 @@
 /**
- * "Sæt en gæst på": giver en ven uden konto en plads på kampen. Holdet vælges
+ * "Sæt en gæst på": giver en makker uden konto en plads på kampen. Holdet vælges
  * kun, når der er plads på begge hold.
  */
 import { useState } from 'react';
@@ -28,7 +28,7 @@ export function AddGuestModal({ players, myTeam = null, saving = false, onSave, 
     <AppModal open onClose={saving ? undefined : onClose} title="Sæt en gæst på" maxWidthPreset="sm">
       <form onSubmit={save} className="pm-vindue" noValidate>
         <p className="pm-vindue-lead">
-          Til en ven, der ikke er på PadelMakker. Kampen tæller så ikke i ELO for nogen af jer.
+          Til en makker, der ikke er på PadelMakker. Kampen tæller så ikke i ELO for nogen af jer.
         </p>
 
         <label htmlFor="pm-guest-name" className="pm-vindue-label">Gæstens navn</label>
@@ -51,7 +51,7 @@ export function AddGuestModal({ players, myTeam = null, saving = false, onSave, 
         {freeTeams.length === 2 ? (
           <fieldset className="pm-vindue-choices">
             <legend className="pm-vindue-label">Hold</legend>
-            <div className="pm-vindue-pills">
+            <div className="pm-vindue-pills pm-vindue-pills--to">
               {[1, 2].map((num) => (
                 <button key={num} type="button" aria-pressed={team === num} onClick={() => setTeam(num)}>
                   {num === myTeam ? 'Mit hold' : myTeam ? 'De andre' : `Hold ${num}`}

@@ -38,9 +38,9 @@ test('oprettelse: intet niveau er valgt på forhånd', async () => {
   assert.doesNotMatch(s, /Billedet gemmes lokalt/);
 });
 
-test('Hjem uden en kamp på vej: ledige baner og "Invitér en ven"', async () => {
+test('Hjem uden en kamp på vej: ledige baner og "Invitér en makker"', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /const homeStart = nothingPlanned \?/);
   assert.match(s, /<HomeFreeCourtsLazy/);
-  assert.match(s, /Invitér en ven/);
+  assert.match(s, /Invitér en makker/);
 });

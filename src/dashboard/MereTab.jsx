@@ -247,10 +247,10 @@ export function MereTab({
       </MereGroup>
 
       <MereGroup title="PadelMakker">
-        {/* Del et link til appen (beskeder, Messenger, sms …), så venner kan oprette en profil. */}
+        {/* Del et link til appen (beskeder, Messenger, sms …), så makkere kan oprette en profil. */}
         <MereRow
           icon={<UserPlus size={18} />}
-          label="Invitér venner"
+          label="Invitér makkere"
           onClick={async () => {
             const msg = shareResultToastMessage(await shareInviteFriendToApp());
             if (msg) showToast?.(msg);

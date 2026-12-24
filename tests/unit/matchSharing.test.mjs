@@ -58,9 +58,9 @@ test('delt link har ?kilde=deling, så admin-kortet kan tælle det', () => {
   assert.match(read('src/components/kampe/CreatedMatchReceipt.jsx'), /shareMatchUrl\(SITE_ORIGIN, m\.id\)/);
 });
 
-test('kvitteringen er den samme for 2v2, Americano/Mexicano og liga, og "Send til venner" er den lime knap', () => {
+test('kvitteringen er den samme for 2v2, Americano/Mexicano og liga, og "Send til makkere" er den lime knap', () => {
   // Ejeren 23. dec. 2026: den gamle kvittering "passer ikke så meget ind i temaet".
-  assert.match(read('src/components/opret/OpretKvittering.jsx'), /className="pm-kvit-share" onClick=\{onShare\}[\s\S]*Send til venner/);
+  assert.match(read('src/components/opret/OpretKvittering.jsx'), /className="pm-kvit-share" onClick=\{onShare\}[\s\S]*Send til makkere/);
   for (const file of [
     'src/components/kampe/CreatedMatchReceipt.jsx',
     'src/features/americano/CreatedTournamentReceipt.tsx',

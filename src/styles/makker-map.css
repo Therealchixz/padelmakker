@@ -222,7 +222,7 @@
   .pm-makker-lrow .pm-makker-row-km { display: none; }
 }
 
-/* "Invitér venner" nederst på Find makker: et hvidt kort med en rund knap. */
+/* "Invitér makkere" nederst på Find makker: et hvidt kort med en rund knap. */
 .pm-makker-invite {
   display: flex;
   align-items: center;

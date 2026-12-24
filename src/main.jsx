@@ -17,7 +17,9 @@ import { isOnlyPreloadingQuietly } from './lib/quietPreload.js'
 import { startWebAnalytics } from './lib/webAnalytics.js'
 import { startIosAppViewport } from './lib/iosAppViewport.js'
 import { isInStandalone } from './lib/iosInstallPrompt.js'
-import { seedBackStack } from './lib/backStack.js'
+import { backStack, seedBackStack } from './lib/backStack.js'
+import { startAutoUpdate } from './lib/autoUpdate.js'
+import { carryScroll, pickUpScroll } from './lib/scrollMemory.js'
 
 initSentry()
 
@@ -60,6 +62,18 @@ try {
   if (isInStandalone()) seedBackStack(window)
 } catch {
   /* så lukker tilbage bare appen som før */
+}
+
+// Vender man tilbage til appen, og er der lagt noget nyt ud, starter den selv på den nye udgave.
+pickUpScroll(window)
+try {
+  startAutoUpdate({
+    win: window,
+    isClear: () => backStack().isClear(),
+    beforeReload: () => carryScroll(window),
+  })
+} catch {
+  /* så hentes den nye udgave, næste gang appen lukkes og åbnes */
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
