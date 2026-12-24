@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { createNotificationsForUsers } from './notifications';
+import { markChatNoticesRead } from './chatNotices';
 
 /** Spillerne på et hold. En makker, der ikke har sagt ja endnu, tæller ikke med. */
 export function leagueTeamPlayerIds(team) {
@@ -58,21 +59,7 @@ export async function notifyLeagueTeamChat({ leagueId, teamId, senderId, senderN
 
 /** Chatten er åbnet, så beskederne om den er læst. */
 export async function markLeagueChatNoticesRead(userId, leagueId) {
-  if (!userId || !leagueId) return;
-  const { data, error } = await supabase
-    .from('notifications')
-    .update({ read: true })
-    .eq('user_id', userId)
-    .eq('type', 'match_chat')
-    .eq('entity_type', 'league')
-    .eq('entity_id', leagueId)
-    .eq('read', false)
-    .select('id');
-  if (error) {
-    console.warn('liga-chat læst:', error.message || error);
-    return;
-  }
-  if (data?.length) window.dispatchEvent(new Event('pm-notifications-sync'));
+  await markChatNoticesRead(userId, { entityType: 'league', entityId: leagueId });
 }
 
 /** De tre andre i kampen får at vide, hvad der er skrevet ind. */

@@ -53,10 +53,11 @@ export async function joinMatchFromChatInvite({
   userName,
   userEmail,
   userAvatar,
+  confirmLevel = null,
 }) {
   const { data: matchRow, error: matchErr } = await supabase
     .from('matches')
-    .select('id, status, match_type, current_players, max_players, creator_id, date, time, time_end, court_name')
+    .select('id, status, match_type, current_players, max_players, creator_id, date, time, time_end, court_name, level_range')
     .eq('id', matchId)
     .maybeSingle();
   if (matchErr) throw matchErr;
@@ -75,6 +76,11 @@ export async function joinMatchFromChatInvite({
   if (!['open', 'full'].includes(status)) {
     throw new Error('Kampen accepterer ikke tilmeldinger lige nu.');
   }
+  const maxPlayers = Number(matchRow.max_players) || 4;
+  if (matchType !== 'closed' && Number(matchRow.current_players) >= maxPlayers) {
+    throw new Error('Kampen er allerede fuld.');
+  }
+  if (confirmLevel && !(await confirmLevel(matchRow))) return { cancelled: true };
   if (matchType === 'closed') {
     const { error } = await supabase.from('match_join_requests').insert({
       match_id: matchId,
@@ -95,10 +101,6 @@ export async function joinMatchFromChatInvite({
     });
     if (nErr) console.warn('notify_creator_join_request (chat invite):', nErr.message || nErr);
     return { requested: true };
-  }
-  const maxPlayers = Number(matchRow.max_players) || 4;
-  if (Number(matchRow.current_players) >= maxPlayers) {
-    throw new Error('Kampen er allerede fuld.');
   }
 
   const result = await rpcJoinOpenMatch({

@@ -38,7 +38,7 @@ export function ChatInbox({
   const q = searchQuery.trim().toLowerCase();
   const filtered = q
     ? items.filter((item) => {
-        const hay = `${item.title || ''} ${item.preview || ''}`.toLowerCase();
+        const hay = `${item.title || ''} ${item.search || ''} ${item.preview || ''}`.toLowerCase();
         return hay.includes(q);
       })
     : items;
@@ -92,7 +92,7 @@ export function ChatInbox({
                 onClick={() => onOpenItem(item)}
               >
                 <ChatInitialsAvatar
-                  name={item.title}
+                  name={item.avatarName ?? item.title}
                   avatar={item.avatarUrl}
                   size={48}
                   online={item.online}

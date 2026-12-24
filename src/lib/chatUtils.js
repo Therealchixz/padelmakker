@@ -4,6 +4,8 @@ import { fetchDmHiddenUserIds } from './userModeration';
 import { messagePreview } from './chatMessageUtils';
 import { sanitizeText } from './platformUtils';
 import { uniqueChannelName } from './realtimeChannel';
+import { fetchMyGroupChatRows } from './chatNotices';
+import { NOTIFICATIONS_SYNC_EVENT } from './notificationDismissStorage';
 
 /** Seneste beskeder der dækker samtalelisten (undgår fuld tabel-scan). */
 const CONVERSATION_SCAN_LIMIT = 800;
@@ -188,21 +190,37 @@ export async function fetchUnreadMessageCount(userId) {
 }
 
 /**
- * Hook: returnerer antal ulæste beskeder og opdaterer live via Supabase realtime.
+ * Hook: returnerer antal ulæste beskeder og opdaterer live via Supabase realtime. Beskeder fra
+ * spillere og fra gruppesamtalerne (kampe, turneringer og liga-hold) tælles sammen.
  */
 export function useUnreadMessageCount(userId) {
   const [count, setCount] = useState(0);
+  const [groupCount, setGroupCount] = useState(0);
 
   useEffect(() => {
     if (!userId) {
       setCount(0);
+      setGroupCount(0);
       return;
     }
 
     let cancelled = false;
+    let groupTimer = 0;
     const syncCount = async () => {
       const n = await fetchUnreadMessageCount(userId);
       if (!cancelled) setCount(n);
+    };
+    const syncGroups = async () => {
+      try {
+        const rows = await fetchMyGroupChatRows();
+        if (!cancelled) setGroupCount(rows.reduce((sum, r) => sum + (Number(r.unread) || 0), 0));
+      } catch (e) {
+        console.warn('ulæste gruppebeskeder:', e?.message || e);
+      }
+    };
+    const scheduleGroups = () => {
+      clearTimeout(groupTimer);
+      groupTimer = setTimeout(syncGroups, 150);
     };
 
     const applyDeltaFromPayload = (payload) => {
@@ -230,6 +248,7 @@ export function useUnreadMessageCount(userId) {
     };
 
     void syncCount();
+    void syncGroups();
 
     const channel = supabase
       .channel(uniqueChannelName(`msg-unread-${userId}`))
@@ -238,20 +257,30 @@ export function useUnreadMessageCount(userId) {
         { event: '*', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` },
         applyDeltaFromPayload
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        scheduleGroups
+      )
       .subscribe();
+    window.addEventListener(NOTIFICATIONS_SYNC_EVENT, scheduleGroups);
 
     // iPhone lukker live-forbindelsen, når appen ligger i baggrunden: tæl igen, når den er fremme.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void syncCount();
+      if (document.visibilityState !== 'visible') return;
+      void syncCount();
+      scheduleGroups();
     };
     document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       cancelled = true;
+      clearTimeout(groupTimer);
+      window.removeEventListener(NOTIFICATIONS_SYNC_EVENT, scheduleGroups);
       document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, [userId]);
 
-  return count;
+  return count + groupCount;
 }

@@ -12,6 +12,7 @@ import {
   sendAmericanoMessage,
   subscribeToAmericanoMessages,
 } from '../../lib/americanoChatUtils'
+import { markChatNoticesRead } from '../../lib/chatNotices'
 
 type ChatMessage = {
   id: string
@@ -72,6 +73,15 @@ export function AmericanoChatPanel({
       unsubscribe()
     }
   }, [tournamentId, addMessage, retry])
+
+  // Chatten er åben, så beskederne om den er læst. Notifikationen kommer lidt efter selve beskeden.
+  useEffect(() => {
+    if (!open) return undefined
+    const read = () => void markChatNoticesRead(userId, { entityType: 'americano', entityId: tournamentId })
+    read()
+    const timer = setTimeout(read, 1500)
+    return () => clearTimeout(timer)
+  }, [open, messages.length, tournamentId, userId])
 
   const submit = async () => {
     const content = draft.trim()

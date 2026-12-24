@@ -41,7 +41,8 @@ import {
 import { activateSeekingPlayer, deactivateSeekingPlayer } from '../lib/seekingPlayerUtils';
 import { createMatch } from '../lib/matchCreate';
 import { rematchForm } from '../lib/matchCreateRow';
-import { fetchMatchMessages, fetchMatchMessageCounts, sendMatchMessage, subscribeToMatchMessages } from '../lib/matchChatUtils';
+import { fetchMatchMessages, fetchMatchMessageCounts, notifyMatchChat, sendMatchMessage, subscribeToMatchMessages } from '../lib/matchChatUtils';
+import { markChatNoticesRead } from '../lib/chatNotices';
 import { calendarResultText, openCalendarInvite } from '../lib/calendarExport';
 import { EventChat } from '../components/chat/EventChat';
 import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
@@ -52,6 +53,7 @@ import { EditMatchModal } from '../components/kampe/EditMatchModal';
 import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
 import { matchJoinRequestView } from '../lib/matchJoinRequest.js';
+import { matchLevelWarning } from '../lib/matchLevelWarning.js';
 import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed } from '../lib/matchJoinUtils';
 import { openPlayerChat } from '../lib/playerChat';
 import {
@@ -785,18 +787,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const key = String(matchId || "");
     if (!key || !user?.id) return;
     setMatchChatUnreadById((prev) => removeUnreadForMatch(prev, key));
-    const { error } = await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("user_id", user.id)
-      .eq("type", "match_chat")
-      .eq("match_id", key)
-      .eq("read", false);
-    if (error) {
-      console.warn("mark match chat notifications read:", error.message || error);
-      void loadUnreadMatchChatNotifs();
-    }
+    if (!(await markChatNoticesRead(user.id, { matchId: key }))) void loadUnreadMatchChatNotifs();
   }, [loadUnreadMatchChatNotifs, user?.id]);
+
+  // En besked, der kommer, mens chatten er åben foran én, er læst.
+  const openChatHasUnread = Boolean(
+    tabActive && detailMatchId && matchChatOpenById[detailMatchId] && matchChatUnreadById[detailMatchId],
+  );
+  useEffect(() => {
+    if (openChatHasUnread && document.visibilityState === "visible") void markMatchChatNotifsRead(detailMatchId);
+  }, [detailMatchId, markMatchChatNotifsRead, openChatHasUnread]);
 
   const markMatchNotifsRead = useCallback(async (matchId) => {
     const key = String(matchId || "");
@@ -957,6 +957,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setViewTab('open');
     leaveForm(() => open2v2Detail(matchId));
   };
+
+  // Langt fra ens eget niveau: spørg, før man vælger hold eller beder om en plads.
+  const levelIsFine = useCallback(async (levelRange, confirmLabel) => {
+    const question = matchLevelWarning({ level_range: levelRange }, user.level, confirmLabel);
+    return !question || ask(question);
+  }, [ask, user.level]);
+
+  const startJoin = useCallback(async (matchId, levelRange) => {
+    if (await levelIsFine(levelRange, 'Tilmeld mig')) setTeamSelectMatch(matchId);
+  }, [levelIsFine]);
 
   const joinMatchWithTeam = async (matchId, teamNum, courtSide = null) => {
     setTeamSelectMatch(null);
@@ -1280,9 +1290,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // ---- Join request functions (for closed matches) ----
 
   const requestJoin = async (matchId) => {
-    setBusyId(matchId + '-req');
     const match = matches.find((m) => String(m.id) === String(matchId));
     const isClosed = (match?.match_type || 'open') === 'closed' && match?.status !== 'full';
+    if (!(await levelIsFine(match?.level_range, isClosed ? 'Bed om plads' : 'Skriv på venteliste'))) return;
+    setBusyId(matchId + '-req');
     try {
       // Var man med før og gik igen, ligger den gamle, godkendte anmodning der endnu.
       await supabase.from("match_join_requests").delete().eq("match_id", matchId).eq("user_id", user.id).eq("status", "approved");
@@ -1696,46 +1707,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     };
   }, [loadMatchChat, matchChatOpenById]);
 
-  const notifyMatchChatParticipants = useCallback(async (matchId, messageText) => {
-    if (!matchId || !messageText) return;
-
-    const collectRecipientIds = (rows) => {
-      const ids = new Set();
-      (rows || []).forEach((row) => {
-        const uid = row?.user_id;
-        if (uid && String(uid) !== String(user.id)) ids.add(uid);
-      });
-      return [...ids];
-    };
-
-    let recipientIds = collectRecipientIds(matchPlayers[matchId] || []);
-    if (recipientIds.length === 0) {
-      const { data, error } = await supabase
-        .from("match_players")
-        .select("user_id")
-        .eq("match_id", matchId);
-      if (!error) {
-        recipientIds = collectRecipientIds(data || []);
-      } else {
-        console.warn("match chat notify recipients:", error.message || error);
-        return;
-      }
-    }
-    if (!recipientIds.length) return;
-
-    const preview = messageText.length > 90 ? `${messageText.slice(0, 87)}...` : messageText;
-    const title = "Ny besked i kamp-chat 💬";
-    const body = `${myDisplayName}: ${preview}`;
-    const notifyError = await createNotificationsForUsers(
-      recipientIds,
-      "match_chat",
-      title,
-      body,
-      matchId,
-    );
-    if (notifyError) console.warn("match chat notification:", notifyError.message || notifyError);
-  }, [matchPlayers, myDisplayName, user.id]);
-
   // Opretteren retter bane, dato og tid. De andre får besked i kamp-chatten.
   const saveMatchEdit = async (match, patch) => {
     if (!match?.id || !patch) return;
@@ -1831,7 +1802,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           }));
         }
       }
-      void notifyMatchChatParticipants(matchId, content);
+      void notifyMatchChat({ matchId, senderId: user.id, senderName: myDisplayName, content });
     } catch (e) {
       console.warn("kamp-chat, send:", e?.message || e);
       // Teksten kommer tilbage i feltet, så den ikke er tabt.
@@ -2387,7 +2358,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     if (!isClosed && left > 0 && !joined) {
       return {
         label: "Tilmeld mig",
-        onClick: () => setTeamSelectMatch(m.id),
+        onClick: () => void startJoin(m.id, m.level_range),
         disabled: busy,
       };
     }
@@ -2452,7 +2423,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // gengaeld ville en overset afhaengighed give praecis den slags forAeldede
   // vaerdier som rettelsen ovenfor (adminCanAct) fjernede. Hoerer til opdelingen
   // af denne fil, ikke til en lap her.
-  }, [busyId, cancelJoinRequest, adminCanAct, requestJoin, shareMatch, startMyMatch, user.id]);
+  }, [busyId, cancelJoinRequest, adminCanAct, requestJoin, shareMatch, startJoin, startMyMatch, user.id]);
 
   const renderJoinRequestsPanel = (m, bundle) => {
     const { isCreator, pendingRequests, isClosed, left } = bundle.cardState;
@@ -3190,11 +3161,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const detailCanJoin = Boolean(detailBundle)
     && !detailBundle.cardState.isClosed && !detailBundle.cardState.joined && detailBundle.cardState.left > 0;
   const askTeamFor = detailCanJoin && location.state?.tilmeld ? detailMatch.id : null;
+  const askTeamLevel = detailMatch?.level_range;
   useEffect(() => {
     if (!askTeamFor) return;
     navigate(location.pathname, { replace: true, state: null });
-    setTeamSelectMatch(askTeamFor);
-  }, [askTeamFor, location.pathname, navigate]);
+    void startJoin(askTeamFor, askTeamLevel);
+  }, [askTeamFor, askTeamLevel, location.pathname, navigate, startJoin]);
   // Lukket eller fuld kamp: hvad er der sket med min anmodning?
   const detailAsk = detailBundle
     ? matchJoinRequestView({
@@ -3340,7 +3312,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onKickPlayer={kickPlayer}
           onProfileClick={(prof) => setViewPlayer(prof)}
           onJoin={
-            detailCanJoin ? () => setTeamSelectMatch(detailMatch.id) : null
+            detailCanJoin ? () => void startJoin(detailMatch.id, detailMatch.level_range) : null
           }
           invitePanel={renderDetailInvitePanel(detailMatch, detailBundle)}
           managePanel={renderDetailManagePanel(detailMatch, detailBundle)}

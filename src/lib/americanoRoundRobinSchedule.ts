@@ -255,9 +255,22 @@ function pickPlayersForRound(n: number, courts: number, playCount: number[]): nu
   return order.slice(0, onCourt)
 }
 
+/**
+ * 8 spillere på to baner går helt op på 7 runder: alle er makkere præcis én gang og modstandere
+ * præcis to gange. Den klassiske cirkel når kun halvdelen af modstanderne på 7 runder og skulle
+ * bruge 9 (ejeren 24. dec. 2026). Spiller 7 bliver stående, og de andre rykker én plads pr. runde.
+ */
+function evenRoundsForEight(): RoundIdx[] {
+  const step = (p: number, r: number) => (p === 7 ? 7 : (p + r) % 7)
+  return Array.from({ length: 7 }, (_, r) => [
+    { teamA: [step(7, r), step(0, r)], teamB: [step(1, r), step(3, r)] },
+    { teamA: [step(2, r), step(6, r)], teamB: [step(4, r), step(5, r)] },
+  ])
+}
+
 /** Byg præcis targetRounds runder (ingen ekstra). */
 function buildScheduleExact(n: number, courts: number, targetRounds: number): BuildResult {
-  const circle = circleRoundsToMatches(n, courts)
+  const circle = n === 8 && courts === 2 ? evenRoundsForEight() : circleRoundsToMatches(n, courts)
   const partnerMet = new Set<string>()
   const oppMet = new Set<string>()
   const playCount = Array(n).fill(0)
