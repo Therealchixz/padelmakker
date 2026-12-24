@@ -620,10 +620,8 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-makker-split > .pm-makker-map {
     grid-column: 1;
     grid-row: 1 / -1;
-    margin: 6px 0 16px;
-  }
-  .pm-makker-split .pm-makker-map-stage {
     height: 540px;
+    margin: 6px 0 16px;
     border-radius: var(--pm-radius-xl);
   }
   .pm-makker-split:has(> .pm-makker-map) > :not(.pm-makker-map) {
@@ -637,8 +635,8 @@ button.pm-notif-v4-item { cursor: pointer; }
     background: transparent;
   }
   .pm-makker-split > .pm-makker-sheet { padding-left: 0; padding-right: 0; }
-  /* Kortets lille forklaring sidder nederst i kortet, ikke under arket. */
-  .pm-makker-split .pm-makker-map-note { bottom: 10px; }
+  /* Kilden sidder nederst i kortet, når arket ikke ligger ind over det. */
+  .pm-makker-split .pm-makker-map .pm-map-source { bottom: 8px; }
 }
 
 
@@ -655,10 +653,6 @@ button.pm-notif-v4-item { cursor: pointer; }
   /* !important: maerket faar sin visning fra en inline-stil (tag()). */
   .pm-chat-v2-thread-level { display: none !important; }
 }
-
-/* Kort, der henter: rolig flade i appens farve i stedet for Leaflets lysegraa
-   (#ddd), som lyste op i moerk tilstand. */
-:root .leaflet-container { background: var(--pm-surface-muted); }
 
 /* Slet konto (ejeren 16. dec. 2026). */
 /* Knappen i Rediger profil, der åbner bekræftelsen. */

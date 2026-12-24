@@ -1,69 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { PmMap, addPin, setPinSpaces } from './PmMap';
 
-/**
- * Lille OSM-kort med én markør — lazy-loader Leaflet når komponenten mountes.
- */
-export function BanerVenueMap({ latitude, longitude, title }) {
-  const containerRef = useRef(null);
-  const mapRef = useRef(null);
+export const VENUE_DOT_PX = 22;
 
-  useEffect(() => {
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    if (!containerRef.current || !Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+/** Prikken for et padelcenter. */
+export function venueDot() {
+  const el = document.createElement('span');
+  el.className = 'pm-map-dot';
+  return el;
+}
 
-    let cancelled = false;
-
-    (async () => {
-      const L = (await import('leaflet')).default;
-      await import('leaflet/dist/leaflet.css');
-      if (cancelled || !containerRef.current) return;
-
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
-
-      const map = L.map(containerRef.current, {
-        center: [lat, lng],
-        zoom: 15,
-        scrollWheelZoom: false,
-        attributionControl: true,
-        zoomControl: true,
-      });
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19,
-      }).addTo(map);
-
-      L.circleMarker([lat, lng], {
-        radius: 9,
-        color: '#16377E', // ui-hex-allow: Leaflet SVG-markør-option (ikke CSS, kan ikke være var())
-        fillColor: '#1D4A9E', // ui-hex-allow: Leaflet SVG-markør-option (ikke CSS, kan ikke være var())
-        fillOpacity: 0.92,
-        weight: 2,
-      }).addTo(map);
-
-      mapRef.current = map;
-      requestAnimationFrame(() => map.invalidateSize());
-    })();
-
-    return () => {
-      cancelled = true;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
-    };
-  }, [latitude, longitude]);
-
+/** Lille kort med ét center. */
+export function BanerVenueMap({ latitude, longitude, title, onFail = undefined }) {
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   return (
-    <div
-      ref={containerRef}
+    <PmMap
       className="pm-baner-venue-map"
-      role="group"
-      aria-label={title ? `Kort over ${title}` : 'Kort over centret'}
+      lat={lat}
+      lng={lng}
+      zoom={14}
+      zoomButtons="altid"
+      label={title ? `Kort over ${title}` : 'Kort over centret'}
+      onReady={(view) => {
+        addPin(view, { lat, lng, el: venueDot() });
+        setPinSpaces(view, [{ lat, lng, width: VENUE_DOT_PX, height: VENUE_DOT_PX }]);
+      }}
+      onFail={onFail}
     />
   );
 }

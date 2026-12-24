@@ -8,91 +8,73 @@
  * En liga spilles ikke på én bestemt bane. Der er `area` sat, og kortet viser landsdelen med
  * navnet midt på, uden nål og afstand, fordi det ikke er et præcist sted.
  */
-import { useEffect, useRef } from 'react';
 import { haversineKm, parseGeoCoords, formatApproxKm } from '../../lib/geoDistance';
-import '../../styles/home.css';
+import { PmMap, addPin, setPinSpaces } from '../PmMap';
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function namePin(name, area) {
+  const el = document.createElement('span');
+  el.className = 'pm-kd-map-pin';
+  const head = document.createElement('span');
+  head.className = 'pm-kd-map-pin-head';
+  head.textContent = name;
+  el.append(head);
+  if (!area) {
+    for (const part of ['stem', 'dot']) {
+      const line = document.createElement('span');
+      line.className = `pm-kd-map-pin-${part}`;
+      el.append(line);
+    }
+  }
+  return el;
+}
+
+const STRIP_PX = 60;
+
+/** En stribe på tværs af kortet, hvor der ikke må stå bynavne: der ligger mærker og tekst ovenpå. */
+function strip(map, width, y, height) {
+  return Array.from({ length: Math.ceil(width / STRIP_PX) }, (_, i) => {
+    const { lat, lng } = map.unproject([(i + 0.5) * STRIP_PX, y]);
+    return { lat, lng, width: STRIP_PX, height };
+  });
 }
 
 /**
- * @param {{ venue: string, coords: { latitude: number, longitude: number }, me?: { latitude?: unknown, longitude?: unknown } | null, zoom?: number, area?: boolean }} props
+ * @param {{ venue: string, coords: { latitude: number, longitude: number }, me?: { latitude?: unknown, longitude?: unknown } | null, zoom?: number, area?: boolean, onFail?: () => void }} props
  */
-export function VenueHeroMap({ venue, coords, me = null, zoom = 14, area = false }) {
-  const containerRef = useRef(null);
+export function VenueHeroMap({ venue, coords, me = null, zoom = 13, area = false, onFail = undefined }) {
   const myCoords = area ? null : parseGeoCoords(me?.latitude, me?.longitude);
   const km = myCoords ? haversineKm(myCoords.latitude, myCoords.longitude, coords.latitude, coords.longitude) : null;
   const kmLabel = km != null ? formatApproxKm(km) : null;
-  const { latitude, longitude } = coords;
-
-  useEffect(() => {
-    if (!containerRef.current) return undefined;
-    let cancelled = false;
-    let map = null;
-    let ro = null;
-    (async () => {
-      const L = (await import('leaflet')).default;
-      await import('leaflet/dist/leaflet.css');
-      if (cancelled || !containerRef.current) return;
-      // Kortet er et billede af stedet, ikke noget man skal trække rundt i
-      // (det ville tage fat i siden, når man ruller). "Vis på kort" åbner det rigtige kort.
-      map = L.map(containerRef.current, {
-        center: [latitude, longitude],
-        zoom,
-        zoomControl: false,
-        attributionControl: true,
-        dragging: false,
-        scrollWheelZoom: false,
-        doubleClickZoom: false,
-        touchZoom: false,
-        boxZoom: false,
-        keyboard: false,
-      });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 17,
-      }).addTo(map);
-      const label = String(venue || '').trim();
-      const w = Math.min(240, Math.max(72, label.length * 8.6 + 30));
-      L.marker([latitude, longitude], {
-        icon: L.divIcon({
-          className: 'pm-kd-map-pin',
-          html: `<span class="pm-kd-map-pin-head">${escapeHtml(label)}</span>${area ? '' : '<span class="pm-kd-map-pin-stem"></span><span class="pm-kd-map-pin-dot"></span>'}`,
-          iconSize: [w, area ? 36 : 56],
-          iconAnchor: [w / 2, area ? 18 : 56],
-        }),
-        interactive: false,
-        keyboard: false,
-      }).addTo(map);
-      // Naalen staar i den nederste del, saa navnet ikke ligger under maerkerne i toppen.
-      const place = () => {
-        if (cancelled || !map) return;
-        map.invalidateSize({ pan: false });
-        const h = containerRef.current?.clientHeight || 0;
-        const target = map.project([latitude, longitude], zoom).subtract([0, area ? 0 : h * 0.2]);
-        map.setView(map.unproject(target, zoom), zoom, { animate: false });
-      };
-      if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(place);
-        ro.observe(containerRef.current);
-      }
-      requestAnimationFrame(place);
-    })();
-    return () => {
-      cancelled = true;
-      ro?.disconnect();
-      map?.remove();
-    };
-  }, [latitude, longitude, venue, zoom, area]);
+  const { latitude: lat, longitude: lng } = coords;
+  const name = String(venue || '').trim();
 
   return (
     <>
-      <div
-        ref={containerRef}
+      {/* Kortet er et billede af stedet, ikke noget man skal trække rundt i (det ville tage fat
+          i siden, når man ruller). "Vis på kort" åbner det rigtige kort. */}
+      <PmMap
+        key={`${name}|${area}`}
         className="pm-kd-hero-map"
-        role="img"
-        aria-label={kmLabel ? `Kort: ${venue}, ca. ${kmLabel} fra dig` : `Kort: ${venue}`}
+        lat={lat}
+        lng={lng}
+        zoom={zoom}
+        still
+        label={kmLabel ? `Kort: ${venue}, ca. ${kmLabel} fra dig` : `Kort: ${venue}`}
+        onReady={(view) => {
+          const el = namePin(name, area);
+          const anchor = area ? 'center' : 'bottom';
+          addPin(view, { lat, lng, el, anchor });
+          const pin = { lat, lng, anchor, width: Math.max(40, el.offsetWidth), height: Math.max(20, el.offsetHeight) };
+          // Naalen staar i den nederste del, saa navnet ikke ligger under maerkerne i toppen.
+          const place = () => {
+            const { clientWidth: w, clientHeight: h } = view.map.getContainer();
+            view.map.jumpTo({ center: [lng, lat], zoom, padding: { top: area ? 0 : h * 0.4, bottom: 0, left: 0, right: 0 } });
+            setPinSpaces(view, [pin, ...strip(view.map, w, 22, 44), ...strip(view.map, w, h - 30, 60)]);
+          };
+          place();
+          view.map.on('resize', place);
+        }}
+        onFail={onFail}
       />
       {kmLabel ? <span className="pm-kd-hero-km">Ca. {kmLabel} fra dig</span> : null}
     </>

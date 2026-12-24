@@ -1,66 +1,14 @@
-/* Kort over foreslaaede makkere (H-designet). */
+/* Kort over foreslaaede makkere (H-designet, kortet efter forslag "A" fra ejeren 24. dec. 2026). */
 .pm-makker-map {
-  position: relative;
+  height: 290px;
   margin: 0 0 -26px;
-}
-.pm-makker-map-stage {
-  height: 280px;
-  background: var(--pm-surface-muted);
-  z-index: 0;
+  border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
 }
 @media (min-width: 769px) {
-  .pm-makker-map-stage { height: 320px; border-radius: var(--pm-radius-xl); }
+  .pm-makker-map { height: 320px; border-radius: var(--pm-radius-xl); }
 }
-.pm-makker-map-note {
-  position: absolute;
-  left: 10px;
-  bottom: 34px;
-  z-index: 400;
-  margin: 0;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--pm-surface) 92%, transparent);
-  color: var(--pm-text-mid);
-  font-size: 12px;
-  line-height: 1.34;
-  font-weight: 600;
-  pointer-events: none;
-}
-/* Naal: initialer i en hvid cirkel med blaa kant, niveau som lille maerke. Valgt = lime. */
-/* .leaflet-marker-icon saetter display: block, saa vi skal vaere mere specifikke for at centrere. */
-.leaflet-marker-icon.pm-makker-pin {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 2.5px solid #1463F3;
-  background: #fff;
-  color: #0B1B33;
-  box-shadow: 0 3px 10px rgba(11, 27, 51, 0.25);
-  cursor: pointer;
-}
-.pm-makker-pin.is-active {
-  border-color: #0B1B33;
-  background: #D8F34A;
-}
-.pm-makker-pin-init {
-  font-family: var(--pm-font-brand);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.pm-makker-pin-lvl {
-  position: absolute;
-  right: -8px;
-  bottom: -6px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: #0B1B33;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-}
+/* Arket ligger ind over kortets nederste kant. */
+.pm-makker-map .pm-map-source { bottom: 32px; }
 
 /* Arket under kortet: overskrift, bedste match og en kort liste. */
 .pm-makker-sheet {
@@ -273,14 +221,6 @@
 @media (max-width: 359px) {
   .pm-makker-lrow .pm-makker-row-km { display: none; }
 }
-
-/* Øvrige spillere i nærheden: mindre og rolige, så forslagene stadig træder frem. */
-.leaflet-marker-icon.pm-makker-pin--other {
-  border: 2px solid #7A879D;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(11, 27, 51, 0.18);
-}
-.pm-makker-pin--other .pm-makker-pin-init { font-size: 11px; }
 
 /* "Invitér venner" nederst på Find makker: et hvidt kort med en rund knap. */
 .pm-makker-invite {

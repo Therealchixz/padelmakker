@@ -28,7 +28,7 @@ export function swipeGoesBack({ dx, speed, trigger = SWIPE_TRIGGER_PX }) {
 }
 
 /** Felter, kort og grafer, hvor et vandret træk allerede betyder noget andet. */
-const TAKEN = 'input, textarea, select, [contenteditable="true"], [data-no-swipe-back], .leaflet-grab, .leaflet-touch-drag';
+const TAKEN = 'input, textarea, select, [contenteditable="true"], [data-no-swipe-back], .maplibregl-interactive';
 
 function scrollsSideways(el) {
   if (el.scrollWidth <= el.clientWidth + 1) return false;
