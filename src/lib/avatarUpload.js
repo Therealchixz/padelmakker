@@ -4,7 +4,7 @@ import { IMAGE_TYPES, imageToJpegFile, loadImageFromFile } from './imageFile.js'
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 
 /** Et profilbillede vises højst ca. 160 px stort, så 512 px er skarpt på alle skærme. */
-const AVATAR_MAX_PX = 512;
+export const AVATAR_MAX_PX = 512;
 
 const PENDING_KEY = 'pm_pending_avatar';
 
