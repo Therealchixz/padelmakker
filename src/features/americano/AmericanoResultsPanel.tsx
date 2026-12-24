@@ -16,9 +16,10 @@ import { advanceMexicanoRoundIfReady } from '../../lib/mexicanoAdvance.js'
 import {
   buildNextMexicanoRoundIfReady,
   getMaxRoundNumber,
-  getMexicanoTotalRounds,
   isMexicanoFormat,
+  mexicanoRounds,
 } from '../../lib/mexicanoSchedule.js'
+import { hasGuest } from '../../lib/matchGuests.js'
 import { orderParticipantsForSchedule } from '../../lib/americanoParticipantOrder'
 import {
   americanoPointsPerMatch,
@@ -71,6 +72,8 @@ type AmericanoEloRpcData = {
   already_applied?: boolean
   players_updated?: number
   status_updated?: boolean
+  /** Med spillere uden appen tæller turneringen ikke i ELO. */
+  no_elo?: boolean
 }
 
 export function AmericanoResultsPanel({
@@ -223,9 +226,13 @@ export function AmericanoResultsPanel({
     }
   }
 
+  const noElo = hasGuest(participants)
+
   const completeTournament = async () => {
     const okConfirm = await ask({
-      message: `Afslut ${formatLabel}? ${TOURNAMENT_ELO_LABEL} bliver regnet ud for alle spillere, og det kan ikke fortrydes.`,
+      message: noElo
+        ? `Afslut ${formatLabel}? Den tæller ikke i ELO, fordi der er spillere uden appen. Det kan ikke fortrydes.`
+        : `Afslut ${formatLabel}? ${TOURNAMENT_ELO_LABEL} bliver regnet ud for alle spillere, og det kan ikke fortrydes.`,
       confirmLabel: 'Afslut',
       danger: true,
     })
@@ -270,7 +277,7 @@ export function AmericanoResultsPanel({
       } else if (eloData?.error) {
         console.warn('Americano ELO:', eloData.error)
         showToast(`Americano/Mexicano afsluttet. ${TOURNAMENT_ELO_LABEL} kunne ikke beregnes endnu. Prøv igen senere.`)
-      } else if (eloData?.success) {
+      } else if (eloData?.success && !eloData.no_elo) {
         const playersUpdated = Number(eloData.players_updated) || 0
         if (eloData.already_applied) {
           showToast(`Americano/Mexicano afsluttet. ${TOURNAMENT_ELO_LABEL} var allerede beregnet.`)
@@ -278,10 +285,10 @@ export function AmericanoResultsPanel({
           showToast(`Americano/Mexicano afsluttet. ${TOURNAMENT_ELO_LABEL} opdateret for ${playersUpdated} spillere.`)
         }
       } else {
-        showToast('Americano/Mexicano afsluttet.')
+        showToast(`${formatLabel} er afsluttet.`)
       }
       onProfileStatsRefresh?.()
-      void notifyAmericanoTournamentCompleted(tournament, currentUserId)
+      void notifyAmericanoTournamentCompleted(tournament, currentUserId, { noElo })
       onSaved()
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
@@ -313,10 +320,11 @@ export function AmericanoResultsPanel({
 
   // Mexicano laver én runde ad gangen, så "ingen åbne kampe" er ikke det samme som færdig.
   const plannedRounds = isMexicano
-    ? getMexicanoTotalRounds(participantIdsOrdered.length, Number(tournament.opponent_passes) === 2 ? 2 : 1)
+    ? mexicanoRounds(tournament, participantIdsOrdered.length)
     : getMaxRoundNumber(matches)
   const allPlayed = matches.length > 0 && round == null && getMaxRoundNumber(matches) >= plannedRounds
   const nextRound = getMaxRoundNumber(matches) + 1
+  const playedRounds = (round ?? nextRound) - 1
 
   const waitForOthers = multiCourt
     ? 'Næste runde går i gang, når alle baner har et resultat.'
@@ -325,7 +333,7 @@ export function AmericanoResultsPanel({
     if (matches.length === 0) return 'Kampene er ikke lagt endnu.'
     if (allPlayed) {
       return isCreator
-        ? 'Afslut turneringen, så ELO bliver regnet ud.'
+        ? noElo ? 'Afslut turneringen, så alle kan se, hvem der vandt.' : 'Afslut turneringen, så ELO bliver regnet ud.'
         : 'Den, der har oprettet turneringen, afslutter den.'
     }
     if (round == null) {
@@ -382,7 +390,9 @@ export function AmericanoResultsPanel({
 
       {afterMatch ? <div className="pm-ar-block">{afterMatch}</div> : null}
 
-      <SectionHead title="Stilling" />
+      <SectionHead title="Stilling">
+        {playedRounds > 0 ? <span className="pm-ar-after">Efter {playedRounds} af {plannedRounds} runder</span> : null}
+      </SectionHead>
       <AmericanoStandings
         rows={rows}
         people={peopleById}

@@ -3,6 +3,7 @@
  * liste som 2v2-kampene, så man ikke skal kigge under tre faner for at se, hvad der er.
  * Hentningen står øverst; filtrene er rene funktioner, så de kan testes.
  */
+import { isWaitingPlayer } from './americanoPlayers.js';
 import { leagueRegionLabel } from './appRegions.js';
 import {
   kampeLevelFilterRangeFromUser,
@@ -33,9 +34,11 @@ export function buildOpenEvents({ tournaments = [], participants = [], leagues =
     const profile = profilesById[String(p.user_id)];
     if (!partsByTournament.has(key)) partsByTournament.set(key, []);
     partsByTournament.get(key).push({
-      user_id: String(p.user_id),
+      user_id: p.user_id ? String(p.user_id) : '',
       display_name: String(profile?.full_name || profile?.name || p.display_name || 'Spiller').trim() || 'Spiller',
       avatar: profile?.avatar || null,
+      is_guest: p.is_guest === true,
+      accepted: p.accepted !== false,
     });
   }
 
@@ -54,6 +57,8 @@ export function buildOpenEvents({ tournaments = [], participants = [], leagues =
           tournament,
           participants: people,
           joined: people.some((p) => p.user_id === me),
+          // Opretteren har sat dig på, og du har ikke svaret endnu.
+          asked: people.some((p) => p.user_id === me && isWaitingPlayer(p)),
           left: freeSeats(tournament.player_slots, people.length),
           courtName: courtNameById.get(String(tournament.court_id)) || String(tournament.court_name || '').trim() || 'Bane ikke valgt',
           creatorArea: area(tournament.creator_id),

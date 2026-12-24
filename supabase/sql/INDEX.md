@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 199 |
-| ...med en identisk fil i `supabase/sql/` | 153 |
+| Funktioner i migrations (= i drift) | 201 |
+| ...med en identisk fil i `supabase/sql/` | 155 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -43,6 +43,7 @@ kan efterprøves direkte mod den kørende database.
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_skip_duplicate_match_notification` | `00000000000000_baseline_schema.sql` | — | — |
 | `_team_name_without_player` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | — |
+| `add_americano_players` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | — |
 | `add_match_guest` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `admin_adjust_americano_elo` | `00000000000000_baseline_schema.sql` | `admin_adjust_americano_elo.sql` | — |
 | `admin_adjust_elo` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 8 |
@@ -76,8 +77,9 @@ kan efterprøves direkte mod den kørende database.
 | `americano_is_participant` | `00000000000000_baseline_schema.sql` | `americano_rls_visibility.sql`<br>`americano_schema.sql` | — |
 | `americano_match_count_is_valid` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `americano_round_robin_base_rounds` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
+| `answer_americano_seat` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | — |
 | `app_region_neighbours` | `20260922210546_app_region_neighbours_for_match_discovery.sql` | — | — |
-| `apply_americano_elo_for_tournament` | `00000000000000_baseline_schema.sql` | `_americano_auth_fix.sql`<br>`_p3b.sql`<br>`admin_security_phase3_deploy.sql`<br>`americano_elo_rating.sql` | — |
+| `apply_americano_elo_for_tournament` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 4 |
 | `apply_elo_for_match` | `00000000000000_baseline_schema.sql` | — | 4 |
 | `apply_elo_for_match_core` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
 | `apply_elo_for_match_system` | `00000000000000_baseline_schema.sql` | — | 1 |
@@ -121,13 +123,13 @@ kan efterprøves direkte mod den kørende database.
 | `get_discovery_digest_candidates` | `20260923213710_discovery_daily_digest.sql` | `discovery_daily_digest.sql` | — |
 | `get_due_match_emails` | `20261222224521_mail_ved_invitation.sql` | `mail_ved_invitation.sql` | 2 |
 | `get_due_reactivation_nudges` | `20260924173215_reactivation_only_when_new.sql` | `reactivation_only_when_new.sql` | 1 |
-| `get_due_reminders` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
+| `get_due_reminders` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 2 |
 | `get_growth_campaign_public` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
 | `glicko2_shadow_update_one` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
-| `guard_americano_complete_transition` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 1 |
-| `guard_americano_participant_insert` | `00000000000000_baseline_schema.sql` | `harden_kampe_lifecycle_guards.sql` | — |
+| `guard_americano_complete_transition` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 2 |
+| `guard_americano_participant_insert` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 1 |
 | `guard_league_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_league_teams_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_match_result_confirmation` | `00000000000000_baseline_schema.sql` | — | 3 |
@@ -256,7 +258,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `admin_list_admin_ids` | `00000000000000_baseline_schema.sql` |
 | `admin_open_result_error_reports_count` | `00000000000000_baseline_schema.sql` |
 | `admin_open_user_reports_count` | `00000000000000_baseline_schema.sql` |
-| `apply_americano_elo_for_tournament` | `00000000000000_baseline_schema.sql` |
+| `apply_americano_elo_for_tournament` | `20261224112018_americano_gaester_og_runder.sql` |
 | `apply_elo_for_match` | `00000000000000_baseline_schema.sql` |
 | `apply_elo_for_match_core` | `20261222163559_gaest_paa_kamp.sql` |
 | `apply_elo_for_match_system` | `00000000000000_baseline_schema.sql` |

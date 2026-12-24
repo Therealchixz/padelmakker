@@ -7,8 +7,8 @@ function isMissingEntityRpc(error) {
   return msg.includes('p_entity_type') || msg.includes('could not find the function');
 }
 
-/** Underret alle deltagere i en afsluttet Americano (undtagen actor). */
-export async function notifyAmericanoTournamentCompleted(tournament, actorUserId) {
+/** Underret alle deltagere i en afsluttet Americano (undtagen actor). noElo: der var spillere uden appen med. */
+export async function notifyAmericanoTournamentCompleted(tournament, actorUserId, { noElo = false } = {}) {
   if (!tournament?.id) return;
   const { data: parts, error } = await supabase
     .from('americano_participants')
@@ -24,7 +24,9 @@ export async function notifyAmericanoTournamentCompleted(tournament, actorUserId
   if (ids.length === 0) return;
 
   const title = `${tournamentFormatLabel(tournament.format)} er slut 🏆`;
-  const body = `Se stillingen i "${name}", og hvad du fik i ${TOURNAMENT_ELO_LABEL}.`;
+  const body = noElo
+    ? `Se, hvordan det gik i "${name}".`
+    : `Se stillingen i "${name}", og hvad du fik i ${TOURNAMENT_ELO_LABEL}.`;
 
   const err = await createNotificationsForUsers(ids, 'americano_completed', title, body, null, {
     entityType: 'americano',

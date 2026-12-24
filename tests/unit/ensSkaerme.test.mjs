@@ -83,7 +83,7 @@ test('"Du er tilmeldt" er det samme kort på 2v2 og turneringer', () => {
   assert.match(read('src/dashboard/KampeTab.jsx'), /<MatchDetailActionCard\b/);
   assert.match(read('src/features/americano/AmericanoChatPanel.tsx'), /<MatchDetailActionCard\b/);
   const tab = read('src/features/americano/AmericanoTab.tsx');
-  assert.match(tab, /onLeave=\{joined && !isCreator && t\.status === 'registration'/);
+  assert.match(tab, /onLeave=\{joined && !asked && !isCreator && t\.status === 'registration'/);
   assert.match(tab, /onAddToCalendar=\{\(\) => addToCalendar\(t\)\}/);
   assert.match(tab, /Del turneringen/);
 });
@@ -97,6 +97,19 @@ test('teksten over knappen på en turnering siger, hvad der sker nu', () => {
   assert.equal(tournamentNextStepNote({ ...base, joined: true, canStart: true, left: 0 }), 'I er 8. Start turneringen, når I er klar.');
   assert.match(tournamentNextStepNote({ ...base, joined: true, left: 0 }), /^I er 8\. Den, der har oprettet/);
   assert.equal(tournamentNextStepNote({ status: 'playing', joined: true, left: 0, slots: 8 }), '');
+});
+
+test('spillere, som opretteren har sat på, skal selv svare, før turneringen kan starte', () => {
+  const base = { status: 'registration', slots: 8, left: 0, joined: true };
+  assert.equal(tournamentNextStepNote({ ...base, asked: true, waiting: ['Emma'] }), 'Du er sat på turneringen. Er du med?');
+  assert.equal(
+    tournamentNextStepNote({ ...base, canStart: true, waiting: ['Emma', 'Bo'] }),
+    'Emma og Bo har ikke svaret endnu. Du kan starte, når alle har sagt ja.',
+  );
+  assert.match(tournamentNextStepNote({ ...base, waiting: ['Emma'] }), /^Emma har ikke svaret endnu\. Turneringen kan starte/);
+  assert.equal(tournamentNextStepNote({ ...base, joined: false, waiting: ['Emma'] }), 'Alle pladser er taget.');
+  // Begge svar følger med ned på skærmen.
+  assert.match(read('src/styles/kampdetalje.css'), /\.pm-kampe-v2-detail-page \.pm-kd-answer \{\s*position: sticky;/);
 });
 
 test('kalenderen svarer med det rigtige ord', () => {

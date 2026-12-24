@@ -3036,7 +3036,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   const renderOpenItem = (item) => {
     if (item.kind === "match") return renderPadelListItem(item.match);
-    const { tournament, participants, joined, left, courtName } = item.event;
+    const { tournament, participants, joined, asked, left, courtName } = item.event;
     return (
       <AmericanoListCard
         key={`am-${tournament.id}`}
@@ -3046,6 +3046,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         participants={participants}
         status="registration"
         joined={joined}
+        asked={asked}
         tournamentFull={left === 0}
         onClick={() => navigate(buildKampeAmericanoDetailPath(tournament.id))}
       />

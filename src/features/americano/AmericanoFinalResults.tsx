@@ -11,6 +11,7 @@ import { SkeletonRows } from '../../components/ScreenSkeleton'
 import { ReportResultErrorButton } from '../../components/ReportResultErrorButton'
 import { completionMsForAmericano } from '../../lib/resultErrorReports'
 import { americanoPointsPerMatch, americanoStandings } from '../../lib/americanoStandings.js'
+import { isGuestPlayer } from '../../lib/matchGuests.js'
 import {
   AmericanoMatchList,
   AmericanoStandings,
@@ -80,6 +81,8 @@ export function AmericanoFinalResults({
   if (!matches) return <SkeletonRows label="Henter resultater…" rows={3} tall />
 
   const rows = americanoStandings(people, matches, P) as AmericanoStandingRow[]
+  // Med spillere uden appen tæller turneringen ikke i ELO.
+  const hasElo = Object.keys(elo).length > 0
   const winners = rows.filter((row) => row.rank === 1 && row.points > 0)
 
   return (
@@ -88,7 +91,7 @@ export function AmericanoFinalResults({
         <div className="pm-kd-card pm-ld-winner pm-ar-winner">
           <span className="pm-ld-avs" aria-hidden>
             {winners.slice(0, 2).map((row) => (
-              <AvatarCircle key={row.id} avatar={peopleById.get(row.id)?.avatar} name={row.name} size={52} emojiSize="22px" />
+              <AvatarCircle key={row.id} avatar={peopleById.get(row.id)?.avatar} name={row.name} size={52} emojiSize="22px" guest={isGuestPlayer(peopleById.get(row.id))} />
             ))}
           </span>
           <span className="pm-ld-winner-copy">
@@ -108,8 +111,9 @@ export function AmericanoFinalResults({
         rows={rows}
         people={peopleById}
         myId={myId}
-        column="ELO"
+        column={hasElo ? 'ELO' : 'Kampe'}
         cell={(row) => {
+          if (!hasElo) return row.played
           const change = elo[row.userId]?.change
           if (change == null) return '–'
           return <span className={`pm-ar-elo${change > 0 ? ' pm-ar-elo--up' : change < 0 ? ' pm-ar-elo--down' : ''}`}>{signed(change)}</span>

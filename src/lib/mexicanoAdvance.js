@@ -1,8 +1,7 @@
 import {
   buildNextMexicanoRoundIfReady,
-  getMaxRoundNumber,
-  getMexicanoTotalRounds,
   isMexicanoFormat,
+  mexicanoRounds,
 } from './mexicanoSchedule.js'
 
 /**
@@ -33,21 +32,7 @@ export async function advanceMexicanoRoundIfReady({
   const { error } = await supabase.from('americano_matches').insert(rows)
   if (error) throw error
 
-  const passes = Number(tournament.opponent_passes) === 2 ? 2 : 1
-  const total = getMexicanoTotalRounds(participantIdsInJoinOrder.length, passes)
+  const total = mexicanoRounds(tournament, participantIdsInJoinOrder.length)
   showToast?.(`Runde ${rows[0]?.round_number ?? '?'} af ${total} er klar.`)
   return true
-}
-
-/**
- * @param {object} tournament
- * @param {string[]} participantIdsInJoinOrder
- * @param {import('./mexicanoSchedule.js').MexicanoMatchRow[]} matches
- */
-export function mexicanoProgressLabel(tournament, participantIdsInJoinOrder, matches) {
-  if (!isMexicanoFormat(tournament?.format)) return null
-  const passes = Number(tournament.opponent_passes) === 2 ? 2 : 1
-  const total = getMexicanoTotalRounds(participantIdsInJoinOrder.length, passes)
-  const current = getMaxRoundNumber(matches)
-  return `${current}/${total} runder`
 }

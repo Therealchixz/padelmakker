@@ -16,19 +16,21 @@ import { KvitteringTop } from '../KvitteringTop';
  *   title: string,
  *   when: string,
  *   news: string,
- *   inviteTitle: string,
- *   invite: string,
+ *   inviteTitle?: string,
+ *   invite?: string,
  *   url: string,
  *   onShare: () => void,
+ *   onOpen?: () => void,
  *   onAddToCalendar?: () => void,
  *   onClose: () => void,
  *   showToast: (message: string, type?: 'error' | 'success' | 'info') => void,
  *   children: import('react').ReactNode,
  * }} props
+ *   onOpen: er der ikke flere, der skal inviteres, åbner den lime knap det, man har oprettet.
  *   news: hvad der sker nu, fx hvem der har fået besked. children: kortet fra Kampe, som åbner det, man lige har oprettet.
  */
 export function OpretKvittering({
-  title, when, news, inviteTitle, invite, url, onShare, onAddToCalendar = undefined, onClose, showToast, children,
+  title, when, news, inviteTitle = '', invite = '', url, onShare, onOpen = undefined, onAddToCalendar = undefined, onClose, showToast, children,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -59,8 +61,8 @@ export function OpretKvittering({
           {children}
           <p className="pm-kvit-news">{news}</p>
           <section className="pm-kvit-card">
-            <h2>{inviteTitle}</h2>
-            <p>{invite}</p>
+            {inviteTitle ? <h2>{inviteTitle}</h2> : null}
+            {invite ? <p>{invite}</p> : null}
             <button type="button" className="pm-kvit-row" onClick={() => void copyLink()}>
               <Link2 size={20} aria-hidden />
               <span aria-live="polite">{copied ? 'Linket er kopieret' : 'Kopiér link'}</span>
@@ -75,10 +77,14 @@ export function OpretKvittering({
         </div>
 
         <footer className="pm-kvit-foot">
-          <button type="button" className="pm-kvit-share" onClick={onShare}>
-            <Share2 size={20} aria-hidden />
-            Send til venner
-          </button>
+          {onOpen ? (
+            <button type="button" className="pm-kvit-share" onClick={onOpen}>Se turneringen</button>
+          ) : (
+            <button type="button" className="pm-kvit-share" onClick={onShare}>
+              <Share2 size={20} aria-hidden />
+              Send til venner
+            </button>
+          )}
           <button type="button" className="pm-kvit-done" onClick={onClose}>Færdig</button>
         </footer>
       </div>

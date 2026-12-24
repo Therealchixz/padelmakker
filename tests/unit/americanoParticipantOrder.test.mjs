@@ -6,7 +6,7 @@ import {
   shuffleParticipantIdsForSchedule,
   sortParticipantIdsByJoinOrder,
 } from '../../src/lib/americanoParticipantOrder.ts';
-import { buildAmericanoRoundRobinMatchRows } from '../../src/lib/americanoRoundRobinSchedule.ts';
+import { buildAmericanoMatchRows } from '../../src/lib/americanoRoundRobinSchedule.ts';
 
 const TOURNAMENT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
@@ -36,10 +36,10 @@ test('schedule order does not follow join order for typical tournament seed', ()
   assert.notDeepEqual(scheduleOrder, joinOrder);
 });
 
-test('buildAmericanoRoundRobinMatchRows still fair for shuffled 5-player order', () => {
+test('buildAmericanoMatchRows still fair for shuffled 5-player order', () => {
   const joinOrder = ['j0', 'j1', 'j2', 'j3', 'j4'];
   const scheduleOrder = orderParticipantIdsForSchedule(joinOrder, TOURNAMENT_ID);
-  const rows = buildAmericanoRoundRobinMatchRows('t1', scheduleOrder, 1, 1);
+  const rows = buildAmericanoMatchRows('t1', scheduleOrder, 5);
   assert.equal(rows.length, 5);
 
   const playCount = Object.fromEntries(scheduleOrder.map((id) => [id, 0]));

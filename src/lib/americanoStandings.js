@@ -39,9 +39,10 @@ export function currentAmericanoRound(matches) {
 /**
  * Stillingen. Spillere med lige mange point deler pladsen (1, 2, 2, 4) og står i
  * alfabetisk orden, så rækkefølgen ikke skifter, fra man ser den til næste gang.
+ * `userId` er tom, når spilleren ikke har en konto (en ven uden appen eller en slettet spiller).
  * `lastRound` er pointene i den seneste runde med et resultat (null, hvis man sad over).
  *
- * @param {{ id: string, user_id: string, display_name: string }[]} participants
+ * @param {{ id: string, user_id?: string | null, display_name: string }[]} participants
  * @param {AmericanoMatch[]} matches
  * @returns {{ id: string, userId: string, name: string, points: number, played: number, lastRound: number | null, rank: number }[]}
  */
@@ -51,7 +52,7 @@ export function americanoStandings(participants, matches, pointsPerMatch) {
     .filter((x) => x.score);
   const last = done.length ? Math.max(...done.map(({ m }) => Number(m.round_number))) : null;
   const rows = new Map((participants || []).map((p) => [p.id, {
-    id: p.id, userId: String(p.user_id), name: p.display_name, points: 0, played: 0, lastRound: null, rank: 0,
+    id: p.id, userId: p.user_id ? String(p.user_id) : '', name: p.display_name, points: 0, played: 0, lastRound: null, rank: 0,
   }]));
   for (const { m, score } of done) {
     [[m.team_a_p1, score[0]], [m.team_a_p2, score[0]], [m.team_b_p1, score[1]], [m.team_b_p2, score[1]]].forEach(([id, points]) => {

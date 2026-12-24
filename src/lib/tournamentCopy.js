@@ -7,6 +7,7 @@
  * - TOURNAMENT_ELO_LABEL = "Turnerings-ELO" (Americano + Mexicano)
  */
 
+import { namesText } from './americanoPlayers.js';
 import { countLabel } from './danishCount.js';
 
 /** Almindelig 2v2-kamp-rating */
@@ -68,12 +69,17 @@ export function tournamentDefaultName(tournament) {
  * Teksten over hovedknappen på en turnering, som på en 2v2-kamp (matchNextStepNote): hvad sker
  * der nu?
  *
- * @param {{ status?: string | null, joined?: boolean, canStart?: boolean, left: number, slots: number }} p
+ * @param {{ status?: string | null, joined?: boolean, canStart?: boolean, left: number, slots: number, asked?: boolean, waiting?: string[] }} p
+ *   asked: opretteren har sat dig på, og du har ikke svaret. waiting: fornavne på alle, der ikke har svaret.
  */
-export function tournamentNextStepNote({ status, joined = false, canStart = false, left, slots }) {
+export function tournamentNextStepNote({ status, joined = false, canStart = false, left, slots, asked = false, waiting = [] }) {
   if (status !== 'registration') return '';
+  if (asked) return 'Du er sat på turneringen. Er du med?';
   if (left > 0) {
     return joined || canStart ? `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, så I bliver ${slots}.` : '';
+  }
+  if (waiting.length > 0 && (joined || canStart)) {
+    return `${namesText(waiting)} har ikke svaret endnu. ${canStart ? 'Du kan starte, når alle har sagt ja.' : 'Turneringen kan starte, når alle har sagt ja.'}`;
   }
   if (canStart) return `I er ${slots}. Start turneringen, når I er klar.`;
   return joined ? `I er ${slots}. Den, der har oprettet turneringen, starter den.` : 'Alle pladser er taget.';

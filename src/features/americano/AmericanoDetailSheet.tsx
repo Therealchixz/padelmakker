@@ -29,6 +29,10 @@ export type AmericanoDetailPlayer = {
   user_id: string
   name: string
   avatar?: string | null
+  /** En ven uden appen. */
+  guest?: boolean
+  /** "Uden appen" eller "Har ikke svaret". */
+  note?: string
   isMe?: boolean
   isCreator?: boolean
   elo?: number | null
@@ -65,6 +69,8 @@ type Props = {
   extras?: ReactNode
   /** Din kamp, stilling og kampe (i gang), eller vinder og slutstilling (spillet). */
   results?: ReactNode
+  /** Opretteren kan trykke på en ledig plads og sætte en på. */
+  onAddPlayer?: () => void
 }
 
 function badgeToneClass(tone: string) {
@@ -77,12 +83,23 @@ function badgeToneClass(tone: string) {
 
 function PlayerTile({
   player,
-  empty = false,
+  onAdd,
 }: {
+  /** Udelades, når pladsen er ledig. */
   player?: AmericanoDetailPlayer
-  empty?: boolean
+  onAdd?: () => void
 }) {
-  if (empty || !player) {
+  if (!player && onAdd) {
+    return (
+      <button type="button" className="pm-americano-v2-detail-player pm-americano-v2-detail-player--add" onClick={onAdd}>
+        <span className="pm-americano-v2-detail-player-avatar">
+          <Plus size={20} strokeWidth={2.5} aria-hidden />
+        </span>
+        <span className="pm-americano-v2-detail-player-name">Tilføj</span>
+      </button>
+    )
+  }
+  if (!player) {
     return (
       <div className="pm-americano-v2-detail-player pm-americano-v2-detail-player--empty">
         <div className="pm-americano-v2-detail-player-avatar pm-americano-v2-detail-player-avatar--empty">
@@ -104,7 +121,7 @@ function PlayerTile({
     )
 
   const avatarEl = (
-    <div className="pm-americano-v2-detail-player-avatar">{avatarInner}</div>
+    <div className={`pm-americano-v2-detail-player-avatar${player.guest ? ' pm-americano-v2-detail-player-avatar--guest' : ''}`}>{avatarInner}</div>
   )
 
   return (
@@ -129,7 +146,7 @@ function PlayerTile({
           disabled={player.kickBusy}
           aria-label={`Fjern ${player.name}`}
         >
-          ×
+          <X size={14} strokeWidth={2.5} aria-hidden />
         </button>
       ) : null}
       <span className={`pm-americano-v2-detail-player-name${player.isMe ? ' pm-americano-v2-detail-player-name--me' : ''}`}>
@@ -137,7 +154,8 @@ function PlayerTile({
         {player.isMe ? ' (dig)' : ''}
         {player.isCreator ? <CreatorTag /> : null}
       </span>
-      {player.elo != null && Number.isFinite(player.elo) ? (
+      {player.note ? <span className="pm-americano-v2-detail-player-elo">{player.note}</span> : null}
+      {!player.note && player.elo != null && Number.isFinite(player.elo) ? (
         <span className="pm-americano-v2-detail-player-elo">ELO {Math.round(player.elo)}</span>
       ) : null}
       {player.eloChange != null && Number.isFinite(player.eloChange) ? (
@@ -174,6 +192,7 @@ export function AmericanoDetailSheet({
   nextStep = '',
   extras,
   results = null,
+  onAddPlayer,
   me = null,
 }: Props) {
   const isPage = presentation === 'page'
@@ -327,7 +346,7 @@ export function AmericanoDetailSheet({
                   <PlayerTile key={p.id} player={p} />
                 ))}
                 {Array.from({ length: emptySlots }).map((_, i) => (
-                  <PlayerTile key={`empty-${i}`} empty />
+                  <PlayerTile key={`empty-${i}`} onAdd={onAddPlayer} />
                 ))}
               </div>
             </div>

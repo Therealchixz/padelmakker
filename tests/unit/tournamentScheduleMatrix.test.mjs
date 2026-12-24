@@ -1,14 +1,13 @@
 /**
- * Matematisk/kodningsmæssig matrix: Americano + Mexicano for mange (n × baner × passes).
+ * Matrix: Americano og Mexicano for 4–16 spillere, i flere længder.
  *
- * Americano clamp'er baner til præcis floor(n/4) (kan ikke vælge færre).
- * Mexicano tillader 1..floor(n/4) baner.
+ * Americano bruger altid floor(n/4) baner. Mexicano tillader 1..floor(n/4) baner.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildAmericanoRoundRobinMatchRows,
-  americanoTotalRounds,
+  buildAmericanoMatchRows,
+  americanoBaseRounds,
   benchCountPerRound,
   recommendedCourtsPerRound,
 } from '../../src/lib/americanoRoundRobinSchedule.ts';
@@ -70,66 +69,31 @@ test('Americano anbefalet baner = floor(n/4) for 4–16', () => {
   }
 });
 
-test('Americano matrix: 4–16 spillere × Normal/Lang med effektiv bane-clamp', () => {
+test('Americano matrix: 4–16 spillere i normal og dobbelt længde', () => {
   const failures = [];
   for (let n = 4; n <= 16; n += 1) {
     const courts = recommendedCourtsPerRound(n);
-    for (const passes of [1, 2]) {
+    for (const totalRounds of [americanoBaseRounds(n), americanoBaseRounds(n) * 2]) {
       try {
-        const participantIds = ids(n);
-        // Bed også om "for få" baner — skal clampes op til recommended.
-        const rows = buildAmericanoRoundRobinMatchRows('t-matrix', participantIds, 1, passes);
-        const totalRounds = americanoTotalRounds(n, courts, passes);
+        const rows = buildAmericanoMatchRows('t-matrix', ids(n), totalRounds);
         const rounds = [...new Set(rows.map((r) => r.round_number))].sort((a, b) => a - b);
-        assert.equal(rounds.length, totalRounds, `${n}p/pass${passes}: rundeantal`);
+        assert.equal(rounds.length, totalRounds, `${n}p: rundeantal`);
         assert.equal(rounds[0], 1);
         assert.equal(rounds[rounds.length - 1], totalRounds);
         assert.equal(rows.length, totalRounds * courts, `${n}p: #kampe`);
-        assert.equal(benchCountPerRound(n, 1), n - courts * 4);
+        assert.equal(benchCountPerRound(n), n - courts * 4);
         for (const rn of rounds) assertValidRound(rows, rn, n, courts);
-
-        // Samme plan når man eksplicit angiver recommended courts.
-        const rowsExplicit = buildAmericanoRoundRobinMatchRows('t-matrix', participantIds, courts, passes);
-        assert.equal(rowsExplicit.length, rows.length);
       } catch (err) {
-        failures.push(`${n}p/pass${passes}: ${err.message || err}`);
+        failures.push(`${n}p/${totalRounds} runder: ${err.message || err}`);
       }
     }
   }
   assert.equal(failures.length, 0, failures.slice(0, 12).join('\n'));
 });
 
-test('Americano: 8 spillere clamps til 2 baner (ingen 1-bane-mode)', () => {
-  const courts = recommendedCourtsPerRound(8);
-  assert.equal(courts, 2);
-  const rows = buildAmericanoRoundRobinMatchRows('t8', ids(8), 1, 1);
-  const total = americanoTotalRounds(8, 2, 1);
-  assert.equal(benchCountPerRound(8, 1), 0);
-  assert.equal(rows.length, total * 2);
-  for (let rn = 1; rn <= total; rn += 1) assertValidRound(rows, rn, 8, 2);
-});
-
-test('Americano: 9 spillere = 2 baner, 1 på bænk', () => {
-  assert.equal(recommendedCourtsPerRound(9), 2);
-  const rows = buildAmericanoRoundRobinMatchRows('t9', ids(9), 2, 1);
-  assert.equal(benchCountPerRound(9, 2), 1);
-  const total = americanoTotalRounds(9, 2, 1);
-  for (let rn = 1; rn <= total; rn += 1) assertValidRound(rows, rn, 9, 2);
-});
-
-test('Americano: 14 spillere 3 baner + Lang (×2)', () => {
-  assert.equal(recommendedCourtsPerRound(14), 3);
-  const rows = buildAmericanoRoundRobinMatchRows('t14', ids(14), 3, 2);
-  const total = americanoTotalRounds(14, 3, 2);
-  assert.equal(rows.length, total * 3);
-  assert.equal(benchCountPerRound(14, 3), 2);
-  for (let rn = 1; rn <= total; rn += 1) assertValidRound(rows, rn, 14, 3);
-});
-
-test('Americano: hver spiller har samme antal kampe (lige pauses)', () => {
-  for (const n of [4, 5, 6, 7, 8, 10, 12, 16]) {
-    const courts = recommendedCourtsPerRound(n);
-    const rows = buildAmericanoRoundRobinMatchRows('fair', ids(n), courts, 1);
+test('Americano: hver spiller har samme antal kampe (lige pauser)', () => {
+  for (let n = 4; n <= 16; n += 1) {
+    const rows = buildAmericanoMatchRows('fair', ids(n), americanoBaseRounds(n));
     const play = Object.fromEntries(ids(n).map((id) => [id, 0]));
     for (const m of rows) {
       for (const id of [m.team_a_p1, m.team_a_p2, m.team_b_p1, m.team_b_p2]) play[id] += 1;

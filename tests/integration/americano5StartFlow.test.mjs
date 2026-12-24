@@ -12,7 +12,7 @@ import { orderParticipantsForSchedule } from '../../src/lib/americanoParticipant
 import {
   americanoBaseRounds,
   benchCountPerRound,
-  buildAmericanoRoundRobinMatchRows,
+  buildAmericanoMatchRows,
 } from '../../src/lib/americanoRoundRobinSchedule.ts';
 import { isValidAmericanoScore } from '../../src/lib/americanoScore.js';
 
@@ -31,7 +31,7 @@ function simulateStartTournament(participantIds, tournamentId = TOURNAMENT_ID) {
     tournamentId,
   );
 
-  const matchRows = buildAmericanoRoundRobinMatchRows(tournamentId, scheduleOrder, 1, 1);
+  const matchRows = buildAmericanoMatchRows(tournamentId, scheduleOrder, americanoBaseRounds(n));
 
   return { scheduleOrder, matchRows, joinOrder: participantIds };
 }
@@ -48,8 +48,8 @@ test('simulerer opret+start: 5 spillere → 5 kampe, shuffle ≠ join-rækkeføl
   const { scheduleOrder, matchRows } = simulateStartTournament(joinOrder);
 
   assert.equal(matchRows.length, 5);
-  assert.equal(americanoBaseRounds(5, 1), 5);
-  assert.equal(benchCountPerRound(5, 1), 1);
+  assert.equal(americanoBaseRounds(5), 5);
+  assert.equal(benchCountPerRound(5), 1);
   assert.notDeepEqual(scheduleOrder, joinOrder);
 
   const playCount = Object.fromEntries(scheduleOrder.map((id) => [id, 0]));
@@ -164,7 +164,7 @@ test('LIVE: opret turnering i Supabase, start med 5, ryd op', { skip: !forceLive
       parts.map((p) => ({ id: p.id, joined_at: p.joined_at })),
       tid,
     );
-    const matchRows = buildAmericanoRoundRobinMatchRows(tid, scheduleOrder, 1, 1);
+    const matchRows = buildAmericanoMatchRows(tid, scheduleOrder, americanoBaseRounds(5));
     assert.equal(matchRows.length, 5);
 
     const { error: mErr } = await admin.from('americano_matches').insert(matchRows);

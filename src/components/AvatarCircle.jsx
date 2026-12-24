@@ -2,6 +2,8 @@ import { isAvatarUrl } from '../lib/avatarUpload';
 import { nameInitials } from '../lib/nameInitials';
 import { PadelRacketIcon, isDefaultAvatar } from './PadelRacketIcon';
 
+const GUEST_STYLE = { background: 'var(--pm-bg)', color: 'var(--pm-text-mid)', boxShadow: 'inset 0 0 0 1.5px var(--pm-border)' };
+
 /**
  * Viser avatar som enten et rundt billede (URL), emoji eller forbogstaver i en cirkel.
  * Har spilleren hverken billede eller emoji, vises forbogstaverne fra `name` ("SH"), så
@@ -10,8 +12,9 @@ import { PadelRacketIcon, isDefaultAvatar } from './PadelRacketIcon';
  * Brug `style` til at sætte border, background mv. fra den kaldende komponent.
  * Sæt `clickable` når avataren bruges som klikbart element — det giver subtil
  * scale + accent-ring on hover, så brugeren kan se at det er interaktivt.
+ * `guest`: en spiller uden appen har en lys cirkel med en kant, uanset hvor den står.
  */
-export function AvatarCircle({ avatar, name = '', size = 48, emojiSize = '22px', alt = '', style = {}, clickable = false }) {
+export function AvatarCircle({ avatar, name = '', size = 48, emojiSize = '22px', alt = '', style = {}, clickable = false, guest = false }) {
   const isUrl = isAvatarUrl(avatar);
   const initials = !isUrl && isDefaultAvatar(avatar) ? nameInitials(name) : '';
   return (
@@ -27,6 +30,7 @@ export function AvatarCircle({ avatar, name = '', size = 48, emojiSize = '22px',
         overflow: 'hidden',
         flexShrink: 0,
         ...style,
+        ...(guest ? GUEST_STYLE : null),
       }}
     >
       {isUrl
@@ -36,7 +40,7 @@ export function AvatarCircle({ avatar, name = '', size = 48, emojiSize = '22px',
             <span
               className="pm-avatar-initials"
               // Farven følger kaldet (fx hvid på mørk bund), ellers den dæmpede tekstfarve.
-              style={{ fontSize: Math.max(10, Math.round(Number(size) * 0.36)) || 14, color: style.color || undefined }}
+              style={{ fontSize: Math.max(10, Math.round(Number(size) * 0.36)) || 14, color: (guest ? GUEST_STYLE : style).color || undefined }}
               {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
             >
               {initials}
