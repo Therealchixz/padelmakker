@@ -7,10 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { shortNames } from '../../src/lib/americanoPlayers.js';
 import {
-  NO_NET, benchText, courtsText, endEarlyQuestion, planAfterStop, reportAmericanoScore, startAmericano, stopAmericanoPlayer, totalRounds,
+  benchText, courtsText, endEarlyQuestion, planAfterStop, reportAmericanoScore, startAmericano, stopAmericanoPlayer, totalRounds,
 } from '../../src/lib/americanoRun.js';
 import { americanoPlan } from '../../src/lib/americanoRoundRobinSchedule.ts';
 import { isStartDay } from '../../src/lib/americanoStart.js';
+import { NO_NET } from '../../src/lib/rpcRunner.js';
 import { tournamentNextStepNote } from '../../src/lib/tournamentCopy.js';
 import { withTimeout } from '../../src/lib/withTimeout.js';
 

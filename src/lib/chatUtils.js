@@ -52,8 +52,8 @@ function filterConversationsByBlocks(conversations, hiddenIds) {
 
 /** Hent alle samtaler for userId — én per samtalepartner, sorteret nyeste først. */
 export async function fetchConversations(userId) {
-  const hiddenIds = await fetchDmHiddenUserIds(userId);
-  const rpcRows = await fetchConversationsViaRpc();
+  // Samtidig: listen kommer hurtigere frem, og på dårligt net ventes der kun én gang.
+  const [hiddenIds, rpcRows] = await Promise.all([fetchDmHiddenUserIds(userId), fetchConversationsViaRpc()]);
   if (rpcRows) return filterConversationsByBlocks(rpcRows, hiddenIds);
 
   const { data: baseRows, error } = await supabase

@@ -3,6 +3,7 @@ import { AppModal } from '../components/AppModal';
 import { KvitteringTop } from '../components/KvitteringTop';
 import PadelMatchResultInput from '../components/PadelMatchResultInput';
 import { ResultatTavle } from '../components/kampe/ResultatTavle';
+import { matchResultRowToPadelResult } from '../lib/matchResultFromRow';
 import { setsFromSubmitted } from '../lib/matchResultScore';
 import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 
@@ -36,7 +37,10 @@ function ResultReceipt({ result, team1Names, team2Names, match, onClose, settled
   );
 }
 
-export function ResultModal({ team1Names, team2Names, match, guestMatch = false, onSubmit, onClose }) {
+/** `current`: ens eget resultat, der ikke er bekræftet endnu, og som skal rettes. */
+export function ResultModal({ team1Names, team2Names, match, guestMatch = false, current = null, onSubmit, onClose }) {
+  // Huskes fra start: når det gamle slettes undervejs, må vinduet ikke tømmes for det, man har tastet.
+  const [editing] = useState(current);
   const [phase, setPhase] = useState('form'); // 'form' | 'loading' | 'success' | 'error'
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedResult, setSubmittedResult] = useState(null);
@@ -46,7 +50,7 @@ export function ResultModal({ team1Names, team2Names, match, guestMatch = false,
   const handleSubmit = async (padelResult) => {
     setPhase('loading');
     try {
-      const outcome = await onSubmit(padelResult);
+      const outcome = await onSubmit(padelResult, editing);
       if (outcome && outcome.ok === false) {
         setErrorMsg(outcome.reason || 'Resultatet er ikke gyldigt. Prøv igen.');
         setPhase('error');
@@ -86,14 +90,17 @@ export function ResultModal({ team1Names, team2Names, match, guestMatch = false,
   }
 
   return (
-    <AppModal open onClose={phase === 'loading' ? undefined : onClose} title="Indtast resultat" showClose={phase !== 'loading'} maxWidthPreset="md">
+    <AppModal open onClose={phase === 'loading' ? undefined : onClose} title={editing ? 'Ret resultatet' : 'Indtast resultat'} showClose={phase !== 'loading'} maxWidthPreset="md">
       <div className="pm-vindue">
         {phase === 'error' ? <p className="pm-vindue-error" role="alert" style={{ margin: '0 0 14px' }}>{errorMsg}</p> : null}
         <PadelMatchResultInput
           playersEditable={false}
           title=""
-          initialData={{ team1: team1Names, team2: team2Names, sets: [], winner: null, completed: false }}
-          onSubmit={handleSubmit}
+          submitLabel={phase === 'loading' ? 'Sender…' : undefined}
+          initialData={editing
+            ? matchResultRowToPadelResult(editing, team1Names, team2Names)
+            : { team1: team1Names, team2: team2Names, sets: [], winner: null, completed: false }}
+          onSubmit={(result) => { if (phase !== 'loading') void handleSubmit(result); }}
           onCancel={phase === 'loading' ? undefined : onClose}
         />
       </div>

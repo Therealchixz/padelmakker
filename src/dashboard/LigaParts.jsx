@@ -91,6 +91,7 @@ export function LigaMatchRow({ match, teamsById, myTeamId = null }) {
 
   const played = match.status === 'reported';
   const oneWon = played && same(match.winner_id, match.team1_id);
+  const loser = oneWon ? t2 : t1;
   const { sets } = played ? leagueScoreFrom(match.score_text, oneWon) : { sets: [] };
   const line = (team, side, won) => (
     <div className={`pm-ld-match-line${won ? ' pm-ld-match-line--won' : ''}`}>
@@ -104,11 +105,14 @@ export function LigaMatchRow({ match, teamsById, myTeamId = null }) {
       {line(t1, 0, oneWon)}
       {line(t2, 1, played && !oneWon)}
       {played ? null : <p className="pm-ld-match-note">Ikke spillet endnu</p>}
+      {played && sets.length === 0 ? (
+        <p className="pm-ld-match-note">{loser?.stopped ? `${name(loser)} trak sig.` : 'Blev ikke spillet.'}</p>
+      ) : null}
     </div>
   );
 }
 
-function StandingsTable({ rows, myTeamId, onTeam, knockout }) {
+function StandingsTable({ rows, myTeamId, onTeam, knockout, completed }) {
   return (
     <div className={`pm-ld-table${knockout ? ' pm-ld-table--ko' : ''}`}>
       <div className="pm-ld-table-head">
@@ -127,10 +131,10 @@ function StandingsTable({ rows, myTeamId, onTeam, knockout }) {
             onClick={() => onTeam(t)}
           >
             <span className="pm-ld-rank">{index + 1}</span>
-            <span className="pm-ld-table-name"><b>{t.name}</b>{mine ? <small>Jer</small> : null}</span>
+            <span className="pm-ld-table-name"><b>{t.name}</b>{mine ? <small>Jer</small> : null}{t.stopped ? <i>Trak sig</i> : null}</span>
             <span>{t.wins}–{t.losses}</span>
             {knockout ? (
-              <span className={t.out ? 'is-out' : 'is-in'}>{t.out ? 'Ude' : 'Med'}</span>
+              <span className={t.out ? 'is-out' : 'is-in'}>{t.out ? 'Ude' : completed ? 'Vandt' : 'Med'}</span>
             ) : (
               <>
                 <span>{t.gameDiff > 0 ? '+' : ''}{t.gameDiff}</span>
@@ -145,14 +149,14 @@ function StandingsTable({ rows, myTeamId, onTeam, knockout }) {
 }
 
 /** Stillingen, delt op efter division. Man trykker på et hold for at se det. */
-export function LigaStandings({ standings, myTeamId, numDivisions = 1, onTeam, knockout = false }) {
+export function LigaStandings({ standings, myTeamId, numDivisions = 1, onTeam, knockout = false, completed = false }) {
   const groups = Number(numDivisions) > 1 ? groupByDivision(standings) : [[0, standings]];
   return (
     <>
       {groups.map(([division, rows]) => (
         <div key={division} className="pm-ld-standings">
           {division ? <h4>Division {division}</h4> : null}
-          <StandingsTable rows={rows} myTeamId={myTeamId} onTeam={onTeam} knockout={knockout} />
+          <StandingsTable rows={rows} myTeamId={myTeamId} onTeam={onTeam} knockout={knockout} completed={completed} />
         </div>
       ))}
       <p className="pm-ld-caption">

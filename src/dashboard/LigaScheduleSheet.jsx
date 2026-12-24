@@ -4,6 +4,7 @@ import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
 import { EmptyState } from '../components/ScreenState';
 import { countLabel } from '../lib/danishCount';
 import { ligaIsKnockout } from '../lib/ligaDisplayUtils';
+import { leagueDivisionCount } from '../lib/ligaSchedule';
 import { LigaMatchRow } from './LigaParts';
 
 function roundStatus({ round, currentRound, matches, completed }) {
@@ -21,7 +22,7 @@ export function LigaScheduleSheet({ onClose, league, teams, matches, myTeam }) {
   const currentRound = Number(league.current_round) || 0;
   const lastRound = Math.max(completed ? 0 : Number(league.total_rounds) || 0, currentRound, ...matches.map((m) => m.round_number));
   const rounds = Array.from({ length: lastRound }, (_, i) => i + 1);
-  const divided = Number(league.num_divisions) > 1;
+  const divided = leagueDivisionCount(league, teams) > 1;
   const divisionOf = (match) => Number(teamsById[match.team1_id]?.division) || 1;
 
   return (

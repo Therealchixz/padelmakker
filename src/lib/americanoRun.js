@@ -11,14 +11,11 @@ import { americanoPlan, benchCountPerRound, buildAmericanoMatchRows, recommended
 import { currentAmericanoRound, isAmericanoMatchDone } from './americanoStandings.js';
 import { countLabel } from './danishCount.js';
 import { isMexicanoFormat, mexicanoRounds } from './mexicanoSchedule.js';
+import { rpcRunner } from './rpcRunner.js';
 import { fnv1aHash, mulberry32 } from './seededRandom.js';
 import { roundsAtStart } from './turneringRunder.js';
-import { withTimeout } from './withTimeout.js';
 
 /** @typedef {import('./americanoStandings.js').AmericanoMatch} Match */
-
-const WAIT_MS = 15000;
-export const NO_NET = 'Der er ikke hul igennem til nettet. Prøv igen.';
 
 const ERRORS = {
   tournament_not_found: 'Turneringen findes ikke længere.',
@@ -40,43 +37,7 @@ const ERRORS = {
   earlier_round_open: 'Runden før skal være færdig først.',
 };
 
-/** Er det kun nettet, der driller? Så er det værd at prøve igen. */
-const isNetError = (error) => /timeout|failed to fetch|networkerror|network request|load failed|fetch failed/i.test(String(error?.message || error));
-
-/** Fejlen med en tekst, man kan vise. `code` er databasens ord for den, eller 'net'. */
-function runError(code, fallback) {
-  const error = new Error(code === 'net' ? NO_NET : ERRORS[code] || fallback);
-  error.code = code;
-  return error;
-}
-
-async function send(request, fallback) {
-  let res;
-  try {
-    res = await withTimeout(request, WAIT_MS);
-    if (res.error) throw res.error;
-  } catch (e) {
-    console.warn('americano:', e?.message || e);
-    throw Object.assign(runError(isNetError(e) ? 'net' : '', fallback), { again: isBlip(e) });
-  }
-  return res.data;
-}
-
-/** Et kort hul i nettet, eller to baner, der gemte i samme øjeblik. Så prøves der én gang til af sig selv. */
-const isBlip = (error) => (isNetError(error) && error?.message !== 'timeout') || ['40P01', '40001'].includes(error?.code);
-
-async function call(client, name, args, fallback) {
-  let data;
-  try {
-    data = await send(client.rpc(name, args), fallback);
-  } catch (e) {
-    if (!e.again) throw e;
-    await new Promise((resolve) => { setTimeout(resolve, 700); });
-    data = await send(client.rpc(name, args), fallback);
-  }
-  if (!data?.success) throw runError(data?.error || '', fallback);
-  return data;
-}
+const { send, call, runError } = rpcRunner('americano', ERRORS);
 
 /**
  * Så mange runder er planlagt. En Americano fra før 24. dec. 2026 har alle sine runder fra starten.

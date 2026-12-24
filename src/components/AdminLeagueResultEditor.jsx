@@ -6,17 +6,9 @@ import { supabase } from '../lib/supabase';
 import { adminCorrectLeagueMatch } from '../lib/adminCorrectLeagueMatch';
 import { resolveLigaMatchSystem } from '../lib/ligaSchedule';
 import { leagueMatchToPadelResult, parseLeagueSets } from '../lib/ligaStandings';
-import { formatSubmittedPadelScore } from '../lib/matchResultScore';
+import { winnerFirstScore } from '../lib/ligaRun';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { LigaMatchRow } from '../dashboard/LigaParts';
-
-const turnSet = (set) => ({
-  ...set,
-  gamesTeam1: set.gamesTeam2,
-  gamesTeam2: set.gamesTeam1,
-  tiebreakTeam1: set.tiebreakTeam2,
-  tiebreakTeam2: set.tiebreakTeam1,
-});
 
 /** Admin retter et liga-resultat. Sættene tastes ind som hos spillerne (ejeren 23. dec. 2026). */
 export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
@@ -63,23 +55,20 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
   const played = matches.filter((m) => m.status === 'reported' && m.team2_id);
   const rounds = [...new Set(played.map((m) => m.round_number))];
 
-  /** I knockout er vinderen allerede sat ind i næste runde, og den kamp følger ikke med. */
-  const nextRoundWarning = (match, winnerId) => {
+  /** I knockout er vinderen allerede sat ind i næste runde. Databasen skifter holdet ud, hvis den kamp ikke er spillet. */
+  const nextRoundNote = (match, winnerId) => {
     if (winnerId === match.winner_id || resolveLigaMatchSystem(league) !== 'knockout') return '';
     const next = matches.find((m) => Number(m.round_number) > Number(match.round_number)
       && [m.team1_id, m.team2_id].includes(match.winner_id));
-    return next
-      ? ` Bemærk: ${teamName(match.winner_id)} er allerede sat ind i runde ${next.round_number}. Den kamp bliver ikke ændret.`
-      : '';
+    return next ? ` ${teamName(winnerId)} kommer med i runde ${next.round_number} i stedet for ${teamName(match.winner_id)}.` : '';
   };
 
   const save = async (match, result) => {
     const oneWon = result.winner === 'team1';
     const winnerId = oneWon ? match.team1_id : match.team2_id;
-    // Skrives med vinderens tal først, så teksten kan læses højt.
-    const score = formatSubmittedPadelScore(oneWon ? result.sets : result.sets.map(turnSet));
+    const score = winnerFirstScore(result);
     const ok = await ask({
-      message: `${teamName(winnerId)} vandt ${score}. Stillingen bliver regnet om. Er det rigtigt?${nextRoundWarning(match, winnerId)}`,
+      message: `${teamName(winnerId)} vandt ${score}. Stillingen bliver regnet om. Er det rigtigt?${nextRoundNote(match, winnerId)}`,
       confirmLabel: 'Ja, gem',
       danger: true,
     });

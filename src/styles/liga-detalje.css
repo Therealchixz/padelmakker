@@ -89,6 +89,7 @@
 .pm-ld-table-name { min-width: 0; padding: 7px 0; text-align: left; line-height: 1.25; }
 .pm-ld-table-name b { font-weight: 700; overflow-wrap: anywhere; }
 .pm-ld-table-name small { display: block; font-size: 13px; font-weight: 600; color: var(--pm-accent); }
+.pm-ld-table-name i { display: block; font-size: 13px; font-style: normal; color: var(--pm-text-mid); }
 .pm-ld-points { font-family: var(--pm-font-brand); font-size: 18px; font-weight: 800; }
 .pm-ld-table .is-in { font-weight: 700; color: var(--pm-green); }
 .pm-ld-table .is-out { color: var(--pm-text-mid); }
@@ -181,3 +182,8 @@
 /* ── Admin: ret liga-resultater ── */
 .pm-ld-edit-form { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pm-ld-edit-round { margin: 18px 2px 8px; font-size: 15px; font-weight: 700; color: var(--pm-text-mid); }
+
+.pm-ld-tools .pm-ld-list { margin: 0; }
+.pm-ld-withdraw { width: 100%; margin-top: 14px; }
+.pm-ld-walkover { margin: 4px 0 14px; }
+.pm-ld .pm-help + .pm-kd-action-card { margin-top: 14px; }

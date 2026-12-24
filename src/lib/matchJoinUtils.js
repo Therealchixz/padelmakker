@@ -40,6 +40,8 @@ const START_ERRORS = {
   not_full: 'I skal være to på hvert hold, før kampen kan starte.',
   too_early: 'Det er for tidligt endnu.',
   has_result: 'Der er allerede tastet et resultat.',
+  not_creator: 'Kun kampens opretter kan gøre det.',
+  match_started: 'Kampen er i gang, så den kan ikke slettes. Tryk Fortryd start først.',
 };
 
 async function rpcMatchStep(fn, matchId) {
@@ -52,6 +54,16 @@ async function rpcMatchStep(fn, matchId) {
 /** "Start kamp": alle fire spillere, fra en time før. */
 export function rpcStartMatch(matchId) {
   return rpcMatchStep('start_full_match', matchId);
+}
+
+/** "Fortryd start": blev der trykket for tidligt, kan holdene ændres, eller en gæst sættes på igen. */
+export function rpcUndoMatchStart(matchId) {
+  return rpcMatchStep('undo_match_start', matchId);
+}
+
+/** "Slet kamp" for opretteren: de andre får besked, og kampen er væk, i ét hug. */
+export function rpcCancelMatch(matchId) {
+  return rpcMatchStep('cancel_open_match', matchId);
 }
 
 /** "Kampen blev ikke spillet": lukker kampen og giver de andre besked. */

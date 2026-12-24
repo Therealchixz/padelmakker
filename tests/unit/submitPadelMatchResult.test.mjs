@@ -91,3 +91,64 @@ test('submitPadelMatchResult rejects invalid rosters before database insert', as
   assert.equal(supabase.calls.length, 0);
   assert.equal(notifications.length, 0);
 });
+
+// Databasen tager kun ét resultat pr. kamp. `taken` er det, der allerede ligger der.
+function mockWithExisting(taken, code = '23505') {
+  const calls = [];
+  const chain = (data) => ({ eq: () => chain(data), maybeSingle: async () => ({ data, error: null }), then: (ok) => ok({ data, error: null }) });
+  return {
+    calls,
+    client: {
+      from: () => ({
+        insert: async () => { calls.push('insert'); return { error: taken ? { code, message: 'duplicate' } : null }; },
+        select: () => chain(taken),
+        delete: () => { calls.push('delete'); return chain(null); },
+      }),
+    },
+  };
+}
+const sixTwo = { winner: 'team1', completed: true, sets: [{ setNumber: 1, gamesTeam1: 6, gamesTeam2: 2 }, { setNumber: 2, gamesTeam1: 6, gamesTeam2: 3 }] };
+const submitTo = (mock, extra = {}) => {
+  const sent = [];
+  return submitPadelMatchResult({
+    supabaseClient: mock.client,
+    createNotificationFn: async (...args) => { sent.push(args); },
+    matchId: 'match-1',
+    players: validPlayers.map((p) => ({ ...p, user_name: p.user_id === 'opponent-1' ? 'Bo Berg' : p.user_id })),
+    submittedBy: 'submitter',
+    submitterName: 'Alice',
+    result: sixTwo,
+    ...extra,
+  }).then((r) => ({ ...r, sent }));
+};
+
+test('nåede resultatet frem, men svaret ikke, er andet forsøg lige så godt', async () => {
+  const r = await submitTo(mockWithExisting({ submitted_by: 'submitter', score_display: '6-2, 6-3', confirmed: false }));
+  assert.equal(r.ok, true);
+  assert.equal(r.sent.length, 3);
+});
+
+test('skriver to ind på samme tid, får den sidste at vide, hvem der kom først, og hvad de skrev', async () => {
+  const r = await submitTo(mockWithExisting({ submitted_by: 'opponent-1', score_display: '6-4, 6-4', confirmed: false }));
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'taken');
+  assert.match(r.reason, /^Bo har allerede skrevet 6-4, 6-4 ind/);
+  assert.equal(r.sent.length, 0);
+});
+
+test('er resultatet bekræftet i mellemtiden, kan det ikke rettes', async () => {
+  const r = await submitTo(
+    mockWithExisting({ submitted_by: 'submitter', score_display: '6-4, 6-4', confirmed: true }, 'P0001'),
+    { replaces: { id: 'result-1' } },
+  );
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /allerede bekræftet/);
+});
+
+test('retter man sit eget resultat, sendes det nye til de andre', async () => {
+  const mock = mockWithExisting(null);
+  const r = await submitTo(mock, { replaces: { id: 'result-1' } });
+  assert.equal(r.ok, true);
+  assert.deepEqual(mock.calls, ['delete', 'insert']);
+  assert.match(r.sent[0][3], /har rettet resultatet til 6-2, 6-3\. Bekræft venligst/);
+});
