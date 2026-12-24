@@ -25,21 +25,10 @@ export function dayPhrase(ymd, today = todayYmd()) {
   return DateTime.fromISO(ymd, { zone: ZONE }).setLocale('da').toFormat('cccc d. LLLL');
 }
 
-export function fetchedLabel(iso) {
-  const dt = DateTime.fromISO(String(iso || '')).setZone(ZONE).setLocale('da');
-  return dt.isValid ? `Hentet ${dt.toFormat('cccc d. LLLL')} kl. ${dt.toFormat('HH:mm')}` : '';
-}
-
 /** Fra hvilken time tiderne vises først: kl. 17 på hverdage og i dag, kl. 10 i weekenden. */
 export function firstShownHour(ymd, today = todayYmd()) {
   const weekend = DateTime.fromISO(ymd, { zone: ZONE }).weekday >= 6 && ymd !== today;
   return weekend ? 10 : 17;
-}
-
-/** Er det i dag, og er klokken over den time, der vises fra? */
-export function eveningHasStarted(ymd, now = DateTime.now()) {
-  const today = todayYmd(now);
-  return ymd === today && now.setZone(ZONE).hour >= firstShownHour(ymd, today);
 }
 
 /**

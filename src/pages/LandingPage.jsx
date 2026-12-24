@@ -5,7 +5,7 @@ import { FreeCourtsList } from '../components/FreeCourtsList';
 import { PublicSiteFooter } from '../components/PublicSiteFooter';
 import { useAuth } from '../lib/AuthContext';
 import { fetchGrowthCampaignPublic } from '../lib/growthCampaign';
-import { addDaysYmd, dayPhrase, fetchedLabel, guessCity, saveCity, todayYmd } from '../lib/freeCourts';
+import { addDaysYmd, dayPhrase, guessCity, saveCity, todayYmd } from '../lib/freeCourts';
 import { cityBySlug, cityPath } from '../lib/padelCities';
 import { useFreeCourts } from '../lib/useFreeCourts';
 import { setThemeColor, syncThemeColorWithTheme, THEME_COLOR_INK } from '../lib/themeColor';
@@ -135,9 +135,7 @@ export function LandingPage() {
             <h2 id="pm-fp-baner-title">
               <span>Ledigt {when}</span> {cityName ? <span>i {cityName}</span> : null}
             </h2>
-            <p className="pm-fp-fetched" aria-live="polite">
-              {courts.loading ? 'Henter ledige tider…' : courts.data ? fetchedLabel(courts.data.fetchedAt) : ''}
-            </p>
+            <p className="pm-sr-only" aria-live="polite">{courts.loading ? 'Henter ledige tider…' : ''}</p>
           </div>
           <FreeCourtsList
             key={`${city}-${date}`}

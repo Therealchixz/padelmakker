@@ -124,7 +124,6 @@
 .pm-fp-section { padding-top: 44px; scroll-margin-top: 8px; }
 .pm-fp-section-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .pm-fp-section-head h2 span { white-space: nowrap; }
-.pm-fp-fetched { min-height: 21px; font-size: 14px; color: var(--pm-text-mid); }
 .pm-fp-link {
   display: inline-flex;
   align-items: center;
