@@ -23,7 +23,7 @@ export function PublicSiteFooter() {
       <div className="pm-pub-inner">
         <div className="pm-pub-footer-top">
           <div className="pm-pub-footer-brand">
-            <Link to="/" className="pm-pub-logo" aria-label="PadelMakker forsiden">
+            <Link to="/" className="pm-pub-logo">
               <picture>
                 <source srcSet="/logo-brand-dark-nav.webp" type="image/webp" />
                 <img src="/logo-brand-dark.png" width={320} height={120} alt="PadelMakker" loading="lazy" />
