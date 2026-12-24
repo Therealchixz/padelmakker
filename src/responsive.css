@@ -1847,17 +1847,6 @@ button,
   width: 100%;
 }
 
-.pm-pill-tabs--wrap {
-  flex-wrap: wrap;
-  width: auto;
-  max-width: 100%;
-}
-
-.pm-pill-tabs--wrap .pm-pill-tab {
-  flex: 0 1 auto;
-  min-width: max-content;
-}
-
 /* Fuld bredde, men fanerne tilpasser sig deres tekst (ingen afkortning):
    boksen fylder hele bredden, og hver fane vokser for at udfylde den, men
    kan ikke skrumpe under sin tekst. */
@@ -1889,6 +1878,31 @@ button,
   .pm-profile-top {
     gap: 24px;
   }
+}
+
+.pm-chip-group {
+  margin-bottom: 18px;
+}
+
+.pm-chip-group > p {
+  margin: -2px 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--pm-text-mid);
+}
+
+.pm-chip-group > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pm-chip-group--row > [role="group"] {
+  max-width: 420px;
+}
+
+.pm-chip-group--row button {
+  flex: 1 1 0;
 }
 
 .pm-choice-chips {
@@ -6524,6 +6538,17 @@ button,
   font-size: 13px;
   line-height: 1.38;
   color: var(--pm-text-mid);
+}
+
+.pm-region-row--field {
+  min-height: 46px;
+  padding-block: 8px;
+  margin-bottom: 14px;
+}
+
+.pm-region-row--field .pm-region-row-title {
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .pm-region-row-chevron {

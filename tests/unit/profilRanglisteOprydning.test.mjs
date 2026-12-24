@@ -31,9 +31,11 @@ test('Ranglisten: "Dig"-kortet kun når du ikke står i listen', async () => {
 });
 
 test('Valgte knapper er den faste blå, ikke mørkeblå eller lyseblå', async () => {
-  const profil = await src('src/dashboard/ProfilTab.jsx');
-  assert.match(profil, /background: active \? theme\.accentSolid : theme\.surface,/);
-  assert.match(profil, /aria-pressed=\{avail\.includes\(a\)\}/);
+  // Profilens knapper er de samme som ved oprettelsen (ejeren 24. dec. 2026).
+  assert.match(await src('src/dashboard/ProfilTab.jsx'), /<ChipGroup\s+label="Hvornår kan du spille\?"/);
+  const chips = await src('src/components/ChipGroup.jsx');
+  assert.match(chips, /style=\{chipStyle\(active,/);
+  assert.match(chips, /aria-pressed=\{active\}/);
   const onboarding = await src('src/lib/onboardingStyles.js');
   assert.match(onboarding, /background: active \? theme\.accentSolid : theme\.surface,/);
   // Filtrene har ikke længere egne knapper til tider og dage: de bruger profilens svar
