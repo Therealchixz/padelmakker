@@ -4,6 +4,7 @@
  * Opretteren kan sætte venner uden appen på (kun et navn) og spillere fra appen. Spillere fra appen
  * får besked og skal selv sige ja, og turneringen kan ikke starte, før alle har svaret.
  */
+import { firstNameOrDeleted, isDeletedPlayerName } from './deletedPlayer.js';
 import { cleanGuestName, isGuestPlayer } from './matchGuests.js';
 import { toPersonNameCase } from './personNameCase.js';
 
@@ -29,6 +30,24 @@ export function playerNote(player) {
 /** "Bo", "Bo og Emma" eller "Bo, Emma og Tina". @param {string[]} names */
 export function namesText(names) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} og ${names[names.length - 1]}`;
+}
+
+/**
+ * Korte navne, der ikke kan forveksles: "Emma", men "Morten K." og "Morten S.", når der er to.
+ * @param {{ id: string, display_name: string }[]} people @returns {Map<string, string>}
+ */
+export function shortNames(people) {
+  const key = (name) => name.toLocaleLowerCase('da');
+  const first = people.map((p) => firstNameOrDeleted(p.display_name));
+  const isTwin = (names, name) => names.filter((other) => key(other) === key(name)).length > 1;
+  const withLetter = people.map((p, i) => {
+    const last = String(p.display_name || '').trim().split(/\s+/).slice(1).pop();
+    return isTwin(first, first[i]) && last && !isDeletedPlayerName(p.display_name) ? `${first[i]} ${last[0].toLocaleUpperCase('da')}.` : first[i];
+  });
+  return new Map(people.map((p, i) => [
+    p.id,
+    isTwin(withLetter, withLetter[i]) ? String(p.display_name || '').trim() || first[i] : withLetter[i],
+  ]));
 }
 
 /** Den, der allerede hedder det. To med samme navn kan ikke kendes fra hinanden i stillingen. @param {NewPlayer[]} players @param {string} name */

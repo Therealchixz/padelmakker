@@ -37,6 +37,8 @@ export type AmericanoTournament = {
   enforce_level_interval?: boolean | null
   is_public?: boolean | null
   has_waitlist?: boolean | null
+  /** Tiden løb ud, før alle runder var spillet. */
+  ended_early?: boolean | null
 }
 
 export type AmericanoParticipant = {
@@ -50,6 +52,8 @@ export type AmericanoParticipant = {
   is_guest?: boolean | null
   /** false: opretteren har sat spilleren på, og han eller hun har ikke svaret endnu. */
   accepted?: boolean | null
+  /** Måtte stoppe undervejs og er ikke med i de næste runder. */
+  stopped?: boolean | null
 }
 
 export type AmericanoMatchRow = {
@@ -63,7 +67,7 @@ export type AmericanoMatchRow = {
   team_b_p2: string
   team_a_score: number | null
   team_b_score: number | null
-  /** Efter Gem: sand; opretter kan låse op i UI for at rette */
+  /** Sand, når resultatet er gemt. */
   results_locked?: boolean | null
 }
 

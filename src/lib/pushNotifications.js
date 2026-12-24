@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { withTimeout } from './withTimeout.js';
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
 
@@ -22,15 +23,6 @@ export function isPushSupported() {
 /** Hent nuværende push-tilladelse ('granted' | 'denied' | 'default') */
 export function getPushPermission() {
   return Notification.permission;
-}
-
-/** Giver fejlen 'timeout', hvis browseren ikke svarer inden for fristen. */
-function withTimeout(promise, ms) {
-  let timer;
-  const limit = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), ms);
-  });
-  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
 /**

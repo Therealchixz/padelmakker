@@ -2,15 +2,15 @@
  * Stilling, kampliste og "Indtast resultat" for Americano/Mexicano. Bygget som ligasiden
  * (liga-detalje.css), så stilling og resultater ser ens ud overalt (ejeren 23. dec. 2026).
  */
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import '../../styles/kampdetalje.css'
 import '../../styles/liga-detalje.css'
 import '../../styles/score-h.css'
 import '../../styles/americano-resultater.css'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
-import { americanoMatchScore, americanoRounds } from '../../lib/americanoStandings.js'
-import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
+import { shortNames } from '../../lib/americanoPlayers.js'
+import { americanoMatchScore, americanoRounds, pointsPerGameText } from '../../lib/americanoStandings.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
 import type { AmericanoMatchRow } from './types'
 
@@ -22,6 +22,8 @@ export type AmericanoPerson = {
   avatar?: string | null
   /** En ven uden appen. */
   is_guest?: boolean | null
+  /** Måtte stoppe undervejs. */
+  stopped?: boolean | null
 }
 
 export type AmericanoStandingRow = {
@@ -32,24 +34,19 @@ export type AmericanoStandingRow = {
   played: number
   lastRound: number | null
   rank: number
+  stopped: boolean
 }
 
-const firstName = (name: string) => firstNameOrDeleted(name)
-
-/** "Dig og Jonas Kvist" (én selv først). */
+/** "Dig og Jonas Kvist" (én selv først). `short` er de korte navne fra shortNames. */
 export function pairLabel(
   ids: [string, string],
   people: Map<string, AmericanoPerson>,
   myId: string | null,
-  { firstNames = false } = {},
+  short?: Map<string, string>,
 ): string {
   const ordered = ids[1] === myId ? [ids[1], ids[0]] : ids
   return ordered
-    .map((id) => {
-      if (id === myId) return 'Dig'
-      const name = people.get(id)?.display_name || '?'
-      return firstNames ? firstName(name) : name
-    })
+    .map((id) => (id === myId ? 'Dig' : short?.get(id) || people.get(id)?.display_name || '?'))
     .join(' og ')
 }
 
@@ -71,7 +68,8 @@ export function SectionHead({ title, children = null }: { title: string; childre
 
 /**
  * Stillingen. Man trykker på en spiller for at se tallene for spilleren. Kolonnen før point
- * er "Kampe", mens der spilles, og "ELO", når turneringen er slut.
+ * er "Kampe", mens der spilles, og "ELO", når turneringen er slut. `perGame`: har alle ikke spillet
+ * lige mange kampe, er det snittet pr. kamp, der afgør den, og så er det snittet, man ser.
  */
 export function AmericanoStandings({
   rows,
@@ -80,6 +78,7 @@ export function AmericanoStandings({
   column,
   cell,
   note,
+  perGame = false,
   onPlayer,
 }: {
   rows: AmericanoStandingRow[]
@@ -88,6 +87,7 @@ export function AmericanoStandings({
   column: string
   cell: (row: AmericanoStandingRow) => ReactNode
   note?: (row: AmericanoStandingRow) => string
+  perGame?: boolean
   onPlayer: (userId: string, name: string) => void
 }) {
   const started = rows.some((row) => row.played > 0)
@@ -97,15 +97,19 @@ export function AmericanoStandings({
         <span className="pm-sr-only">Plads</span>
         <span>Spiller</span>
         <span>{column}</span>
-        <span>Point</span>
+        <span>{perGame ? 'Snit' : 'Point'}</span>
       </div>
       {rows.map((row) => {
         const mine = row.id === myId
         const guest = isGuestPlayer(people.get(row.id))
-        const small = guest ? 'Uden appen' : [mine ? 'Dig' : '', note?.(row) ?? ''].filter(Boolean).join(' · ')
+        const small = [
+          mine ? 'Dig' : '',
+          row.stopped ? 'Stoppede' : '',
+          perGame ? `${row.points} point` : guest ? 'Uden appen' : note?.(row) ?? '',
+        ].filter(Boolean).join(' · ')
         const content = (
           <>
-            <span className="pm-ld-rank">{started ? row.rank : '–'}</span>
+            <span className="pm-ld-rank">{started && !row.stopped ? row.rank : '–'}</span>
             <span className="pm-ld-table-name pm-ar-who">
               <span className="pm-ld-avs" aria-hidden>
                 <AvatarCircle avatar={people.get(row.id)?.avatar} name={row.name} size={32} emojiSize="14px" guest={guest} />
@@ -116,7 +120,7 @@ export function AmericanoStandings({
               </span>
             </span>
             <span>{cell(row)}</span>
-            <b className="pm-ld-points">{row.points}</b>
+            <b className="pm-ld-points">{perGame ? pointsPerGameText(row) : row.points}</b>
           </>
         )
         // En slettet spiller og en ven uden appen har ingen statistik at åbne.
@@ -169,7 +173,7 @@ function MatchLines({
   )
 }
 
-/** Kampene, runde for runde, i ét kort. `onEdit` giver en knap på hver kamp (opretteren). */
+/** Kampene, runde for runde, i ét kort. De kampe, man må skrive ind (`canEdit`), får en knap. */
 export function AmericanoMatchList({
   matches,
   people,
@@ -179,6 +183,7 @@ export function AmericanoMatchList({
   multiCourt,
   highlight = true,
   showRounds = true,
+  canEdit,
   onEdit,
 }: {
   matches: AmericanoMatchRow[]
@@ -189,6 +194,7 @@ export function AmericanoMatchList({
   multiCourt: boolean
   highlight?: boolean
   showRounds?: boolean
+  canEdit?: (match: AmericanoMatchRow) => boolean
   onEdit?: (match: AmericanoMatchRow) => void
 }) {
   const rounds = americanoRounds(matches) as { round: number; matches: AmericanoMatchRow[] }[]
@@ -218,8 +224,7 @@ export function AmericanoMatchList({
                 />
               )
               const has = americanoMatchScore(m, pointsPerMatch) != null
-              // En runde, man ikke er nået til, har ikke noget at skrive ind endnu.
-              if (!onEdit || (!has && currentRound != null && round > currentRound)) return lines
+              if (!onEdit || !canEdit?.(m)) return lines
               const [a, b] = matchTeams(m).map((t) => pairLabel(t, people, myId))
               return (
                 <div key={m.id} className="pm-ld-edit-row">
@@ -254,6 +259,7 @@ export function AmericanoMyMatch({
   myId: string | null
   pointsPerMatch: number
 }) {
+  const short = useMemo(() => shortNames([...people.values()]), [people])
   const teams = matchTeams(match)
   const score = americanoMatchScore(match, pointsPerMatch)
   const order = teams[1].includes(myId ?? '') ? [1, 0] : [0, 1]
@@ -269,7 +275,7 @@ export function AmericanoMyMatch({
             ))}
           </span>
         </span>
-        <b>{pairLabel(teams[index], people, myId, { firstNames: true })}</b>
+        <b>{pairLabel(teams[index], people, myId, short)}</b>
         {won ? <span className="pm-kd-tag pm-kd-tag--green pm-kd-winner-tag">Vandt</span> : null}
       </div>
     )
@@ -305,6 +311,7 @@ export function AmericanoScoreModal({
   pointsPerMatch,
   multiCourt,
   busy,
+  problem = '',
   onSave,
   onClose,
 }: {
@@ -314,6 +321,8 @@ export function AmericanoScoreModal({
   pointsPerMatch: number
   multiCourt: boolean
   busy: boolean
+  /** Det blev ikke gemt. Vinduet og tallene bliver stående, så man bare kan trykke igen. */
+  problem?: string
   onSave: (a: number, b: number) => void
   onClose: () => void
 }) {
@@ -375,7 +384,7 @@ export function AmericanoScoreModal({
             </button>
           ))}
         </div>
-        {error ? <p className="pm-score-msg pm-score-msg--error" role="alert">{error}</p> : null}
+        {(error || problem) && !busy ? <p className="pm-score-msg pm-score-msg--error" role="alert">{error || problem}</p> : null}
         <div className="pm-score-actions pm-ar-score-actions">
           <button type="button" className="pm-score-cancel" onClick={onClose} disabled={busy}>Annuller</button>
           <button type="submit" className="pm-score-send" aria-disabled={!points} disabled={busy}>{busy ? 'Gemmer…' : 'Gem'}</button>

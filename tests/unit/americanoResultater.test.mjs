@@ -10,8 +10,11 @@ import {
   americanoPointsPerMatch,
   americanoRounds,
   americanoStandings,
+  americanoWinners,
   currentAmericanoRound,
   isAmericanoMatchDone,
+  pointsPerGameText,
+  sameGames,
 } from '../../src/lib/americanoStandings.js';
 
 const read = (rel) => readFileSync(rel, 'utf8');
@@ -48,6 +51,23 @@ test('stillingen: alle point tæller, lige point deler pladsen, og den sidste ru
   assert.deepEqual(lige.map((r) => [r.rank, r.name]), [[1, 'Bo'], [1, 'Dorte'], [3, 'Anna'], [3, 'Carl']]);
 });
 
+test('har alle ikke spillet lige meget, tæller snittet pr. kamp, og den, der stoppede, står sidst', () => {
+  // Runde 2 blev ikke færdig: Eva har kun spillet én kamp.
+  const kampe = [kamp(1, [0, 1, 2, 3], 14, 10), kamp(2, [4, 0, 1, 2], 15, 9)];
+  const rows = americanoStandings(folk, kampe, 24, { perGame: true });
+  assert.equal(sameGames(rows), false);
+  assert.deepEqual(rows.map((r) => [r.rank, r.name, pointsPerGameText(r)]), [
+    [1, 'Eva', '15,0'], [2, 'Anna', '14,5'], [3, 'Bo', '11,5'], [4, 'Dorte', '10,0'], [5, 'Carl', '9,5'],
+  ]);
+  const stop = americanoStandings(folk.map((p) => ({ ...p, stopped: p.id === 'p4' })), kampe, 24, { perGame: true });
+  assert.deepEqual(stop.map((r) => r.name), ['Anna', 'Bo', 'Dorte', 'Carl', 'Eva']);
+  assert.deepEqual(americanoWinners(stop).map((r) => r.name), ['Anna']);
+  // Har alle spillet lige meget, er rækkefølgen den samme på begge måder.
+  const ens = [kamp(1, [0, 1, 2, 3], 14, 10), kamp(2, [0, 2, 1, 3], 13, 11)];
+  const fire = folk.slice(0, 4);
+  assert.deepEqual(americanoStandings(fire, ens, 24, { perGame: true }), americanoStandings(fire, ens, 24));
+});
+
 test('runden, der spilles, er den første med en kamp uden resultat', () => {
   const kampe = [kamp(1, [0, 1, 2, 3], 14, 10), kamp(2, [0, 2, 1, 3]), kamp(3, [0, 3, 1, 2])];
   assert.equal(currentAmericanoRound(kampe), 2);
@@ -63,10 +83,8 @@ test('i gang: din kamp først, så beskeder, stilling og kampe', () => {
   const order = ['<AmericanoMyMatch', '{afterMatch ?', 'title="Stilling"', 'title="Kampe"'].map((t) => panel.lastIndexOf(t));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), order.join());
   assert.match(panel, /Du sidder over i denne runde/);
-  assert.match(panel, /rpc\('report_americano_match_score'/);
-  assert.match(panel, /rpc\('complete_americano_tournament'/);
-  // Fejl fra databasen må ikke stå på skærmen med tekniske ord.
-  assert.doesNotMatch(panel, /showToast\([^\n]*(message|msg|eloData\.error|String\()/);
+  // Alt gemmes gennem americanoRun.js, som tåler dårligt net og siger fejl i hverdagssprog.
+  assert.doesNotMatch(panel, /\.(rpc|insert|update|delete)\(/);
 });
 
 test('alle, der ser siden, kan følge stillingen, og spillede turneringer har vinder og slutstilling', () => {

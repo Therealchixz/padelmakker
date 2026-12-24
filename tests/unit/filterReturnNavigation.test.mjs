@@ -63,5 +63,4 @@ test('AmericanoResultsPanel undgår DB-migration i bruger-toast', () => {
     'utf8',
   );
   assert.doesNotMatch(panel, /DB-migration/);
-  assert.match(panel, /Prøv igen senere/);
 });

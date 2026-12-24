@@ -38,7 +38,7 @@ export const AMERICANO_RULES = [
   'En kamp spilles til et fast antal point (fx 16, 24 eller 32). Hvert point tæller med.',
   'Alle spiller for sig selv: dine point fra kampene lægges sammen, og den med flest point vinder.',
   'Americano: hele planen laves, når turneringen starter, så alle kampe er kendt på forhånd.',
-  'Mexicano: efter hver runde sættes I sammen ud fra stillingen (nr. 1 og 4 mod nr. 2 og 3), så kampene bliver jævne.',
+  'Mexicano: efter hver runde sættes I sammen ud fra stillingen (nr. 1 og 4 mod nr. 2 og 3), så kampene bliver jævne. Har I lige spillet sammen, byttes der om.',
   'Der er 4 spillere på hver bane. Er I flere, sidder nogen over i hver runde.',
 ];
 
@@ -69,12 +69,18 @@ export function tournamentDefaultName(tournament) {
  * Teksten over hovedknappen på en turnering, som på en 2v2-kamp (matchNextStepNote): hvad sker
  * der nu?
  *
- * @param {{ status?: string | null, joined?: boolean, canStart?: boolean, left: number, slots: number, asked?: boolean, waiting?: string[] }} p
+ * @param {{ status?: string | null, joined?: boolean, canStart?: boolean, canStartFewer?: boolean, left: number, slots: number, asked?: boolean, waiting?: string[] }} p
  *   asked: opretteren har sat dig på, og du har ikke svaret. waiting: fornavne på alle, der ikke har svaret.
+ *   canStartFewer: dagen er kommet, og I er nok til at starte uden de sidste.
  */
-export function tournamentNextStepNote({ status, joined = false, canStart = false, left, slots, asked = false, waiting = [] }) {
+export function tournamentNextStepNote({ status, joined = false, canStart = false, canStartFewer = false, left, slots, asked = false, waiting = [] }) {
   if (status !== 'registration') return '';
   if (asked) return 'Du er sat på turneringen. Er du med?';
+  if (left > 0 && canStartFewer) {
+    return waiting.length > 0
+      ? `${namesText(waiting)} har ikke svaret endnu. Vent på svar, eller fjern ${waiting.length === 1 ? 'spilleren' : 'dem'} og start.`
+      : `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, eller start med dem, der er her.`;
+  }
   if (left > 0) {
     return joined || canStart ? `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, så I bliver ${slots}.` : '';
   }

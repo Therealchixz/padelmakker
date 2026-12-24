@@ -4,7 +4,7 @@ import '../../styles/kampdetalje.css'
 import { resolveCourtNameDirectionsQuery } from '../../lib/kampeListFilterCore'
 import { isAvatarUrl } from '../../lib/avatarUpload'
 import { PadelRacketIcon, isDefaultAvatar } from '../../components/PadelRacketIcon'
-import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
+import { shortNames } from '../../lib/americanoPlayers.js'
 import { nameInitials } from '../../lib/nameInitials'
 import { useBottomSheetDragToClose } from '../../lib/useBottomSheetDragToClose'
 import { KampeCreateHeader } from '../../components/kampe/KampeRedesignToolbar'
@@ -83,10 +83,12 @@ function badgeToneClass(tone: string) {
 
 function PlayerTile({
   player,
+  shortName = '',
   onAdd,
 }: {
   /** Udelades, når pladsen er ledig. */
   player?: AmericanoDetailPlayer
+  shortName?: string
   onAdd?: () => void
 }) {
   if (!player && onAdd) {
@@ -150,7 +152,7 @@ function PlayerTile({
         </button>
       ) : null}
       <span className={`pm-americano-v2-detail-player-name${player.isMe ? ' pm-americano-v2-detail-player-name--me' : ''}`}>
-        {firstNameOrDeleted(player.name)}
+        {shortName}
         {player.isMe ? ' (dig)' : ''}
         {player.isCreator ? <CreatorTag /> : null}
       </span>
@@ -212,10 +214,11 @@ export function AmericanoDetailSheet({
   const totalRounds = isCompleted
     ? roundProgress?.totalRounds ?? metaTotalRounds
     : shownTotalRounds(tournament.format, metaTotalRounds, roundProgress)
-  const activeLiveRound = roundProgress?.liveRound ?? liveRound
+  const activeLiveRound = liveRound ?? roundProgress?.liveRound
   const courtsBenchDetail = formatCourtsBenchDetail(courtsPerRound, bench)
   const durationLabel = getAmericanoDurationLabel(status, playedDurationMinutes, estMinutes)
   const filled = participants.length
+  const short = shortNames(participants.map((p) => ({ id: p.id, display_name: p.name })))
   const emptySlots = Math.max(0, maxPlayers - filled)
   const fillPct = maxPlayers > 0 ? Math.min(100, Math.round((filled / maxPlayers) * 100)) : 0
   const isPlaying = status === 'playing'
@@ -343,7 +346,7 @@ export function AmericanoDetailSheet({
             <div className="pm-americano-v2-detail-players-section">
               <div className="pm-americano-v2-detail-players-grid">
                 {participants.map((p) => (
-                  <PlayerTile key={p.id} player={p} />
+                  <PlayerTile key={p.id} player={p} shortName={short.get(p.id)} />
                 ))}
                 {Array.from({ length: emptySlots }).map((_, i) => (
                   <PlayerTile key={`empty-${i}`} onAdd={onAddPlayer} />

@@ -41,6 +41,8 @@ import { isDefaultAvatar } from '../components/PadelRacketIcon';
 import { sharePadelMatch, shareInviteFriendToApp } from '../lib/shareUtils';
 import { shareResultToastMessage } from '../lib/shareFeedback';
 import { leagueRanking } from '../lib/ligaSchedule';
+import { namesText } from '../lib/americanoPlayers.js';
+import { americanoPointsPerMatch, americanoStandings, americanoWinners } from '../lib/americanoStandings.js';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { countLabel } from '../lib/danishCount';
 import { ErrorState } from '../components/ScreenState';
@@ -547,7 +549,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .order('created_at', { ascending: false, nullsFirst: false }).limit(100),
         supabase.from('americano_tournaments')
           // Dem, der kun er for de inviterede, står ikke i aktiviteten for alle.
-          .select('id, name, tournament_date, updated_at, format').eq('status', 'completed').not('is_public', 'is', false)
+          .select('id, name, tournament_date, updated_at, format, points_per_match').eq('status', 'completed').not('is_public', 'is', false)
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('leagues')
           .select('id, name, updated_at, points_win, points_draw, points_loss, match_system').eq('status', 'completed')
@@ -608,8 +610,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       ] = await Promise.allSettled([
         matchIds.length       ? supabase.from('match_results').select('match_id, score_display, match_winner').in('match_id', matchIds)                                                                                                       : Promise.resolve({ data: [] }),
         matchIds.length       ? supabase.from('matches').select('id, court_name').in('id', matchIds)                                                                                                                                             : Promise.resolve({ data: [] }),
-        completedAmIds.length ? supabase.from('americano_participants').select('id, tournament_id, user_id, display_name').in('tournament_id', completedAmIds)                                                                                   : Promise.resolve({ data: [] }),
-        completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
+        completedAmIds.length ? supabase.from('americano_participants').select('id, tournament_id, user_id, display_name, stopped').in('tournament_id', completedAmIds)                                                                                   : Promise.resolve({ data: [] }),
+        completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, round_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_elo_history').select('tournament_id, user_id, change').in('tournament_id', completedAmIds)                                                                                             : Promise.resolve({ data: [] }),
         completedLgIds.length ? supabase.from('league_teams').select('id, league_id, name, player1_id, player1_name, player1_avatar, player2_id, player2_name, player2_avatar, elo_combined').eq('status', 'ready').in('league_id', completedLgIds)            : Promise.resolve({ data: [] }),
         completedLgIds.length ? supabase.from('league_matches').select('league_id, round_number, team1_id, team2_id, winner_id, score_text, status').eq('status', 'reported').in('league_id', completedLgIds)                                                         : Promise.resolve({ data: [] }),
@@ -667,25 +669,18 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const completedAmFeed = completedAm.map(t => {
         const tParts = amParts.filter(p => p.tournament_id === t.id);
         const tMatches = amMatches.filter(m => m.tournament_id === t.id);
-        const totals = {};
-        tParts.forEach(p => { totals[p.id] = 0; });
-        tMatches.forEach(m => {
-          if (m.team_a_score == null || m.team_b_score == null) return;
-          const add = (pid, pts) => { totals[pid] = (totals[pid] || 0) + pts; };
-          add(m.team_a_p1, m.team_a_score); add(m.team_a_p2, m.team_a_score);
-          add(m.team_b_p1, m.team_b_score); add(m.team_b_p2, m.team_b_score);
-        });
-        let bestPart = null, bestPts = -1;
-        tParts.forEach(p => { const pts = totals[p.id] || 0; if (pts > bestPts) { bestPts = pts; bestPart = p; } });
-        if (!bestPart) return null;
+        // Samme regler som turneringens egen stilling, så forsiden ikke kårer en anden vinder.
+        const winners = americanoWinners(americanoStandings(tParts, tMatches, americanoPointsPerMatch(t), { perGame: true }));
+        if (!winners.length) return null;
         return {
           type: 'americano_winner',
           format: t.format || 'americano',
-          userId: bestPart.user_id,
-          name: bestPart.display_name,
+          userId: winners.length > 1 ? '' : winners[0].userId,
+          name: namesText(winners.map((w) => w.name)),
+          shared: winners.length > 1,
           tournamentName: t.name,
           tournamentId: t.id,
-          winnerEloChange: amEloByTournamentUser[`${t.id}:${bestPart.user_id}`] ?? null,
+          winnerEloChange: winners.length > 1 ? null : amEloByTournamentUser[`${t.id}:${winners[0].userId}`] ?? null,
           created_at: t.updated_at || t.tournament_date,
         };
       }).filter(Boolean);
@@ -1499,7 +1494,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <>
                       {row.userId
                         ? <span className="pm-home-feed-name" onClick={() => setViewPlayer(player)} style={{ cursor: "pointer", fontWeight: 700 }}>{row.name}</span>
-                        : <span style={{ fontWeight: 700 }}>{row.name}</span>} vandt en {formatLabel}
+                        : <span style={{ fontWeight: 700 }}>{row.name}</span>} {row.shared ? 'delte sejren i' : 'vandt'} en {formatLabel}
                     </>
                   ),
                   subtitle: row.tournamentName ? `"${row.tournamentName}"` : null,
@@ -1508,7 +1503,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                       {winnerEloChange > 0 ? '+' : ''}{winnerEloChange} ELO
                     </span>
                   ) : undefined,
-                  open: { label: `Se resultatet: ${row.name} vandt en ${formatLabel}`, run: () => openAmericanoInKampe(row.tournamentId) },
+                  open: { label: `Se resultatet: ${row.name} ${row.shared ? 'delte sejren i' : 'vandt'} en ${formatLabel}`, run: () => openAmericanoInKampe(row.tournamentId) },
                 });
               }
 
