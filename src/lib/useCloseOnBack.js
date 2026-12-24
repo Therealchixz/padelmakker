@@ -61,14 +61,14 @@ export function useStepsOnBack(step, goTo, first = 1) {
  * den kamp, man lige var gået ud af.
  *
  * `leavePage: true`: siden er færdig (gemt, afmeldt, slettet), så forlad den, når de vinduer, der
- * er ved at lukke, er væk.
+ * er ved at lukke, er væk. `outside: true`: siden er en af de offentlige (FAQ, Om …).
  */
 export function useGoBack() {
   const navigate = useNavigate();
-  return useCallback((fallback = '/dashboard/hjem', { leavePage = false } = {}) => {
+  return useCallback((fallback = '/dashboard/hjem', { leavePage = false, outside = false } = {}) => {
     const stack = backStack();
     const go = () => {
-      const steps = stack.stepsToPreviousPage();
+      const steps = stack.stepsToPreviousPage({ outside });
       if (steps > 0) {
         stack.startMoving();
         navigate(-steps);

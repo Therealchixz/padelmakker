@@ -397,11 +397,6 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-swipe-slide, .pm-swipe-row.is-removing { transition: none; }
 }
 
-/* Tekstsider (Om, FAQ, privatliv m.m.): hold linjerne i en behagelig laengde.
-   Med Figtree giver 54ch ca. 65-70 tegn pr. linje (60ch gav ca. 80; maalt 9. nov. 2026). */
-.pm-legal-page p,
-.pm-legal-page li { max-width: 54ch; }
-
 /* Runde ikonknapper i den faelles toplinje: Beskeder, klokken og "Ny besked".
    Samme hvide cirkel som tilbage-pilen og klokken i H-prototypen, saa alle knapper
    i toplinjen ser ens ud. Foer var Beskeder en stor moerk cirkel og klokken et

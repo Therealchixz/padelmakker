@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LegalPageLayout } from '../components/LegalPageLayout';
-import { theme, displayFont } from '../lib/platformTheme';
-
-const strong = { color: theme.text };
+import { TekstGruppe } from '../components/TekstKort';
 
 /** Ét spørgsmål som fold-ud (details/summary): kort liste at skimme, svaret når man vil læse det. */
 function Q({ title, children }) {
@@ -16,39 +14,39 @@ function Q({ title, children }) {
 
 function Group({ id, title, children }) {
   return (
-    <section aria-labelledby={id} style={{ marginTop: '28px' }}>
-      <h2 id={id} style={{ fontFamily: displayFont, fontWeight: 'var(--pm-display-weight, 700)', letterSpacing: 'var(--pm-display-tracking)', textTransform: 'var(--pm-display-case)', fontSize: '22px', color: theme.text, margin: '0 0 6px' }}>
-        {title}
-      </h2>
-      {children}
-    </section>
+    <TekstGruppe id={id} title={title}>
+      <div className="pm-tk pm-faq-list">{children}</div>
+    </TekstGruppe>
   );
 }
 
 const groups = [
   { id: 'faq-kom-i-gang', label: 'Kom i gang' },
-  { id: 'faq-kampe', label: 'Kampe og ELO' },
-  { id: 'faq-konto', label: 'Konto og data' },
+  { id: 'faq-kampe', label: 'Kampe' },
+  { id: 'faq-konto', label: 'Konto' },
 ];
+
+/** Ruller ned uden at lægge et skridt i historikken, så tilbage-pilen stadig går til siden før. */
+function jumpTo(e, id) {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  e.preventDefault();
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  heading.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
 
 export function FaqPage() {
   return (
-    <LegalPageLayout title="Ofte stillede spørgsmål" showUpdated={false} showSignupCta>
-      <p style={{ marginTop: 0, marginBottom: '12px', color: theme.textMid }}>
-        Her er svar på det, mange spørger om første gang. Finder du ikke det, du leder efter, så skriv til{' '}
-        <a href="mailto:kontakt@padelmakker.dk" style={{ color: theme.accent, fontWeight: 600 }}>
-          kontakt@padelmakker.dk
-        </a>
-        .
-      </p>
-      <nav aria-label="Emner" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px' }}>
-        {groups.map((g) => (
-          <a key={g.id} href={`#${g.id}`} style={{ color: theme.accent, fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: '44px' }}>
-            {g.label}
-          </a>
-        ))}
-      </nav>
-
+    <LegalPageLayout
+      title="Ofte stillede spørgsmål"
+      lead={<>Finder du ikke svaret, så skriv til <a href="mailto:kontakt@padelmakker.dk">kontakt@padelmakker.dk</a>.</>}
+      nav={(
+        <nav className="pm-tekst-nav" aria-label="Emner">
+          {groups.map((g) => <a key={g.id} href={`#${g.id}`} onClick={(e) => jumpTo(e, g.id)}>{g.label}</a>)}
+        </nav>
+      )}
+      showSignupCta
+    >
       <Group id="faq-kom-i-gang" title="Kom i gang">
         <Q title="Koster PadelMakker noget?">
           <p>
@@ -59,7 +57,7 @@ export function FaqPage() {
         <Q title="Hvordan opretter jeg en profil?">
           <p>
             Du udfylder fire korte trin (dig, dit niveau, dit område og din profil) og bekræfter dit telefonnummer med en
-            SMS-kode. Så er du inde. Du kan også starte med <strong style={strong}>Google</strong>, så slipper du for at vælge
+            SMS-kode. Så er du inde. Du kan også starte med <strong>Google</strong>, så slipper du for at vælge
             en adgangskode. SMS-koden kræves stadig.
           </p>
         </Q>
@@ -97,8 +95,8 @@ export function FaqPage() {
             I hver især sammenlignes med modstandernes niveau.
           </p>
           <p>
-            <Link to="/elo" style={{ color: theme.accent, fontWeight: 600 }}>
-              Se et eksempel og hele udregningen →
+            <Link to="/elo">
+              Se et eksempel og hele udregningen
             </Link>
           </p>
         </Q>
@@ -112,15 +110,15 @@ export function FaqPage() {
 
         <Q title="Hvad er forskellen på åbne og lukkede 2v2-kampe?">
           <p>
-            <strong style={strong}>Åbne</strong> kampe kan andre melde sig til direkte (eller på venteliste, hvis kampen er fuld).{' '}
-            <strong style={strong}>Lukkede</strong> kampe kræver, at opretteren godkender, hvem der spiller. Det er praktisk, når I
+            <strong>Åbne</strong> kampe kan andre melde sig til direkte (eller på venteliste, hvis kampen er fuld).{' '}
+            <strong>Lukkede</strong> kampe kræver, at opretteren godkender, hvem der spiller. Det er praktisk, når I
             allerede har aftalt holdene.
           </p>
         </Q>
 
         <Q title="Kan jeg spille med en ven, der ikke er på PadelMakker?">
           <p>
-            Ja. Åbn kampen, og tryk <strong style={strong}>Sæt en gæst på</strong>. Du skriver bare et navn. I kan stadig taste
+            Ja. Åbn kampen, og tryk <strong>Sæt en gæst på</strong>. Du skriver bare et navn. I kan stadig taste
             resultatet, men kampen tæller ikke i ELO, fordi gæsten ikke har en rating at spille imod.
           </p>
         </Q>
@@ -131,11 +129,11 @@ export function FaqPage() {
           </p>
           <ul>
             <li>
-              <strong style={strong}>Americano:</strong> Du spiller med en ny makker i hver runde. Hver kamp spilles til et fast
+              <strong>Americano:</strong> Du spiller med en ny makker i hver runde. Hver kamp spilles til et fast
               antal point (16, 24 eller 32), og dine point lægges sammen. Flest point vinder.
             </li>
             <li>
-              <strong style={strong}>Mexicano:</strong> Samme idé, men efter hver runde sættes holdene ud fra stillingen, så du
+              <strong>Mexicano:</strong> Samme idé, men efter hver runde sættes holdene ud fra stillingen, så du
               møder spillere på dit eget niveau, efterhånden som turneringen skrider frem.
             </li>
           </ul>
@@ -144,7 +142,7 @@ export function FaqPage() {
 
         <Q title="Tæller turneringer med i min almindelige ELO?">
           <p>
-            Nej. Americano og Mexicano har deres egen <strong style={strong}>Turnerings-ELO</strong>, som holdes adskilt fra din
+            Nej. Americano og Mexicano har deres egen <strong>Turnerings-ELO</strong>, som holdes adskilt fra din
             2v2-ELO, så de to ikke påvirker hinanden.
           </p>
         </Q>
@@ -177,17 +175,17 @@ export function FaqPage() {
             Du kan logge ind med enten din e-mail eller dit telefonnummer og din adgangskode. Har du glemt adgangskoden, så tryk
             på «Glemt adgangskode?» på login-siden, så sender vi et link til din e-mail. Har du kun bekræftet dit telefonnummer og
             ikke din e-mail, så skriv til{' '}
-            <a href="mailto:kontakt@padelmakker.dk" style={{ color: theme.accent, fontWeight: 600 }}>kontakt@padelmakker.dk</a>,
+            <a href="mailto:kontakt@padelmakker.dk">kontakt@padelmakker.dk</a>,
             så hjælper vi.
           </p>
         </Q>
 
         <Q title="Kan jeg slette min profil?">
           <p>
-            Ja, det gør du selv: Åbn <strong style={strong}>Profil</strong> i appen, tryk{' '}
-            <strong style={strong}>Rediger</strong>, og vælg <strong style={strong}>Slet min konto</strong> nederst. Kan du
+            Ja, det gør du selv: Åbn <strong>Profil</strong> i appen, tryk{' '}
+            <strong>Rediger</strong>, og vælg <strong>Slet min konto</strong> nederst. Kan du
             ikke logge ind, så skriv til kontakt@padelmakker.dk. Læs mere i{' '}
-            <Link to="/privatlivspolitik" style={{ color: theme.accent, fontWeight: 600 }}>privatlivspolitikken</Link>.
+            <Link to="/privatlivspolitik">privatlivspolitikken</Link>.
           </p>
         </Q>
       </Group>

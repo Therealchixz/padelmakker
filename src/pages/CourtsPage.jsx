@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CourtFinder } from '../components/CourtFinder';
 import { CourtsMap } from '../components/CourtsMap';
 import { FreeCourtsList } from '../components/FreeCourtsList';
+import { PublicPanel } from '../components/PublicPanel';
 import { PublicSiteFooter } from '../components/PublicSiteFooter';
 import { PublicSiteHeader } from '../components/PublicSiteHeader';
 import { useAuth } from '../lib/AuthContext';
@@ -38,13 +39,12 @@ function Shell({ children }) {
 function SignupPanel() {
   const { session } = useAuth();
   return (
-    <section className="pm-cc-panel" aria-labelledby="pm-cc-panel-title">
-      <div>
-        <h2 id="pm-cc-panel-title">Mangler I&nbsp;en fjerde?</h2>
-        <p>Opret kampen, og del linket. Spillere i nærheden på jeres niveau får besked.</p>
-      </div>
-      <Link to={session ? '/dashboard/kampe?create=1' : '/opret'}>{session ? 'Opret kamp' : 'Opret gratis profil'}</Link>
-    </section>
+    <PublicPanel
+      title={<>Mangler I&nbsp;en fjerde?</>}
+      copy="Opret kampen, og del linket. Spillere i nærheden på jeres niveau får besked."
+      label={session ? 'Opret kamp' : 'Opret gratis profil'}
+      to={session ? '/dashboard/kampe?create=1' : '/opret'}
+    />
   );
 }
 

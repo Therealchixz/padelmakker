@@ -145,7 +145,7 @@ test.describe('Public smoke flows', () => {
   test('events page is reachable', async ({ page }) => {
     await page.goto('/events')
 
-    await expect(page.getByRole('heading', { name: /Turneringer & events/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Turneringer', exact: true, level: 1 })).toBeVisible()
   })
 
   test('unauthenticated dashboard request lands on public app', async ({ page }) => {
