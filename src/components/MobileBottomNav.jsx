@@ -45,7 +45,8 @@ export function MobileBottomNav({ tabs, activeId, onTab, onSpil }) {
             onClick={() => {
               // Tilbage til den fane, man stod på, før skiftet nåede at ske: glem trykket igen.
               setPressedId(t.id !== activeId ? t.id : null);
-              onTab(t.id);
+              // En formular spørger først: så er man her stadig, indtil man siger ja.
+              if (onTab(t.id) === false) setPressedId(null);
             }}
             className="pm-mobile-bottom-btn"
             aria-label={t.badge ? `${t.label} (${t.badge})` : t.label}

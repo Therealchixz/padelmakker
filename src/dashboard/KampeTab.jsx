@@ -210,6 +210,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [matchResults, setMatchResults] = useScreenState(`${cacheKey}:results`, {});
   /** match_id → user_id → ELO-ændring (alle spillere, til afsluttede kampe) */
   const [eloChangesByMatchId, setEloChangesByMatchId] = useScreenState(`${cacheKey}:elo-changes`, {});
+  /** Spillernes ELO, da de gik ind til en færdig kamp. Deres ELO i dag har kampen med. */
+  const [eloBeforeByMatchId, setEloBeforeByMatchId] = useScreenState(`${cacheKey}:elo-before`, {});
   const [loadingMatches, setLoadingMatches] = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError] = useState(false);
   const [creating, setCreating]       = useState(false);
@@ -360,7 +362,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const [mpd, mrd, eloHistRows, creatorJoinRows] = await Promise.all([
         fetchRowsInChunks(supabase, "match_players", "match_id", allMatchIds, MATCH_PLAYERS_SAFE_SELECT),
         fetchRowsInChunks(supabase, "match_results", "match_id", resultMatchIds),
-        fetchRowsInChunks(supabase, "elo_history", "match_id", completedMatchIds, "match_id, user_id, change"),
+        fetchRowsInChunks(supabase, "elo_history", "match_id", completedMatchIds, "match_id, user_id, change, old_rating"),
         fetchRowsInChunks(supabase, "match_join_requests", "match_id", createdMatchIds),
       ]);
 
@@ -401,11 +403,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       });
 
       const eloChangesMap = {};
+      const eloBeforeMap = {};
       for (const row of eloHistRows) {
         if (!row?.match_id || !row?.user_id) continue;
+        const mid = String(row.match_id);
+        const before = Number(row.old_rating);
+        if (row.old_rating != null && Number.isFinite(before)) {
+          (eloBeforeMap[mid] ||= {})[String(row.user_id)] = Math.round(before);
+        }
         const change = Number(row.change);
         if (!Number.isFinite(change) || change === 0) continue;
-        const mid = String(row.match_id);
         if (!eloChangesMap[mid]) eloChangesMap[mid] = {};
         eloChangesMap[mid][String(row.user_id)] = change;
       }
@@ -427,6 +434,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       setMatchPlayers(mm);
       setMatchResults(mrMap);
       setEloChangesByMatchId(eloChangesMap);
+      setEloBeforeByMatchId(eloBeforeMap);
       setJoinRequests(jrMap);
       setEloByUserId((prev) => ({ ...prev, ...eloMap }));
       setProfilesById((prev) => ({ ...prev, ...pById }));
@@ -446,7 +454,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
   }, [
     user.id, showToast, cacheKey, setCourts, setMatches, setMatchPlayers, setMatchResults,
-    setEloChangesByMatchId, setJoinRequests, setEloByUserId, setProfilesById,
+    setEloBeforeByMatchId, setEloChangesByMatchId, setJoinRequests, setEloByUserId, setProfilesById,
   ]);
 
   useEffect(() => { void loadData(); }, [loadData]);
@@ -2152,8 +2160,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const players = playersRaw || [];
       const { t1, t2 } = splitPlayersByTeam(players);
       const playerEloByUserId = {};
+      const before = eloBeforeByMatchId[String(matchId)] || {};
       for (const p of playersWithAccount(players)) {
-        playerEloByUserId[String(p.user_id)] = resolvePlayerElo(p);
+        playerEloByUserId[String(p.user_id)] = before[String(p.user_id)] ?? resolvePlayerElo(p);
       }
       // En gæst har ingen ELO og tæller ikke med i holdets gennemsnit. Har en af spillerne ikke
       // spillet endnu, vises intet snit: 1000 er bare startpunktet (ejeren 22. dec. 2026).
@@ -2189,7 +2198,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       };
     }
     return stats;
-  }, [eloByUserId, eloChangesByMatchId, eloFromHistoryByUserId, matchPlayers, myElo, myUidStr, profilesById, user.games_played]);
+  }, [eloBeforeByMatchId, eloByUserId, eloChangesByMatchId, eloFromHistoryByUserId, matchPlayers, myElo, myUidStr, profilesById, user.games_played]);
 
   const padelUnreadCounts = useMemo(() => {
     const counts = { open: 0, active: 0, completed: 0, total: 0 };

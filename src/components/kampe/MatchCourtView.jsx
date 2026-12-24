@@ -48,6 +48,7 @@ export function MatchCourtView({
   const outcomeCtx = { status, winnerTeam, joined, myTeam };
   const sidesEditable = !readOnly && (status === 'open' || status === 'full' || status === 'in_progress');
 
+  /** ELO nu, eller ved en færdig kamp: ELO, da kampen begyndte. */
   const playerElo = (p) => teamStats?.playerEloByUserId?.[String(p.user_id)] ?? 1000;
   const playerEloChange = (p) => teamStats?.playerEloChangeByUserId?.[String(p.user_id)];
 
@@ -110,7 +111,7 @@ export function MatchCourtView({
       busyId !== matchId + '-side';
 
     const delta = playerEloChange(player);
-    const newElo = delta != null ? playerElo(player) + delta : null;
+    const newElo = delta != null ? Math.round(playerElo(player) + delta) : null;
     // Er kampen spillet, har spilleren en ELO, også hvis det var den første.
     const ratingLabel = levelAndEloLabel({ level: prof?.level, elo: playerElo(player), games: delta != null ? 1 : games })
       || 'Ny spiller';

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useDarkMode } from '../lib/useDarkMode';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { PublicLegalFooter } from '../components/PublicLegalFooter';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { OAuthButtons, AuthDivider } from '../components/OAuthButtons';
 import { getTurnstileSiteKey, isTurnstileEnabled } from '../lib/turnstileConfig';
-import { readAuthReturnFromSearch, authReturnSignupUrl } from '../lib/authReturnPath';
+import { readAuthReturnFromSearch, authReturnSignupUrl, sanitizeAuthReturnPath } from '../lib/authReturnPath';
 import { scrollToFieldById } from '../lib/formValidationScroll';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
 
@@ -19,7 +19,9 @@ export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const signupUrl = useMemo(() => authReturnSignupUrl(new URLSearchParams(location.search).get('next')), [location.search]);
+  const next = new URLSearchParams(location.search).get('next');
+  const signupUrl = authReturnSignupUrl(next);
+  const returnsToPage = Boolean(sanitizeAuthReturnPath(next));
   useEffect(() => {
     readAuthReturnFromSearch(location.search);
   }, [location.search]);
@@ -147,7 +149,7 @@ export function LoginPage() {
         </div>
         <div style={{ marginBottom: "24px" }}>
           <h1 style={{ ...screenHeading, margin: 0 }}>Velkommen tilbage</h1>
-          <p style={{ ...screenSub, marginBottom: 0 }}>Log ind for at finde din næste kamp.</p>
+          <p style={{ ...screenSub, marginBottom: 0 }}>{returnsToPage ? 'Log ind, så åbner vi siden for dig.' : 'Log ind for at finde din næste kamp.'}</p>
         </div>
         <form
           onSubmit={(e) => {

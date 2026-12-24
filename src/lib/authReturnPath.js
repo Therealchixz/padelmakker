@@ -6,7 +6,8 @@ export function sanitizeAuthReturnPath(raw) {
   if (!path.startsWith('/') || path.startsWith('//')) return null;
   if (/^\/kamp\/[0-9a-f-]{36}$/i.test(path)) return path;
   if (/^\/turnering\/[0-9a-f-]{36}$/i.test(path)) return path;
-  if (/^\/dashboard\/kampe(\/|$)/.test(path)) return path.split('?')[0];
+  // Appens egne sider, også med fx ?med=… (en besked) eller ?profile=… (en spiller).
+  if (/^\/dashboard\/[a-z0-9/-]+(\?[\w=&%.~-]*)?$/i.test(path)) return path;
   return null;
 }
 
@@ -15,6 +16,18 @@ export function authReturnSignupUrl(returnPath) {
   const safe = sanitizeAuthReturnPath(returnPath);
   if (!safe) return '/opret';
   return `/opret?next=${encodeURIComponent(safe)}`;
+}
+
+/**
+ * Ikke logget ind og på vej til en side i appen (fx fra en mail): log ind først, og land så dér.
+ * Er det bare appens forside, vises PadelMakkers forside som altid.
+ * @param {string} pathname
+ * @param {string} [search]
+ */
+export function loggedOutTarget(pathname, search = '') {
+  const plain = /^\/dashboard(\/hjem)?\/?$/.test(pathname) && !search;
+  const safe = plain ? null : sanitizeAuthReturnPath(`${pathname}${search}`) || sanitizeAuthReturnPath(pathname);
+  return safe ? `/login?next=${encodeURIComponent(safe)}` : '/';
 }
 
 /** @param {string | null | undefined} path */

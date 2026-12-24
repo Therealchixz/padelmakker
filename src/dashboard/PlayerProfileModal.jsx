@@ -31,7 +31,7 @@ import {
 } from '../lib/playerChat';
 import { kampeCount } from '../lib/danishCount';
 
-export function PlayerProfileModal({ player, onClose, onMessage = undefined, onInviteMatch = undefined, closeOnEscape = true }) {
+export function PlayerProfileModal({ player, onClose, onMessage = undefined, onInviteMatch = undefined, onBlockChange = undefined, closeOnEscape = true }) {
   const open = !!player;
   useCloseOnBack(open, onClose);
   const { profile: currentProfile } = useAuth();
@@ -567,8 +567,8 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
                 iBlockedThem={iBlockedThem}
                 context="profile"
                 ariaLabel="Bloker eller anmeld spiller"
-                onBlocked={() => setIBlockedThem(true)}
-                onUnblocked={() => setIBlockedThem(false)}
+                onBlocked={() => { setIBlockedThem(true); onBlockChange?.(player.id, true); }}
+                onUnblocked={() => { setIBlockedThem(false); onBlockChange?.(player.id, false); }}
               />
             </div>
           ) : null}
@@ -578,7 +578,9 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
         </div>
         {/* Handlingerne står fast i bunden, så man ikke skal rulle forbi al
             statistikken for at skrive eller invitere. */}
-        {(onInviteMatch || onMessage) && (
+        {iBlockedThem ? (
+          <p className="pm-player-profile-blocked">Du har blokeret {playerName}. Fjern blokeringen i menuen med de tre prikker.</p>
+        ) : (onInviteMatch || onMessage) && (
           <div className="pm-player-profile-actions">
             {onInviteMatch && (
               <button type="button" onClick={onInviteMatch} className="pm-pp-action pm-pp-action--main">

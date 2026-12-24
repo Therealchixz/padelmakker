@@ -24,7 +24,7 @@ const GIVE_UP_MS = 800;
 const WAIT_FOR_WINDOWS_MS = 400;
 
 export function createBackStack(win) {
-  /** @type {{ kind: string, close?: () => void }[]} */
+  /** @type {{ kind: string, close?: () => void, leaveTo?: (go: () => void) => void }[]} */
   const layers = [];
   /** Hvilken side der ligger på hvert skridt (routerens `idx`). */
   const trail = new Map();
@@ -138,6 +138,16 @@ export function createBackStack(win) {
       const top = layers[layers.length - 1];
       if (!top) return false;
       top.close?.();
+      return true;
+    },
+    /**
+     * Menuen vil skifte side. Er der en formular med noget, der ikke er gemt, spørger den først og
+     * kører selv `go`, hvis man siger ja. Falsk, hvis der ikke er noget at spørge om.
+     */
+    askBeforeLeaving(go) {
+      const guard = layers.find((l) => l.kind === 'guard' && l.leaveTo);
+      if (!guard) return false;
+      guard.leaveTo(go);
       return true;
     },
     hasWindow: () => layers.some((l) => l.kind === 'window'),

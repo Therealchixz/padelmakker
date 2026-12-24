@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AppModal } from '../components/AppModal';
-import { courtSideLabel, freeMatchCourtSides, teamPlayerNameWithSide } from '../lib/matchPlayerCourtSide';
+import { courtSideLabel, freeMatchCourtSides, playerFirstName, teamPlayerNameWithSide } from '../lib/matchPlayerCourtSide';
 
 function teamRoster(matchPlayers, teamNum) {
   return (matchPlayers || []).filter((p) => Number(p.team) === teamNum);
@@ -29,6 +29,27 @@ export function TeamSelectModal({ matchPlayers, onSelect, onClose }) {
     }
     onSelect(teamNum, free[0] || null);
   };
+
+  // Kun én plads tilbage: der er intet at vælge. Der spørges stadig, for de andre får straks besked om,
+  // at kampen er fuld.
+  const openTeams = [1, 2].filter((num) => rosters[num].length < 2);
+  const lastTeam = openTeams.length === 1 && rosters[openTeams[0]].length === 1 ? openTeams[0] : null;
+  if (lastTeam) {
+    const side = freeMatchCourtSides(rosters[lastTeam])[0] || null;
+    return (
+      <AppModal open onClose={onClose} title="Den sidste plads" maxWidthPreset="sm" showClose>
+        <div className="pm-vindue">
+          <p className="pm-vindue-lead">
+            Du kommer på hold {lastTeam} sammen med {playerFirstName(rosters[lastTeam][0])}
+            {side ? `, i ${courtSideLabel(side).toLowerCase()} side` : ''}. Så er kampen fuld, og de andre får besked.
+          </p>
+          <div className="pm-vindue-actions">
+            <button type="button" className="pm-knap pm-knap--lime" onClick={() => onSelect(lastTeam, side)}>Tilmeld mig</button>
+          </div>
+        </div>
+      </AppModal>
+    );
+  }
 
   if (pickedTeam) {
     return (

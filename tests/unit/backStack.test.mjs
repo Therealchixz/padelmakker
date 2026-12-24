@@ -251,3 +251,19 @@ test('åbnet direkte fra en notifikation: listen og Hjem ligger bag siden', () =
   const hjem = fakeWindow('/dashboard/hjem', null);
   assert.equal(seedBackStack(hjem.win), false);
 });
+
+test('menuen spørger formularen, før den skifter side, men kun når der er noget at miste', async () => {
+  const w = fakeWindow();
+  const stack = createBackStack(w.win);
+  const go = () => {};
+  assert.equal(stack.askBeforeLeaving(go), false);
+  let asked = null;
+  const release = stack.add({ kind: 'guard', close: () => {}, leaveTo: (fn) => { asked = fn; } });
+  open(stack, 'window', []);
+  assert.equal(stack.askBeforeLeaving(go), true);
+  assert.equal(asked, go);
+  release();
+  assert.equal(stack.askBeforeLeaving(go), false);
+  await wait(10);
+  stack.destroy();
+});

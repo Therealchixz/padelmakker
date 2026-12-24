@@ -16,6 +16,7 @@ import { listDateParts } from '../components/kampe/listDateParts.js';
 import { KampeFilterEmpty, KampeListHead, KampeSection } from '../components/kampe/KampeListParts';
 import { EmptyState, HelpBox } from '../components/ScreenState';
 import { countLabel } from '../lib/danishCount';
+import { leagueEndedOn } from '../lib/ligaDisplayUtils';
 import { ligaRoundsLabel } from '../lib/ligaSchedule';
 import '../styles/liga-h.css';
 
@@ -96,11 +97,12 @@ function ActiveLeagueCard({ item, onOpen }) {
 
 function CompletedLeagueCard({ item, onOpen }) {
   const { league, regionLabel } = item;
+  const ended = leagueEndedOn(league);
   return (
     <LeagueCard
       league={league}
-      date={league.end_date || league.start_date}
-      meta={joinMeta([league.end_date ? `Sluttede ${fmtShort(league.end_date)}` : 'Afsluttet', regionLabel])}
+      date={ended || league.start_date}
+      meta={joinMeta([ended ? `Sluttede ${fmtShort(ended)}` : 'Afsluttet', regionLabel])}
       action={{ label: 'Se resultater', secondary: true }}
       onOpen={onOpen}
     />

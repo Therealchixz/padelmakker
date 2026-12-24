@@ -81,6 +81,13 @@ export function regionDisplayLabel(region) {
   return String(region || '').replace(/^Region\s+/i, '').trim() || region;
 }
 
+/** Regionens navn, når den er en anden end min. Tom, når det er samme region, eller vi ikke ved det. */
+export function otherRegionLabel(region, myRegion) {
+  const other = canonicalAppRegion(region);
+  const mine = canonicalAppRegion(myRegion);
+  return other && mine && other !== mine ? regionDisplayLabel(other) : '';
+}
+
 /** Hvor en liga spilles: ligaens eget område, ellers opretterens. */
 export function leagueRegionLabel(league, creatorArea = '') {
   return canonicalAppRegion(league?.region || creatorArea);
