@@ -1,3 +1,5 @@
+import { countAdminUsers } from './adminUserFilter.js';
+
 /** @typedef {'open'|'reviewed'|'closed'|'all'} FlagStatusFilter */
 /** @typedef {'all'|'2v2'|'americano'} FlagSourceFilter */
 /** @typedef {'all'|'high'|'medium'|'low'} FlagSeverityFilter */
@@ -40,6 +42,7 @@ export function filterRatingAdminFlags(flags, filters = {}) {
  *   profiles?: Array<{ is_banned?: boolean }>,
  *   matchesRows?: Array<{ status?: string, completed_at?: string | null }>,
  *   pendingResults?: unknown[],
+ *   playedIds?: Set<string> | null,
  *   americanoRows?: Array<{ status?: string, updated_at?: string | null }>,
  *   flags?: Array<{ status?: string, severity?: string }>,
  *   nowMs?: number,
@@ -52,14 +55,19 @@ export function computeAdminConsoleStats(input = {}) {
   const americanoRows = input.americanoRows || [];
   const flags = input.flags || [];
   const now = Number.isFinite(input.nowMs) ? input.nowMs : Date.now();
+  const players = countAdminUsers(profiles, input.playedIds ?? null, now);
   const oneDayAgo = now - 24 * 60 * 60 * 1000;
   const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
   const isAmericanoActive = (status) => status === 'active' || status === 'playing';
 
   return {
-    totalPlayers: profiles.length,
-    bannedPlayers: profiles.filter((p) => !!p.is_banned).length,
+    totalPlayers: players.all,
+    bannedPlayers: players.banned,
+    newPlayers30d: players.new,
+    newPlayers7d: players.new7,
+    activePlayers30d: players.active,
+    neverPlayed: players.never_played,
     pendingResults: pendingResults.length,
     openMatches: matchesRows.filter((m) => m.status === 'open' || m.status === 'full').length,
     inProgressMatches: matchesRows.filter((m) => m.status === 'in_progress').length,

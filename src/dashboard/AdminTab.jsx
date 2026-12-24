@@ -50,6 +50,7 @@ import {
   filterRatingAdminFlags,
   parseAdminEloInput,
 } from '../lib/adminConsoleUtils';
+import { ADMIN_RECENT_DAYS, ADMIN_USER_FILTERS, countAdminUsers, filterAdminUsers } from '../lib/adminUserFilter';
 import { setsFromMatchResult } from '../lib/matchResultScore';
 import '../styles/admin.css';
 import { growthCampaignEntriesToCsv, fetchAdminGrowthCampaignDrawStatus, adminDrawGrowthCampaign, formatCampaignSpotsLabel } from '../lib/growthCampaign';
@@ -234,6 +235,8 @@ export function AdminTab({ initialSubTab = null }) {
   const [editingUserOverview, setEditingUserOverview] = useState(null);
   const [editingUserLoading, setEditingUserLoading] = useState(false);
   const [editingUserSaving, setEditingUserSaving] = useState(false);
+  const [userFilter, setUserFilter] = useState('all');
+  const [playedIds, setPlayedIds] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: 'full_name', direction: 'asc' });
   const [isMobile, setIsMobile] = useState(window.innerWidth < 640);
   const [deletePinOpen, setDeletePinOpen] = useState(false);
@@ -281,6 +284,10 @@ export function AdminTab({ initialSubTab = null }) {
   const [consoleStats, setConsoleStats] = useState({
     totalPlayers: 0,
     bannedPlayers: 0,
+    newPlayers30d: 0,
+    newPlayers7d: 0,
+    activePlayers30d: 0,
+    neverPlayed: null,
     pendingResults: 0,
     openMatches: 0,
     inProgressMatches: 0,
@@ -366,8 +373,13 @@ export function AdminTab({ initialSubTab = null }) {
     setLoading(true);
     setUsersError('');
     try {
-      const { data, error } = await supabase.rpc('admin_profiles_with_email');
+      const [{ data, error }, playedRes] = await Promise.all([
+        supabase.rpc('admin_profiles_with_email'),
+        supabase.rpc('admin_players_who_played'),
+      ]);
       if (error) throw error;
+      if (seq !== usersLoadSeqRef.current) return;
+      setPlayedIds(playedRes.error ? null : new Set((playedRes.data || []).map(String)));
       let rows = data || [];
       const ids = rows.map((u) => u.id).filter(Boolean);
       if (ids.length > 0) {
@@ -494,12 +506,8 @@ export function AdminTab({ initialSubTab = null }) {
     setLoading(true);
     setMatchesError('');
     try {
-      const { data, error } = await supabase
-        .from('americano_tournaments')
-        .select('id, name, status, tournament_date, updated_at, created_at, points_per_match')
-        .order('updated_at', { ascending: false, nullsFirst: false })
-        .order('created_at', { ascending: false })
-        .limit(100);
+      // Tabellen viser ikke andres turneringer, mens de er i gang. Det gør den her.
+      const { data, error } = await supabase.rpc('admin_list_americano');
       if (error) throw error;
       if (seq !== matchesLoadSeqRef.current) return;
       setAmericanoTournaments(data || []);
@@ -590,6 +598,7 @@ export function AdminTab({ initialSubTab = null }) {
         matchesRes,
         resultsRes,
         americanoRes,
+        playedRes,
       ] = await Promise.all([
         supabase
           .from('rating_admin_flags')
@@ -598,7 +607,7 @@ export function AdminTab({ initialSubTab = null }) {
           .limit(300),
         supabase
           .from('profiles')
-          .select('id, is_banned'),
+          .select('id, is_banned, created_at, last_active_at'),
         supabase
           .from('matches')
           .select('id, status, completed_at')
@@ -608,11 +617,8 @@ export function AdminTab({ initialSubTab = null }) {
           .from('match_results')
           .select('id, confirmed')
           .eq('confirmed', false),
-        supabase
-          .from('americano_tournaments')
-          .select('id, status, updated_at')
-          .order('created_at', { ascending: false })
-          .limit(300),
+        supabase.rpc('admin_list_americano'),
+        supabase.rpc('admin_players_who_played'),
       ]);
 
       if (flagsRes.error) {
@@ -642,6 +648,7 @@ export function AdminTab({ initialSubTab = null }) {
           pendingResults,
           americanoRows,
           flags: flagRows,
+          playedIds: playedRes.error ? null : new Set((playedRes.data || []).map(String)),
         }),
       );
 
@@ -754,28 +761,38 @@ export function AdminTab({ initialSubTab = null }) {
     }
   };
 
-  const deleteAmericano = async (id, name) => {
-    const ok = await ask({
-      message: `Slet Americano/Mexicano "${name}"? Dette kan ikke fortrydes.`,
-      confirmLabel: 'Ja, slet',
-      danger: true,
-    });
-    if (!ok) return;
-    const { error } = await supabase.from('americano_tournaments').delete().eq('id', id);
-    if (error) await ask({ message: 'Fejl: ' + error.message, notice: true });
-    else fetchAmericano();
+  /** Databasen sletter og skriver til spillerne i appen. Her kommer beskeden også på telefonen. */
+  const deleteAndNotify = async (rpc, args, reload) => {
+    const { data, error } = await supabase.rpc(rpc, args);
+    if (error || !data?.ok) {
+      if (error) console.warn(`${rpc}:`, error.message);
+      await ask({ title: 'Der er ikke slettet noget', message: data?.error || 'Prøv igen om lidt.', notice: true });
+      return;
+    }
+    void sendMatchNoticePushes(data.notices);
+    reload();
   };
 
-  const deleteLiga = async (id, name) => {
+  const deleteAmericano = async ({ id, name, status }) => {
     const ok = await ask({
-      message: `Slet ligaen "${name}"? Hold og kampe slettes også. Dette kan ikke fortrydes.`,
+      message: status === 'completed'
+        ? `Slet "${name}"? Den tæller ikke længere med i spillernes ELO, og de får besked i appen. Det kan ikke fortrydes.`
+        : `Slet "${name}"? Spillerne får besked om, at den er aflyst. Det kan ikke fortrydes.`,
       confirmLabel: 'Ja, slet',
       danger: true,
     });
     if (!ok) return;
-    const { error } = await supabase.from('leagues').delete().eq('id', id);
-    if (error) await ask({ message: 'Fejl: ' + error.message, notice: true });
-    else fetchLiga();
+    await deleteAndNotify('admin_delete_americano', { p_tournament_id: id }, fetchAmericano);
+  };
+
+  const deleteLiga = async ({ id, name }) => {
+    const ok = await ask({
+      message: `Slet ligaen "${name}"? Hold og kampe slettes også, og spillerne får besked. Det kan ikke fortrydes.`,
+      confirmLabel: 'Ja, slet',
+      danger: true,
+    });
+    if (!ok) return;
+    await deleteAndNotify('admin_delete_league', { p_league_id: id }, fetchLiga);
   };
 
   const fetchUserReports = useCallback(async () => {
@@ -1131,9 +1148,13 @@ export function AdminTab({ initialSubTab = null }) {
     }
   };
 
-  const deleteMatch = async (matchId) => {
+  const deleteMatch = async ({ id: matchId, status }) => {
     const ok = await ask({
-      message: 'Er du helt sikker på at du vil slette denne kamp? Dette kan ikke fortrydes og vil påvirke ELO.',
+      message: status === 'completed'
+        ? 'Slet kampen? Den tæller ikke længere med i spillernes ELO, og de får besked i appen. Det kan ikke fortrydes.'
+        : status === 'cancelled'
+          ? 'Slet kampen? Det kan ikke fortrydes.'
+          : 'Slet kampen? Spillerne får besked om, at den er aflyst. Det kan ikke fortrydes.',
       confirmLabel: 'Ja, slet kamp',
       danger: true,
     });
@@ -1143,17 +1164,7 @@ export function AdminTab({ initialSubTab = null }) {
       .then(removeMatchPhotoFiles)
       .catch((err) => console.warn('Kampbilleder blev ikke slettet:', err?.message || err));
 
-    const { error } = await supabase
-      .from('matches')
-      .delete()
-      .eq('id', matchId);
-
-    if (error) {
-      console.error('Delete error:', error);
-      await ask({ message: 'Kunne ikke slette kampen: ' + error.message, notice: true });
-    } else {
-      fetchMatches();
-    }
+    await deleteAndNotify('admin_delete_match', { p_match_id: matchId }, fetchMatches);
   };
 
   const handleUpdateUser = async (e) => {
@@ -1238,7 +1249,8 @@ export function AdminTab({ initialSubTab = null }) {
     [users, sortConfig],
   );
 
-  const filteredUsers = sortedUsers.filter((u) => {
+  const userCounts = countAdminUsers(users, playedIds);
+  const filteredUsers = filterAdminUsers(sortedUsers, userFilter, playedIds).filter((u) => {
     const q = search.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -1326,19 +1338,44 @@ export function AdminTab({ initialSubTab = null }) {
       value: consoleStats.totalPlayers,
       footer: `${consoleStats.bannedPlayers} udelukket`,
       target: 'users',
+      filter: 'all',
+    },
+    {
+      key: 'new',
+      label: 'Nye spillere',
+      value: consoleStats.newPlayers30d,
+      footer: `sidste ${ADMIN_RECENT_DAYS} dage, ${consoleStats.newPlayers7d} den sidste uge`,
+      target: 'users',
+      filter: 'new',
+    },
+    {
+      key: 'active',
+      label: 'Aktive spillere',
+      value: consoleStats.activePlayers30d,
+      footer: `har brugt appen de sidste ${ADMIN_RECENT_DAYS} dage`,
+      target: 'users',
+      filter: 'active',
+    },
+    {
+      key: 'neverPlayed',
+      label: 'Aldrig spillet',
+      value: consoleStats.neverPlayed ?? '–',
+      footer: `ud af ${consoleStats.totalPlayers} spillere`,
+      target: 'users',
+      filter: 'never_played',
     },
     {
       key: 'matches',
       label: 'Kampe i gang',
       value: consoleStats.inProgressMatches,
-      footer: `${consoleStats.openMatches} åbne, ${consoleStats.completedMatches24h} spillet det sidste døgn`,
+      footer: `${consoleStats.openMatches} ${consoleStats.openMatches === 1 ? 'åben' : 'åbne'}, ${consoleStats.completedMatches24h} spillet det sidste døgn`,
       target: 'matches',
     },
     {
       key: 'tournaments',
       label: 'Aktive turneringer',
       value: consoleStats.americanoActive,
-      footer: `${consoleStats.americanoOpen} åbne, ${consoleStats.americanoCompleted7d} spillet den sidste uge`,
+      footer: `${consoleStats.americanoOpen} ${consoleStats.americanoOpen === 1 ? 'åben' : 'åbne'}, ${consoleStats.americanoCompleted7d} spillet den sidste uge`,
       target: 'matches',
     },
     {
@@ -1437,7 +1474,14 @@ export function AdminTab({ initialSubTab = null }) {
                 key={card.key}
                 type="button"
                 className={card.alert ? 'pm-admin-kpi pm-admin-kpi--roed' : 'pm-admin-kpi'}
-                onClick={() => setActiveSubTab(card.target)}
+                onClick={() => {
+                  if (card.filter) {
+                    setUserFilter(card.filter);
+                    setSearch('');
+                    if (card.filter === 'new') setSortConfig({ key: 'created_at', direction: 'desc' });
+                  }
+                  setActiveSubTab(card.target);
+                }}
               >
                 <span>{card.label}</span>
                 <b>{card.value}</b>
@@ -1523,6 +1567,14 @@ export function AdminTab({ initialSubTab = null }) {
             <RefreshButton onClick={() => { void fetchUsers(); }} busy={loading} />
           </div>
 
+          <PillTabs
+            tabs={ADMIN_USER_FILTERS.map((f) => ({ id: f.id, label: userCounts[f.id] == null ? f.label : `${f.label} ${userCounts[f.id]}` }))}
+            value={userFilter}
+            onChange={setUserFilter}
+            ariaLabel="Vis spillere"
+            className="pm-pill-tabs--fill pm-admin-filter"
+          />
+
           <div className="pm-admin-sorter" role="group" aria-label="Sortér efter" data-no-swipe-back>
             {[['full_name', 'Navn'], ['elo_rating', 'ELO'], ['role', 'Rolle'], ['created_at', 'Oprettet']].map(([key, label]) => (
               <button key={key} type="button" aria-pressed={sortConfig.key === key} onClick={() => requestSort(key)}>
@@ -1539,7 +1591,7 @@ export function AdminTab({ initialSubTab = null }) {
           ) : filteredUsers.length === 0 ? (
             loading
               ? <div className="pm-vindue-ghost" role="status" aria-label="Henter spillere" />
-              : <EmptyState title="Ingen spillere" copy="Ingen passer til søgningen." />
+              : <EmptyState title="Ingen spillere" copy={search.trim() ? 'Ingen passer til søgningen.' : 'Der er ingen spillere her.'} />
           ) : (
             <div className="pm-admin-spillere">
               {filteredUsers.map((u) => (
@@ -1657,7 +1709,7 @@ export function AdminTab({ initialSubTab = null }) {
                       status={<Status tone={playing ? 'groen' : done ? '' : 'blaa'}>{done ? 'Afsluttet' : playing ? 'I gang' : 'Åben'}</Status>}
                       onEdit={done ? () => setEditAmericanoTarget(t) : null}
                       editLabel="Ret resultater"
-                      onDelete={() => deleteAmericano(t.id, t.name)}
+                      onDelete={() => deleteAmericano(t)}
                       deleteLabel={`Slet ${t.name}`}
                     />
                   );
@@ -1680,7 +1732,7 @@ export function AdminTab({ initialSubTab = null }) {
                       status={<Status tone={playing ? 'groen' : done ? '' : 'blaa'}>{done ? 'Afsluttet' : playing ? 'I gang' : 'Åben'}</Status>}
                       onEdit={playing || done ? () => setEditLigaTarget(l) : null}
                       editLabel="Ret resultater"
-                      onDelete={() => deleteLiga(l.id, l.name)}
+                      onDelete={() => deleteLiga(l)}
                       deleteLabel={`Slet ${l.name}`}
                     />
                   );
@@ -1711,7 +1763,7 @@ export function AdminTab({ initialSubTab = null }) {
                       onEdit={m.status === 'completed' && confirmedResult ? () => { void openMatchResultEditor(m.id); } : null}
                       editLabel="Ret resultat"
                       editBusy={editMatchLoading}
-                      onDelete={() => deleteMatch(m.id)}
+                      onDelete={() => deleteMatch(m)}
                       deleteLabel="Slet kampen"
                     >
                       <ResultatTavle

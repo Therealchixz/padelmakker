@@ -1515,14 +1515,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId);
     try {
       const mpBefore = matchPlayers[matchId] || [];
-      const isCreator = String(match.creator_id) === String(user.id);
-      const cancelNotifyIds = playersWithAccount(mpBefore).filter((p) => p.user_id !== user.id).map((p) => p.user_id);
+      // Når en admin sletter, skriver databasen til spillerne. En besked med kampens id ville
+      // forsvinde sammen med kampen.
+      const cancelNotifyIds = adminCanAct ? [] : playersWithAccount(mpBefore).filter((p) => p.user_id !== user.id).map((p) => p.user_id);
       if (cancelNotifyIds.length) {
         await createNotificationsForUsers(
           cancelNotifyIds,
           "match_cancelled",
           "Kamp aflyst ❌",
-          `${isAdmin && String(match.creator_id) !== String(user.id) ? "En admin" : firstNameOf(myDisplayName)} har aflyst kampen ${matchWhereWhen(match)}.`,
+          `${firstNameOf(myDisplayName)} har aflyst kampen ${matchWhereWhen(match)}.`,
           matchId,
         );
       }
@@ -1532,16 +1533,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           .then(removeMatchPhotoFiles)
           .catch((err) => console.warn("Kampbilleder blev ikke slettet:", err?.message || err));
       }
-      if (adminCanAct && !isCreator) {
+      if (adminCanAct) {
         const { data, error } = await supabase.rpc("admin_delete_match", { p_match_id: matchId });
         if (error) throw error;
         if (!data?.ok) {
           throw new Error(data?.error || "Kunne ikke slette kampen som admin");
         }
-      } else if (adminCanAct && isCreator) {
-        const { data, error } = await supabase.from("matches").delete().eq("id", matchId).select("id");
-        if (error) throw error;
-        if (!data?.length) throw new Error("Kampen blev ikke slettet");
+        void sendMatchNoticePushes(data.notices);
       } else {
         await supabase.from("match_players").delete().eq("match_id", matchId);
         const { data, error } = await supabase

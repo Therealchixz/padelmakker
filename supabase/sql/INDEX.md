@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 194 |
-| ...med en identisk fil i `supabase/sql/` | 148 |
+| Funktioner i migrations (= i drift) | 199 |
+| ...med en identisk fil i `supabase/sql/` | 153 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -26,6 +26,7 @@ kan efterprøves direkte mod den kørende database.
 | Funktion | Gældende migration | Identisk arkivfil | Forældede kopier |
 |---|---|---|---|
 | `_admin_audit_log` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
+| `_admin_deleted_notices` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `_americano_entity_finished_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | — |
 | `_create_notification_core` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | 2 |
 | `_growth_user_qualified` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
@@ -50,17 +51,21 @@ kan efterprøves direkte mod den kørende database.
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 3 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `admin_delete_match` | `00000000000000_baseline_schema.sql` | `admin_delete_match.sql` | — |
+| `admin_delete_americano` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
+| `admin_delete_league` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
+| `admin_delete_match` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | 1 |
 | `admin_delete_user` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 6 |
 | `admin_draw_growth_campaign` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` | `admin_dm_report_context.sql` | — |
 | `admin_get_growth_campaign_draw_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
 | `admin_list_admin_ids` | `00000000000000_baseline_schema.sql` | `admin_list_admin_ids.sql`<br>`security_hardening_phase2.sql` | — |
+| `admin_list_americano` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_list_growth_campaign_entries` | `00000000000000_baseline_schema.sql` | `growth_campaign_first_200.sql` | — |
 | `admin_mail_return_stats` | `20260924171250_app_return_tracking.sql` | `app_return_tracking.sql` | — |
 | `admin_open_result_error_reports_count` | `00000000000000_baseline_schema.sql` | `feature_result_error_reports.sql` | — |
 | `admin_open_user_reports_count` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql`<br>`user_report_admin_notify.sql` | — |
 | `admin_pin_status` | `00000000000000_baseline_schema.sql` | `admin_pin_guard.sql` | — |
+| `admin_players_who_played` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_profiles_with_email` | `00000000000000_baseline_schema.sql` | `pentest_pii_lockdown.sql` | — |
 | `admin_restore_deleted_profile` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_security_phase3_deploy.sql`<br>`admin_security_phase3_rpc.sql` | — |
 | `admin_set_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `phone_exempt_skip_onboarding.sql` | 3 |
