@@ -13,7 +13,7 @@ import { PublicSiteHeader } from '../components/PublicSiteHeader';
 import { useAuth } from '../lib/AuthContext';
 import { BANER_VENUES, copenhagenDateYmd } from '../lib/banerVenues';
 import { BANER_REGION_ORDER } from '../lib/banerRegions';
-import { addDaysYmd, dayPhrase, fetchedLabel, guessCity, readSavedCity, saveCity, todayYmd } from '../lib/freeCourts';
+import { addDaysYmd, dayPhrase, guessCity, readSavedCity, saveCity, todayYmd } from '../lib/freeCourts';
 import { PADEL_CITIES, cityBySlug, cityPath, neighbourCities, venuesNearCity } from '../lib/padelCities';
 import { cityIntro } from '../lib/courtsPageText';
 import { venueBookingUrl, venueDisplayAddress, venueDisplayName, venueShowsTimes } from '../lib/venueSlots';
@@ -123,7 +123,7 @@ function CityCourts({ city }) {
       <section aria-labelledby="pm-cc-free">
         <div className="pm-cc-head">
           <h2 id="pm-cc-free">Ledigt {dayPhrase(date)}</h2>
-          <p aria-live="polite">{courts.loading ? 'Henter ledige tider…' : courts.data ? fetchedLabel(courts.data.fetchedAt) : ''}</p>
+          <p className="pm-sr-only" aria-live="polite">{courts.loading ? 'Henter ledige tider…' : ''}</p>
         </div>
         <FreeCourtsList
           key={date}

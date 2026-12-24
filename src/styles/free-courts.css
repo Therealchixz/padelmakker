@@ -74,7 +74,6 @@
 .pm-finder-date:focus-within { outline: none; box-shadow: var(--pm-focus-ring); }
 
 /* Listen */
-.pm-fc .pm-fc-note { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--pm-text-mid); }
 .pm-fc-list {
   list-style: none;
   margin: 0;

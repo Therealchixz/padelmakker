@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { dayPhrase, eveningHasStarted, firstShownHour, groupFreeCourts } from '../lib/freeCourts';
+import { dayPhrase, groupFreeCourts } from '../lib/freeCourts';
 import '../styles/free-courts.css';
 
-/** "Alt er optaget hos A, B og C": navnene er links til centrets booking. */
+/** "Kun for medlemmer: A, B og C": navnene er links til centrets booking. */
 function VenueNames({ venues }) {
   return venues.map((v, i) => (
     <span key={v.id}>
@@ -36,8 +36,8 @@ function VenueRow({ venue, onShowAll }) {
           </a>
         ))}
         {venue.hidden > 0 ? (
-          <button type="button" className="pm-fc-more" onClick={() => onShowAll(venue.id)} aria-label={`Vis ${venue.hidden} tider mere hos ${venue.name}`}>
-            +{venue.hidden}
+          <button type="button" className="pm-fc-more" onClick={() => onShowAll(venue.id)} aria-label={`Se alle ${venue.shown.length + venue.hidden} tider hos ${venue.name}`}>
+            Se alle {venue.shown.length + venue.hidden}
           </button>
         ) : null}
       </div>
@@ -80,15 +80,9 @@ export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = nu
   const free = groups.free.map((v) => (openIds.has(v.id) ? all.free.find((x) => x.id === v.id) || v : v));
   const rows = limit ? free.slice(0, limit) : free;
   const when = dayPhrase(data.date);
-  // Er aftenen i gang, er alt før kl. 17 alligevel gået, og så er linjen overflødig.
-  const someHidden = !eveningHasStarted(data.date) && rows.some((v) => v.hidden > 0);
 
   return (
     <div className="pm-fc">
-      {/* Uden linjen lignede det, at der først var ledigt fra kl. 17 (ejeren 22. dec. 2026). */}
-      {someHidden ? (
-        <p className="pm-fc-note">Vi viser tiderne fra kl. {firstShownHour(data.date)} først. Tryk på + for at se resten af dagen.</p>
-      ) : null}
       {rows.length > 0 ? (
         <ul className="pm-fc-list">
           {rows.map((v) => (
@@ -101,9 +95,9 @@ export function FreeCourtsList({ data, loading, failed, onRetry, onTomorrow = nu
           {onTomorrow && data.venues.length ? <button type="button" onClick={onTomorrow}>Se i morgen</button> : null}
         </div>
       )}
-      {limit ? null : (
+      {/* Er der tider at vise, står listen alene (ejeren 24. dec. 2026). Er den tom, er links til centrene vejen videre. */}
+      {limit || rows.length > 0 ? null : (
         <div className="pm-fc-rest">
-          {groups.full.length && rows.length ? <p>Alt er optaget {when} hos <VenueNames venues={groups.full} />.</p> : null}
           {groups.closed.length ? <p>Ingen tider den dag hos <VenueNames venues={groups.closed} />.</p> : null}
           {groups.members.length ? <p>Kun for medlemmer: <VenueNames venues={groups.members} />.</p> : null}
           {groups.failed.length ? <p>Se tiderne på centrets egen side: <VenueNames venues={groups.failed} />.</p> : null}
