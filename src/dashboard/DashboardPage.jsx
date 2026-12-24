@@ -73,6 +73,8 @@ const MAIN_TAB_PRELOADS = [
   HomeTabLazy.preload,
 ];
 const OTHER_TAB_PRELOADS = [
+  // Kortmotoren fylder ca. 0,4 MB, så den hentes ikke på forhånd på et langsomt net.
+  () => import('../lib/mapLibrary').then((m) => m.warmMap()),
   () => loadKampeTab().then((m) => m.preloadKampeFormats()),
   BeskedTabLazy.preload,
   NotifikationerPageLazy.preload,

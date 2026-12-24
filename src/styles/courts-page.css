@@ -43,11 +43,7 @@
   height: 280px;
   margin: 16px 0;
   border-radius: var(--pm-radius-lg);
-  overflow: hidden;
-  background: var(--pm-surface-muted);
-  isolation: isolate;
 }
-.pm-cc-map .leaflet-popup-content { font: 14px/1.5 var(--pm-font); }
 
 .pm-cc-venues {
   list-style: none;

@@ -1,65 +1,56 @@
-import { useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { venueBookingUrl, venueDisplayName } from '../lib/venueSlots';
 import { copenhagenDateYmd } from '../lib/banerVenues';
+import { boundsOf } from '../lib/mapPins';
+import { PmMap, addPin, setPinSpaces } from './PmMap';
+import { VENUE_DOT_PX, venueDot } from './BanerVenueMap';
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function venueCard(venue) {
+  const card = document.createElement('div');
+  const name = document.createElement('b');
+  name.textContent = venueDisplayName(venue);
+  const place = document.createElement('span');
+  place.textContent = venue.indoor ? 'Inde' : 'Ude';
+  const link = document.createElement('a');
+  link.href = venueBookingUrl(venue, copenhagenDateYmd());
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Åbn booking';
+  card.append(name, place, link);
+  return card;
 }
 
-/**
- * Centrene omkring en by på et kort. Leaflet hentes først, når kortet er ved at komme
- * til syne, så siden er hurtig at åbne.
- */
+/** Centrene omkring en by på et kort. */
 export function CourtsMap({ city, venues }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !venues.length) return undefined;
-    let cancelled = false;
-    let map = null;
-
-    const draw = async () => {
-      const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
-      if (cancelled || !ref.current) return;
-      map = L.map(ref.current, { scrollWheelZoom: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19,
-      }).addTo(map);
-      const today = copenhagenDateYmd();
-      const points = venues.map(({ venue }) => {
-        const name = escapeHtml(venueDisplayName(venue));
-        L.circleMarker([venue.latitude, venue.longitude], {
-          radius: 9,
-          weight: 2.5,
-          color: '#FFFFFF', // ui-hex-allow: Leaflet SVG-markør-option (ikke CSS, kan ikke være var())
-          fillColor: '#1463F3', // ui-hex-allow: Leaflet SVG-markør-option (ikke CSS, kan ikke være var())
-          fillOpacity: 1,
-        })
-          .bindPopup(
-            `<b>${name}</b><br>${venue.indoor ? 'Inde' : 'Ude'}<br><a href="${escapeHtml(venueBookingUrl(venue, today))}" target="_blank" rel="noopener noreferrer">Åbn booking</a>`,
-          )
-          .addTo(map);
-        return [venue.latitude, venue.longitude];
-      });
-      map.fitBounds(L.latLngBounds([...points, [city.lat, city.lng]]), { padding: [28, 28], maxZoom: 13 });
-    };
-
-    if (typeof IntersectionObserver === 'undefined') {
-      void draw();
-    } else {
-      const io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          io.disconnect();
-          void draw();
-        }
-      }, { rootMargin: '300px' });
-      io.observe(el);
-      return () => { cancelled = true; io.disconnect(); map?.remove(); };
-    }
-    return () => { cancelled = true; map?.remove(); };
-  }, [city, venues]);
-
-  return <div ref={ref} className="pm-cc-map" role="group" aria-label={`Kort over padelcentre omkring ${city.name}`} />;
+  const [noMap, setNoMap] = useState(false);
+  // Listen under kortet viser de samme centre.
+  if (noMap || !venues.length) return null;
+  return (
+    <PmMap
+      key={`${city.name}|${venues.length}`}
+      className="pm-cc-map"
+      lat={city.lat}
+      lng={city.lng}
+      zoom={11}
+      lazy
+      zoomButtons="altid"
+      label={`Kort over padelcentre omkring ${city.name}`}
+      onReady={(view) => {
+        const { ml, map } = view;
+        const card = new ml.Popup({ offset: 16, maxWidth: '260px', focusAfterOpen: false });
+        const points = venues.map(({ venue }) => {
+          const at = { lat: Number(venue.latitude), lng: Number(venue.longitude) };
+          addPin(view, {
+            ...at,
+            el: venueDot(),
+            onTap: () => card.setLngLat([at.lng, at.lat]).setDOMContent(venueCard(venue)).addTo(map),
+          });
+          return at;
+        });
+        setPinSpaces(view, points.map((at) => ({ ...at, width: VENUE_DOT_PX, height: VENUE_DOT_PX })));
+        map.fitBounds(boundsOf([...points, city]), { padding: 36, maxZoom: 12, animate: false });
+      }}
+      onFail={() => setNoMap(true)}
+    />
+  );
 }

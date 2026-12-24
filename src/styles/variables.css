@@ -183,8 +183,8 @@
   --pm-on-lime:     #0B1B33;
   --pm-ball:        #D8F34A;
   --pm-court:       #1E6B45;
-  /* "Din placering" paa kort: moerk prik, saa den ikke forveksles med de blaa kampe. */
-  --pm-map-me:      #0B1B33;
+  /* Kortets land-farve, mens det henter. Samme som i lib/mapStyle.js. */
+  --pm-map-land:    #EEF2F8;
   --pm-display-weight:   800;
   --pm-display-tracking: -0.035em;
   --pm-display-case:     none;
@@ -197,6 +197,7 @@
 /* ── Dark mode overrides ── */
 [data-theme="dark"] {
   --pm-surface-muted: #16233B;
+  --pm-map-land:    #14223B;
   --pm-bg:          #070F1E;
   --pm-surface:     #0F1B30;
   --pm-surface-alt: #0B1626;

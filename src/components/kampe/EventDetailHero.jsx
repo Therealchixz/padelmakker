@@ -9,6 +9,7 @@
  * overskriften (H-designet: "hvornår" er det, man kigger efter først), og
  * banens navn, "Vis på kort" og små mærker (booket/pris/ulæst) står under.
  */
+import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { banerMapsDirectionsUrl } from '../../lib/banerMapLinks';
 import { PadelCourtTopView } from './PadelCourtTopView';
@@ -46,16 +47,19 @@ export function EventDetailHero({
   me = null,
 }) {
   const isLive = status?.tone === 'live';
-  const venueCoords = venueCoordsByName(venue);
-  const regionView = venueCoords ? null : regionMapView(region);
+  // Kan telefonen ikke tegne kortet, viser toppen banen set oppefra i stedet.
+  const [noMap, setNoMap] = useState(false);
+  const showCourt = () => setNoMap(true);
+  const venueCoords = noMap ? null : venueCoordsByName(venue);
+  const regionView = venueCoords || noMap ? null : regionMapView(region);
   const visibleTags = tags.filter((t) => t && t.label);
   return (
     <>
       <div className={`pm-kd-hero ${venueCoords || regionView ? 'pm-kd-hero--map' : 'pm-kd-hero--court'}`}>
         {venueCoords ? (
-          <VenueHeroMap venue={venue} coords={venueCoords} me={me} />
+          <VenueHeroMap venue={venue} coords={venueCoords} me={me} onFail={showCourt} />
         ) : regionView ? (
-          <VenueHeroMap venue={region} coords={regionView} zoom={regionView.zoom} area />
+          <VenueHeroMap venue={region} coords={regionView} zoom={regionView.zoom} area onFail={showCourt} />
         ) : (
           <PadelCourtTopView className="pm-kd-hero-court" courts={courts} players={players} />
         )}

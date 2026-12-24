@@ -298,16 +298,6 @@
   .pm-home-invite-secondary,
   .pm-home-feed-row { transition: none; }
 }
-/* Din placering: den kendte blaa prik (eneste blaa i appen). */
-.pm-home-map-me {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--pm-map-me);
-  border: 3px solid #FFFFFF;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.2);
-}
-/* Valgt center under kortet */
 
 /* ── H-designet: naeste kamp som moerkt kort, og tal-striben ── */
 .pm-home-next {

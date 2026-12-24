@@ -153,7 +153,8 @@ Telefonens tilbage, et træk mod højre, browserens pil og sidens egen pil skal 
 - Admin bruger de samme vinduer og knapper. Det, admin har for sig selv, ligger i `src/styles/admin.css` (siden) og `src/styles/admin-vinduer.css` (vinduerne), så almindelige spillere ikke henter det. Læg ikke `.pm-admin-` i `responsive.css`.
 - Formular i flere trin: `useStepsOnBack(step, goTo)`. Opret-formularerne (2v2, Americano/Mexicano, Liga) deler `useOpretTrin` og `<OpretTrin>` i `src/components/opret/`; felterne ligger i `OpretDele.jsx` samme sted. Formular, der kan gå tabt: `useLeaveGuard`. Lyt aldrig i `onInputCapture`; så forsvinder det første bogstav.
 - Skærme på samme adresse (opret-formularen, "Kampe i gang") er deres eget skridt via `location.state.skaerm`.
-- Vandrette træk, der betyder noget andet (grafer, kort): `data-no-swipe-back`.
+- Alle kort er `PmMap` (`src/components/PmMap.jsx`): MapLibre med gratis kort fra OpenFreeMap. Farverne lyst/mørkt står i `src/lib/mapStyle.js`, reglerne for spillernes mærker i `mapPins.js`, og kortmotoren hentes kun gennem `mapLibrary.js`. Sæt mærker på med `addPin`, og fortæl med `setPinSpaces`, hvor de står, så byernes navne viger. Giv altid `onFail` (nogle telefoner kan ikke tegne kortet). Kortserveren skal stå i `connect-src` i `vercel.json`.
+- Vandrette træk, der betyder noget andet (grafer): `data-no-swipe-back`. Et kort, man kan trække i, er undtaget af sig selv.
 - Undersider glider ind fra højre og ud igen på telefonen (`src/lib/pageSlide.js`, `src/components/AppRouter.jsx`, `src/styles/sideskift.css`). Fanerne skifter med det samme. En ny underside glider af sig selv, når `parentPath` i `backStack.js` kender den. Har en side sin egen bevægelse (samtaler), må adressen ikke skifte imens, ellers ses den to gange.
 
 ### Key directories

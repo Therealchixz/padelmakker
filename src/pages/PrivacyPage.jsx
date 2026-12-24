@@ -124,6 +124,10 @@ export function PrivacyPage() {
           oplysninger efter deres egne vilkår som selvstændig dataansvarlig for den del.
         </li>
         <li style={li}>
+          <strong style={{ color: theme.text }}>OpenFreeMap</strong> — kortene i appen. Din browser henter kortet direkte fra
+          OpenFreeMap, som derfor kan se din IP-adresse og hvilket område du ser på, men ikke hvem du er.
+        </li>
+        <li style={li}>
           <strong style={{ color: theme.text }}>Cloudflare Turnstile</strong> — sikkerhedscheck (captcha) ved login og
           oprettelse, når det er aktiveret.
         </li>

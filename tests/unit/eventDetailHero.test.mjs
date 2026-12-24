@@ -23,7 +23,10 @@ test('toppen viser et kort over stedet, når banen er kendt, ellers banen set op
   const hero = read('src/components/kampe/EventDetailHero.jsx');
   assert.match(hero, /venueCoords \? \(\s*<VenueHeroMap venue=\{venue\} coords=\{venueCoords\} me=\{me\}/);
   const map = read('src/components/kampe/VenueHeroMap.jsx');
-  assert.match(map, /dragging: false/); // kortet må ikke tage fat i siden, når man ruller
+  assert.match(map, /<PmMap[\s\S]*?\n\s+still\n/); // kortet må ikke tage fat i siden, når man ruller
+  assert.match(read('src/components/PmMap.jsx'), /interactive: !still/);
+  // Kan telefonen ikke tegne kortet, vises banen i stedet.
+  assert.match(hero, /venueCoords = noMap \? null : venueCoordsByName\(venue\)/);
   assert.match(map, /fra dig/);
   assert.match(read('src/dashboard/KampeTab.jsx'), /<KampeMatchDetailSheet\s+open\s+me=\{user\}/);
 });

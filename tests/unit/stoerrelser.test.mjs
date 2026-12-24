@@ -16,9 +16,8 @@ const udenKommentarer = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const MAA_VAERE_UNDER_12 = [
   /pm-mobile-bottom-(label|badge)/, // bundmenuen, ligesom i andre apps
   /badge|pm-tab-count|pm-form-result-dot/, // tal og bogstaver i små cirkler
-  /pm-avstack|pm-makker-pin/, // initialer i små billeder og på kortet
+  /pm-avstack|pm-map-pin/, // initialer i små billeder og på kortet
   /pm-court-/, // den lille tavle med holdene
-  /leaflet-control-attribution/, // kortets egen kildeangivelse
   /pm-error-boundary pre/, // fejltekst til udviklere
 ];
 

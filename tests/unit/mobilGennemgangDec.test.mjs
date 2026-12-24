@@ -43,5 +43,5 @@ test('chat: niveau-mærket skjules på telefonen, og kortets flade er appens far
   assert.match(h, /className="pm-chat-v2-thread-level"/);
   const css = await src('src/styles/app-v4.css');
   assert.match(css, /\.pm-chat-v2-thread-level \{ display: none !important; \}/);
-  assert.match(css, /:root \.leaflet-container \{ background: var\(--pm-surface-muted\); \}/);
+  assert.match(await src('src/styles/kort.css'), /\.pm-map \{[^}]*background: var\(--pm-map-land\);/);
 });

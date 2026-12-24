@@ -73,6 +73,8 @@ export function MakkereTab({ user, showToast }) {
     [location.search]
   );
   const [search, setSearch]           = useState('');
+  // Kan telefonen ikke tegne kortet, vises listen uden.
+  const [mapFailed, setMapFailed]     = useState(false);
   const [filterElo, setFilterElo]     = useState('all');
   const [filterArea, setFilterArea]   = useState('all');
   const [filterStyle, setFilterStyle] = useState('all');
@@ -467,7 +469,7 @@ export function MakkereTab({ user, showToast }) {
         const top = activeSuggestions[0];
         const rest = activeSuggestions.slice(1, 5);
         const tp = top.profile;
-        const hasMap = user?.latitude != null && user?.longitude != null;
+        const hasMap = !mapFailed && user?.latitude != null && user?.longitude != null;
         const mapPlayers = activeSuggestions.slice(0, 12).map((x) => ({
           id: x.profile.id,
           name: x.profile.full_name || x.profile.name,
@@ -503,6 +505,7 @@ export function MakkereTab({ user, showToast }) {
                     const hit = byId.get(String(id));
                     if (hit) setViewPlayer(hit);
                   }}
+                  onFail={() => setMapFailed(true)}
                 />
               </Suspense>
             ) : null}

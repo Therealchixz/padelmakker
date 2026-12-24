@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
 import { btn } from '../lib/platformTheme';
 import {
@@ -12,15 +13,16 @@ import { BanerVenueMap } from './BanerVenueMap';
  * @param {{ title: string, address: string, latitude?: number, longitude?: number }} props
  */
 export function BanerVenueLocation({ title, address, latitude, longitude }) {
+  const [noMap, setNoMap] = useState(false);
   const addr = String(address || '').trim();
   if (!addr) return null;
 
-  const hasCoords = venueHasMapCoords({ latitude, longitude });
+  const hasCoords = !noMap && venueHasMapCoords({ latitude, longitude });
 
   return (
     <section className="pm-baner-venue-location" aria-label="Placering">
       {hasCoords ? (
-        <BanerVenueMap latitude={latitude} longitude={longitude} title={title} />
+        <BanerVenueMap latitude={latitude} longitude={longitude} title={title} onFail={() => setNoMap(true)} />
       ) : (
         <div className="pm-baner-map-placeholder" aria-hidden="true">
           <div className="pm-baner-map-pin" />
