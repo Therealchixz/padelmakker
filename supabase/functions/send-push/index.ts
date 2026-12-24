@@ -453,8 +453,11 @@ const OUTSIDER_PUSH_TYPES = new Set([
 /** Det, beskeden handler om, er væk. Samme liste som i src/lib/notificationClickTarget.js. */
 const CANCELLED_TYPES = new Set(["match_cancelled", "americano_cancelled", "league_cancelled"]);
 
-/** Beskeder, som databasen selv skriver: afbud, ledig plads, fjernet fra kampen, kampen er lukket. */
-const DATABASE_WRITTEN_TYPES = new Set(["match_updated", "match_cancelled"]);
+/**
+ * Beskeder, som databasen selv skriver: afbud, ledig plads, fjernet fra kampen, kampen er lukket, og
+ * når admin sletter en kamp, turnering eller liga. I det sidste tilfælde er match_id tomt.
+ */
+const DATABASE_WRITTEN_TYPES = new Set(["match_updated", ...CANCELLED_TYPES]);
 const DATABASE_WRITTEN_WINDOW_MS = 5 * 60 * 1000;
 
 /**
@@ -472,17 +475,17 @@ async function isFreshDatabaseNotice({
 }: {
   adminClient: ReturnType<typeof createClient>;
   targetUserId: string;
-  matchId: string;
+  matchId: string | null;
   type: string;
   title: string;
   body: string;
 }): Promise<boolean> {
   if (!DATABASE_WRITTEN_TYPES.has(type)) return false;
-  const { data } = await adminClient
+  const mine = adminClient
     .from("notifications")
     .select("id")
-    .eq("user_id", targetUserId)
-    .eq("match_id", matchId)
+    .eq("user_id", targetUserId);
+  const { data } = await (matchId ? mine.eq("match_id", matchId) : mine.is("match_id", null))
     .eq("type", type)
     .eq("title", title)
     .eq("body", body)
@@ -584,10 +587,11 @@ async function authorizeCrossUserPush({
     return !!creator;
   }
 
+  if (await isFreshDatabaseNotice({ adminClient, targetUserId, matchId: normalizedMatchId, type, title, body })) {
+    return true;
+  }
+
   if (normalizedMatchId) {
-    if (await isFreshDatabaseNotice({ adminClient, targetUserId, matchId: normalizedMatchId, type, title, body })) {
-      return true;
-    }
     const callerOk = await callerCanAccessMatch(adminClient, callerId, normalizedMatchId);
     if (!callerOk) return false;
 

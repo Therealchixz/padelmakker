@@ -83,7 +83,7 @@ test('admin fjerner billedfilerne, før en kamp eller en spiller slettes', async
   const order = ['listPlayerPhotoFiles(', "rpc('admin_verify_pin'", 'removeMatchPhotoFiles(', "rpc('admin_delete_user'"].map((t) => user.indexOf(t));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), String(order));
   const match = admin.slice(admin.indexOf('const deleteMatch ='));
-  assert.ok(match.indexOf('removeMatchPhotoFiles') < match.indexOf(".from('matches')"));
+  assert.ok(match.indexOf('removeMatchPhotoFiles') > 0 && match.indexOf('removeMatchPhotoFiles') < match.indexOf("'admin_delete_match'"));
   const kampe = await src('src/dashboard/KampeTab.jsx');
   assert.ok(kampe.indexOf('.then(removeMatchPhotoFiles)') < kampe.indexOf('rpc("admin_delete_match"'));
 });
