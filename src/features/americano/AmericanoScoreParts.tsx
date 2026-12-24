@@ -10,6 +10,7 @@ import '../../styles/americano-resultater.css'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
 import { americanoMatchScore, americanoRounds, otherTeamPoints } from '../../lib/americanoStandings.js'
+import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
 import type { AmericanoMatchRow } from './types'
 
 /** En deltager med det navn og billede, vi viser. */
@@ -30,7 +31,7 @@ export type AmericanoStandingRow = {
   rank: number
 }
 
-const firstName = (name: string) => String(name || '?').trim().split(/\s+/)[0]
+const firstName = (name: string) => firstNameOrDeleted(name)
 
 /** "Dig og Jonas Kvist" (én selv først). */
 export function pairLabel(
@@ -98,13 +99,8 @@ export function AmericanoStandings({
       {rows.map((row) => {
         const mine = row.id === myId
         const small = [mine ? 'Dig' : '', note?.(row) ?? ''].filter(Boolean).join(' · ')
-        return (
-          <button
-            key={row.id}
-            type="button"
-            className={`pm-ld-table-row${mine ? ' pm-ld-table-row--mine' : ''}`}
-            onClick={() => onPlayer(row.userId, row.name)}
-          >
+        const content = (
+          <>
             <span className="pm-ld-rank">{started ? row.rank : '–'}</span>
             <span className="pm-ld-table-name pm-ar-who">
               <span className="pm-ld-avs" aria-hidden>
@@ -117,6 +113,18 @@ export function AmericanoStandings({
             </span>
             <span>{cell(row)}</span>
             <b className="pm-ld-points">{row.points}</b>
+          </>
+        )
+        // En slettet spiller har ingen statistik at åbne.
+        if (!row.userId) return <div key={row.id} className="pm-ld-table-row is-static">{content}</div>
+        return (
+          <button
+            key={row.id}
+            type="button"
+            className={`pm-ld-table-row${mine ? ' pm-ld-table-row--mine' : ''}`}
+            onClick={() => onPlayer(row.userId, row.name)}
+          >
+            {content}
           </button>
         )
       })}

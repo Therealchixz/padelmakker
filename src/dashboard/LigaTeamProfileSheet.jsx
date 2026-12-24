@@ -96,7 +96,7 @@ export function LigaTeamProfileSheet({
         ) : null}
 
         <div className="pm-kd-section-h"><h3>Spillere</h3></div>
-        {players.map((p) => (
+        {players.map((p, i) => (p.id ? (
           <button
             key={p.id}
             type="button"
@@ -110,7 +110,13 @@ export function LigaTeamProfileSheet({
             </span>
             <ChevronRight size={18} className="pm-kd-action-chevron" aria-hidden />
           </button>
-        ))}
+        ) : (
+          // En slettet spiller har ingen profil at åbne.
+          <div key={`slettet-${i}`} className="pm-kd-slot pm-ld-player is-static">
+            <AvatarCircle avatar={null} name={p.name} size={43} emojiSize="18px" />
+            <span className="pm-ld-team-copy"><b>{p.name}</b></span>
+          </div>
+        )))}
 
         {teamMatches.length > 0 ? (
           <>

@@ -247,6 +247,7 @@ export function MakkereTab({ user, showToast }) {
         /** map: otherUserId → { asTeammate, winsAsTeammate, asOpponent, winsAgainst } */
         const map = {};
         for (const row of allPlayers || []) {
+          if (row.user_id == null) continue;
           const otherId = String(row.user_id);
           if (otherId === String(user.id)) continue;
           const mid = String(row.match_id);

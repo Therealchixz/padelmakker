@@ -80,6 +80,10 @@
   color: var(--pm-text); font: inherit; font-size: 15px; cursor: pointer;
 }
 .pm-ld-table-row:active { background: var(--pm-kd-inset); }
+/* En slettet spiller: linjen kan læses som de andre, men der er ingen profil at åbne. */
+.pm-ld-player.is-static, .pm-ld-table-row.is-static { cursor: default; }
+.pm-ld-player.is-static:active { transform: none; }
+.pm-ld-table-row.is-static:active { background: none; }
 .pm-ld-table-row--mine { background: var(--pm-accent-bg); }
 .pm-ld-rank { text-align: left; font-weight: 700; color: var(--pm-text-mid); }
 .pm-ld-table-name { min-width: 0; padding: 7px 0; text-align: left; line-height: 1.25; }

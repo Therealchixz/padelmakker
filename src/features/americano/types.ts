@@ -40,7 +40,8 @@ export type AmericanoTournament = {
 export type AmericanoParticipant = {
   id: string
   tournament_id: string
-  user_id: string
+  /** null, når spilleren har slettet sin konto (så er display_name "Slettet spiller"). */
+  user_id: string | null
   display_name: string
   joined_at: string
 }

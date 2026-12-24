@@ -69,6 +69,7 @@ import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
 import { matchNextStepNote, matchPlayerActions } from '../lib/matchLifecycle';
 import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
+import { hasDeletedPlayer } from '../lib/deletedPlayer';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { buildKampeMatchLists } from '../lib/matchListFilters';
 import {
@@ -2168,6 +2169,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       // spillet endnu, vises intet snit: 1000 er bare startpunktet (ejeren 22. dec. 2026).
       const gamesOf = (uid) => Number(profilesById[uid]?.games_played ?? (uid === myUidStr ? user.games_played : 0)) || 0;
       const avgElo = (team) => {
+        // Har en af de to slettet sin konto, er der ikke noget hold at regne snit af.
+        if (hasDeletedPlayer(team)) return null;
         const rated = playersWithAccount(team);
         const changes = eloChangesByMatchId[String(matchId)] || {};
         const allPlayed = rated.every((p) => gamesOf(String(p.user_id)) > 0 || changes[String(p.user_id)] != null);
@@ -2184,7 +2187,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         };
       };
       const winPrediction =
-        t1.length === 2 && t2.length === 2 && !hasGuest(players)
+        t1.length === 2 && t2.length === 2 && !hasGuest(players) && !hasDeletedPlayer(players)
           ? calculate2v2MatchWinPrediction(t1.map(toPredictionPlayer), t2.map(toPredictionPlayer))
           : null;
       stats[String(matchId)] = {

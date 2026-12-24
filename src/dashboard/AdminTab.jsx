@@ -21,6 +21,7 @@ import { ResultatTavle } from '../components/kampe/ResultatTavle';
 import { AppModal } from '../components/AppModal';
 import { AdminReportDmViewer } from '../components/AdminReportDmViewer';
 import { AdminMatchResultEditor } from '../components/AdminMatchResultEditor';
+import { hasDeletedPlayer } from '../lib/deletedPlayer';
 import { AdminAmericanoResultEditor } from '../components/AdminAmericanoResultEditor';
 import { AdminLeagueResultEditor } from '../components/AdminLeagueResultEditor';
 import { AdminPinField } from '../components/AdminPinField';
@@ -557,6 +558,10 @@ export function AdminTab({ initialSubTab = null }) {
         const confirmedResult = (m.match_results || []).find((r) => r.confirmed) || null;
         if (!confirmedResult) {
           await ask({ message: 'Ingen bekræftet resultat at rette på denne kamp.', notice: true });
+          return;
+        }
+        if (hasDeletedPlayer(m.match_players)) {
+          await ask({ message: 'Resultatet kan ikke rettes, fordi en af spillerne har slettet sin konto. ELO kan ikke regnes om uden alle fire.', notice: true });
           return;
         }
         setEditMatchTarget({

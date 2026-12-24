@@ -4,6 +4,7 @@
    Ren SVG: skarp i alle størrelser, ingen billede-download ud over avatarer. */
 import { useId } from 'react';
 import { isAvatarUrl } from '../../lib/avatarUpload';
+import { isDeletedPlayerName } from '../../lib/deletedPlayer';
 
 /** Placering af 1–4 baner i en viewBox på 400 × 176 (kortet dækker de nederste ~34 px). */
 function courtLayout(count) {
@@ -56,7 +57,8 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
       </g>
     );
   }
-  const emoji = avatar && avatar.length <= 8 ? avatar : '';
+  // En slettet spiller får ketsjeren, ikke forbogstaver.
+  const emoji = isDeletedPlayerName(player.name) ? '🎾' : avatar && avatar.length <= 8 ? avatar : '';
   return (
     <g>
       <circle cx={cx} cy={cy} r={r} fill={emoji ? '#fff' : '#F2A93B'} stroke="#F2A93B" strokeWidth={ring} />

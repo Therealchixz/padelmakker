@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { AppModal } from './AppModal';
 import { LEGAL_INFO } from '../lib/legalInfo';
 import { DELETE_CONFIRM_WORD, isDeleteConfirmed } from '../lib/deleteAccountConfirm';
+import { DELETED_PLAYER_NAME } from '../lib/deletedPlayer';
 
 /**
  * Bekræft "Slet konto" (ejeren 16. dec. 2026). Man skal skrive SLET, før den røde
@@ -47,7 +48,8 @@ export function DeleteAccountDialog({ open, onClose, onConfirm }) {
       <form onSubmit={submit} className="pm-vindue">
         <ul className="pm-vindue-list" style={{ marginBottom: 0 }}>
           <li>Din profil, ELO og statistik forsvinder.</li>
-          <li>Kampe, du har oprettet eller spillet i, slettes, også for dine medspillere.</li>
+          <li>Spillede kampe bliver stående hos dine medspillere, men der står {`"${DELETED_PLAYER_NAME}"`} i stedet for dit navn.</li>
+          <li>Kommende kampe, du har oprettet eller er med i, slettes, også for de andre.</li>
           <li>Beskeder, notifikationer og dine billeder slettes.</li>
           <li><strong>Det kan ikke fortrydes.</strong></li>
         </ul>

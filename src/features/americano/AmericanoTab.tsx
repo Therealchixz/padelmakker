@@ -180,7 +180,7 @@ function groupAmericanoParticipants(rawRows: Record<string, unknown>[]): Record<
     const row: ParticipantListRow = {
       id: String(raw.id),
       tournament_id: tid,
-      user_id: String(raw.user_id),
+      user_id: raw.user_id ? String(raw.user_id) : '',
       display_name: String(raw.display_name || 'Spiller').trim() || 'Spiller',
       joined_at: String(raw.joined_at || ''),
     }
@@ -335,7 +335,7 @@ async function hydrateAmericanoViewRoster(
 
   const uidSet = new Set<string>()
   for (const list of Object.values(grouped)) {
-    for (const p of list) uidSet.add(p.user_id)
+    for (const p of list) if (p.user_id) uidSet.add(p.user_id)
   }
   const snippets =
     uidSet.size > 0
@@ -439,7 +439,7 @@ export function AmericanoTab({
     Record<
       string,
       {
-        pointsByUserId: Record<string, number>
+        pointsByPartId: Record<string, number>
         eloByUserId: Record<string, { change: number }>
         playedDurationMinutes: number | null
       }
@@ -672,7 +672,7 @@ export function AmericanoTab({
         const partRows: ParticipantListRow[] = (parts || []).map((raw: Record<string, unknown>) => ({
           id: String(raw.id),
           tournament_id: String(raw.tournament_id),
-          user_id: String(raw.user_id),
+          user_id: raw.user_id ? String(raw.user_id) : '',
           display_name: String(raw.display_name || 'Spiller').trim() || 'Spiller',
           joined_at: String(raw.joined_at || ''),
         }))
@@ -746,7 +746,7 @@ export function AmericanoTab({
     for (const t of rows) {
       if (t.status !== 'playing' && t.status !== 'registration' && t.status !== 'completed') continue
       for (const p of participantsByTournament[t.id] || []) {
-        uidSet.add(p.user_id)
+        if (p.user_id) uidSet.add(p.user_id)
       }
     }
     const missing = [...uidSet].filter((id) => !participantSnippets[id])
@@ -781,15 +781,14 @@ export function AmericanoTab({
       const ppm = Number(t.points_per_match)
       const P = ppm === 16 || ppm === 24 || ppm === 32 ? ppm : 16
       const parts = participantsByTournament[t.id] || []
-      const partIdToUser = new Map(parts.map((p) => [p.id, p.user_id]))
       const [matchesRes, eloRes] = await Promise.all([
         supabase.from('americano_matches').select('*').eq('tournament_id', t.id),
         supabase.from('americano_elo_history').select('user_id, change').eq('tournament_id', t.id),
       ])
       if (cancelled) return
-      const pointsByUserId: Record<string, number> = {}
+      const pointsByPartId: Record<string, number> = {}
       parts.forEach((p) => {
-        pointsByUserId[p.user_id] = 0
+        pointsByPartId[p.id] = 0
       })
       ;(matchesRes.data || []).forEach((m) => {
         if (m.team_a_score == null || m.team_b_score == null) return
@@ -797,8 +796,7 @@ export function AmericanoTab({
         const b = m.team_b_score
         if (a + b !== P) return
         const add = (partId: string, pts: number) => {
-          const uid = partIdToUser.get(partId)
-          if (uid) pointsByUserId[uid] = (pointsByUserId[uid] ?? 0) + pts
+          if (partId in pointsByPartId) pointsByPartId[partId] += pts
         }
         add(m.team_a_p1, a)
         add(m.team_a_p2, a)
@@ -816,7 +814,7 @@ export function AmericanoTab({
       if (!cancelled) {
         setCompletedDetailCache((prev) => ({
           ...prev,
-          [t.id]: { pointsByUserId, eloByUserId, playedDurationMinutes },
+          [t.id]: { pointsByPartId, eloByUserId, playedDurationMinutes },
         }))
       }
     })()
@@ -1354,9 +1352,10 @@ export function AmericanoTab({
         isMe,
         isCreator: String(p.user_id) === String(t.creator_id),
         elo: eloRaw != null && Number.isFinite(Number(eloRaw)) ? Math.round(Number(eloRaw)) : null,
-        points: cache?.pointsByUserId[p.user_id],
+        points: cache?.pointsByPartId[p.id],
         eloChange: cache?.eloByUserId[p.user_id]?.change,
-        onView: () => openParticipantProfile(p.user_id, p.display_name),
+        // En slettet spiller har ingen statistik at åbne.
+        ...(p.user_id ? { onView: () => openParticipantProfile(p.user_id, p.display_name) } : {}),
         ...(canKickPlayer
           ? {
               onKick: () => kickParticipant(t.id, p.id),
@@ -1635,9 +1634,9 @@ export function AmericanoTab({
             userName={displayName}
             userAvatar={profile?.avatar || null}
             recipientIds={[
-              ...(participantsByTournament[t.id] || []).map((p) => String(p.user_id)),
-              String(t.creator_id),
-            ]}
+              ...(participantsByTournament[t.id] || []).map((p) => p.user_id),
+              t.creator_id,
+            ].filter(Boolean).map(String)}
             showToast={showToast}
             joined={joined && t.status === 'registration'}
             onShare={tournamentFull ? () => void shareTournament(t) : null}

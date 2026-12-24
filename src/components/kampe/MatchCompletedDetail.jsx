@@ -1,13 +1,14 @@
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { AvatarCircle } from '../AvatarCircle';
 import { formatMatchResultScore } from '../../lib/matchResultScore';
+import { firstNameOrDeleted, hasDeletedPlayer } from '../../lib/deletedPlayer';
 
 function teamFirstNames(players, currentUserId) {
   if (!players?.length) return '—';
   return players
     .map((p) => {
       if (currentUserId && String(p.user_id) === String(currentUserId)) return 'Dig';
-      return (p.user_name || '?').split(' ')[0];
+      return firstNameOrDeleted(p.user_name);
     })
     .join(' & ');
 }
@@ -26,6 +27,8 @@ function countSetsWon(matchResult) {
 }
 
 function teamAvgEloChange(players, changesById) {
+  // Den slettedes ændring findes ikke mere, så holdets snit ville være forkert.
+  if (hasDeletedPlayer(players)) return null;
   const values = (players || [])
     .map((p) => changesById?.[String(p.user_id)])
     .filter((c) => c != null);
