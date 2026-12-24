@@ -197,7 +197,7 @@ export function PublicEventsPage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', marginBottom: '8px' }}>
                     <span
                       style={{
-                        fontSize: '11px',
+                        fontSize: '12px',
                         fontWeight: 700,
 
                         letterSpacing: 0,

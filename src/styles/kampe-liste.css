@@ -139,6 +139,7 @@
   background: var(--pm-accent-solid);
   color: var(--pm-on-accent);
   font-size: 13px;
+  line-height: 1.38;
 }
 .pm-kl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pm-kl-chip {
@@ -249,7 +250,7 @@
 [data-theme="dark"] .pm-kc-people > .pm-avatar-circle { background: var(--pm-accent-solid); }
 .pm-kc-more,
 .pm-kc-seat { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--pm-surface); }
-.pm-kc-more { background: var(--pm-surface-muted); color: var(--pm-text); font-size: 13px; font-weight: 700; }
+.pm-kc-more { background: var(--pm-surface-muted); color: var(--pm-text); font-size: 13px; line-height: 1.38; font-weight: 700; }
 .pm-kc-people > .pm-kc-seat { border: 2px dashed #7A879D; }
 .pm-kc-seats { flex: 1 1 auto; font-size: 14px; font-weight: 700; color: var(--pm-accent); white-space: nowrap; }
 .pm-kc-seats--quiet { color: var(--pm-text-light); }

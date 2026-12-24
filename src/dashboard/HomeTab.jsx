@@ -969,6 +969,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     background: theme.surfaceAlt,
     color: tone,
     fontSize: "12px",
+    lineHeight: 1.34,
     fontWeight: 700,
     letterSpacing: 0,
 
@@ -994,6 +995,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
 
   const activityStatPillStyle = (tone) => ({
     fontSize: "12px",
+    lineHeight: 1.34,
     fontWeight: 700,
     padding: "5px 8px",
     borderRadius: "999px",
@@ -1198,7 +1200,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           <h2 className="pm-home-h">Dine kommende</h2>
           {!upcomingLoading && upcomingItems.length > 0 && (
             // "Se alle" viser dine egne kampe, ikke alle kampe (ejeren 16. dec. 2026).
-            <button type="button" className="pm-hit-44" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
+            <button type="button" className="pm-hit-44" onClick={() => setTab('kampe', { search: 'scope=mine' })} style={{ color: theme.accent, fontWeight: 600, fontSize: 13, lineHeight: 1.38, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Se alle</button>
           )}
         </div>
         {upcomingLoading ? (
@@ -1257,10 +1259,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{homeRowLabel(it)}</div>
-                <div style={{ fontSize: 13, color: theme.textMid, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.subtitle}</div>
+                <div style={{ fontSize: 13, lineHeight: 1.38, color: theme.textMid, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.subtitle}</div>
               </div>
               {it.statusLabel ? (
-                <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: it.bg, color: it.tone, border: `1px solid ${it.tone}40`, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, lineHeight: 1.34, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: it.bg, color: it.tone, border: `1px solid ${it.tone}40`, flexShrink: 0, whiteSpace: 'nowrap' }}>
                   {it.statusLabel}
                 </span>
               ) : null}
@@ -1457,6 +1459,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     key={entry.key}
                     style={{
                       fontSize: "13px",
+                      lineHeight: 1.38,
                       color: theme.textMid,
                       fontWeight: 700,
                       letterSpacing: 0,
@@ -1768,7 +1771,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                     <div className="pm-home-invite-title">{it.title}</div>
                     {it.subtitle ? <div className="pm-home-invite-sub">{it.subtitle}</div> : null}
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
+                  <span style={{ fontSize: 12, lineHeight: 1.34, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: it.bg, color: it.tone, flexShrink: 0 }}>{it.tag}</span>
                 </div>
                 {it.kind === 'inbound' ? (
                   <div className="pm-home-invite-actions">

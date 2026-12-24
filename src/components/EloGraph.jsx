@@ -311,7 +311,7 @@ export function EloGraph({
           <div style={{ fontSize: '15px', fontWeight: 800, color: theme.text, letterSpacing: '-0.02em' }}>
             {valueLabel} {Math.round(hi.val)}
           </div>
-          <div style={{ fontSize: '11px', color: theme.textMid, marginTop: '2px', lineHeight: 1.3 }}>
+          <div style={{ fontSize: '12px', color: theme.textMid, marginTop: '2px', lineHeight: 1.3 }}>
             {formatEloHistoryDate(hi.date)}
           </div>
         </div>

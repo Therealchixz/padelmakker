@@ -187,6 +187,7 @@
   color: var(--pm-accent);
   font-family: var(--pm-font-data);
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -249,11 +250,12 @@ button.pm-notif-v4-item { cursor: pointer; }
 .pm-notif-v4-time {
   font-family: var(--pm-font-data);
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 500;
   letter-spacing: 0.03em;
 }
-.pm-notif-v4-cta { color: var(--pm-accent); margin-top: 3px; }
-.pm-notif-v4-time { color: var(--pm-text-light); white-space: nowrap; padding-top: 3px; }
+.pm-notif-v4-cta { color: var(--pm-accent); margin-top: 2px; }
+.pm-notif-v4-time { color: var(--pm-text-light); font-size: 12px; line-height: 1.34; white-space: nowrap; padding-top: 3px; }
 .pm-notif-v4-empty {
   display: flex;
   flex-direction: column;
@@ -286,6 +288,7 @@ button.pm-notif-v4-item { cursor: pointer; }
   color: var(--pm-accent);
   font-family: var(--pm-font-data);
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   cursor: pointer;
 }
@@ -327,6 +330,7 @@ button.pm-notif-v4-item { cursor: pointer; }
 .pm-notif-v4-hint {
   font-family: var(--pm-font-data);
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 

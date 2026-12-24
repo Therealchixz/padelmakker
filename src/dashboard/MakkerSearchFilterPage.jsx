@@ -192,7 +192,6 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       <div style={labelStyle}>Makkerens niveau</div>
       <p style={{ fontSize: 13, color: theme.textMid, margin: '0 0 8px', lineHeight: 1.45 }}>
         Dit niveau er <strong style={{ color: theme.text }}>{formatPlaytomicLevel(profileLevel)}</strong>.
-        Vælg selv, hvilket niveau din makker skal have.
       </p>
       <div className="pm-level-range-box">
         <LevelRangeSlider

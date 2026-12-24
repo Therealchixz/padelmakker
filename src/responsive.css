@@ -184,6 +184,7 @@ body {
   margin-bottom: 18px;
   color: var(--pm-text-light);
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
 }
 
@@ -193,6 +194,7 @@ body {
   background: var(--pm-green-bg);
   color: var(--pm-green);
   font-size: 13px;
+  line-height: 1.38;
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
@@ -220,6 +222,7 @@ body {
   display: block;
   color: var(--pm-text-light);
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 800;
 }
 
@@ -1184,6 +1187,7 @@ button,
 
 .pm-home-stat-label {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
   font-weight: 700;
 }
@@ -1477,6 +1481,7 @@ button,
 .pm-data-table-cell-head {
   padding: 7px 8px;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-light);
 }
@@ -1484,6 +1489,7 @@ button,
 .pm-data-table-cell {
   padding: 10px 8px;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text);
 }
 
@@ -1926,7 +1932,9 @@ button,
 }
 
 .pm-pill-tab--sm {
-  min-height: 38px;
+  min-height: 32px;
+  /* 32 at se på, men trykfladen (::after i variables.css) må gå ud over kanten. */
+  overflow: clip visible;
   font-size: 12px;
 }
 
@@ -2019,6 +2027,7 @@ button,
 
 .pm-home-action-card-desc {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
@@ -2159,6 +2168,7 @@ button,
 .pm-baner-search-meta {
   margin: var(--pm-space-2) 0 0;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
@@ -2208,6 +2218,7 @@ button,
 .pm-baner-region-count {
   display: block;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-light);
 }
@@ -2238,6 +2249,7 @@ button,
 .pm-baner-region-sub {
   font-weight: 500;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
@@ -2342,6 +2354,7 @@ button,
 .pm-venue-region-picker-region-sub {
   font-weight: 500;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
@@ -3212,6 +3225,7 @@ button,
 
 .pm-active-seeking-countdown__unit {
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 700;
   text-transform: lowercase;
 }
@@ -3238,6 +3252,7 @@ button,
 
 .pm-active-seeking-home-kicker {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-light);
 }
@@ -3251,6 +3266,7 @@ button,
 
 .pm-active-seeking-home-online {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -3374,6 +3390,7 @@ button,
 
 .pm-rank-hero-kicker {
   font-size: 13px;
+  line-height: 1.38;
   opacity: 0.65;
   margin-bottom: 6px;
   font-weight: 700;
@@ -3399,6 +3416,7 @@ button,
   padding: 4px 2px;
   border-radius: 5px;
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 700;
 }
 
@@ -3425,6 +3443,7 @@ button,
 
 .pm-match-badge {
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
@@ -3694,7 +3713,8 @@ button,
 }
 
 .pm-besked-convo-time {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.34;
   color: var(--pm-text-light);
   flex-shrink: 0;
 }
@@ -3832,7 +3852,8 @@ button,
 }
 
 .pm-besked-bubble-time {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.34;
   opacity: 0.6;
   margin-top: 4px;
 }
@@ -4056,6 +4077,7 @@ button,
 
 .pm-kampe-v2-sheet-sub {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-mid);
   margin-top: 2px;
 }
@@ -4077,6 +4099,7 @@ button,
   background: transparent;
   color: var(--pm-accent);
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
@@ -4156,6 +4179,7 @@ button,
 
 .pm-kampe-v2-sheet-label {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-text-light);
   margin-bottom: 8px;
@@ -4198,6 +4222,7 @@ button,
   background: none;
   padding: 0;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-accent);
   cursor: pointer;
@@ -4260,6 +4285,7 @@ button,
   align-items: center;
   gap: 4px;
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 800;
   padding: 4px 8px;
   border-radius: 999px;
@@ -4513,6 +4539,7 @@ button,
 
 .pm-kampe-v2-detail-meta-badge {
   font-size: 12px;
+  line-height: 1.34;
   padding: 3px 8px;
 }
 
@@ -4578,6 +4605,7 @@ button,
 
 .pm-kampe-v2-detail-team-label {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-text-light);
   margin-bottom: 8px;
@@ -4600,12 +4628,14 @@ button,
 
 .pm-kampe-v2-detail-player-name {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text);
 }
 
 .pm-kampe-v2-detail-player-elo {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text);
 }
@@ -4619,11 +4649,13 @@ button,
   align-items: center;
   justify-content: center;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
 .pm-kampe-v2-detail-vs {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-text-light);
 }
@@ -4645,6 +4677,7 @@ button,
 
 .pm-kampe-v2-join-requests-title {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-mid);
   margin-bottom: 8px;
@@ -4698,6 +4731,7 @@ button,
 .pm-kampe-v2-join-request-btn {
   padding: 5px 10px;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   border-radius: 6px;
   cursor: pointer;
@@ -4787,6 +4821,7 @@ button,
 
 .pm-americano-v2-list-progress-count {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-mid);
   white-space: nowrap;
@@ -4815,6 +4850,7 @@ button,
   align-items: center;
   gap: 4px;
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 600;
   color: var(--pm-text-light);
   background: var(--pm-surface-alt);
@@ -4881,6 +4917,7 @@ button,
 
 .pm-americano-v2-detail-type {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-text-light);
   margin-bottom: 2px;
@@ -4913,6 +4950,7 @@ button,
 .pm-americano-v2-detail-stat-label {
   display: block;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-text-light);
   margin-bottom: 4px;
@@ -4929,7 +4967,7 @@ button,
 .pm-americano-v2-detail-stat-value-sub {
   display: block;
   margin-top: 3px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--pm-text-mid);
@@ -4965,6 +5003,7 @@ button,
 
 .pm-americano-v2-detail-progress-count {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-mid);
 }
@@ -5070,6 +5109,7 @@ button,
   flex-wrap: wrap;
   gap: 4px;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text);
   text-align: center;
@@ -5082,12 +5122,14 @@ button,
 
 .pm-americano-v2-detail-player-elo {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-light);
 }
 
 .pm-americano-v2-detail-player-elo-delta {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
 }
 
@@ -5101,6 +5143,7 @@ button,
 
 .pm-americano-v2-detail-player-points {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   color: var(--pm-warm);
 }
@@ -5154,6 +5197,7 @@ button,
 
 .pm-liga-v2-list-type {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 800;
   opacity: 0.85;
 }
@@ -5171,6 +5215,7 @@ button,
   align-items: center;
   gap: 5px;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
   margin-top: 4px;
 }
@@ -5218,6 +5263,7 @@ button,
   align-items: center;
   justify-content: center;
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 800;
   margin-left: -8px;
 }
@@ -5228,6 +5274,7 @@ button,
 
 .pm-liga-v2-list-team-names {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-mid);
   overflow: hidden;
@@ -5274,6 +5321,7 @@ button,
 
 .pm-liga-v2-my-label {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-mid);
 }
@@ -5301,6 +5349,7 @@ button,
 
 .pm-liga-v2-my-points-lbl {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-light);
 }
@@ -5350,6 +5399,7 @@ button,
 
 .pm-liga-v2-mini-wl {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-mid);
 }
 
@@ -5369,6 +5419,7 @@ button,
   border-radius: var(--pm-radius-sm);
   border: 1px dashed var(--pm-border);
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-mid);
 }
 
@@ -5579,7 +5630,8 @@ button,
 
 .pm-chat-v2-inbox-row-time {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.34;
   color: var(--pm-text-mid);
   font-weight: 500;
   flex-shrink: 0;
@@ -5669,6 +5721,7 @@ button,
 
 .pm-chat-v2-thread-sub {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-light);
   white-space: nowrap;
@@ -5857,7 +5910,8 @@ button,
 }
 
 .pm-chat-v2-date-divider span {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.34;
   font-weight: 600;
   color: var(--pm-text-mid);
 }
@@ -5898,6 +5952,7 @@ button,
 
 .pm-chat-v2-bubble-sender {
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 700;
   color: var(--pm-text-mid);
   margin: 0 0 4px 4px;
@@ -5945,7 +6000,8 @@ button,
   gap: 4px;
   min-height: 18px;
   margin-top: 3px;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.34;
   color: var(--pm-text-mid);
   font-weight: 500;
 }
@@ -6274,6 +6330,7 @@ button,
   align-items: center;
   gap: 6px;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text-mid);
 }
@@ -6454,6 +6511,7 @@ button,
 
 .pm-region-row-sub {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-mid);
 }
 
@@ -6577,6 +6635,7 @@ button,
 .pm-field label {
   display: block;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--pm-text);
   margin-bottom: 7px;
@@ -6718,6 +6777,7 @@ button,
   color: var(--pm-amber-text);
   border: 1px solid var(--pm-amber-border);
   font-size: 12px;
+  line-height: 1.34;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 5px;
@@ -6725,6 +6785,7 @@ button,
 
 .pm-slot-sub {
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
 }
 
@@ -6978,6 +7039,7 @@ button,
 .pm-rankedin-button-sub {
   margin-left: auto;
   font-size: 13px;
+  line-height: 1.38;
   font-weight: 500;
   color: var(--pm-text-light);
 }

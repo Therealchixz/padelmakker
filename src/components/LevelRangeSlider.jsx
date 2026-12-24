@@ -57,7 +57,7 @@ export function LevelRangeSlider({
         }}
       >
         <label style={{ minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
+          <span style={{ display: 'block', fontSize: 13, lineHeight: 1.38, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
             Fra
           </span>
           <LevelNumberInput
@@ -82,7 +82,7 @@ export function LevelRangeSlider({
           –
         </span>
         <label style={{ minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
+          <span style={{ display: 'block', fontSize: 13, lineHeight: 1.38, fontWeight: 600, color: theme.textLight, marginBottom: 6 }}>
             Til
           </span>
           <LevelNumberInput
@@ -180,7 +180,7 @@ export function LevelRangeSlider({
 
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 2px' }}>
         {[1, 2, 3, 4, 5, 6, 7].map((l) => (
-          <span key={l} style={{ fontSize: 13, color: 'var(--pm-text-light)' }}>
+          <span key={l} style={{ fontSize: 13, lineHeight: 1.38, color: 'var(--pm-text-light)' }}>
             {`${l},0`}
           </span>
         ))}

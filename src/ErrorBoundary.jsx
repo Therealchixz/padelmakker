@@ -71,7 +71,7 @@ export class ErrorBoundary extends React.Component {
             </p>
           )}
           {eventId && (
-            <p style={{ fontSize: 11, color: "var(--pm-text-light)", marginBottom: 16 }}>
+            <p style={{ fontSize: 12, color: "var(--pm-text-light)", marginBottom: 16 }}>
               Reference: <code style={{ userSelect: "all" }}>{eventId}</code>
             </p>
           )}

@@ -1137,7 +1137,7 @@ export function OnboardingPage() {
             {captchaToken && (
               <span
                 style={{
-                  fontSize: "11px",
+                  fontSize: "12px",
                   fontWeight: 600,
                   padding: "3px 10px",
                   borderRadius: "999px",
