@@ -41,3 +41,9 @@ test('siden, der ikke findes, har samme top og bund og kommer ikke i Google', ()
   assert.match(s, /<PublicSiteFooter \/>/);
   assert.match(s, /meta\.content = 'noindex'/);
 });
+
+// Ejeren 24. dec. 2026 ("der er stadigvæk noget i toppen"): knappen rørte iPhonens egen streg under uret.
+test('toppen har luft under uret på iPhone', () => {
+  const css = read('src/styles/public-site.css');
+  assert.match(css, /\.pm-pub-header \{[^}]*padding-top: calc\(env\(safe-area-inset-top, 0px\) \+ 8px\)/);
+});
