@@ -15,11 +15,11 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 193 |
-| ...med en identisk fil i `supabase/sql/` | 147 |
+| Funktioner i migrations (= i drift) | 194 |
+| ...med en identisk fil i `supabase/sql/` | 148 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 22 |
 | ...som slet ikke findes i arkivet | 24 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 1 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
 
 ## Funktioner i drift
 
@@ -36,6 +36,7 @@ kan efterprøves direkte mod den kørende database.
 | `_match_when_text` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
 | `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
 | `_notify_match_waitlist` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
+| `_remove_player_keep_played` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | — |
 | `_result_error_entity_completed_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | 2 |
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
@@ -50,7 +51,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 3 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_delete_match` | `00000000000000_baseline_schema.sql` | `admin_delete_match.sql` | — |
-| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 6 |
+| `admin_delete_user` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 6 |
 | `admin_draw_growth_campaign` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` | `admin_dm_report_context.sql` | — |
 | `admin_get_growth_campaign_draw_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | — |
@@ -92,7 +93,7 @@ kan efterprøves direkte mod den kørende database.
 | `create_notifications_for_users` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | 4 |
 | `create_play_intent` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `create_rating_admin_flag` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
-| `delete_my_account` | `20261224004631_slettet_spiller_beholder_kampe.sql` | `slettet_spiller_beholder_kampe.sql` | 2 |
+| `delete_my_account` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 2 |
 | `detect_and_flag_suspicious_2v2_match` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `discovery_notifications_today_count` | `00000000000000_baseline_schema.sql` | `discovery_notification_limits.sql` | 1 |
 | `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 2 |
@@ -219,15 +220,6 @@ kan efterprøves direkte mod den kørende database.
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
 
-## Kun i arkivet
-
-Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
-eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
-
-| Funktion | Filer |
-|---|---|
-| `_remove_player_keep_played` | `slettet_spiller_admin_og_ledig_plads.sql` |
-
 ## I databasen, men i ingen migration
 
 Oejebliksbillede fra **2026-09-20** (projekt `hzmrsqrerkoftcppfklu`).
@@ -254,7 +246,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` |
 | `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` |
-| `admin_delete_user` | `20261222195319_gennemgang_dec2026_snydesikring.sql` |
+| `admin_delete_user` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` |
 | `admin_get_dm_messages_between` | `00000000000000_baseline_schema.sql` |
 | `admin_list_admin_ids` | `00000000000000_baseline_schema.sql` |
 | `admin_open_result_error_reports_count` | `00000000000000_baseline_schema.sql` |
