@@ -19,7 +19,7 @@ kan efterprøves direkte mod den kørende database.
 | ...med en identisk fil i `supabase/sql/` | 166 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 21 |
 | ...som slet ikke findes i arkivet | 24 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 25 |
 
 ## Funktioner i drift
 
@@ -43,7 +43,7 @@ kan efterprøves direkte mod den kørende database.
 | `_match_when_text` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
 | `_notification_call_guard` | `20261222195133_notifikationer_bremse_pr_besked.sql` | `notifikationer_bremse_pr_besked.sql` | — |
 | `_notify_match_waitlist` | `20261223232050_afbud_ventelister_og_lukkede_kampe.sql` | `afbud_ventelister_og_lukkede_kampe.sql` | — |
-| `_remove_player_keep_played` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | — |
+| `_remove_player_keep_played` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 1 |
 | `_result_error_entity_completed_at` | `00000000000000_baseline_schema.sql` | `americano_liga_completed_at.sql` | 2 |
 | `_rpc_rate_limit_or_raise` | `00000000000000_baseline_schema.sql` | `security_hardening_phase2.sql` | — |
 | `_skip_duplicate_entity_notification` | `00000000000000_baseline_schema.sql` | — | — |
@@ -56,7 +56,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_audit_log_recent` | `00000000000000_baseline_schema.sql` | `_p3a.sql`<br>`admin_security_phase3.sql`<br>`admin_security_phase3_deploy.sql` | — |
 | `admin_clear_pin_session` | `00000000000000_baseline_schema.sql` | `admin_pin_guard.sql` | — |
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 3 |
+| `admin_correct_league_match` | `20261223084415_admin_ret_liga_flere_saet.sql` | `admin_ret_liga_flere_saet.sql` | 4 |
 | `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_delete_americano` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_delete_league` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
@@ -120,7 +120,7 @@ kan efterprøves direkte mod den kørende database.
 | `ensure_email_unsub_token` | `20260922223016_email_unsubscribe_tokens.sql` | — | — |
 | `expected_americano_match_count` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expected_americano_match_count_legacy` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
-| `expire_abandoned_in_progress_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
+| `expire_abandoned_in_progress_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 2 |
 | `expire_stale_play_intents` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `expire_unstarted_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `expire_unstarted_matches_notify` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |
@@ -236,6 +236,39 @@ kan efterprøves direkte mod den kørende database.
 | `update_americano_details` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 1 |
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
+
+## Kun i arkivet
+
+Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
+eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
+
+| Funktion | Filer |
+|---|---|
+| `_league_add_match` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_change_result` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_complete` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_is_host` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_new_notices` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_next_round` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_notify` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_pair` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_player_ids` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_round_count` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_score_winner_first` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_standing` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_stop_team` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_swiss_round` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `_league_system` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `cancel_open_match` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `complete_league` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `guard_league_team_signup` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `report_league_match` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `start_league` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `trg_league_next_round` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `trg_match_result_rejected` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `undo_league_start` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `undo_match_start` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
+| `withdraw_league_team` | `liga_og_2v2_gaar_ikke_i_staa.sql` |
 
 ## I databasen, men i ingen migration
 

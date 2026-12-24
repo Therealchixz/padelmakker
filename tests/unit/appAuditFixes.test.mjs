@@ -31,11 +31,9 @@ test('reactivation tæller kun åbne kampe der stadig ligger i fremtiden', () =>
 });
 
 test('Kampe genindlæser listen live og når appen kommer i forgrunden', () => {
-  assert.match(kampe, /kampe-list-\$\{user\.id\}/);
-  assert.match(kampe, /table: "match_players"/);
-  assert.match(kampe, /table: "match_join_requests"/);
+  assert.match(kampe, /const LIVE_TABLES = \['matches', 'match_players', 'match_join_requests', 'match_results'\]/);
+  assert.match(kampe, /useLiveRefetch\(\{\s*name: 'kampe-liste'/);
   assert.match(kampe, /type === "match_join"/);
-  assert.match(kampe, /visibilitychange", onVis/);
 });
 
 test('åbne Americano/Mexicano skjuler passerede datoer', () => {

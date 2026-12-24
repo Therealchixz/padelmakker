@@ -8,7 +8,7 @@ import { EventDetailHero } from '../components/kampe/EventDetailHero';
 import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
 import { countLabel } from '../lib/danishCount';
 import { leagueEndedOn, ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
-import { plannedLigaRounds } from '../lib/ligaSchedule';
+import { leagueDivisionCount, plannedLigaRounds } from '../lib/ligaSchedule';
 
 /** Holdene på banen: din kamp i runden, når ligaen er i gang, ellers de første to hold. */
 function courtTeams({ league, teams, matches, myTeam }) {
@@ -63,7 +63,7 @@ function statBoxes({ league, teamCount, matches, planned }) {
 export function LigaDetailSheet({ onClose, league, regionLabel = '', teams = [], matches = [], myTeam = null, children }) {
   if (!league) return null;
   const planned = plannedLigaRounds(league);
-  const divisions = Number(league.num_divisions) || 1;
+  const divisions = leagueDivisionCount(league, teams);
   const players = courtTeams({ league, teams, matches, myTeam }).flatMap((t) => [
     { name: t.player1_name, avatar: t.player1_avatar },
     { name: t.player2_name, avatar: t.player2_avatar },

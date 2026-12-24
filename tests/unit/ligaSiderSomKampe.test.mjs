@@ -30,8 +30,8 @@ test('den, der er spurgt som makker, kan svare på ligaens egen side', () => {
   assert.match(detail, /\{invite\}/);
 });
 
-test('et liga-resultat bekræftes, før det gemmes, for det kan ikke rettes bagefter', () => {
-  assert.match(tab, /Resultatet kan ikke ændres bagefter\. Er det rigtigt\?/);
+test('et liga-resultat bekræftes, før det gemmes', () => {
+  assert.match(tab, /vandt \$\{score\}\. Er det rigtigt\?/);
   assert.match(tab, /'Ja, gem'/);
 });
 

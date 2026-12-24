@@ -35,37 +35,3 @@ export async function notifyAmericanoTournamentStarted(tournament, actorUserId) 
     console.warn('Americano started-notifikation kræver entity RPC i Supabase.');
   }
 }
-
-/** Spillere på hold får besked én gang når ligaen startes (undtagen actor). */
-export async function notifyLeagueStarted(league, actorUserId) {
-  if (!league?.id) return;
-  const { data: teams, error } = await supabase
-    .from('league_teams')
-    .select('player1_id, player2_id')
-    .eq('league_id', league.id)
-    .eq('status', 'ready');
-  if (error) {
-    console.warn('notifyLeague started teams:', error.message);
-    return;
-  }
-  const name = String(league.name || 'Liga').trim() || 'Liga';
-  const idSet = new Set();
-  for (const t of teams || []) {
-    if (t.player1_id) idSet.add(t.player1_id);
-    if (t.player2_id) idSet.add(t.player2_id);
-  }
-  const ids = [...idSet].filter((id) => String(id) !== String(actorUserId));
-  if (ids.length === 0) return;
-
-  const err = await createNotificationsForUsers(
-    ids,
-    'league_started',
-    'Ligaen er startet 🎾',
-    `"${name}" er i gang. Se, hvem I møder i runde 1, og aftal en dag.`,
-    null,
-    { entityType: 'league', entityId: league.id },
-  );
-  if (err && isMissingEntityRpc(err)) {
-    console.warn('Liga started-notifikation kræver entity RPC i Supabase.');
-  }
-}

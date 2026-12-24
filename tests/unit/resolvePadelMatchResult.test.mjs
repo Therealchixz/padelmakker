@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   canConfirmPadelMatchResult,
   confirmPadelMatchResult,
+  ownPendingResult,
   filterConfirmablePendingResults,
   rejectPadelMatchResult,
 } from '../../src/lib/resolvePadelMatchResult.js';
@@ -29,7 +30,7 @@ const players = [
   { user_id: 'opponent', team: 2 },
 ];
 
-function createSupabaseDecisionMock({ admins = [], rpcResult = null, rpcError = null } = {}) {
+function createSupabaseDecisionMock({ admins = [], rpcResult = null, rpcError = null, removed = [{ id: 'result-1' }] } = {}) {
   const calls = [];
   return {
     calls,
@@ -59,9 +60,9 @@ function createSupabaseDecisionMock({ admins = [], rpcResult = null, rpcError = 
           delete() {
             calls.push({ table, action: 'delete' });
             return {
-              async eq(column, value) {
+              eq(column, value) {
                 calls.push({ table, action: 'delete_eq', column, value });
-                return { error: null };
+                return { select: async () => ({ data: removed, error: null }) };
               },
             };
           },
@@ -225,9 +226,49 @@ test('confirmPadelMatchResult throws when atomic RPC fails so confirmation rolls
   assert.equal(notifications.length, 0);
 });
 
+test('nåede makkeren at bekræfte først, er det ikke en fejl, og de andre får ikke besked to gange', async () => {
+  const supabase = createSupabaseDecisionMock({ rpcResult: { error: 'Resultatet er allerede bekræftet' } });
+  const notifications = [];
+  const outcome = await confirmPadelMatchResult({
+    supabaseClient: supabase.client,
+    createNotificationFn: async (...args) => notifications.push(args),
+    matchId: 'match-1',
+    result: resultRow,
+    players,
+    confirmedBy: 'confirmer',
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.already, true);
+  assert.equal(notifications.length, 0);
+});
+
+test('har en anden allerede svaret, siger appen ikke, at resultatet er afvist', async () => {
+  const supabase = createSupabaseDecisionMock({ removed: [] });
+  const notifications = [];
+  const outcome = await rejectPadelMatchResult({
+    supabaseClient: supabase.client,
+    createNotificationFn: async (...args) => notifications.push(args),
+    matchId: 'match-1',
+    result: resultRow,
+    rejectedBy: 'confirmer',
+    rejecterName: 'Bo',
+  });
+  assert.equal(outcome.ok, false);
+  assert.match(outcome.reason, /allerede svaret/);
+  assert.equal(notifications.length, 0);
+});
+
+test('kun ens eget resultat kan rettes, og kun til det er bekræftet', () => {
+  const mine = { submitted_by: 'a', confirmed: false };
+  assert.equal(ownPendingResult(mine, 'a'), mine);
+  assert.equal(ownPendingResult(mine, 'b'), null);
+  assert.equal(ownPendingResult({ ...mine, confirmed: true }, 'a'), null);
+  assert.equal(ownPendingResult(null, 'a'), null);
+});
+
 test('confirmPadelMatchResult returns RPC validation error without notifying', async () => {
   const supabase = createSupabaseDecisionMock({
-    rpcResult: { error: 'Resultatet er allerede bekræftet' },
+    rpcResult: { error: 'Kun modstanderholdet kan bekræfte' },
   });
   const notifications = [];
 
@@ -243,7 +284,7 @@ test('confirmPadelMatchResult returns RPC validation error without notifying', a
 
   assert.deepEqual(outcome, {
     ok: false,
-    reason: 'Resultatet er allerede bekræftet',
+    reason: 'Kun modstanderholdet kan bekræfte',
     eloApplied: false,
   });
   assert.equal(notifications.length, 0);

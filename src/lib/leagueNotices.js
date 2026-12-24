@@ -61,29 +61,3 @@ export async function notifyLeagueTeamChat({ leagueId, teamId, senderId, senderN
 export async function markLeagueChatNoticesRead(userId, leagueId) {
   await markChatNoticesRead(userId, { entityType: 'league', entityId: leagueId });
 }
-
-/** De tre andre i kampen får at vide, hvad der er skrevet ind. */
-export async function notifyLeagueResult({ league, match, winner, loser, score, reportedBy }) {
-  const ids = [...new Set([...leagueTeamPlayerIds(winner), ...leagueTeamPlayerIds(loser)])]
-    .filter((id) => id !== String(reportedBy));
-  await notifyLeague(
-    league?.id,
-    ids,
-    'result_confirmed',
-    'Jeres ligakamp har et resultat 🎾',
-    `Runde ${match?.round_number || 1}: ${winner?.name} vandt over ${loser?.name}${score ? ` (${score})` : ''}.`,
-  );
-}
-
-/** En ny runde er sat i gang: holdene skal finde en dag at spille. */
-export async function notifyLeagueRoundReady({ league, teams, round, actorUserId }) {
-  const ids = [...new Set((teams || []).flatMap(leagueTeamPlayerIds))].filter((id) => id !== String(actorUserId));
-  const name = String(league?.name || 'Liga').trim() || 'Liga';
-  await notifyLeague(
-    league?.id,
-    ids,
-    'league_started',
-    `Runde ${round} er klar 🎾`,
-    `Se, hvem I skal møde i "${name}", og aftal en dag.`,
-  );
-}

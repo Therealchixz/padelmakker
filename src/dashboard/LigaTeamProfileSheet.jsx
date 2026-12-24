@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, UserMinus } from 'lucide-react';
 import '../styles/kampdetalje.css';
 import '../styles/liga-detalje.css';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -8,7 +8,8 @@ import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
 import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
 import { countLabel } from '../lib/danishCount';
 import { ligaIsKnockout } from '../lib/ligaDisplayUtils';
-import { leagueRanking, leagueTeamRank } from '../lib/ligaSchedule';
+import { teamStillIn } from '../lib/ligaRun';
+import { leagueDivisionCount, leagueRanking, leagueTeamRank } from '../lib/ligaSchedule';
 import { LigaMatchRow, TeamAvatars, pendingTeamLabel, teamHasPlayer } from './LigaParts';
 import { LigaTeamChatPanel } from './LigaTeamChatPanel';
 
@@ -26,8 +27,8 @@ function rankLine(league, teams, matches, team) {
   // I knockout er man enten med eller ude; en plads midt i det hele giver ikke mening.
   if (!league || !['active', 'completed'].includes(league.status) || ligaIsKnockout(league)) return '';
   const place = leagueTeamRank(league, leagueRanking(league, teams, matches), team.id);
-  if (!place) return '';
-  const division = Number(league.num_divisions) > 1 ? ` i division ${Number(team.division) || 1}` : '';
+  if (!place || team.stopped) return '';
+  const division = leagueDivisionCount(league, teams) > 1 ? ` i division ${Number(team.division) || 1}` : '';
   return `Nr. ${place.rank} af ${place.of}${division}`;
 }
 
@@ -45,6 +46,8 @@ export function LigaTeamProfileSheet({
   userAvatar = null,
   canWriteTeamChat = false,
   showToast,
+  onWithdraw = null,
+  busy = false,
 }) {
   const [chatOpen, setChatOpen] = useState(true);
   // "Skriv til …" fører lige ned til chatten; den ligger ellers under holdets kampe.
@@ -76,9 +79,10 @@ export function LigaTeamProfileSheet({
           <p className="pm-kd-venue">
             {[league?.name, rankLine(league, teams, matches, team)].filter(Boolean).join(' · ')}
           </p>
-          {mine || pending ? (
+          {mine || pending || team.stopped ? (
             <div className="pm-ld-teamcard-tags">
               {mine ? <span className="pm-kd-tag pm-kd-tag--green">Dit hold</span> : null}
+              {team.stopped ? <span className="pm-kd-tag pm-kd-tag--navy">Trak sig</span> : null}
               {pending ? <span className="pm-kd-tag pm-kd-tag--amber">{pendingTeamLabel(team, userId)}</span> : null}
             </div>
           ) : null}
@@ -157,6 +161,11 @@ export function LigaTeamProfileSheet({
           ) : null}
         />
         </div>
+        {onWithdraw && league?.status === 'active' && teamStillIn(team, leagueRanking(league, teams, matches)) ? (
+          <button type="button" className="pm-ld-tools-danger pm-ld-withdraw" disabled={busy} onClick={() => onWithdraw(league)}>
+            <UserMinus size={15} aria-hidden /> Tag holdet ud af ligaen
+          </button>
+        ) : null}
       </div>
     </div>
   );

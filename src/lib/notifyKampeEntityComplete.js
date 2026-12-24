@@ -38,37 +38,3 @@ export async function notifyAmericanoTournamentCompleted(tournament, actorUserId
     );
   }
 }
-
-/** Underret alle spillere i en afsluttet liga (undtagen actor). */
-export async function notifyLeagueCompleted(league, actorUserId) {
-  if (!league?.id) return;
-  const { data: teams, error } = await supabase
-    .from('league_teams')
-    .select('player1_id, player2_id')
-    .eq('league_id', league.id);
-  if (error) {
-    console.warn('notifyLeague teams:', error.message);
-    return;
-  }
-  const name = String(league.name || 'Liga').trim() || 'Liga';
-  const idSet = new Set();
-  for (const t of teams || []) {
-    if (t.player1_id) idSet.add(t.player1_id);
-    if (t.player2_id) idSet.add(t.player2_id);
-  }
-  const ids = [...idSet].filter((id) => String(id) !== String(actorUserId));
-  if (ids.length === 0) return;
-
-  const title = 'Ligaen er slut 🏆';
-  const body = `Se, hvem der vandt "${name}", og hvor I endte.`;
-
-  const err = await createNotificationsForUsers(ids, 'league_completed', title, body, null, {
-    entityType: 'league',
-    entityId: league.id,
-  });
-  if (err && isMissingEntityRpc(err)) {
-    console.warn(
-      'Liga-notifikationer kræver notifications_kampe_entity_focus.sql i Supabase.',
-    );
-  }
-}

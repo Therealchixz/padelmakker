@@ -1,3 +1,5 @@
+import { playerFirstName } from './matchPlayerCourtSide.js';
+
 export function toFiniteNumber(value) {
   if (value == null || value === '') return null;
   const n = Number(value);
@@ -48,6 +50,25 @@ export function formatMatchResultScore(result) {
     .filter(Boolean);
 
   return parts.join(', ') || result?.score_display || '—';
+}
+
+/** Scoren set fra ens eget hold: "4-6, 6-3" for hold 1 er "6-4, 3-6" for hold 2. */
+export function scoreSeenFrom(score, team) {
+  const text = String(score || '');
+  return Number(team) === 2 ? text.replace(/(\d+)-(\d+)/g, '$2-$1') : text;
+}
+
+/** Over knappen på kampens side, når resultatet er skrevet, men ikke bekræftet. */
+export function pendingResultNote({ result, players, userId, needsMyAnswer = false }) {
+  if (!result || result.confirmed) return '';
+  const find = (id) => (players || []).find((p) => p?.user_id && String(p.user_id) === String(id));
+  const me = find(userId);
+  if (!me) return '';
+  const mine = String(result.submitted_by) === String(userId);
+  const writer = find(result.submitted_by);
+  const who = mine ? 'Du' : writer ? playerFirstName(writer) : 'En spiller';
+  const score = scoreSeenFrom(formatMatchResultScore(result), me.team);
+  return `${who} har skrevet ${score}. ${needsMyAnswer ? 'Passer det?' : 'Modstanderne skal bekræfte det.'}`;
 }
 
 /** Sættene fra et gemt resultat: [{ team1, team2, tb1, tb2 }] (kun dem, der er spillet). */

@@ -39,6 +39,10 @@ export function canConfirmPadelMatchResult({
   return { ok: true };
 }
 
+/** Ens eget resultat, mens modstanderne ikke har svaret: det kan stadig rettes. */
+export const ownPendingResult = (result, userId) =>
+  (result && !result.confirmed && userId && String(result.submitted_by) === String(userId) ? result : null);
+
 export function filterConfirmablePendingResults({
   results,
   playersByMatchId,
@@ -93,6 +97,8 @@ export async function confirmPadelMatchResult({
     { p_match_result_id: result.id },
   );
   if (confirmError) throw confirmError;
+  // Den anden på holdet nåede det først, eller svaret nåede ikke frem sidste gang.
+  if (/allerede bekræftet/i.test(confirmData?.error || '')) return { ok: true, eloApplied: true, already: true };
   if (confirmData?.error) {
     return { ok: false, reason: confirmData.error, eloApplied: false };
   }
@@ -160,11 +166,13 @@ export async function rejectPadelMatchResult({
     return { ok: false, reason: 'Resultat ikke fundet.' };
   }
 
-  const { error: deleteError } = await supabaseClient
+  const { data: removed, error: deleteError } = await supabaseClient
     .from('match_results')
     .delete()
-    .eq('id', result.id);
+    .eq('id', result.id)
+    .select('id');
   if (deleteError) throw deleteError;
+  if (!removed?.length) return { ok: false, reason: 'En anden har allerede svaret på resultatet.', gone: true };
 
   const submitterNotified = Boolean(result.submitted_by && String(result.submitted_by) !== String(rejectedBy));
   if (submitterNotified) {

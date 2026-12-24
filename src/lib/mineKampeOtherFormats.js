@@ -16,7 +16,7 @@ export async function fetchMineOtherItems(userId) {
       .eq('user_id', userId)
       .limit(60),
     supabase.from('league_teams')
-      .select('id, name, league_id, leagues!inner(id, name, status)')
+      .select('id, name, league_id, leagues!inner(id, name, status, current_round)')
       .or(`player1_id.eq.${userId},player2_id.eq.${userId}`)
       .eq('status', 'ready'),
   ]);

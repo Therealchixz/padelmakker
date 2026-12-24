@@ -1,4 +1,4 @@
-﻿import { formatMatchResultScore } from '../lib/matchResultScore';
+﻿import { formatMatchResultScore, pendingResultNote, scoreSeenFrom } from '../lib/matchResultScore';
 import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { backStack } from '../lib/backStack';
@@ -54,7 +54,8 @@ import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
 import { matchJoinRequestView } from '../lib/matchJoinRequest.js';
 import { matchLevelWarning } from '../lib/matchLevelWarning.js';
-import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed } from '../lib/matchJoinUtils';
+import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed, rpcUndoMatchStart, rpcCancelMatch } from '../lib/matchJoinUtils';
+import { useLiveRefetch } from '../lib/useLiveRefetch';
 import { openPlayerChat } from '../lib/playerChat';
 import {
   courtSideErrorMessage,
@@ -62,7 +63,7 @@ import {
 } from '../lib/matchPlayerCourtSide';
 import { submitPadelMatchResult } from '../lib/submitPadelMatchResult';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
-import { REJECT_RESULT_CONFIRM, REJECT_RESULT_TOAST, canConfirmPadelMatchResult, confirmPadelMatchResult, rejectPadelMatchResult } from '../lib/resolvePadelMatchResult';
+import { REJECT_RESULT_CONFIRM, REJECT_RESULT_TOAST, canConfirmPadelMatchResult, confirmPadelMatchResult, ownPendingResult, rejectPadelMatchResult } from '../lib/resolvePadelMatchResult';
 import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from '../lib/kampeNotificationTypes';
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
@@ -134,10 +135,12 @@ import { fetchOpenEvents } from '../lib/openEventsFetch';
 import { whenKey } from '../lib/kampeDayGroups';
 import { venueDistanceLabel } from '../lib/venueCoords';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
-import { firstNameOf, joinAnswerNotice, joinAskNotice, matchJoinPushContent, matchWhereWhen } from '../lib/matchJoinNotice';
+import { joinAnswerNotice, joinAskNotice, matchJoinPushContent } from '../lib/matchJoinNotice';
 import { getMatchVenueOptions } from '../lib/matchVenueOptions';
 import { countLabel } from '../lib/danishCount';
 
+/** Det, listen og kampsiden er bygget af. */
+const LIVE_TABLES = ['matches', 'match_players', 'match_join_requests', 'match_results'].map((table) => ({ table }));
 const KAMPE_AUTO_READ_NOTIF_TYPES = KAMPE_NON_CHAT_NOTIF_TYPES.filter((type) => type !== 'match_invite');
 
 export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChange }) {
@@ -741,56 +744,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     };
   }, [loadData, loadUnreadMatchChatNotifs, loadMatchUnreadCounts, user?.id]);
 
-  /* Live liste: join, godkendelse og status skal ramme Kampe uden manuel genindlæs. */
-  const [kampeRealtimeVersion, setKampeRealtimeVersion] = useState(0);
-  useEffect(() => {
-    if (!user?.id) return undefined;
-    let cancelled = false;
-    let debounceTimer = null;
-    let retryTimer = null;
-    const scheduleRefetch = () => {
-      if (cancelled) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        if (!cancelled && document.visibilityState !== "hidden") void loadData();
-      }, 1500);
-    };
-    const channel = supabase
-      .channel(`kampe-list-${user.id}-${kampeRealtimeVersion}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, scheduleRefetch)
-      .on("postgres_changes", { event: "*", schema: "public", table: "match_players" }, scheduleRefetch)
-      .on("postgres_changes", { event: "*", schema: "public", table: "match_join_requests" }, scheduleRefetch)
-      .on("postgres_changes", { event: "*", schema: "public", table: "match_results" }, scheduleRefetch)
-      .subscribe((status) => {
-        if (cancelled) return;
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          if (retryTimer) clearTimeout(retryTimer);
-          retryTimer = setTimeout(() => {
-            if (!cancelled) setKampeRealtimeVersion((v) => v + 1);
-          }, 1500);
-        }
-      });
-    return () => {
-      cancelled = true;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      if (retryTimer) clearTimeout(retryTimer);
-      try { supabase.removeChannel(channel); } catch { /* ignore */ }
-    };
-  }, [user?.id, loadData, kampeRealtimeVersion]);
-
-  useEffect(() => {
-    let lastFetch = 0;
-    const onVis = () => {
-      if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      if (now - lastFetch < 30000) return;
-      lastFetch = now;
-      void loadData();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [loadData]);
+  // En tilmelding, et resultat eller en start hos en anden dukker op af sig selv, også når
+  // telefonen har ligget i lommen, eller nettet har været væk.
+  useLiveRefetch({
+    name: 'kampe-liste',
+    enabled: Boolean(user?.id),
+    tables: LIVE_TABLES,
+    onChange: () => void loadData(),
+    delayMs: 1500,
+  });
 
   const markMatchChatNotifsRead = useCallback(async (matchId) => {
     const key = String(matchId || "");
@@ -996,15 +958,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         userEmail: authUser?.email || user.email,
         userEmoji: user.avatar || "🎾",
       });
-      if (courtSide && !result?.already_joined && result?.court_side !== courtSide) {
-        const { data: sideData, error: sideErr } = await supabase.rpc('set_match_player_court_side', {
-          p_match_id: matchId,
-          p_user_id: user.id,
-          p_side: courtSide,
-        });
-        if (sideErr) throw sideErr;
-        if (!sideData?.success) throw new Error(courtSideErrorMessage(sideData));
-      }
+      // Tog makkeren siden først, får man den anden. Man bytter ikke makkeren væk uden at spørge.
+      const joinedSide = courtSide ? result?.court_side || courtSide : null;
       const joinedTeam = result?.team ?? teamNum;
       const isFull = result?.is_full === true;
 
@@ -1046,7 +1001,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       showToast(
         result?.already_joined
           ? "Du er allerede tilmeldt kampen."
-          : `Du er tilmeldt Hold ${joinedTeam}${courtSide ? ` · ${courtSideLabel(courtSide)}` : ''}! ⚔️`
+          : `Du er tilmeldt Hold ${joinedTeam}${joinedSide ? ` · ${courtSideLabel(joinedSide)}` : ''}! ⚔️`
       );
       await loadData();
     } catch (e) {
@@ -1379,9 +1334,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const rejectJoinRequest = async (matchId, requestId, reqUserId, reqUserName) => {
     setBusyId(matchId + '-reject-' + requestId);
     try {
-      const { error } = await supabase.from("match_join_requests")
-        .update({ status: "rejected" }).eq("id", requestId);
+      const { data: rejected, error } = await supabase.from("match_join_requests")
+        .update({ status: "rejected" }).eq("id", requestId).eq("status", "pending").select("id");
       if (error) throw error;
+      if (!rejected?.length) {
+        showToast(`${reqUserName} har trukket sit ønske tilbage.`);
+        await loadData();
+        return;
+      }
 
       const answer = joinAnswerNotice({ approved: false, match: matches.find((m) => String(m.id) === String(matchId)) });
       const rejectErr = await createNotification(reqUserId, "match_join", answer.title, answer.body, matchId);
@@ -1465,6 +1425,17 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     finally { setBusyId(null); }
   }, [loadData, showToast]);
 
+  /** Trykkede man for tidligt, kan holdene ændres, eller en, der ikke kom, skiftes ud. */
+  const undoMyStart = async (matchId) => {
+    setBusyId(matchId);
+    try {
+      await rpcUndoMatchStart(matchId);
+      showToast("Starten er fortrudt. Tryk Start kamp, når I er klar.", "success");
+      await loadData();
+    } catch (e) { showToast(mapUserFacingError(e), 'error'); await loadData(); }
+    finally { setBusyId(null); }
+  };
+
   const markNotPlayed = async (matchId) => {
     const ok = await ask({
       title: 'Blev kampen ikke spillet?',
@@ -1515,19 +1486,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     if (!ok) return;
     setBusyId(matchId);
     try {
-      const mpBefore = matchPlayers[matchId] || [];
-      // Når en admin sletter, skriver databasen til spillerne. En besked med kampens id ville
-      // forsvinde sammen med kampen.
-      const cancelNotifyIds = adminCanAct ? [] : playersWithAccount(mpBefore).filter((p) => p.user_id !== user.id).map((p) => p.user_id);
-      if (cancelNotifyIds.length) {
-        await createNotificationsForUsers(
-          cancelNotifyIds,
-          "match_cancelled",
-          "Kamp aflyst ❌",
-          `${firstNameOf(myDisplayName)} har aflyst kampen ${matchWhereWhen(match)}.`,
-          matchId,
-        );
-      }
       if (adminCanAct) {
         // Kampen slettes helt, så dens billeder skal også væk fra lageret.
         await listMatchPhotoFiles(matchId)
@@ -1542,15 +1500,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }
         void sendMatchNoticePushes(data.notices);
       } else {
-        await supabase.from("match_players").delete().eq("match_id", matchId);
-        const { data, error } = await supabase
-          .from("matches")
-          .update({ status: "cancelled", current_players: 0 })
-          .eq("id", matchId)
-          .eq("creator_id", user.id)
-          .select("id");
-        if (error) throw error;
-        if (!data?.length) throw new Error("Kampen blev ikke slettet");
+        const cancelled = await rpcCancelMatch(matchId);
+        // Databasen har skrevet beskederne; her sendes de samme til telefonen.
+        void sendMatchNoticePushes(cancelled.notices, matchId);
       }
 
       if (String(detailMatchId) === String(matchId)) close2v2Detail();
@@ -1871,7 +1823,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     showToast(calendarResultText(result, 'kampen'), result ? 'success' : 'error');
   }, [matchPlayers, showToast]);
 
-  const submitResult = async (matchId, result) => {
+  const submitResult = async (matchId, result, replaces = null) => {
     setBusyId(matchId);
     try {
       const mp = matchPlayers[matchId] || [];
@@ -1889,8 +1841,15 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         submitterName: myDisplayName,
         result,
         getTeam: matchPlayerTeam,
+        replaces,
       });
       if (!submission.ok) {
+        if (submission.code === 'taken') {
+          // En anden var hurtigere: luk vinduet, så man ser deres resultat i stedet for sit eget.
+          setResultMatch(null);
+          showToast(submission.reason, 'info');
+          await loadData();
+        }
         return { ok: false, reason: submission.reason || "Resultatet er ikke gyldigt." };
       }
       void loadData();
@@ -1954,6 +1913,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       });
       if (!rejection.ok) {
         showToast(rejection.reason || "Resultatet kunne ikke afvises.");
+        await loadData();
         return;
       }
 
@@ -2663,6 +2623,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onAddToCalendar={() => addMatchToCalendar(m)}
           // Er kampen begyndt, melder man ikke fra; man siger, at den ikke blev spillet.
           showLeave={joined && (status === "open" || status === "full") && !playerCan.notPlayed}
+          onUndoStart={isPlayerInMatch && status === "in_progress" && !mr ? () => { void undoMyStart(m.id); } : null}
           onNotPlayed={playerCan.notPlayed ? () => { void markNotPlayed(m.id); } : null}
           onLeave={() => leaveMatch(m.id)}
           leaveLabel={isCreator ? "Forlad / overdrag" : "Afmeld mig"}
@@ -2936,9 +2897,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const mr = matchResults[m.id];
       const winner = mr?.confirmed && (mr.match_winner === 'team1' || mr.match_winner === 'team2') ? (mr.match_winner === 'team1' ? 1 : 2) : null;
       const myTeam = me ? Number(me.team) : null;
-      let score = mr ? formatMatchResultScore(mr) : '—';
-      // Vis scoren set fra ens eget hold (eget hold først).
-      if (myTeam === 2) score = score.replace(/(\d+)-(\d+)/g, '$2-$1');
+      const score = mr ? scoreSeenFrom(formatMatchResultScore(mr), myTeam) : '—';
       const dt = DateTime.fromISO(String(m.date || '').slice(0, 10));
       const elo = eloChangesByMatchId[String(m.id)]?.[myUidStr];
       return {
@@ -3297,8 +3256,16 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           }
           myTeam={detailBundle.cardState.myTeam}
           description={detailMatch.description}
-          primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)}
-          nextStepNote={detailAsk?.note || matchNextStepNote({
+          primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)
+            || (ownPendingResult(detailBundle.mr, user.id)
+              ? { label: "Ret resultatet", onClick: () => setResultMatch(detailMatch.id), disabled: busyId === detailMatch.id, variant: "secondary" }
+              : null)}
+          nextStepNote={detailAsk?.note || pendingResultNote({
+            result: detailBundle.mr,
+            players: detailBundle.mp,
+            userId: user.id,
+            needsMyAnswer: detailBundle.cardState.needsResultConfirm,
+          }) || matchNextStepNote({
             match: detailMatch,
             hasResult: Boolean(detailBundle.mr),
             status: detailBundle.status,
@@ -3514,7 +3481,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             team2Names={t2Names}
             match={matchObj}
             guestMatch={hasGuest(mp)}
-            onSubmit={(result) => submitResult(resultMatch, result)}
+            current={ownPendingResult(matchResults[resultMatch], user.id)}
+            onSubmit={(result, replaces) => submitResult(resultMatch, result, replaces)}
             onClose={() => setResultMatch(null)}
           />
         );

@@ -147,7 +147,7 @@ async function fetchHomeUpcomingItems(userId) {
       .order('tournament_date', { referencedTable: 'americano_tournaments', ascending: true })
       .limit(8),
     supabase.from('league_teams')
-      .select('id, name, league_id, leagues!inner(id, name, status)')
+      .select('id, name, league_id, leagues!inner(id, name, status, current_round)')
       .or(`player1_id.eq.${userId},player2_id.eq.${userId}`)
       .eq('status', 'ready'),
   ]);
@@ -202,9 +202,11 @@ async function fetchHomeUpcomingItems(userId) {
     ]);
     const teamName = new Map((allTeamsRes.data || []).map((t) => [t.id, t.name]));
     const leagueName = new Map(myTeams.map((t) => [t.league_id, t.leagues?.name]));
+    const roundNow = new Map(myTeams.map((t) => [t.league_id, Number(t.leagues?.current_round) || Infinity]));
     for (const lm of (lmRes.data || [])) {
       const involvesMe = myTeamIds.has(lm.team1_id) || myTeamIds.has(lm.team2_id);
-      if (!involvesMe) continue;
+      // I "alle mod alle" ligger alle runder klar fra start. Kun den runde, I er i, kan spilles nu.
+      if (!involvesMe || Number(lm.round_number) > roundNow.get(lm.league_id)) continue;
       const oppId = myTeamIds.has(lm.team1_id) ? lm.team2_id : lm.team1_id;
       items.push({
         key: `lm-${lm.id}`, kind: 'liga', tone: theme.text, bg: theme.surfaceMuted, badge: { top: `R${lm.round_number ?? '?'}`, bottom: 'LIGA' }, sortKey: `zzzz-${lm.round_number ?? 0}`,
@@ -444,11 +446,14 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     if (busyInviteId) return;
     setBusyInviteId(it.key);
     try {
-      const { error } = await supabase.from("match_join_requests")
-        .update({ status: "rejected" }).eq("id", it.reqId);
+      const { data: rejected, error } = await supabase.from("match_join_requests")
+        .update({ status: "rejected" }).eq("id", it.reqId).eq("status", "pending").select("id");
       if (error) throw error;
-      const answer = joinAnswerNotice({ approved: false, match: it.match });
-      await createNotification(it.reqUserId, "match_join", answer.title, answer.body, it.matchId).catch(() => {});
+      // Har spilleren selv trukket sit ønske tilbage, er der ingen at sige nej til.
+      if (rejected?.length) {
+        const answer = joinAnswerNotice({ approved: false, match: it.match });
+        await createNotification(it.reqUserId, "match_join", answer.title, answer.body, it.matchId).catch(() => {});
+      }
       setInviteItems((prev) => prev.filter((x) => x.key !== it.key));
     } catch (e) {
       console.warn("home reject invite:", e?.message || e);

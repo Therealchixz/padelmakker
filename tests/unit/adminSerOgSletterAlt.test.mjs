@@ -62,7 +62,8 @@ test('beskeden overlever, at kampen slettes, og der sendes kun mail, når det ha
   assert.match(sql, /INSERT INTO public\.notifications \(user_id, type, title, body, entity_type, entity_id, read, emailed_at\)/);
   assert.match(sql, /CASE WHEN p_urgent THEN NULL ELSE now\(\) END/);
   const kampe = read('src/dashboard/KampeTab.jsx');
-  assert.match(kampe, /const cancelNotifyIds = adminCanAct \? \[\] : playersWithAccount/);
+  // Databasen skriver til spillerne, både når admin og når opretteren sletter.
+  assert.doesNotMatch(kampe, /"match_cancelled",/);
   assert.match(kampe, /void sendMatchNoticePushes\(data\.notices\);/);
 });
 

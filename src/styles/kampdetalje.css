@@ -1033,6 +1033,10 @@
   cursor: pointer;
 }
 
+.pm-kd-action-leave--quiet {
+  color: var(--pm-text-mid);
+}
+
 .pm-kd-action-leave:disabled {
   opacity: 0.6;
   cursor: wait;

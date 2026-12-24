@@ -5,6 +5,7 @@
  * (rene funktioner); hentningen står i mineKampeOtherFormats.js.
  */
 import { DateTime } from 'luxon';
+import { leagueScoreText } from './ligaStandings.js';
 
 /** "YYYY-MM-DD" for i dag i lokal tid. */
 export function localTodayYmd(now = new Date()) {
@@ -104,7 +105,8 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
     const t1 = String(lm.team1_id || '');
     const t2 = String(lm.team2_id || '');
     const mine = myTeamIds.has(t1) ? t1 : myTeamIds.has(t2) ? t2 : null;
-    if (!mine) continue;
+    // At sidde over er ikke en kamp.
+    if (!mine || !lm.team2_id) continue;
     const team = myTeamByLeague.get(String(lm.league_id));
     const league = team?.leagues;
     const oppId = mine === t1 ? t2 : t1;
@@ -112,7 +114,8 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
     const leagueName = league?.name || 'Liga';
     const round = lm.round_number ?? '?';
     if (lm.status === 'pending') {
-      if (league?.status === 'completed') continue;
+      // I "alle mod alle" ligger alle runder klar fra start. Kun den runde, I er i, kan spilles nu.
+      if (league?.status === 'completed' || Number(lm.round_number) > (Number(league?.current_round) || Infinity)) continue;
       leaguesWithPending.add(String(lm.league_id));
       upcoming.push({
         key: `lm-${lm.id}`,
@@ -135,7 +138,7 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
         kind: 'liga',
         id: lm.league_id,
         result,
-        score: lm.score_text ? String(lm.score_text) : `Runde ${round}`,
+        score: lm.score_text ? leagueScoreText(lm.score_text, result === 'win') : 'Ikke spillet',
         meta: ['Liga', leagueName, opp ? `mod ${opp}` : null].filter(Boolean).join(' · '),
         sortKey: String(lm.created_at || ''),
       });

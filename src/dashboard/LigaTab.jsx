@@ -20,23 +20,17 @@ import { KampeListHead, KampeListSkeleton } from '../components/kampe/KampeListP
 import { KampeDetailState } from '../components/kampe/KampeDetailState';
 import { ErrorState } from '../components/ScreenState';
 import { LigaTilmeldScreen } from './LigaTilmeldScreen';
-import { assignDivisionsByElo } from '../lib/ligaStandings';
+import { leagueRanking, leagueTeamRank } from '../lib/ligaSchedule';
 import {
-  buildInitialLeagueMatches,
-  buildNextLeagueRound,
-  divisionGroupsFromTeams,
-  leagueRanking,
-  leagueTeamRank,
-  resolveLigaMatchSystem,
-} from '../lib/ligaSchedule';
+  completeLeague, reportLeagueMatch, resultSavedText, startLeague, startLeagueQuestion, undoLeagueStart, withdrawLeagueTeam,
+} from '../lib/ligaRun';
+import { countLabel } from '../lib/danishCount';
 import { leagueRegionLabel } from '../lib/appRegions';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
-import { notifyLeagueStarted } from '../lib/notifyKampeEntityStarted';
-import { notifyLeagueResult, notifyLeagueRoundReady } from '../lib/leagueNotices';
 import { useLiveRefetch } from '../lib/useLiveRefetch';
-import { sendPushNotificationsForUsers } from '../lib/notifications';
+import { sendMatchNoticePushes, sendPushNotificationsForUsers } from '../lib/notifications';
 import { CreateLeagueForm } from './CreateLeagueForm';
 import { CreatedLeagueReceipt } from './CreatedLeagueReceipt';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
@@ -52,6 +46,8 @@ import {
   KAMPE_FORMAT_PADEL,
 } from '../lib/kampeDetailRoutes';
 
+/** Nogen kom først: holdet er allerede væk, eller ligaen er startet imens. */
+const GONE_OR_STARTED = 'Holdet er allerede afmeldt, eller ligaen er lige gået i gang.';
 
 function leagueIdsForListPaint(lgList, view, myTeamMap, focusId) {
   const ids = new Set();
@@ -117,7 +113,7 @@ export function LigaTab({
   const embedDetailRoute = embedInKampe ? parseKampeDetailRoute(location.pathname) : null;
   const embedDetailLeagueId = embedDetailRoute?.kind === 'liga' ? embedDetailRoute.id : null
   const embedDetailLeagueIdRef = useRef(embedDetailLeagueId)
-  embedDetailLeagueIdRef.current = embedDetailLeagueId;;
+  embedDetailLeagueIdRef.current = embedDetailLeagueId;
   const embedLigaSub = embedDetailRoute?.kind === 'liga' ? embedDetailRoute.sub : null;
   const embedTeamId = embedLigaSub && typeof embedLigaSub === 'object' && embedLigaSub.team
     ? String(embedLigaSub.team)
@@ -218,8 +214,12 @@ export function LigaTab({
   const [profileTeamLeagueId, setProfileTeamLeagueId] = useState(null);
   const [createdLeagueReceipt, setCreatedLeagueReceipt] = useState(null);
 
+  // Hentes der to gange lige efter hinanden, må det ældste svar ikke lægge sig oven på det nyeste.
+  const loadNoRef = useRef(0);
   const load = useCallback(async () => {
     if (!user?.id) return;
+    const loadNo = ++loadNoRef.current;
+    const isOld = () => loadNo !== loadNoRef.current;
     // Kun første gang vises "Indlæser…". Bagefter bliver siden stående, mens der hentes nyt.
     if (!hasListRef.current) setLoading(true);
     setRosterLoading(false);
@@ -242,11 +242,13 @@ export function LigaTab({
         if (extraErr) console.warn('liga focus league:', extraErr.message);
         else if (extra) lgList.unshift(extra);
       }
+      if (isOld()) return;
       setLeagues(lgList);
 
       const creatorIds = [...new Set(lgList.map((l) => l.created_by).filter(Boolean))];
       if (creatorIds.length > 0) {
         const creatorProfiles = await fetchProfilesByIdMap(creatorIds.map(String));
+        if (isOld()) return;
         setCreatorProfilesByUserId(creatorProfiles);
         const areaMap = {};
         for (const [id, profile] of Object.entries(creatorProfiles)) {
@@ -259,7 +261,9 @@ export function LigaTab({
       }
 
       const myTeams = teamsRes.data || [];
-      setPendingInvites(myTeams.filter(t => t.player2_id === user.id && t.status === 'pending'));
+      // Er ligaen gået i gang, kan man ikke sige ja længere.
+      const openIds = new Set(lgList.filter((l) => l.status === 'registration').map((l) => l.id));
+      setPendingInvites(myTeams.filter((t) => t.player2_id === user.id && t.status === 'pending' && openIds.has(t.league_id)));
       const myTeamMap = {};
       for (const t of myTeams) {
         if (t.status === 'ready' || t.player1_id === user.id) myTeamMap[t.league_id] = t;
@@ -281,6 +285,7 @@ export function LigaTab({
         needed.length ? fetchRowsInChunks(supabase, 'league_teams', 'league_id', needed) : Promise.resolve([]),
         matchIds.length ? fetchRowsInChunks(supabase, 'league_matches', 'league_id', matchIds) : Promise.resolve([]),
       ]);
+      if (isOld()) return;
       const { tMap, allMap } = groupLeagueTeamRows(teamRows);
       setTeamsByLeague(tMap);
       setAllTeamsByLeague(allMap);
@@ -290,10 +295,11 @@ export function LigaTab({
       markScreenLoaded(cacheKey);
     } catch (e) {
       console.error(e);
+      if (isOld()) return;
       if (hasListRef.current) showToast(REFRESH_FAILED_TOAST);
       else setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!isOld()) setLoading(false);
     }
   }, [
     user?.id, showToast, cacheKey, setLeagues, setCreatorProfilesByUserId, setCreatorAreasByUserId,
@@ -490,15 +496,17 @@ export function LigaTab({
       setSelectedPartner(null);
       await load();
     } catch (e) {
-      showToast(e.message.includes('unique') ? 'En af spillerne er allerede tilmeldt denne liga.' : mapUserFacingError(e));
+      showToast(mapUserFacingError(e), 'error');
+      void load();
     } finally { setBusyId(null); }
   };
 
   const acceptInvite = async (team) => {
     setBusyId(team.id + '-accept');
     try {
-      const { error } = await supabase.from('league_teams').update({ status: 'ready' }).eq('id', team.id);
+      const { data: rows, error } = await supabase.from('league_teams').update({ status: 'ready' }).eq('id', team.id).select('id');
       if (error) throw error;
+      if (!rows?.length) throw new Error('Holdet er ikke længere tilmeldt ligaen.');
       // Først nu tæller holdet som klar, så det er her, ligaen kan blive fuld.
       void maybeNotifyLeagueFull(team.league_id);
       const acceptTitle = 'Invitation accepteret! 🎾';
@@ -522,7 +530,7 @@ export function LigaTab({
       }
       showToast('Du har accepteret invitationen! 🎾');
       await load();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
+    } catch (e) { showToast(mapUserFacingError(e), 'error'); void load(); }
     finally { setBusyId(null); }
   };
 
@@ -576,9 +584,9 @@ export function LigaTab({
     if (!ok) return;
     setBusyId(leagueId + '-leave');
     try {
-      const { error } = await supabase.from('league_teams').delete().eq('id', myTeam.id);
+      const { data: rows, error } = await supabase.from('league_teams').delete().eq('id', myTeam.id).select('id');
       if (error) throw error;
-      showToast('Hold afmeldt.');
+      showToast(rows?.length ? 'Hold afmeldt.' : GONE_OR_STARTED);
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -599,9 +607,9 @@ export function LigaTab({
     if (!ok) return;
     setBusyId(team.id + '-kick');
     try {
-      const { error } = await supabase.from('league_teams').delete().eq('id', team.id);
+      const { data: rows, error } = await supabase.from('league_teams').delete().eq('id', team.id).select('id');
       if (error) throw error;
-      showToast('Hold fjernet fra ligaen.');
+      showToast(rows?.length ? 'Hold fjernet fra ligaen.' : GONE_OR_STARTED);
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
     finally { setBusyId(null); }
@@ -613,32 +621,38 @@ export function LigaTab({
     if (msg) showToast(msg);
   };
 
-  /** Resultatet tæller med det samme og kan kun rettes af admin, så der spørges én gang til. */
-  const reportResult = async (match, winner, score) => {
+  /** Databasen gør arbejdet og skriver beskederne. Her sendes de til telefonerne, og siden hentes igen. */
+  const runLeagueStep = async (busyKey, request, doneText) => {
+    setBusyId(busyKey);
+    try {
+      const done = await request();
+      void sendMatchNoticePushes(done.notices);
+      showToast(doneText(done), 'success');
+      await load();
+      return true;
+    } catch (e) {
+      showToast(e?.message || 'Noget gik galt. Prøv igen.', 'error');
+      // En anden kom først, eller planen er lagt om: vis, hvordan det ser ud nu.
+      if (e?.code && e.code !== 'net') await load();
+      return !e?.code || e.code === 'net' ? false : null;
+    } finally { setBusyId(null); }
+  };
+
+  /** Resultatet tæller med det samme, så der spørges én gang til. Uden score får holdet sejren uden kamp. */
+  const reportResult = async (match, winner, score, { correct = false } = {}) => {
     const ok = await ask({
-      message: `${winner.name} vandt ${score}. Resultatet kan ikke ændres bagefter. Er det rigtigt?`,
+      message: score ? `${winner.name} vandt ${score}. Er det rigtigt?` : `${winner.name} får sejren, uden at kampen bliver spillet. Er det rigtigt?`,
       confirmLabel: 'Ja, gem',
       cancelLabel: 'Ret',
     });
     if (!ok) return;
-    setBusyId(match.id);
-    try {
-      const { error } = await supabase.from('league_matches').update({
-        winner_id: winner.id,
-        score_text: score || null,
-        status: 'reported',
-        reported_by: user.id,
-      }).eq('id', match.id);
-      if (error) throw error;
-      const league = leagues.find((l) => l.id === match.league_id);
-      const loserId = match.team1_id === winner.id ? match.team2_id : match.team1_id;
-      const loser = (allTeamsByLeague[match.league_id] || []).find((t) => t.id === loserId);
-      if (league && loser) void notifyLeagueResult({ league, match, winner, loser, score, reportedBy: user.id });
-      showToast('Resultatet er gemt.', 'success');
-      setReportingMatch(null);
-      await load();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
+    const done = await runLeagueStep(
+      match.id,
+      () => reportLeagueMatch(supabase, { matchId: match.id, winnerId: winner.id, score, correct }),
+      (saved) => (correct ? 'Resultatet er rettet.' : resultSavedText(match.round_number, saved)),
+    );
+    // Er nettet væk, bliver vinduet stående med det, man har tastet.
+    if (done !== false) setReportingMatch(null);
   };
 
   const createLeague = async (row) => {
@@ -653,134 +667,56 @@ export function LigaTab({
     finally { setBusyId(null); }
   };
 
-  const startLeague = async (league) => {
+  const askStartLeague = async (league) => {
     const teams = teamsByLeague[league.id] || [];
-    if (teams.length < 2) { showToast('Mindst 2 hold kræves for at starte.'); return; }
-    const system = resolveLigaMatchSystem(league);
+    if (teams.length < 2) { showToast('Der skal være mindst 2 hold, hvor begge har sagt ja.'); return; }
     const ok = await ask({
-      message: system === 'round_robin'
-        ? `Start "${league.name}"? Der kan ikke komme flere hold med bagefter, og alle kampe bliver lagt med det samme.`
-        : `Start "${league.name}"? Der kan ikke komme flere hold med bagefter, og runde 1 bliver lagt med det samme.`,
+      message: startLeagueQuestion(league, allTeamsByLeague[league.id] || teams),
       confirmLabel: 'Ja, start',
     });
     if (!ok) return;
-    setBusyId(league.id + '-start');
-    try {
-      const numDiv = Math.min(Number(league.num_divisions) || 1, teams.length);
-      let teamsWithDiv = teams.map(t => ({ ...t, division: Number(t.division) || 1 }));
-      if (numDiv > 1) {
-        const divMap = assignDivisionsByElo(teams, numDiv);
-        teamsWithDiv = teams.map(t => ({ ...t, division: divMap.get(t.id) || 1 }));
-        await Promise.all([...divMap].map(([teamId, d]) =>
-          supabase.from('league_teams').update({ division: d }).eq('id', teamId)));
-      }
-      const groups = divisionGroupsFromTeams(teamsWithDiv, numDiv);
-      const { rows, totalRounds } = buildInitialLeagueMatches({
-        league,
-        teamsByDivision: groups,
-      });
-      if (!rows.length) {
-        showToast('Kunne ikke generere kampe — tjek at hver division har mindst 2 hold.');
-        return;
-      }
-      const { error: mErr } = await supabase.from('league_matches').insert(rows);
-      if (mErr) throw mErr;
-      const { error: uErr } = await supabase.from('leagues').update({ status: 'active', current_round: 1, total_rounds: totalRounds }).eq('id', league.id);
-      if (uErr) throw uErr;
-      void notifyLeagueStarted(league, user.id);
-      showToast(
-        system === 'round_robin'
-          ? `Ligaen er startet. Alle ${totalRounds} runder er lagt.`
-          : `Ligaen er startet. Runde 1 af ${totalRounds} er klar.`,
-        'success',
-      );
-      await load();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
+    await runLeagueStep(
+      league.id + '-start',
+      () => startLeague(supabase, league.id, teams.length),
+      ({ rounds }) => `Ligaen er startet. Der er ${countLabel(rounds, 'runde', 'runder')}.`,
+    );
   };
 
-  const nextRound = async (league) => {
-    const teams = teamsByLeague[league.id] || [];
-    const allMatches = matchesByLeague[league.id] || [];
-    const pending = allMatches.filter(m => m.round_number === league.current_round && m.status === 'pending');
-    if (pending.length > 0) {
-      showToast(`${pending.length} kamp${pending.length > 1 ? 'e' : ''} mangler stadig resultat i runde ${league.current_round}.`);
-      return;
-    }
-    const totalRounds = league.total_rounds;
-    if (totalRounds && league.current_round >= totalRounds) {
-      const ok = await ask({
-        message: `Alle ${totalRounds} planlagte runder er spillet! Afslut ligaen nu?`,
-        confirmLabel: 'Ja, afslut',
-      });
-      if (ok) await completeLeague(league, { skipConfirm: true });
-      return;
-    }
-    const round = (Number(league.current_round) || 1) + 1;
-    const numDiv = Math.min(Number(league.num_divisions) || 1, teams.length);
-    const groups = divisionGroupsFromTeams(teams, numDiv);
-    const plan = buildNextLeagueRound({
-      league,
-      teamsByDivision: groups,
-      allMatches,
+  const askUndoStart = async (league) => {
+    const ok = await ask({
+      message: `Fortryd starten af "${league.name}"? Kampene bliver slettet, og der åbnes for tilmelding igen.`,
+      confirmLabel: 'Ja, fortryd',
+      danger: true,
     });
-
-    if (plan.done) {
-      const doneMsg = plan.reason === 'champion'
-        ? 'Knockout er færdig — der er en vinder. Vil du afslutte ligaen og låse resultatet?'
-        : plan.reason === 'no_pairings'
-          ? 'Der er ingen gyldige kampe tilbage.\n\nVil du afslutte ligaen og låse ranglisten?'
-          : `Programmet er færdigt.\n\nVil du afslutte ligaen nu?`;
-      const ok = await ask({ message: doneMsg, confirmLabel: 'Ja, afslut' });
-      if (ok) await completeLeague(league, { skipConfirm: true });
-      return;
-    }
-
-    const okGen = await ask({
-      message: plan.advanceOnly
-        ? `Gå videre til runde ${round}${totalRounds ? ` af ${totalRounds}` : ''}?`
-        : `Lav runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} ud fra stillingen nu?`,
-      confirmLabel: plan.advanceOnly ? 'Ja, videre' : 'Ja, lav runden',
-    });
-    if (!okGen) return;
-    setBusyId(league.id + '-next');
-    try {
-      if (!plan.advanceOnly && Array.isArray(plan.rows) && plan.rows.length > 0) {
-        const { error: mErr } = await supabase.from('league_matches').insert(plan.rows);
-        if (mErr) throw mErr;
-      }
-      const { error: uErr } = await supabase.from('leagues').update({ current_round: round }).eq('id', league.id);
-      if (uErr) throw uErr;
-      void notifyLeagueRoundReady({ league, teams, round, actorUserId: user.id });
-      showToast(`Runde ${round}${totalRounds ? ` af ${totalRounds}` : ''} er klar. Holdene har fået besked.`, 'success');
-      await load();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
+    if (!ok) return;
+    await runLeagueStep(league.id + '-undo', () => undoLeagueStart(supabase, league.id), () => 'Ligaen er åben for tilmelding igen.');
   };
 
-  const completeLeague = async (league, opts = {}) => {
-    if (!opts.skipConfirm) {
-      const ok = await ask({
-        message: `Afslut "${league.name}"? Ranglisten låses.`,
-        confirmLabel: 'Ja, afslut',
-        danger: true,
-      });
-      if (!ok) return;
-    }
-    setBusyId(league.id + '-complete');
-    try {
-      const nowIso = new Date().toISOString();
-      const { error } = await supabase
-        .from('leagues')
-        .update({ status: 'completed', completed_at: nowIso, updated_at: nowIso })
-        .eq('id', league.id);
-      if (error) throw error;
-      showToast('Liga afsluttet!');
-      const { notifyLeagueCompleted } = await import('../lib/notifyKampeEntityComplete');
-      void notifyLeagueCompleted(league, user.id);
-      await load();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
+  const askCompleteLeague = async (league) => {
+    const missing = (matchesByLeague[league.id] || []).filter((m) => m.status === 'pending').length;
+    const ok = await ask({
+      message: `Afslut "${league.name}" nu? ${missing > 0
+        ? `${countLabel(missing, 'kamp', 'kampe')} mangler et resultat og bliver ikke spillet. ` : ''}Stillingen bliver stående, som den er.`,
+      confirmLabel: 'Ja, afslut',
+      danger: true,
+    });
+    if (!ok) return;
+    await runLeagueStep(league.id + '-complete', () => completeLeague(supabase, league.id), () => 'Ligaen er afsluttet.');
+  };
+
+  /** Et hold trækker sig, mens ligaen er i gang: spillede kampe bliver stående, resten går til modstanderne. */
+  const askWithdrawTeam = async (league, team, mine) => {
+    const ok = await ask({
+      message: `${mine ? `Træk ${team.name} fra` : `Tag ${team.name} ud af`} "${league.name}"? De kampe, ${mine ? 'I' : 'holdet'} mangler, tæller som sejre til de andre hold. Det kan ikke fortrydes.`,
+      confirmLabel: mine ? 'Ja, træk holdet' : 'Ja, tag holdet ud',
+      danger: true,
+    });
+    if (!ok) return;
+    await runLeagueStep(
+      league.id + '-withdraw',
+      () => withdrawLeagueTeam(supabase, team.id),
+      () => (mine ? 'I har trukket jer fra ligaen.' : `${team.name} er taget ud af ligaen.`),
+    );
   };
 
   /** Slet liga: opretteren under tilmelding, admin altid. Holdene får besked først. */
@@ -1072,9 +1008,10 @@ export function LigaTab({
               onLeaveLeague={() => leaveLeague(selectedLeague.id)}
               onKickTeam={kickTeam}
               onTeamProfile={(t, opts) => openLigaTeamProfile(selectedLeague.id, t, opts)}
-              onStartLeague={() => startLeague(selectedLeague)}
-              onNextRound={() => nextRound(selectedLeague)}
-              onCompleteLeague={() => completeLeague(selectedLeague)}
+              onStartLeague={() => askStartLeague(selectedLeague)}
+              onUndoStart={() => askUndoStart(selectedLeague)}
+              onCompleteLeague={() => askCompleteLeague(selectedLeague)}
+              onWithdraw={() => askWithdrawTeam(selectedLeague, myTeam, true)}
               onDeleteLeague={isAdmin || (isCreator && selectedLeague.status === 'registration') ? () => deleteLeague(selectedLeague) : undefined}
               reportingMatch={reportingMatch}
               setReportingMatch={setReportingMatch}
@@ -1122,6 +1059,8 @@ export function LigaTab({
           userName={user.full_name || user.name || 'Spiller'}
           userAvatar={user.avatar}
           canWriteTeamChat={isAdmin || Boolean(myTeamByLeague[activeProfileLeagueId])}
+          onWithdraw={isAdmin ? (league) => askWithdrawTeam(league, activeProfileTeam, false) : null}
+          busy={typeof busyId === 'string' && busyId.endsWith('-withdraw')}
           showToast={showToast}
         />
       ) : null}

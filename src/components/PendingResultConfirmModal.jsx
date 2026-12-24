@@ -38,7 +38,8 @@ export function PendingResultConfirmModal({ user, showToast }) {
   const ask = useConfirm();
   const [pending, setPending] = useState([]); // [{ result, match, submitterName }]
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // Fejlen hører til ét resultat og følger ikke med over på det næste.
+  const [failed, setFailed] = useState({ id: null, text: '' });
   const [dismissedIds, setDismissedIds] = useState(() => new Set());
   const reloadRef = useRef(null);
 
@@ -207,6 +208,7 @@ export function PendingResultConfirmModal({ user, showToast }) {
 
   const { result, match, submitterName } = current;
   const totalCount = visible.length;
+  const setError = (text) => setFailed({ id: result.id, text });
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -265,7 +267,7 @@ export function PendingResultConfirmModal({ user, showToast }) {
           console.warn('notify admins on modal reject:', notifyErr?.message || notifyErr);
         },
       });
-      if (rejection.ok) showToast?.(REJECT_RESULT_TOAST, 'info');
+      showToast?.(rejection.ok ? REJECT_RESULT_TOAST : rejection.reason, 'info');
 
       await load();
     } catch (e) {
@@ -304,7 +306,7 @@ export function PendingResultConfirmModal({ user, showToast }) {
         team1Names={teamFirstNames(t1, 'Hold 1')}
         team2Names={teamFirstNames(t2, 'Hold 2')}
         busy={busy}
-        error={error}
+        error={failed.id === result.id ? failed.text : ''}
         guestMatch={hasGuest(current.players)}
         note={totalCount > 1 ? `Du har ${totalCount} resultater, der venter på svar. Det næste kommer bagefter.` : ''}
         onConfirm={handleConfirm}

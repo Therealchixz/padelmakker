@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  RotateCcw,
   MessageCircle,
   Share2,
   UserMinus,
@@ -19,7 +20,7 @@ import {
  *   chatLabel?: string, joined?: boolean, joinedLabel?: string, joinedPending?: boolean, status?: string | null,
  *   showShare?: boolean, shareLabel?: string, onShare?: (() => void) | null, onAddToCalendar?: (() => void) | null,
  *   showLeave?: boolean, onLeave?: (() => void) | null, leaveLabel?: string, leaveBusy?: boolean,
- *   onNotPlayed?: (() => void) | null, extraAction?: import('react').ReactNode,
+ *   onNotPlayed?: (() => void) | null, onUndoStart?: (() => void) | null, extraAction?: import('react').ReactNode,
  * }} props
  */
 export function MatchDetailActionCard({
@@ -43,13 +44,14 @@ export function MatchDetailActionCard({
   leaveLabel = 'Afmeld mig',
   leaveBusy = false,
   onNotPlayed = null,
+  onUndoStart = null,
   extraAction = null,
 }) {
   const showJoinedBlock = joined && status !== 'completed';
   const showCalendar = showJoinedBlock && typeof onAddToCalendar === 'function';
   const showShareBtn = showJoinedBlock && showShare && typeof onShare === 'function';
   const hasCard =
-    canUseMatchChat || showJoinedBlock || showLeave || onNotPlayed || extraAction;
+    canUseMatchChat || showJoinedBlock || showLeave || onNotPlayed || onUndoStart || extraAction;
 
   if (!hasCard) return null;
 
@@ -118,6 +120,13 @@ export function MatchDetailActionCard({
         >
           <UserMinus size={16} aria-hidden />
           {leaveLabel}
+        </button>
+      ) : null}
+
+      {onUndoStart ? (
+        <button type="button" className="pm-kd-action-leave pm-kd-action-leave--quiet" onClick={onUndoStart} disabled={leaveBusy}>
+          <RotateCcw size={16} aria-hidden />
+          Fortryd start
         </button>
       ) : null}
 
