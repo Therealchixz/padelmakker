@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppModal } from './AppModal';
 import { ResultatSvar } from './kampe/ResultatSvar';
 import { supabase } from '../lib/supabase';
@@ -18,6 +18,7 @@ import {
   rejectPadelMatchResult,
 } from '../lib/resolvePadelMatchResult';
 import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes.js';
+import { parseProposalFocusId } from '../lib/playIntentUtils.js';
 
 /**
  * Globalt pop-up som tvinger brugeren til at forholde sig til ubekræftede
@@ -35,6 +36,7 @@ import { buildKampe2v2DetailPath } from '../lib/kampeDetailRoutes.js';
  */
 export function PendingResultConfirmModal({ user, showToast }) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const ask = useConfirm();
   const [pending, setPending] = useState([]); // [{ result, match, submitterName }]
   const [busy, setBusy] = useState(false);
@@ -204,7 +206,9 @@ export function PendingResultConfirmModal({ user, showToast }) {
   const visible = pending.filter((p) => !dismissedIds.has(p.result.id));
   const current = visible[0];
 
-  if (!current) return null;
+  // Kommer man fra mailen eller beskeden "I er 4", svarer man på dét først. Ellers lå
+  // "Bekræft resultat" for en gammel kamp øverst, og man kunne godkende det forkerte.
+  if (parseProposalFocusId(search) || !current) return null;
 
   const { result, match, submitterName } = current;
   const totalCount = visible.length;

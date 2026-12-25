@@ -1,8 +1,9 @@
 // Supabase Edge Function: send-match-emails
 // Kun de vigtigste mails (ejeren 22. dec. 2026): ens egen kamp er aflyst eller
 // ændret, dagen før man skal spille, en personlig invitation til en kamp, og den
-// første besked fra en ny spiller. Tilmeldinger, kamp-chat, resten af en samtale og
-// resultater er kun notifikationer.
+// første besked fra en ny spiller. Siden 25. dec. 2026 også de to ting, der venter på
+// ens svar: et kampforslag ("I er 4") og en spiller, der beder om en plads i ens kamp.
+// Tilmeldinger, kamp-chat, resten af en samtale og resultater er kun notifikationer.
 //
 // Kører hvert 5. minut (cron send-match-emails). Hvem der skal have hvad,
 // afgøres i databasen (get_due_match_emails): kun ulæste nyheder, samlet i én
@@ -12,7 +13,15 @@
 // Body (valgfri): { "dryRun": true } returnerer hvad der VILLE blive sendt.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { buildMatchMail, type MatchMail, type MatchMailDm, type MatchMailInvite, type MatchMailItem } from "./content.ts";
+import {
+  buildMatchMail,
+  type MatchMail,
+  type MatchMailAsk,
+  type MatchMailDm,
+  type MatchMailInvite,
+  type MatchMailItem,
+  type MatchMailProposal,
+} from "./content.ts";
 
 const CVR = "46403193";
 // Lidt under cron-intervallet: to kørsler oven i hinanden kan ikke sende samme mail.
@@ -26,6 +35,8 @@ type Row = {
   items: MatchMailItem[] | null;
   invites: MatchMailInvite[] | null;
   dms: MatchMailDm[] | null;
+  proposals: MatchMailProposal[] | null;
+  asks: MatchMailAsk[] | null;
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -102,6 +113,8 @@ Deno.serve(async (req: Request) => {
         user_id: r.user_id,
         verified: r.verified,
         items: (r.items || []).map((i) => i.type),
+        proposals: (r.proposals || []).length,
+        asks: (r.asks || []).length,
         invites: (r.invites || []).length,
         dms: (r.dms || []).length,
       })),
@@ -135,6 +148,8 @@ Deno.serve(async (req: Request) => {
     const mail = buildMatchMail(
       {
         items: row.items || [],
+        proposals: row.proposals || [],
+        asks: row.asks || [],
         invites: row.invites || [],
         dms: row.dms || [],
         firstName: row.first_name,

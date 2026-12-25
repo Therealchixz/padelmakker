@@ -58,7 +58,7 @@ export function EmailUnsubscribePage() {
     <AuthShell title="Vil du afmelde?">
       <p className="pm-auth-afmeld">
         {omKampe
-          ? 'Så får du ikke mail, når en af dine kampe bliver aflyst eller ændret, dagen før du skal spille, eller når en spiller inviterer dig eller skriver til dig for første gang. Du kan altid slå det til igen inde i PadelMakker.'
+          ? 'Så får du ikke mail, når en af dine kampe bliver aflyst eller ændret, dagen før du skal spille, når en kamp venter på dit svar, eller når en spiller inviterer dig eller skriver til dig for første gang. Du kan altid slå det til igen inde i PadelMakker.'
           : 'Så holder vi op med at sende dig mail om nye kampe og makkere i dit område. Du kan stadig bruge appen som før, og du kan altid slå det til igen inde i PadelMakker.'}
       </p>
       {state === 'error' ? (
