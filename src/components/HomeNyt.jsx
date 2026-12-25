@@ -22,7 +22,7 @@ function NytIcon({ faces, icon }) {
   return <span className="pm-nyt-ikon" aria-hidden><Icon size={19} /></span>;
 }
 
-/** "Nyt fra banen" på Hjem: kampe, resultater, turneringer og ligaer i ét hvidt kort. */
+/** "Nyt på PadelMakker" på Hjem: kampe, resultater, turneringer, ligaer og nye spillere i ét hvidt kort. */
 export function HomeNyt({ rows, onOpen }) {
   const [count, setCount] = useState(FIRST);
   if (rows.length === 0) return null;
@@ -30,7 +30,7 @@ export function HomeNyt({ rows, onOpen }) {
   return (
     <section className="pm-home-section pm-tour-scroll-anchor" aria-labelledby="pm-home-nyt-title" data-tour="home-latest-activity">
       <div className="pm-home-section-head pm-home-section-head--ro">
-        <h2 id="pm-home-nyt-title" className="pm-home-h">Nyt fra banen</h2>
+        <h2 id="pm-home-nyt-title" className="pm-home-h">Nyt på PadelMakker</h2>
       </div>
       <div className="pm-nyt-kort">
         <ul>

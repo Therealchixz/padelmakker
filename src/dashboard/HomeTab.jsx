@@ -24,7 +24,7 @@ import { dayAndTimeDa, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/mat
 import { NYT_MIN, pickNyt } from '../lib/homeNyt';
 import { fetchDmHiddenUserIds } from '../lib/userModeration';
 import { matchPlayerActions } from '../lib/matchLifecycle';
-import { otherRegionLabel, regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
+import { canonicalAppRegion, otherRegionLabel, regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { createNotification } from '../lib/notifications';
 import { joinAnswerNotice } from '../lib/matchJoinNotice';
@@ -499,22 +499,27 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     });
     try {
       const today = copenhagenTodayYmd();
+      const myRegion = canonicalAppRegion(user.area);
+
+      const newPlayers = () => supabase.from('profiles')
+        .select('id, full_name, name, avatar, area, city, level, created_at').eq('is_banned', false).neq('id', user.id)
+        .order('created_at', { ascending: false }).limit(20);
 
       // Round 1: alle primære queries i parallel
       const [
         eloRes, completedAmRes, completedLigaRes,
-        openMatchRes, regAmRes, newLigaRes, newPlayersRes, hiddenRes,
+        openMatchRes, regAmRes, newLigaRes, newPlayersRes, nearPlayersRes, hiddenRes,
       ] = await Promise.allSettled([
         supabase.from('elo_history')
-          .select('user_id, result, change, old_rating, new_rating, date, created_at, match_id, profiles(full_name, name, avatar)')
+          .select('user_id, result, change, old_rating, new_rating, date, created_at, match_id, profiles(full_name, name, avatar, area)')
           .neq('change', 0).not('change', 'is', null).neq('result', 'adjustment')
           .order('created_at', { ascending: false, nullsFirst: false }).limit(100),
         supabase.from('americano_tournaments')
           // Dem, der kun er for de inviterede, står ikke i aktiviteten for alle.
-          .select('id, name, tournament_date, updated_at, format, points_per_match').eq('status', 'completed').not('is_public', 'is', false)
+          .select('id, name, tournament_date, updated_at, format, points_per_match, creator_id').eq('status', 'completed').not('is_public', 'is', false)
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('leagues')
-          .select('id, name, updated_at, points_win, points_draw, points_loss, match_system').eq('status', 'completed')
+          .select('id, name, updated_at, points_win, points_draw, points_loss, match_system, region').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('matches')
           .select('id, creator_id, date, time, time_end, court_name, level_range, created_at').eq('status', 'open')
@@ -524,15 +529,15 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .gte('tournament_date', today)
           .order('created_at', { ascending: false }).limit(5),
         supabase.from('leagues')
-          .select('id, name, status, created_at').in('status', ['registration', 'active'])
+          .select('id, name, status, created_at, region').in('status', ['registration', 'active'])
           .order('created_at', { ascending: false }).limit(5),
-        supabase.from('profiles')
-          .select('id, full_name, name, avatar, area, city, level, created_at').eq('is_banned', false).neq('id', user.id)
-          .order('created_at', { ascending: false }).limit(NYT_MIN * 2),
+        newPlayers(),
+        // Ens egen region for sig: de kan være nye uden at være blandt de nyeste i landet.
+        myRegion ? newPlayers().eq('area', myRegion) : Promise.resolve({ data: [] }),
         fetchDmHiddenUserIds(user.id),
       ]);
       const round1Results = {
-        eloRes, completedAmRes, completedLigaRes, openMatchRes, regAmRes, newLigaRes, newPlayersRes,
+        eloRes, completedAmRes, completedLigaRes, openMatchRes, regAmRes, newLigaRes, newPlayersRes, nearPlayersRes,
       };
       // Databasen svarer med { error } i stedet for at kaste, så begge dele tæller som fejl.
       const failed = Object.entries(round1Results)
@@ -556,6 +561,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const creatorIds     = [...new Set([
         ...openMatches.map(m => m.creator_id),
         ...regAm.map(t => t.creator_id),
+        ...completedAm.map(t => t.creator_id),
       ].filter(Boolean))];
       const openMatchIds   = openMatches.map(m => m.id);
       const regAmIds       = regAm.map(t => t.id);
@@ -620,11 +626,14 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         const mInfo = matchMap[row.match_id];
         groupedFeed.push({
           type: 'match_group', match_id: row.match_id, created_at: row.created_at,
-          players: sameMatch.map(r => ({ id: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'Spiller', avatar: r.profiles?.avatar || '🎾', change: Number(r.change), win: r.result === 'win' })),
+          players: sameMatch.map(r => ({ id: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'Spiller', avatar: r.profiles?.avatar || '🎾', area: r.profiles?.area, change: Number(r.change), win: r.result === 'win' })),
           score: mInfo?.results?.score_display || '—', winner: mInfo?.results?.match_winner,
           court: mInfo?.details?.court_name || 'Bane',
         });
       });
+
+      const pMap = {};
+      (creatorProfilesRes.value?.data || []).forEach(p => { pMap[p.id] = p; });
 
       // Americano afsluttede
       const amMatches = amMatchesRes.value?.data || [];
@@ -642,6 +651,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           shared: winners.length > 1,
           tournamentName: t.name,
           tournamentId: t.id,
+          area: pMap[t.creator_id]?.area,
           winnerEloChange: winners.length > 1 ? null : amEloByTournamentUser[`${t.id}:${winners[0].userId}`] ?? null,
           created_at: t.updated_at || t.tournament_date,
         };
@@ -656,12 +666,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         // Samme regler som ligaens egen tabel, så forsiden ikke kårer en anden vinder.
         const standings = leagueRanking(l, lTeams, lMs);
         if (!standings.length) return null;
-        return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, champion: standings[0], created_at: l.updated_at };
+        return { type: 'liga_completed', leagueId: l.id, leagueName: l.name, area: l.region, champion: standings[0], created_at: l.updated_at };
       }).filter(Boolean);
 
       // Åbne kampe
-      const pMap = {};
-      (creatorProfilesRes.value?.data || []).forEach(p => { pMap[p.id] = p; });
       const openPlayersByMatch = {};
       (openMatchPlayersRes.value?.data || []).forEach((pl) => {
         if (!openPlayersByMatch[pl.match_id]) openPlayersByMatch[pl.match_id] = [];
@@ -683,7 +691,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           matchId: m.id,
           creatorName: p.full_name || p.name || 'En spiller',
           creatorAvatar: p.avatar || null,
-          creatorArea: p.area || '',
+          area: p.area || '',
           place: openMatchLocationChipLabel(court, p.area),
           creatorId: m.creator_id,
           date: m.date,
@@ -716,6 +724,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           date: t.tournament_date,
           time: t.time_slot,
           location,
+          area: creatorArea,
           slots: t.player_slots,
           participants: regCounts[t.id] || 0,
           created_at: t.created_at,
@@ -733,18 +742,19 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         const key = `${r.user_id}-${milestone}`;
         if (seenMilestones.has(key)) continue;
         seenMilestones.add(key);
-        milestoneItems.push({ type: 'elo_milestone', userId: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'En spiller', avatar: r.profiles?.avatar || '🎾', milestone, created_at: r.created_at });
+        milestoneItems.push({ type: 'elo_milestone', userId: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'En spiller', avatar: r.profiles?.avatar || '🎾', area: r.profiles?.area, milestone, created_at: r.created_at });
         if (milestoneItems.length >= 3) break;
       }
 
       // Nye/aktive ligaer
       const lgTeamCounts = {};
       (newLgTeamsRes.value?.data || []).forEach(t => { lgTeamCounts[t.league_id] = (lgTeamCounts[t.league_id] || 0) + 1; });
-      const leagueNewFeed_ = newLiga.map(l => ({ type: 'league_new', leagueId: l.id, leagueName: l.name, status: l.status, teamCount: lgTeamCounts[l.id] || 0, created_at: l.created_at }));
+      const leagueNewFeed_ = newLiga.map(l => ({ type: 'league_new', leagueId: l.id, leagueName: l.name, area: l.region, status: l.status, teamCount: lgTeamCounts[l.id] || 0, created_at: l.created_at }));
 
       // Nye spillere. Har en af jer blokeret den anden, står I ikke hos hinanden (som på Makkere).
       const hidden = hiddenRes.value;
-      const newPlayerFeed_ = (hidden ? newPlayersRes.value?.data || [] : [])
+      const nye = new Map([...(newPlayersRes.value?.data || []), ...(nearPlayersRes.value?.data || [])].map((p) => [String(p.id), p]));
+      const newPlayerFeed_ = (hidden ? [...nye.values()] : [])
         .filter((p) => !hidden.has(String(p.id)))
         .map((p) => ({ type: 'new_player', userId: p.id, name: p.full_name || p.name || 'En spiller', avatar: p.avatar, level: p.level, city: p.city, area: p.area, created_at: p.created_at }));
 
@@ -784,7 +794,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       // (ellers hænger skelettet for evigt).
       if (!silent) setFeedLoading(false);
     }
-  }, [applyFeedPayload, showToast, user.id]);
+  }, [applyFeedPayload, showToast, user.id, user.area]);
 
   useEffect(() => {
     const key = String(user.id);
@@ -879,7 +889,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .filter((r) => !r.date || r.date >= today)
       .filter(fitsMyLevel)
       // Kampe i din egen region først. De andre vises med regionens navn, så man kan se, at der er langt.
-      .map((r) => ({ ...r, awayRegion: otherRegionLabel(r.creatorArea, user?.area) }))
+      .map((r) => ({ ...r, awayRegion: otherRegionLabel(r.area, user?.area) }))
       .sort((a, b) => (
         Number(Boolean(a.awayRegion)) - Number(Boolean(b.awayRegion))
         || `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`)
@@ -887,11 +897,17 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .slice(0, 3);
   }, [openMatchFeed, user]);
 
-  // En kamp, der allerede står under "Åbne kampe på dit niveau", gentages ikke i "Nyt fra banen".
+  // Kampe og spillere, der allerede står ovenover, gentages ikke i "Nyt på PadelMakker". Listen venter
+  // på spillerne, så den ikke skifter for øjnene af én, men højst fem sekunder.
+  const [shownPlayerIds, setShownPlayerIds] = useState(null);
+  useEffect(() => {
+    const t = setTimeout(() => setShownPlayerIds((ids) => ids ?? new Set()), 5000);
+    return () => clearTimeout(t);
+  }, []);
   const nytRows = useMemo(() => {
     const shownMatchIds = new Set(homeOpenMatches.map((m) => String(m.matchId)));
-    return pickNyt(allFeedRows, { userId: user?.id, shownMatchIds });
-  }, [allFeedRows, homeOpenMatches, user?.id]);
+    return pickNyt(allFeedRows, { userId: user?.id, area: user?.area, shownMatchIds, shownPlayerIds: shownPlayerIds ?? undefined });
+  }, [allFeedRows, homeOpenMatches, shownPlayerIds, user?.id, user?.area]);
 
   const openNyt = ({ who, target }) => {
     if (target?.kind === 'match') openMatchInKampe(target.id);
@@ -1182,7 +1198,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       );
 
   // Spillere at skrive til: "Søger makker", eller "Makkere nær dig" når få i nærheden søger. Uden en
-  // kamp på vej står de lige under de åbne kampe, ellers nede over "Nyt fra banen" (ejeren 25. dec. 2026).
+  // kamp på vej står de lige under de åbne kampe, ellers nede over "Nyt på PadelMakker" (ejeren 25. dec. 2026).
   const homePlayers = (
         <div data-tour="home-makkere">
           <Suspense fallback={<HomeGhost blocks={[HOME_MAKKERE_HEIGHT]} />}>
@@ -1190,6 +1206,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               user={homeProfileFresh || user}
               planned={!nothingPlanned}
               onOpenPlayer={setViewPlayer}
+              onShown={setShownPlayerIds}
               onSeeAll={(seekers) => setTab('makkere', seekers ? { search: 'seeking=1' } : undefined)}
             />
           </Suspense>
@@ -1230,7 +1247,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       );
 
   // Kampe, resultater, turneringer, ligaer og nye spillere: altid mindst seks (src/lib/homeNyt.js).
-  const homeFeed = feedLoading ? <HomeGhost blocks={[NYT_MIN * 66]} /> : <HomeNyt rows={nytRows} onOpen={openNyt} />;
+  const homeFeed = feedLoading || !shownPlayerIds ? <HomeGhost blocks={[NYT_MIN * 66]} /> : <HomeNyt rows={nytRows} onOpen={openNyt} />;
 
   // Første gang ventes der, til vi ved, om du har en kamp på vej, og hvilke kampe der er åbne.
   // Så kommer siden samlet. Næste gang står den der med det samme (HOME_FEED_CACHE_BY_USER).
