@@ -43,22 +43,22 @@ test('nye migrations saetter timeout paa hvert net.http_post', () => {
   }
 });
 
-test('den gaeldende dispatch_push_to_user har en timeout', () => {
+test('den gaeldende push_outbox_kick har en timeout', () => {
   // Den sidste migration der definerer funktionen, er den der koerer.
   const definerende = migrationsEfterBaseline()
     .map((f) => ({ f, sql: readFileSync(join(migrationsDir, f), 'utf8') }))
-    .filter(({ sql }) => /FUNCTION\s+public\.dispatch_push_to_user/i.test(sql));
+    .filter(({ sql }) => /FUNCTION\s+public\.push_outbox_kick/i.test(sql));
 
   assert.ok(
     definerende.length > 0,
-    'ingen migration oven paa baseline definerer dispatch_push_to_user - '
-      + 'saa koerer baselines udgave, som ikke saetter timeout',
+    'ingen migration oven paa baseline definerer push_outbox_kick - '
+      + 'saa ringer databasen slet ikke til dispatch-push',
   );
   const nyeste = definerende[definerende.length - 1];
   assert.match(
     nyeste.sql,
     /timeout_milliseconds\s*:=\s*\d+/,
-    `${nyeste.f} definerer dispatch_push_to_user uden timeout`,
+    `${nyeste.f} definerer push_outbox_kick uden timeout`,
   );
 });
 

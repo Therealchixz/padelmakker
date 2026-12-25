@@ -66,7 +66,7 @@ test('produktions-URL staar kun i migrations der har kontrollen', () => {
   for (const fil of migrationsEfterBaseline()) {
     const sql = readFileSync(join(migrationsDir, fil), 'utf8');
     if (!sql.includes(PROD)) continue;
-    if (!/cron\.schedule/.test(sql)) continue; // dispatch_push_to_user kaldes kun af produktionen selv
+    if (!/cron\.schedule/.test(sql)) continue; // ringer kun, naar en bruger faar en besked
     assert.match(
       sql,
       /app_config/,
@@ -84,7 +84,8 @@ test('produktions-URL staar kun i migrations der har kontrollen', () => {
 test('app_config har ingen aabne grants i migrationshistorikken', () => {
   const filer = migrationsEfterBaseline()
     .map((f) => ({ f, sql: readFileSync(join(migrationsDir, f), 'utf8') }))
-    .filter(({ sql }) => /\bapp_config\b/.test(sql) && /\b(GRANT|REVOKE)\b/i.test(sql));
+    // Selve tabellen: en migration maa gerne laese app_config og saette rettigheder paa noget andet.
+    .filter(({ sql }) => /\b(GRANT|REVOKE)\b[^;]*\bON\s+(TABLE\s+)?public\.app_config\b/i.test(sql));
 
   assert.ok(
     filer.length > 0,
@@ -103,6 +104,11 @@ test('app_config har ingen aabne grants i migrationshistorikken', () => {
     sidste.sql,
     /REVOKE\s+ALL\s+ON\s+public\.app_config\s+FROM\s+authenticated/i,
     `${sidste.f}: authenticated skal ikke have rettigheder paa app_config`,
+  );
+  assert.doesNotMatch(
+    sidste.sql,
+    /\bGRANT\b[^;]*\bON\s+(TABLE\s+)?public\.app_config\b[^;]*\bTO\b[^;]*\b(anon|authenticated|PUBLIC)\b/i,
+    `${sidste.f}: aabner app_config for almindelige brugere`,
   );
 });
 
