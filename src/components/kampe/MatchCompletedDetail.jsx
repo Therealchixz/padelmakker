@@ -1,20 +1,27 @@
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { AvatarCircle } from '../AvatarCircle';
 import { formatMatchResultScore } from '../../lib/matchResultScore';
 import { hasDeletedPlayer } from '../../lib/deletedPlayer';
 import { teamFirstNames } from '../../lib/matchTeams';
+import { padelSetLeader } from '../../lib/padelSetRules';
 
+/** Stillingen i sæt. Nåede ingen at vinde et sæt, er det partierne, der tæller: "3 – 3". */
 function countSetsWon(matchResult) {
   let t1 = 0;
   let t2 = 0;
+  let level = null;
   for (let i = 1; i <= 3; i += 1) {
     const g1 = Number(matchResult[`set${i}_team1`]);
     const g2 = Number(matchResult[`set${i}_team2`]);
     if (!Number.isFinite(g1) || !Number.isFinite(g2) || (g1 === 0 && g2 === 0)) continue;
-    if (g1 > g2) t1 += 1;
-    else if (g2 > g1) t2 += 1;
+    const leader = padelSetLeader({
+      gamesTeam1: g1, gamesTeam2: g2, tiebreakTeam1: matchResult[`set${i}_tb1`], tiebreakTeam2: matchResult[`set${i}_tb2`],
+    });
+    if (leader === 'team1') t1 += 1;
+    else if (leader === 'team2') t2 += 1;
+    else level = { t1: g1, t2: g2, games: true };
   }
-  return { t1, t2 };
+  return t1 + t2 === 0 && level ? level : { t1, t2 };
 }
 
 function teamAvgEloChange(players, changesById) {
@@ -47,19 +54,20 @@ function TeamAvatars({ players, profilesById }) {
 }
 
 function EloTeamCard({ label, sublabel, delta }) {
-  const isUp = delta == null || delta >= 0;
+  const way = !delta ? 'even' : delta > 0 ? 'up' : 'down';
+  const Icon = { even: Minus, up: TrendingUp, down: TrendingDown }[way];
   return (
     <div className="pm-kd-card pm-kd-elo-card">
-      <div className={`pm-kd-feed-ic ${isUp ? 'pm-kd-feed-ic--up' : 'pm-kd-feed-ic--down'}`}>
-        {isUp ? <TrendingUp size={16} aria-hidden /> : <TrendingDown size={16} aria-hidden />}
+      <div className={`pm-kd-feed-ic pm-kd-feed-ic--${way}`}>
+        <Icon size={16} aria-hidden />
       </div>
       <div className="pm-kd-elo-card-copy">
         <div className="pm-kd-elo-card-title">{label}</div>
         <div className="pm-kd-elo-card-sub">{sublabel}</div>
       </div>
       {delta != null ? (
-        <span className={`pm-kd-elo-card-delta ${isUp ? 'pm-kd-elo-card-delta--up' : 'pm-kd-elo-card-delta--down'}`}>
-          {delta >= 0 ? '+' : ''}
+        <span className={`pm-kd-elo-card-delta pm-kd-elo-card-delta--${way}`}>
+          {delta > 0 ? '+' : ''}
           {delta}
         </span>
       ) : null}
@@ -85,6 +93,7 @@ export function MatchCompletedDetail({
   const scoreDetail = formatMatchResultScore(matchResult).replace(/ (?=\(TB)|(?<=\(TB) /g, '\u00a0');
   const t1AvgChange = teamAvgEloChange(t1, changes);
   const t2AvgChange = teamAvgEloChange(t2, changes);
+  const draw = winnerTeam === 'draw';
   const winnerIsT1 = winnerTeam === 1;
 
   // Var du med, vises DIN ændring (samme tal som ved dit navn under
@@ -100,7 +109,7 @@ export function MatchCompletedDetail({
     return {
       key: `t${num}`,
       label: teamFirstNames(players, '—', everyone, currentUserId),
-      sublabel: `${won ? 'Vandt' : 'Tabte'} · gennemsnit for holdet`,
+      sublabel: `${draw ? 'Uafgjort' : won ? 'Vandt' : 'Tabte'} · gennemsnit for holdet`,
       delta: num === 1 ? t1AvgChange : t2AvgChange,
     };
   };
@@ -108,19 +117,19 @@ export function MatchCompletedDetail({
   if (myTeamNum && myChange != null) {
     const iWon = (myTeamNum === 1) === winnerIsT1;
     eloCards = [
-      { key: 'me', label: 'Dig', sublabel: `${iWon ? 'Du vandt' : 'Du tabte'} · din ELO-ændring`, delta: Math.round(myChange) },
+      { key: 'me', label: 'Dig', sublabel: `${draw ? 'Uafgjort' : iWon ? 'Du vandt' : 'Du tabte'} · din ELO-ændring`, delta: Math.round(myChange) },
       teamCard(myTeamNum === 1 ? 2 : 1),
     ];
   } else {
     // Vinderne først.
-    eloCards = winnerIsT1 ? [teamCard(1), teamCard(2)] : [teamCard(2), teamCard(1)];
+    eloCards = winnerIsT1 || draw ? [teamCard(1), teamCard(2)] : [teamCard(2), teamCard(1)];
   }
   eloCards = eloCards.filter((c) => c.delta != null);
 
   return (
     <>
       <div className="pm-kd-card pm-kd-result-card">
-        <span className="pm-kd-tag pm-kd-tag--amber pm-kd-result-badge">Afsluttet</span>
+        <span className="pm-kd-tag pm-kd-tag--amber pm-kd-result-badge">{draw ? 'Uafgjort' : 'Afsluttet'}</span>
         <div className="pm-kd-vs-row">
           <div className="pm-kd-vs-score">
             <TeamAvatars players={t1} profilesById={profilesById} />
@@ -135,12 +144,12 @@ export function MatchCompletedDetail({
               <span className="pm-kd-set-score-sep"> – </span>
               {sets.t2}
             </div>
-            <div className="pm-kd-set-score-detail">{scoreDetail}</div>
+            {sets.games ? null : <div className="pm-kd-set-score-detail">{scoreDetail}</div>}
           </div>
           <div className="pm-kd-vs-score">
             <TeamAvatars players={t2} profilesById={profilesById} />
             <b>{teamFirstNames(t2, '—', everyone, currentUserId)}</b>
-            {!winnerIsT1 ? (
+            {winnerTeam === 2 ? (
               <span className="pm-kd-tag pm-kd-tag--amber pm-kd-winner-tag">Vindere</span>
             ) : null}
           </div>

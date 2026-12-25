@@ -1,4 +1,5 @@
 import { formatSubmittedPadelScore, toFiniteNumber } from './matchResultScore.js';
+import { isValidTiebreak, padelSetLeader } from './padelSetRules.js';
 
 function teamOf(player) {
   return Number(player?.team);
@@ -14,7 +15,9 @@ function normalizeSetForPayload(set) {
     gamesTeam1 === 6 &&
     gamesTeam2 === 6 &&
     tiebreakTeam1 != null &&
-    tiebreakTeam2 != null
+    tiebreakTeam2 != null &&
+    // Blev tiebreaken stoppet undervejs, er sættet 6-6.
+    isValidTiebreak(tiebreakTeam1, tiebreakTeam2)
   ) {
     const team1WonTiebreak = tiebreakTeam1 > tiebreakTeam2;
     return {
@@ -27,21 +30,6 @@ function normalizeSetForPayload(set) {
   }
 
   return { ...set };
-}
-
-function submittedSetWinner(set) {
-  const gamesTeam1 = toFiniteNumber(set?.gamesTeam1);
-  const gamesTeam2 = toFiniteNumber(set?.gamesTeam2);
-  if (gamesTeam1 == null || gamesTeam2 == null) return null;
-  if (gamesTeam1 > gamesTeam2) return 'team1';
-  if (gamesTeam2 > gamesTeam1) return 'team2';
-
-  const tiebreakTeam1 = toFiniteNumber(set?.tiebreakTeam1);
-  const tiebreakTeam2 = toFiniteNumber(set?.tiebreakTeam2);
-  if (tiebreakTeam1 == null || tiebreakTeam2 == null) return null;
-  if (tiebreakTeam1 > tiebreakTeam2) return 'team1';
-  if (tiebreakTeam2 > tiebreakTeam1) return 'team2';
-  return null;
 }
 
 /** Felter til admin-opdatering / RPC (uden match_id, submitted_by, confirmed). */
@@ -74,7 +62,7 @@ export function buildMatchResultInsertPayload({ matchId, players, submittedBy, r
   const set3 = sets[2] || {};
   const setsWon = sets.reduce(
     (acc, set) => {
-      const winner = submittedSetWinner(set);
+      const winner = padelSetLeader(set);
       if (winner === 'team1') acc.team1 += 1;
       if (winner === 'team2') acc.team2 += 1;
       return acc;

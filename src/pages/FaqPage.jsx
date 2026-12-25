@@ -108,6 +108,17 @@ export function FaqPage() {
           </p>
         </Q>
 
+        <Q title="Hvad gør vi, hvis vi ikke når at spille færdig?">
+          <p>
+            Skriv, hvor langt I kom. Det hold, der fører i det sidste sæt, får sættet. Står det lige i sæt, er kampen
+            uafgjort. Så mister favoritterne lidt ELO, og det andet hold får lidt.
+          </p>
+          <p>
+            Det gør ikke noget, at I spiller længere, end I havde skrevet. Kampen bliver stående i to uger, så I kan nå at
+            skrive resultatet ind.
+          </p>
+        </Q>
+
         <Q title="Hvad er forskellen på åbne og lukkede 2v2-kampe?">
           <p>
             <strong>Åbne</strong> kampe kan andre melde sig til direkte (eller på venteliste, hvis kampen er fuld).{' '}

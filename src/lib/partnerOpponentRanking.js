@@ -1,16 +1,21 @@
 /** Mindst én fælles kamp/runder for at vises under Relationer på profilen. */
 export const MIN_RELATION_GAMES_TOGETHER = 1;
 
+/** Andelen af kampe, man vandt. En uafgjort tæller som en halv (ejeren 25. dec. 2026). */
+const winRate = (s) => (s.wins + (s.draws || 0) / 2) / s.games;
+/** Andelen af kampe, man tabte, i procent. Uafgjort er ikke et nederlag. */
+export const lossPercent = (s) => Math.round(((s.games - s.wins - (s.draws || 0)) / s.games) * 100);
+
 function sortByPartnerWinRateDesc(a, b) {
-  const rateA = a.asPartner.wins / a.asPartner.games;
-  const rateB = b.asPartner.wins / b.asPartner.games;
+  const rateA = winRate(a.asPartner);
+  const rateB = winRate(b.asPartner);
   if (rateB !== rateA) return rateB - rateA;
   return b.asPartner.games - a.asPartner.games;
 }
 
 function sortByOpponentWinRateAsc(a, b) {
-  const rateA = a.asOpponent.wins / a.asOpponent.games;
-  const rateB = b.asOpponent.wins / b.asOpponent.games;
+  const rateA = winRate(a.asOpponent);
+  const rateB = winRate(b.asOpponent);
   if (rateA !== rateB) return rateA - rateB;
   return b.asOpponent.games - a.asOpponent.games;
 }
@@ -23,8 +28,8 @@ function sortByOpponentWinRateAsc(a, b) {
  */
 export function rankPartnerOpponentRelations(all) {
   const list = Array.isArray(all) ? all : [];
-  const partnerRate = (p) => p.asPartner.wins / p.asPartner.games;
-  const opponentRate = (p) => p.asOpponent.wins / p.asOpponent.games;
+  const partnerRate = (p) => winRate(p.asPartner);
+  const opponentRate = (p) => winRate(p.asOpponent);
   const qualifiedPartners = list.filter((p) => p.asPartner.games >= MIN_RELATION_GAMES_TOGETHER);
   const qualifiedOpponents = list.filter((p) => p.asOpponent.games >= MIN_RELATION_GAMES_TOGETHER);
 

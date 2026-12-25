@@ -11,6 +11,7 @@ import { intentDisplayLabel } from '../lib/platformConstants';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { calcAge } from '../lib/profileUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats, sortEloHistoryChronological } from '../lib/eloHistoryUtils';
+import { lossPercent } from '../lib/partnerOpponentRanking';
 import { useAmericanoPartnerOpponentStats } from '../lib/americanoRelationStats';
 import { americanoOutcomeColors } from '../features/americano/americanoOutcomeColors';
 import { KeepRoom } from '../components/KeepRoom';
@@ -957,7 +958,7 @@ export function ProfilTab({ user, showToast }) {
                       emoji={p.emoji}
                       name={p.name}
                       subtitle={`${kampeCount(p.asPartner.games)} sammen`}
-                      statValue={`${Math.round((1 - p.asPartner.wins / p.asPartner.games) * 100)}%`}
+                      statValue={`${lossPercent(p.asPartner)}%`}
                       statColor={theme.warm}
                       statLabel="nederlag som makker"
                       avatarStyle={{ background: theme.warmBg, border: "1px solid " + `color-mix(in srgb, ${theme.warm} 25%, transparent)` }}
@@ -993,7 +994,7 @@ export function ProfilTab({ user, showToast }) {
                 <div style={{ background: theme.surface, borderRadius: theme.radius, padding: "18px", boxShadow: theme.shadow, border: "1px solid " + theme.border, marginBottom: "16px" }}>
                   <div style={{ fontSize: "13px", lineHeight: 1.38, fontWeight: 700, color: theme.textLight, marginBottom: "14px" }}>{RELATION_SECTION_LABELS.loseMostAgainst}</div>
                   {hardOpponents.map((p, i) => {
-                    const theirWinPct = Math.round((1 - p.asOpponent.wins / p.asOpponent.games) * 100);
+                    const theirWinPct = lossPercent(p.asOpponent);
                     return (
                       <div key={p.userId} style={{ marginBottom: i < hardOpponents.length - 1 ? "10px" : 0 }}>
                         <RelationRow

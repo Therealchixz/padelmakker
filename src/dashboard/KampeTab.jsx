@@ -69,7 +69,7 @@ import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from 
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
-import { matchNextStepNote, matchPlayerActions, matchStartMs } from '../lib/matchLifecycle';
+import { matchNextStepNote, matchPlayerActions, matchStartMs, mayStillPlay } from '../lib/matchLifecycle';
 import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
 import { hasDeletedPlayer } from '../lib/deletedPlayer';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
@@ -140,6 +140,8 @@ import { joinAnswerNotice, joinAskNotice } from '../lib/matchJoinNotice';
 import { getMatchVenueOptions } from '../lib/matchVenueOptions';
 import { countLabel } from '../lib/danishCount';
 
+/** match_winner i databasen → det, kampens side og Mine kampe bruger. */
+const WINNER_TEAM = { team1: 1, team2: 2, draw: 'draw' };
 /** Det, listen og kampsiden er bygget af. */
 const LIVE_TABLES = ['matches', 'match_players', 'match_join_requests', 'match_results'].map((table) => ({ table }));
 const KAMPE_AUTO_READ_NOTIF_TYPES = KAMPE_NON_CHAT_NOTIF_TYPES.filter((type) => type !== 'match_invite');
@@ -420,8 +422,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         if (row.old_rating != null && Number.isFinite(before)) {
           (eloBeforeMap[mid] ||= {})[String(row.user_id)] = Math.round(before);
         }
-        const change = Number(row.change);
-        if (!Number.isFinite(change) || change === 0) continue;
+        // 0 er også et svar: to lige stærke hold, der spillede uafgjort.
+        const change = Number(row.change ?? NaN);
+        if (!Number.isFinite(change)) continue;
         if (!eloChangesMap[mid]) eloChangesMap[mid] = {};
         eloChangesMap[mid][String(row.user_id)] = change;
       }
@@ -2147,9 +2150,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const status = getStatus(m);
     const isInProgress = status === "in_progress";
     const winnerTeam =
-      status === "completed" && mr?.confirmed && (mr.match_winner === "team1" || mr.match_winner === "team2")
-        ? (mr.match_winner === "team1" ? 1 : 2)
-        : null;
+      status === "completed" && mr?.confirmed ? (WINNER_TEAM[mr.match_winner] ?? null) : null;
     const cardState = buildMatchCardState({
       match: m,
       players: mp,
@@ -2807,7 +2808,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           id: m.id,
           kind,
           title: kind === 'enter'
-            ? `Indtast resultatet fra ${when}`
+            ? (mayStillPlay(m) ? 'Spiller I stadig? Indtast resultatet' : `Indtast resultatet fra ${when}`)
             : kind === 'confirm'
               ? `Bekræft resultatet fra ${when}`
               : 'Resultatet venter på modstanderne',
@@ -2821,7 +2822,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const played = completedMatches.map((m) => {
       const { players, me, partner } = base(m);
       const mr = matchResults[m.id];
-      const winner = mr?.confirmed && (mr.match_winner === 'team1' || mr.match_winner === 'team2') ? (mr.match_winner === 'team1' ? 1 : 2) : null;
+      const winner = mr?.confirmed ? WINNER_TEAM[mr.match_winner] ?? null : null;
       const myTeam = me ? Number(me.team) : null;
       const score = mr ? scoreSeenFrom(formatMatchResultScore(mr), myTeam) : '—';
       const dt = DateTime.fromISO(String(m.date || '').slice(0, 10));
@@ -2830,7 +2831,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         id: m.id,
         kind: 'match',
         sortKey: `${String(m.date || '').slice(0, 10)} ${fmtClock(m.time) || ''}`,
-        result: winner && myTeam ? (winner === myTeam ? 'win' : 'loss') : 'none',
+        result: !winner || !myTeam ? 'none' : winner === 'draw' ? 'draw' : winner === myTeam ? 'win' : 'loss',
         score: score.replace(/-/g, '–').replace(/, /g, ' · '),
         meta: [partner ? `Med ${shortNamesIn(players)(partner)}` : null, m.court_name, dt.isValid ? dt.setLocale('da').toFormat('d. LLL') : null].filter(Boolean).join(' · '),
         elo: elo != null && Number.isFinite(Number(elo)) ? Math.round(Number(elo)) : null,
@@ -2892,6 +2893,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           status={status}
           left={cardState.left}
           isClosed={cardState.isClosed}
+          hasResult={bundle.mr != null}
           joined={cardState.joined}
           // Under "Mine kampe" er man med i dem alle, så mærket ville bare være støj.
           showJoined={!mine}

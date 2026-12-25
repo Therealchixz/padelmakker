@@ -55,6 +55,13 @@
   letter-spacing: -0.02em; color: var(--pm-text);
 }
 .pm-score-row--won .pm-score-num { background: var(--pm-lime); color: var(--pm-on-lime); }
+/* Små telefoner: mere plads til navnene, så "Mads H." ikke knækker midt i. */
+@media (max-width: 350px) {
+  .pm-score-row { gap: 6px; }
+  .pm-score-team { font-size: 14px; overflow-wrap: break-word; -webkit-line-clamp: 3; }
+  .pm-score-stepper { gap: 3px; }
+  .pm-score-num { min-width: 36px; }
+}
 
 .pm-score-step {
   width: 44px; height: 44px; padding: 0; flex-shrink: 0;
@@ -74,6 +81,8 @@
 .pm-score-msg { margin: 6px 0 2px; font-size: 13px; color: var(--pm-text-light); }
 .pm-score-msg--error { color: var(--pm-red); font-weight: 600; }
 
+/* Hvad kampen bliver til, når den er stoppet undervejs. Pladsen er der hele tiden, så knappen ikke hopper. */
+.pm-score-outcome { min-height: 20px; margin: 2px 8px 4px; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--pm-text); overflow-wrap: anywhere; }
 .pm-score-note { margin: 4px 8px 14px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--pm-text-mid); }
 
 .pm-score-actions { display: flex; gap: 10px; }

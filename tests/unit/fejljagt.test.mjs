@@ -20,7 +20,7 @@ import { playerPlaceLine } from '../../src/lib/nearbyPlayers.js';
 import { mapUserFacingError } from '../../src/lib/userFacingErrors.js';
 import { mapAuthErrorMessage } from '../../src/lib/authErrorMessages.js';
 import { courtSideErrorMessage } from '../../src/lib/matchPlayerCourtSide.js';
-import { homeFromYmd, homeMatchStep } from '../../src/lib/homeUpcoming.js';
+import { FIRST_DAYS, homeFromYmd, homeMatchStep } from '../../src/lib/homeUpcoming.js';
 import { copenhagenTodayYmd, dayAndTimeDa } from '../../src/lib/matchDisplayUtils.js';
 
 const nameOk = (first, last) => !nameFieldError(first, 'fornavn') && !nameFieldError(last, 'efternavn');
@@ -150,24 +150,29 @@ const LATE = Date.parse('2026-12-25T23:40:00+01:00');
 const played = { status: 'in_progress', date: '2026-12-25', time: '19:00', time_end: '20:30', current_players: 4, max_players: 4 };
 
 test('Hjem: en spillet kamp bliver stående, til resultatet er skrevet', () => {
-  assert.deepEqual(homeMatchStep(played, LATE), { label: 'Tast resultat', over: true });
-  assert.deepEqual(homeMatchStep(played, LATE + 60 * 60_000), { label: 'Tast resultat', over: true });
+  const missing = { label: 'Tast resultat', kicker: 'Mangler resultat', late: false };
+  assert.deepEqual(homeMatchStep(played, LATE - 60 * 60_000 * 3), { label: 'Tast resultat', kicker: 'Spiller I stadig?', late: false });
+  assert.deepEqual(homeMatchStep(played, LATE), missing);
+  assert.deepEqual(homeMatchStep(played, LATE + 60 * 60_000), missing);
+  // Efter to dage står den efter de kampe, der kommer.
+  assert.deepEqual(homeMatchStep(played, LATE + 3 * 86_400_000), { ...missing, late: true });
   assert.equal(homeMatchStep({ ...played, match_results: [{ id: 1 }] }, LATE), null);
   assert.equal(homeMatchStep({ ...played, match_results: { id: 1 } }, LATE), null);
-  assert.equal(homeFromYmd(LATE), '2026-12-23');
+  assert.equal(homeFromYmd(undefined, LATE), '2026-12-11');
+  assert.equal(homeFromYmd(FIRST_DAYS, LATE), '2026-12-23');
 });
 
 test('Hjem: en kamp, der aldrig blev fuld, er ikke "din næste kamp", når tiden er gået', () => {
   const open = { ...played, status: 'open', current_players: 2 };
   assert.equal(homeMatchStep(open, LATE), null);
-  assert.deepEqual(homeMatchStep({ ...open, date: '2026-12-26' }, LATE), { label: 'Åben', over: false });
+  assert.deepEqual(homeMatchStep({ ...open, date: '2026-12-26' }, LATE), { label: 'Åben', kicker: 'Din næste kamp', late: false });
   assert.equal(homeMatchStep({ ...open, time: null, time_end: null }, LATE + 60 * 60_000), null);
 });
 
 test('Hjem: en kamp hen over midnat er i gang, til den er slut', () => {
   const late = { ...played, time: '23:00', time_end: '00:30' };
-  assert.deepEqual(homeMatchStep(late, LATE + 30 * 60_000), { label: 'I gang', over: false });
-  assert.deepEqual(homeMatchStep(late, LATE + 60 * 60_000), { label: 'Tast resultat', over: true });
+  assert.deepEqual(homeMatchStep(late, LATE + 30 * 60_000), { label: 'I gang', kicker: 'Din næste kamp', late: false });
+  assert.deepEqual(homeMatchStep(late, LATE + 60 * 60_000), { label: 'Tast resultat', kicker: 'Spiller I stadig?', late: false });
 });
 
 test('en kamp i går står som "I går"', () => {

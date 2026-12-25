@@ -95,6 +95,7 @@ export function ResultModal({ team1Names, team2Names, match, guestMatch = false,
         {phase === 'error' ? <p className="pm-vindue-error" role="alert" style={{ margin: '0 0 14px' }}>{errorMsg}</p> : null}
         <PadelMatchResultInput
           playersEditable={false}
+          mayStopEarly
           title=""
           submitLabel={phase === 'loading' ? 'Sender…' : undefined}
           initialData={editing

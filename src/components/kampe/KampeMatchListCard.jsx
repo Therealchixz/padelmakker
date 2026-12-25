@@ -1,5 +1,6 @@
 import { fmtClock } from '../../lib/matchDisplayUtils';
 import { formatMatchLevelRangeParts } from '../../lib/padelLevelUtils';
+import { startedMatchLabel } from '../../lib/kampeListCardStatus';
 import { KampeCard, seatsLabel } from './KampeCard';
 
 /** Over 3 timer er "N min spillet" ikke længere nyttigt (fx "2880 min spillet", når et
@@ -23,6 +24,7 @@ export function KampeMatchListCard({
   status,
   left,
   isClosed = false,
+  hasResult = false,
   joined,
   showJoined = true,
   distance = '',
@@ -32,7 +34,8 @@ export function KampeMatchListCard({
   onClick,
 }) {
   const inProgress = status === 'in_progress';
-  const minutes = inProgress ? liveMinutes(match) : null;
+  const playedLabel = inProgress ? startedMatchLabel({ match, hasResult, joined }) : null;
+  const minutes = inProgress && !playedLabel ? liveMinutes(match) : null;
   const level = matchPrefs?.min != null && matchPrefs?.max != null
     ? formatMatchLevelRangeParts(matchPrefs.min, matchPrefs.max)?.niveau
     : '';
@@ -61,7 +64,7 @@ export function KampeMatchListCard({
       title={String(match.court_name || '').trim() || 'Bane ikke valgt endnu'}
       meta={[distance, level].filter(Boolean).join(' · ')}
       tags={[
-        inProgress ? { label: 'I gang', tone: 'live' } : null,
+        inProgress ? { label: playedLabel || 'I gang', tone: playedLabel ? 'neutral' : 'live' } : null,
         joined && showJoined ? { label: 'Du er med', tone: 'mine' } : null,
         isClosed && !inProgress ? { label: 'Lukket kamp' } : null,
       ].filter(Boolean)}

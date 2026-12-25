@@ -14,6 +14,8 @@
  *   2. k = 56 / 44 / 32 efter games_played (<10 / <30 / else)
  *   3. margin_mult = 1.0 / 1.20 / 1.40 / 1.60 efter |t1_games - t2_games|
  *   4. delta_raw = k * (outcome - expected) * margin_mult
+ *      Uafgjort (ejeren 25. dec. 2026): outcome = 0,5, margin_mult = 1, og forventningen er
+ *      holdets snit mod det andet holds, så favoritholdet mister lidt, og det andet får lidt
  *   5. zero-sum korrektion: træk gennemsnit fra delta_raw, rund, fordel rest
  *   6. floor cap: rating kan ikke falde under 100
  */
@@ -54,7 +56,7 @@ export function eloV2MarginMultiplier(team1Games, team2Games) {
  *
  * @param {{
  *   players: Array<{ userId: string, team: 1|2, rating: number, gamesPlayed: number }>,
- *   winner: 'team1' | 'team2',
+ *   winner: 'team1' | 'team2' | 'draw',
  *   team1Games: number,
  *   team2Games: number,
  * }} input
@@ -75,12 +77,13 @@ export function calculate2v2EloChanges(input) {
   if (userIds.size !== 4) {
     throw new Error('Spillere skal være unikke');
   }
-  if (input.winner !== 'team1' && input.winner !== 'team2') {
-    throw new Error('winner skal være "team1" eller "team2"');
+  if (!['team1', 'team2', 'draw'].includes(input.winner)) {
+    throw new Error('winner skal være "team1", "team2" eller "draw"');
   }
 
+  const draw = input.winner === 'draw';
   const team1Won = input.winner === 'team1';
-  const marginMult = eloV2MarginMultiplier(input.team1Games, input.team2Games);
+  const marginMult = draw ? 1 : eloV2MarginMultiplier(input.team1Games, input.team2Games);
 
   const t1Avg = (Number(t1[0].rating) + Number(t1[1].rating)) / 2;
   const t2Avg = (Number(t2[0].rating) + Number(t2[1].rating)) / 2;
@@ -90,8 +93,8 @@ export function calculate2v2EloChanges(input) {
     const team = Number(p.team);
     const rating = Number(p.rating) || BASE_RATING;
     const oppAvg = team === 1 ? t2Avg : t1Avg;
-    const expected = eloV2ExpectedScore(rating, oppAvg);
-    const outcome = (team === 1 && team1Won) || (team === 2 && !team1Won) ? 1 : 0;
+    const expected = eloV2ExpectedScore(draw ? (team === 1 ? t1Avg : t2Avg) : rating, oppAvg);
+    const outcome = draw ? 0.5 : (team === 1) === team1Won ? 1 : 0;
     const k = eloV2KFactor(p.gamesPlayed);
     const deltaRaw = k * (outcome - expected) * marginMult;
     return {

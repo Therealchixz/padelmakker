@@ -266,10 +266,11 @@ export function MakkereTab({ user, showToast }) {
             .eq('confirmed', true),
         ]);
         const winnerByMatch = {};
+        const drawn = new Set();
         for (const r of results || []) {
           if (r?.match_winner === 'team1' || r?.match_winner === 'team2') {
             winnerByMatch[String(r.match_id)] = r.match_winner === 'team1' ? 1 : 2;
-          }
+          } else if (r?.match_winner === 'draw') drawn.add(String(r.match_id));
         }
         /** map: otherUserId → { asTeammate, winsAsTeammate, asOpponent, winsAgainst } */
         const map = {};
@@ -286,9 +287,11 @@ export function MakkereTab({ user, showToast }) {
           if (myTeam === theirTeam) {
             entry.asTeammate += 1;
             if (winnerTeam === myTeam) entry.winsAsTeammate += 1;
+            else if (drawn.has(mid)) entry.winsAsTeammate += 0.5;
           } else {
             entry.asOpponent += 1;
             if (winnerTeam === myTeam) entry.winsAgainst += 1;
+            else if (drawn.has(mid)) entry.winsAgainst += 0.5;
           }
           map[otherId] = entry;
         }

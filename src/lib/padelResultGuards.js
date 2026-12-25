@@ -1,39 +1,16 @@
-import { padelSetError, padelSetWinner } from './padelSetRules.js';
+import { padelOutcome } from './padelSetRules.js';
 
+/** En 2v2-kamp. Den må ende uafgjort, og det sidste sæt må være stoppet undervejs (ejeren 25. dec. 2026). */
 export function validateSubmittedPadelResult(result) {
   const sets = Array.isArray(result?.sets)
     ? result.sets.filter((s) => Number(s?.gamesTeam1) > 0 || Number(s?.gamesTeam2) > 0)
     : [];
-
   if (result?.completed !== true) return { ok: false, reason: 'Resultatet er ikke markeret som færdigt.' };
-  if (result?.winner !== 'team1' && result?.winner !== 'team2') {
-    return { ok: false, reason: 'Resultatet skal have en tydelig vinder.' };
-  }
-  if (sets.length < 1 || sets.length > 3) {
-    return { ok: false, reason: 'Resultatet skal indeholde 1 til 3 gyldige sæt.' };
-  }
 
-  let team1Sets = 0;
-  let team2Sets = 0;
-  for (const set of sets) {
-    const error = padelSetError(set);
-    if (error) return { ok: false, reason: error };
-    const winner = padelSetWinner(set);
-    if (winner === 'team1') team1Sets += 1;
-    if (winner === 'team2') team2Sets += 1;
-  }
-
-  const derivedWinner = team1Sets > team2Sets ? 'team1' : team2Sets > team1Sets ? 'team2' : null;
-  if (!derivedWinner || derivedWinner !== result.winner) {
-    return { ok: false, reason: 'Den valgte vinder matcher ikke sættene.' };
-  }
-
-  const winnerSetCount = Math.max(team1Sets, team2Sets);
-  if (sets.length === 1) return { ok: true, team1Sets, team2Sets };
-  if (sets.length === 2 && winnerSetCount === 2) return { ok: true, team1Sets, team2Sets };
-  if (sets.length === 3 && winnerSetCount === 2) return { ok: true, team1Sets, team2Sets };
-
-  return { ok: false, reason: 'Kampen skal afgøres som ét sæt eller bedst af tre sæt.' };
+  const outcome = padelOutcome(sets);
+  if (outcome.error) return { ok: false, reason: outcome.error };
+  if (outcome.winner !== result.winner) return { ok: false, reason: 'Den valgte vinder matcher ikke sættene.' };
+  return { ok: true, team1Sets: outcome.team1Sets, team2Sets: outcome.team2Sets };
 }
 
 export function validateMatchRosterForElo(players, getTeam = (player) => Number(player?.team)) {

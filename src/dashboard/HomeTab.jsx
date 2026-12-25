@@ -8,9 +8,10 @@ import { fetchCourtsCached } from '../lib/courtsCache';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import '../styles/home.css';
 
-import { homeFromYmd, homeMatchStep } from '../lib/homeUpcoming';
+import { FIRST_DAYS, homeFromYmd, homeMatchStep } from '../lib/homeUpcoming';
 import { useNowHour } from '../lib/useToday';
 import { isPastSlot } from '../lib/inviteMatchState';
+import { scoreSeenFrom } from '../lib/matchResultScore';
 import { AvatarCircle, AvatarImage } from '../components/AvatarCircle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { HomeGhost, HOME_MAKKERE_HEIGHT } from '../components/HomeGhost';
@@ -96,19 +97,18 @@ function homeNextSub(it) {
 
 /** Brugerens kommende 2v2, turneringer og ligakampe — køres parallelt med aktivitetsfeed. */
 async function fetchHomeUpcomingItems(userId) {
-  const fromYmd = homeFromYmd();
   const today = copenhagenTodayYmd();
   const [mRes, amRes, ltRes] = await Promise.all([
     supabase.from('match_players')
       .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range, match_results(id))')
       .eq('user_id', userId)
-      .gte('matches.date', fromYmd)
+      .gte('matches.date', homeFromYmd())
       .in('matches.status', ['open', 'full', 'in_progress'])
       .limit(60),
     supabase.from('americano_participants')
       .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format)')
       .eq('user_id', userId)
-      .gte('americano_tournaments.tournament_date', fromYmd)
+      .gte('americano_tournaments.tournament_date', homeFromYmd(FIRST_DAYS))
       .neq('americano_tournaments.status', 'completed')
       .limit(60),
     supabase.from('league_teams')
@@ -133,10 +133,10 @@ async function fetchHomeUpcomingItems(userId) {
     const statusBg = m.status === 'in_progress' ? theme.surfaceMuted : m.status === 'full' ? theme.surfaceMuted : theme.greenBg;
     const players = (m.current_players != null && m.max_players != null) ? `${m.current_players}/${m.max_players} spillere` : '';
     items.push({
-      key: `m-${m.id}`, kind: 'match', when: dayAndTimeDa(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${m.date} ${m.time || ''}`,
+      key: `m-${m.id}`, kind: 'match', when: dayAndTimeDa(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${step.late ? 'x-' : ''}${m.date} ${m.time || ''}`,
       title: <strong style={{ fontWeight: 700 }}>{m.court_name || 'Padelkamp'}</strong>, titleText: m.court_name || 'Padelkamp', tag: '2v2',
       statusLabel,
-      over: step.over,
+      kicker: step.kicker,
       subtitle: [m.time ? `Kl. ${m.time}` : null, players].filter(Boolean).join(' · '),
       target: { tab: 'kampe', search: `focus=${encodeURIComponent(String(m.id))}` },
       match: m,
@@ -515,7 +515,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       ] = await Promise.allSettled([
         supabase.from('elo_history')
           .select('user_id, result, change, old_rating, new_rating, date, created_at, match_id, profiles(full_name, name, avatar, area)')
-          .neq('change', 0).not('change', 'is', null).neq('result', 'adjustment')
+          // En uafgjort kamp mellem to lige stærke hold flytter ikke ELO, men den er spillet.
+          .or('change.neq.0,result.eq.draw').not('change', 'is', null).neq('result', 'adjustment')
           .order('created_at', { ascending: false, nullsFirst: false }).limit(100),
         supabase.from('americano_tournaments')
           // Dem, der kun er for de inviterede, står ikke i aktiviteten for alle.
@@ -552,7 +553,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         throw new Error('Kunne ikke hente aktivitet');
       }
 
-      const eloFull     = (eloRes.value?.data         || []).filter(r => Number(r.change) !== 0);
+      const eloFull     = (eloRes.value?.data         || []).filter(r => Number(r.change) !== 0 || r.result === 'draw');
       const completedAm = completedAmRes.value?.data   || [];
       const completedLg = completedLigaRes.value?.data || [];
       const openMatches = openMatchRes.value?.data     || [];
@@ -580,7 +581,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         openMatchPlayersRes,
         courtsRes,
       ] = await Promise.allSettled([
-        matchIds.length       ? supabase.from('match_results').select('match_id, score_display, match_winner').in('match_id', matchIds)                                                                                                       : Promise.resolve({ data: [] }),
+        matchIds.length       ? supabase.from('match_results').select('match_id, score_display, match_winner, team1_player1_id, team1_player2_id').in('match_id', matchIds)                                                                                                       : Promise.resolve({ data: [] }),
         matchIds.length       ? supabase.from('matches').select('id, court_name').in('id', matchIds)                                                                                                                                             : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_participants').select('id, tournament_id, user_id, display_name, stopped').in('tournament_id', completedAmIds)                                                                                   : Promise.resolve({ data: [] }),
         completedAmIds.length ? supabase.from('americano_matches').select('tournament_id, round_number, team_a_p1, team_a_p2, team_b_p1, team_b_p2, team_a_score, team_b_score').in('tournament_id', completedAmIds)                                           : Promise.resolve({ data: [] }),
@@ -628,10 +629,13 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         if (!sameMatch) return;
         rowsByMatchId.delete(mid);
         const mInfo = matchMap[row.match_id];
+        const result = mInfo?.results;
+        const team1Ids = [result?.team1_player1_id, result?.team1_player2_id];
         groupedFeed.push({
           type: 'match_group', match_id: row.match_id, created_at: row.created_at,
-          players: sameMatch.map(r => ({ id: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'Spiller', avatar: r.profiles?.avatar || '🎾', area: r.profiles?.area, change: Number(r.change), win: r.result === 'win' })),
-          score: mInfo?.results?.score_display || '—', winner: mInfo?.results?.match_winner,
+          players: sameMatch.map(r => ({ id: r.user_id, name: r.profiles?.full_name || r.profiles?.name || 'Spiller', avatar: r.profiles?.avatar || '🎾', area: r.profiles?.area, change: Number(r.change), win: r.result === 'win', team: team1Ids.includes(r.user_id) ? 1 : 2 })),
+          // Scoren står fra vindernes side: "slog … 6-4, 6-3", også når det var hold 2, der vandt.
+          score: scoreSeenFrom(result?.score_display, result?.match_winner === 'team2' ? 2 : 1) || '—', winner: result?.match_winner,
           court: mInfo?.details?.court_name || 'Bane',
         });
       });
@@ -1042,7 +1046,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 className="pm-home-next-open"
               >
                 <span className="pm-home-next-top">
-                  <span>{it.over ? 'Mangler resultat' : 'Din næste kamp'}</span>
+                  <span>{it.kicker || 'Din næste kamp'}</span>
                   {it.statusLabel ? <span className="pm-home-next-pill">{it.statusLabel}</span> : null}
                 </span>
                 <span className="pm-home-next-title">

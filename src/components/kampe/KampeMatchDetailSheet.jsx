@@ -72,6 +72,8 @@ export function KampeMatchDetailSheet({
   const priceLabel = isFinished ? null : formatMatchPricePerPerson(match);
   const directionsQuery = resolveMatchDirectionsQuery(match, profilesById);
   const statusBadge = getKampeDetailStatusBadge({
+    match,
+    hasResult: matchResult != null,
     status,
     isClosed,
     left,
