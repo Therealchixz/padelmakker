@@ -399,8 +399,8 @@ export function OverblikTrin({ form, set, missing, edit, previewUrl, onFile, onE
       */}
       <p className="pm-opret-mails">
         Vi sender dig en mail om nye kampe og spillere, der passer til dig (højst én om dagen), hvis en af dine kampe
-        bliver aflyst eller ændret, dagen før du skal spille, og når en spiller inviterer dig eller skriver til dig.
-        Du kan afmelde med ét klik i mailen.
+        bliver aflyst eller ændret, dagen før du skal spille, når en kamp venter på dit svar, og når en spiller inviterer
+        dig eller skriver til dig. Du kan afmelde med ét klik i mailen.
       </p>
       {children}
 

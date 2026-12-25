@@ -1,6 +1,7 @@
-// Indhold til mails om ens egne kampe, om invitationer til en kamp og om en ny
-// spillers første besked. Ingen Deno- eller npm-imports, så det
-// kan testes direkte fra node (tests/unit/kampMails.test.mjs).
+// Indhold til mails om ens egne kampe, om det, der venter på ens svar (kampforslag og
+// "vil gerne være med"), om invitationer til en kamp og om en ny spillers første besked.
+// Ingen Deno- eller npm-imports, så det kan testes direkte fra node
+// (tests/unit/kampMails.test.mjs og tests/unit/mailsDerVenterPaaSvar.test.mjs).
 //
 // Samme ramme og farver som den daglige mail (send-discovery-digest/content.ts).
 
@@ -45,8 +46,35 @@ export type MatchMailInvite = {
 /** En spiller, der har skrevet for første gang. */
 export type MatchMailDm = { sender_id: string; sender_name: string | null };
 
+/** Appen har fundet fire spillere, og modtageren har ikke svaret endnu. Fristen er dansk tid. */
+export type MatchMailProposal = {
+  ids: string[];
+  proposal_id: string;
+  play_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  region: string | null;
+  answer_date: string | null;
+  answer_time: string | null;
+  /** Så mange af de fire har allerede sagt ja. */
+  accepted: number;
+};
+
+/** Spillere, der beder om en plads i modtagerens egen kamp. Navnene kommer fra deres profiler. */
+export type MatchMailAsk = {
+  ids: string[];
+  match_id: string;
+  names: string[];
+  match_date: string | null;
+  match_time: string | null;
+  court_name: string | null;
+  free: number;
+};
+
 export type MatchMailInput = {
   items: MatchMailItem[];
+  proposals?: MatchMailProposal[];
+  asks?: MatchMailAsk[];
   invites?: MatchMailInvite[];
   dms?: MatchMailDm[];
   firstName?: string | null;
@@ -60,7 +88,7 @@ export type MatchMail = {
   subject: string;
   text: string;
   html: string;
-  /** Notifikationer, mailen dækker (også invitationer). */
+  /** Notifikationer, mailen dækker (alt andet end beskeder). */
   itemIds: string[];
   /** Spillere, hvis første besked mailen dækker. */
   senderIds: string[];
@@ -95,6 +123,12 @@ export function personName(value: string | null | undefined): string {
 const firstNameOf = (value: string | null | undefined) => {
   const name = personName(value);
   return name === "En spiller" ? name : name.split(" ")[0];
+};
+
+/** "så Clara ved besked", eller "så spilleren ved besked", hvis navnet ikke kan bruges. */
+const answerName = (value: string) => {
+  const name = firstNameOf(value);
+  return name === "En spiller" ? "spilleren" : name;
 };
 
 export function matchWhen(date: string | null, time: string | null): string {
@@ -149,7 +183,7 @@ export function groupItems(items: MatchMailItem[], site: string): Group[] {
     // Er kampen aflyst, findes dens side ikke længere.
     const cancelled = types.some((t) => t.endsWith("_cancelled"));
     return {
-      heading: when ? when.replace(/^./, (c) => c.toUpperCase()) : "",
+      heading: upperFirst(when),
       place: String(lead.court_name || "").trim(),
       link: cancelled ? `${site}/dashboard/kampe` : linkFor(lead, site),
       button: cancelled ? "Find en anden kamp" : buttonFor(types),
@@ -159,19 +193,54 @@ export function groupItems(items: MatchMailItem[], site: string): Group[] {
   });
 }
 
+const upperFirst = (value: string) => value.replace(/^./, (c) => c.toUpperCase());
+
+const freeLabel = (free: number) => (free > 0 ? `${free} ${free === 1 ? "ledig plads" : "ledige pladser"}` : "");
+
+/** Et kampforslag: fristen er det vigtigste, for siger én ikke ja i tide, falder det for alle fire. */
+function proposalGroup(pr: MatchMailProposal, site: string): Group {
+  // Tiden står på linjen under datoen: "Onsdag 23. september kl. 18:00–20:00" knækker på en telefon.
+  const [start, end] = [pr.start_time, pr.end_time].map((t) => /^(\d{1,2}:\d{2})/.exec(String(t || ""))?.[1]);
+  const accepted = Number(pr.accepted) || 0;
+  return {
+    heading: upperFirst(matchWhen(pr.play_date, null)),
+    place: [start && end ? `Kl. ${start}–${end}` : "", String(pr.region || "").trim()].filter(Boolean).join(" · "),
+    link: `${site}/dashboard/hjem?forslag=${encodeURIComponent(pr.proposal_id)}`,
+    button: "Se og svar",
+    lines: [{
+      title: `Svar senest ${matchWhen(pr.answer_date, pr.answer_time)}`,
+      body: `Alle fire skal sige ja, før kampen er på plads.${accepted > 0 ? ` ${accepted} har allerede sagt ja.` : ""}`,
+    }],
+    more: 0,
+  };
+}
+
+/** Én blok pr. kamp, nogen gerne vil være med i. */
+function askGroup(ask: MatchMailAsk, site: string): Group {
+  const names = ask.names.map(personName);
+  return {
+    heading: upperFirst(matchWhen(ask.match_date, ask.match_time)),
+    place: [String(ask.court_name || "").trim(), freeLabel(Number(ask.free) || 0)].filter(Boolean).join(" · "),
+    link: `${site}/dashboard/kampe/2v2/${encodeURIComponent(ask.match_id)}`,
+    button: "Se og svar",
+    lines: names.slice(0, MAX_LINES_PER_GROUP).map((name) => ({ title: `${name} vil gerne være med`, body: "" })),
+    more: Math.max(0, names.length - MAX_LINES_PER_GROUP),
+  };
+}
+
 /** Én blok pr. kamp, man er inviteret til. */
 function inviteGroup(inv: MatchMailInvite, site: string): Group {
   const when = matchWhen(inv.match_date, inv.match_time);
   const level = matchLevelLabel(inv.level_range);
   const free = Number(inv.free) || 0;
   return {
-    heading: when.replace(/^./, (c) => c.toUpperCase()),
+    heading: upperFirst(when),
     place: String(inv.court_name || "").trim(),
     link: `${site}/dashboard/kampe/2v2/${encodeURIComponent(inv.match_id)}`,
     button: "Se kampen",
     lines: [{
       title: `${personName(inv.from_name)} inviterer dig til padel`,
-      body: [free > 0 ? `${free} ${free === 1 ? "ledig plads" : "ledige pladser"}` : "", level].filter(Boolean).join(" · "),
+      body: [freeLabel(free), level].filter(Boolean).join(" · "),
     }],
     more: 0,
   };
@@ -195,10 +264,30 @@ function inviteSubject(invites: MatchMailInvite[]): string {
   return `${firstNameOf(invites[0].from_name)} inviterer dig til padel${when ? ` · ${when}` : ""}`;
 }
 
-/** Det vigtigste først: nyt om ens egne kampe, så invitationer, så beskeder. */
+function proposalSubject(proposals: MatchMailProposal[]): string {
+  if (proposals.length > 1) return `Du har ${proposals.length} kampe at bekræfte`;
+  const when = matchWhen(proposals[0].play_date, proposals[0].start_time);
+  return `I er 4 – bekræft jeres kamp${when ? ` · ${when}` : ""}`;
+}
+
+function askSubject(asks: MatchMailAsk[]): string {
+  const names = asks.flatMap((a) => a.names);
+  const who = names.length === 1 ? firstNameOf(names[0]) : `${names.length} spillere`;
+  if (asks.length > 1) return `${who} vil gerne være med i dine kampe`;
+  const when = matchWhen(asks[0].match_date, asks[0].match_time);
+  return `${who} vil gerne være med i din kamp${when ? ` · ${when}` : ""}`;
+}
+
+/** Det vigtigste først: nyt om ens egne kampe, så det, der venter på svar, så invitationer og beskeder. */
 export function matchMailSubject(input: MatchMailInput): string {
-  const { items, invites = [], dms = [], verified } = input;
-  if (!verified) return items.length ? "Der er nyt om din kamp" : "Der er nyt til dig på PadelMakker";
+  const { items, proposals = [], asks = [], invites = [], dms = [], verified } = input;
+  if (!verified) {
+    if (items.length) return "Der er nyt om din kamp";
+    if (proposals.length) return "Vi har fundet en kamp til dig";
+    return asks.length ? "Der er nyt om din kamp" : "Der er nyt til dig på PadelMakker";
+  }
+  if (!items.length && proposals.length) return proposalSubject(proposals);
+  if (!items.length && asks.length) return askSubject(asks);
   if (!items.length && invites.length) return inviteSubject(invites);
   if (!items.length) {
     return dms.length === 1
@@ -221,17 +310,19 @@ function buttonHtml(link: string, label: string) {
 }
 
 export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): MatchMail | null {
-  const { items, invites = [], dms = [], verified } = input;
-  if (!items.length && !invites.length && !dms.length) return null;
+  const { items, proposals = [], asks = [], invites = [], dms = [], verified } = input;
+  if (!items.length && !proposals.length && !asks.length && !invites.length && !dms.length) return null;
 
   const site = opts.siteUrl.replace(/\/+$/, "");
   const k = (url: string) => withKilde(url, MATCH_MAIL_KILDE);
   const subject = matchMailSubject(input);
   const name = String(input.firstName || "").trim();
   const greeting = verified && name ? `Hej ${name}` : "Hej";
-  const prefsLink = k(`${site}/dashboard/notifikationer`);
+  const prefsLink = k(`${site}/dashboard/notifikationer/indstillinger`);
   const reasons = [
     items.length ? "du er med i en kamp" : "",
+    proposals.length ? "du har skrevet, hvornår du kan spille" : "",
+    asks.length ? "du har oprettet en kamp" : "",
     invites.length ? "en spiller har inviteret dig til en kamp" : "",
     dms.length ? "en spiller har skrevet til dig for første gang" : "",
   ].filter(Boolean);
@@ -239,6 +330,8 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
 
   const groups = [
     ...groupItems(items, site),
+    ...proposals.map((pr) => proposalGroup(pr, site)),
+    ...asks.map((a) => askGroup(a, site)),
     ...invites.map((i) => inviteGroup(i, site)),
     ...dms.map((d) => dmGroup(d, site)),
   ];
@@ -248,21 +341,32 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
 
   if (!verified) {
     const link = k(groups[0].link);
-    summary = items.length ? "Der er nyt om en kamp, du er med i." : "En spiller har kontaktet dig på PadelMakker.";
+    summary = items.length
+      ? "Der er nyt om en kamp, du er med i."
+      : proposals.length
+        ? "Vi har fundet en kamp til dig, og du skal svare i appen."
+        : asks.length
+          ? "Der er nyt om en kamp, du har oprettet."
+          : "En spiller har kontaktet dig på PadelMakker.";
     const extra = "Log ind for at se det. Bekræft samtidig din e-mail i appen, så skriver vi mere i mailen næste gang.";
     bodyHtml = `<p style="margin:18px 0 18px;font-size:15px;line-height:1.55;color:${TEXT_MID}">${escapeHtml(extra)}</p>${buttonHtml(link, "Åbn PadelMakker")}`;
     textParts.push(extra, `Åbn PadelMakker: ${link}`);
   } else {
-    const own = groups.length - invites.length - dms.length;
+    const askers = asks.flatMap((a) => a.names);
+    const own = groups.length - proposals.length - asks.length - invites.length - dms.length;
     summary = own === 1
       ? "Der er nyt om din kamp."
       : own > 1
         ? `Der er nyt om ${own} af dine kampe.`
-        : invites.length && dms.length
-          ? "Du er inviteret til padel, og du har fået en ny besked."
-          : invites.length
-            ? "Der er en plads til dig. Tilmeld dig i appen, hvis du kan."
-            : "Svar i appen, så kan I aftale en kamp.";
+        : proposals.length
+          ? "Vi har fundet tre andre, der kan spille, når du kan."
+          : asks.length
+            ? `Sig ja eller nej i appen, så ${askers.length === 1 ? answerName(askers[0]) : "de"} ved besked.`
+            : invites.length && dms.length
+              ? "Du er inviteret til padel, og du har fået en ny besked."
+              : invites.length
+                ? "Der er en plads til dig. Tilmeld dig i appen, hvis du kan."
+                : "Svar i appen, så kan I aftale en kamp.";
 
     for (const g of groups) {
       const lines = g.lines.map((l) => `
@@ -307,7 +411,7 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
     subject,
     text,
     html,
-    itemIds: [...items.map((it) => it.id), ...invites.flatMap((i) => i.ids)],
+    itemIds: [...items.map((it) => it.id), ...[...proposals, ...asks, ...invites].flatMap((g) => g.ids)],
     senderIds: dms.map((d) => d.sender_id),
   };
 }

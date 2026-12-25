@@ -432,7 +432,7 @@ export function buildDigestEmail(
 
   const site = opts.siteUrl.replace(/\/+$/, "");
   const kilde = opts.kilde ?? "digest";
-  const prefsLink = withKilde(`${site}/dashboard/notifikationer`, kilde);
+  const prefsLink = withKilde(`${site}/dashboard/notifikationer/indstillinger`, kilde);
   const kampeLink = withKilde(`${site}/dashboard/kampe`, kilde);
   const makkereLink = withKilde(`${site}/dashboard/makkere`, kilde);
   const logo = `${site}/icon-192-v2.png`;
@@ -563,7 +563,7 @@ export function buildWinbackEmail(
 ): WinbackEmail {
   const site = opts.siteUrl.replace(/\/+$/, "");
   const kilde = opts.kilde ?? "winback";
-  const prefsLink = withKilde(`${site}/dashboard/notifikationer`, kilde);
+  const prefsLink = withKilde(`${site}/dashboard/notifikationer/indstillinger`, kilde);
   const kampeLink = withKilde(`${site}/dashboard/kampe`, kilde);
   // ?spil=1 åbner "Hvornår vil du spille?" med det samme.
   const playLink = withKilde(`${site}/dashboard/hjem?spil=1`, kilde);

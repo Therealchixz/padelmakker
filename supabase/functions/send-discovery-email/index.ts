@@ -229,7 +229,7 @@ Deno.serve(async (req: Request) => {
     // ?kilde=opdagelse: appen gemmer mærket, når personen er logget ind
     // (log_app_return), så vi kan se, om mailen får folk tilbage.
     const link = `${deepLink(type, matchId, entityId, siteUrl)}?kilde=opdagelse`;
-    const prefsLink = `${siteUrl}/dashboard/notifikationer?kilde=opdagelse`;
+    const prefsLink = `${siteUrl}/dashboard/notifikationer/indstillinger?kilde=opdagelse`;
     // Framelding med ET klik, uden login. Erstatter den gamle "skriv til os
     // og bed om at blive fjernet" - den slags foerer til spam-knappen i
     // stedet, og nok spam-markeringer faar Gmail og Outlook til at sortere
