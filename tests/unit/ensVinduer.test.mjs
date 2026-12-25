@@ -64,9 +64,11 @@ test('delte kampe og turneringer har samme top og bund som resten af siden', asy
 });
 
 test('siderne omkring log ind har samme ramme', async () => {
-  for (const f of ['ResetPasswordPage', 'CompleteProfilePage', 'SignupEmailSentPage', 'PhoneVerificationPage', 'EmailUnsubscribePage']) {
+  for (const f of ['ResetPasswordPage', 'CompleteProfilePage', 'SignupEmailSentPage', 'EmailUnsubscribePage']) {
     assert.match(await src(`src/pages/${f}.jsx`), /<AuthShell/, f);
   }
+  // SMS-koden er det sidste skridt i oprettelsen og har samme mørke top (ejeren 25. dec. 2026).
+  assert.match(await src('src/pages/PhoneVerificationPage.jsx'), /<TrinTop/);
 });
 
 test('sæt til resultattavlen, både fra databasen og fra det man lige har tastet', () => {

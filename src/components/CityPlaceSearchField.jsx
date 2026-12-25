@@ -48,13 +48,15 @@ const itemBtnStyle = {
 
 /**
  * Bysøgning i appens egen liste over danske byer og postnumre (DAWA lukkede okt. 2026). value = { city, latitude, longitude, label } | null.
- * `inline` lægger forslagene ind på siden i stedet for oven på den (til vinduer).
+ * `missing` giver rød kant, når byen mangler. `inline` lægger forslagene ind på siden i stedet for oven på den (til vinduer).
  */
 export function CityPlaceSearchField({
   id,
   value,
   onChange,
   inputStyle = {},
+  className = undefined,
+  missing = false,
   placeholder = 'Søg efter by eller postnummer…',
   required = false,
   error = '',
@@ -174,7 +176,8 @@ export function CityPlaceSearchField({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-required={required || undefined}
-        aria-invalid={showError || undefined}
+        className={className}
+        aria-invalid={showError || missing || undefined}
         autoComplete="off"
         disabled={disabled}
         value={query}

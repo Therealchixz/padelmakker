@@ -57,16 +57,17 @@ test('forslaget rundes ned til halve, fordi folk gætter for højt', () => {
 });
 
 test('niveau-kortene følger DPF-skalaen', () => {
-  const o = read('src/pages/OnboardingPage.jsx');
+  const o = read('src/components/opret/ProfilTrin.jsx');
   assert.match(o, /3\.\sdivision eller DPF50/);
   assert.match(o, /1\.\sdivision eller DPF200/);
   assert.doesNotMatch(o, /Taktisk spil, bandeja og kontrolleret tempo/);
 });
 
 test('man kan altid skrive sit niveau selv', () => {
-  const o = read('src/pages/OnboardingPage.jsx');
-  assert.match(o, /Kender du dit niveau\? Skriv det selv/);
-  assert.match(o, /onManual=\{\(\) => \{ setShowLevelQuiz\(false\); setShowFineTune\(true\); \}\}/);
+  const o = read('src/components/opret/ProfilTrin.jsx');
+  assert.match(o, />Skriv det selv</);
+  assert.match(o, /onManual=\{\(\) => setOpen\('skriv'\)\}/);
+  assert.match(o, /<PlaytomicLevelPicker value=\{level\} onChange=\{setLevel\} \/>/);
   assert.match(read('src/components/LevelQuiz.jsx'), /Jeg kender mit niveau – skriv det selv/);
 });
 
@@ -75,10 +76,10 @@ test('intet forslag før alle fem er besvaret', () => {
   assert.equal(levelQuizComplete({ years: 1, racket: 1, glass: 1, overhead: 1, competition: 9 }), false);
 });
 
-test('oprettelsen viser "Ikke sikker?" og bruger forslaget', () => {
-  const o = read('src/pages/OnboardingPage.jsx');
-  assert.match(o, /Ikke sikker\? Svar på 5 hurtige spørgsmål/);
-  assert.match(o, /onUse=\{\(lvl\) => \{ set\("levelNumeric", lvl\)/);
+test('oprettelsen tilbyder hjælp til niveauet og bruger forslaget', () => {
+  const o = read('src/components/opret/ProfilTrin.jsx');
+  assert.match(o, />Hjælp mig med at vælge</);
+  assert.match(o, /<LevelQuiz onUse=\{\(suggested\) => \{ onPick\(suggested\); close\(\); \}\}/);
 });
 
 // --- 2. Hvad søger du mest? ----------------------------------------------------

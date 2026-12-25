@@ -66,7 +66,7 @@ test('profilen og oprettelsen får kun det tilpassede billede', () => {
   const picker = read('src/components/AvatarPicker.jsx');
   assert.match(picker, /setPicked\(file\);/);
   assert.match(picker, /<AvatarCropper[\s\S]*onDone=\{\(file\) => \{ setPicked\(null\); onFileSelect\?\.\(file\); \}\}/);
-  for (const page of ['src/dashboard/ProfileEditPage.jsx', 'src/pages/OnboardingPage.jsx']) assert.match(read(page), /<AvatarPicker/);
+  for (const page of ['src/dashboard/ProfileEditPage.jsx', 'src/components/opret/ProfilTrin.jsx']) assert.match(read(page), /<AvatarPicker/);
   const cropper = read('src/components/AvatarCropper.jsx');
   assert.match(cropper, /data-no-sheet-drag/);
   assert.match(cropper, /Vis hele billedet/);

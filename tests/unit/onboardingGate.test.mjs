@@ -34,8 +34,9 @@ test('adgangstjekket kræver ikke mere end opret-siden (gennemgang 3. nov. 2026)
 test('opret-siden tilbyder "Ved ikke endnu" og har valgfri tidspunkter', () => {
   const constants = readFileSync(path.join(path.dirname(profileUtilsPath), 'platformConstants.js'), 'utf8');
   assert.match(constants, /PLAY_STYLES = \[[^\]]*'Ved ikke endnu'/);
-  const onboarding = readFileSync(path.join(path.dirname(profileUtilsPath), '../pages/OnboardingPage.jsx'), 'utf8');
-  assert.match(onboarding, /Tilgængelighed er valgfri/);
+  const onboarding = readFileSync(path.join(path.dirname(profileUtilsPath), '../components/opret/ProfilTrin.jsx'), 'utf8');
+  assert.match(onboarding, /Dage <Optional \/>/);
+  assert.match(onboarding, /Tidspunkt <Optional \/>/);
 });
 
 test('canAccessDashboard keeps phone-exempt substantial-profile path', () => {

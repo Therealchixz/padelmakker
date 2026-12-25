@@ -26,9 +26,9 @@ function GoogleIcon() {
 }
 
 /**
- * @param {{ onError?: (msg: string) => void, disabled?: boolean, redirectPath?: string }} props
+ * @param {{ onError?: (msg: string) => void, disabled?: boolean, redirectPath?: string, style?: object }} props
  */
-export function OAuthButtons({ onError, disabled = false, redirectPath = '/login' }) {
+export function OAuthButtons({ onError, disabled = false, redirectPath = '/login', style = undefined }) {
   const [busy, setBusy] = useState(false)
 
   const startGoogle = async () => {
@@ -43,7 +43,7 @@ export function OAuthButtons({ onError, disabled = false, redirectPath = '/login
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px', ...style }}>
       <button
         type="button"
         disabled={disabled || busy}

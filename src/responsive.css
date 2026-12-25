@@ -2933,15 +2933,6 @@ button,
   padding-top: max(clamp(40px, 12vw, 80px), calc(env(safe-area-inset-top, 0px) + 16px));
 }
 
-.pm-auth-wide {
-  max-width: 520px;
-  margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
-  padding: clamp(24px, 6vw, 40px) clamp(16px, 4vw, 24px);
-  padding-top: max(clamp(24px, 6vw, 40px), calc(env(safe-area-inset-top, 0px) + 16px));
-}
-
 /* iOS Safari zoom-fix: undgå auto-zoom ved fokus på inputs under 16px */
 @media (hover: none) and (pointer: coarse) {
   input,

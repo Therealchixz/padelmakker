@@ -1,0 +1,95 @@
+/* Opret profil (ejeren 25. dec. 2026): samme ramme som "Opret kamp" (opret-trin.css), og koden fra SMS'en. */
+.pm-opret { min-height: 100dvh; box-sizing: border-box; padding: 0 clamp(12px, 3vw, 16px); background: var(--pm-bg); color: var(--pm-text); font-family: var(--pm-font); }
+@media (min-width: 769px) { .pm-opret { padding-block: 24px; } }
+/* Koden fra SMS'en er en formular, så tastaturets "Gå" også virker. */
+.pm-trin > form { flex: 1; display: flex; flex-direction: column; }
+
+/* ── Felter ── */
+.pm-trin-field > label,
+.pm-opret-navn { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--pm-text); }
+.pm-trin-card.pm-opret-felter > * + * { margin-top: 18px; }
+.pm-opret-valgfrit { font-weight: 400; color: var(--pm-text-mid); }
+.pm-opret-felt { position: relative; }
+.pm-opret-felt > .pm-auth-vis { width: 50px; }
+.pm-opret-felt:has(> .pm-auth-vis) > .pm-trin-input { padding-right: 52px; }
+.pm-opret-to { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pm-opret-dato { display: grid; grid-template-columns: 82px minmax(0, 1fr) 82px; gap: 8px; }
+.pm-opret-dato > .pm-trin-input { padding-inline: 12px 6px; }
+.pm-opret-felter .pm-trin-input::placeholder { color: var(--pm-text-light); opacity: 1; }
+.pm-opret-felter .pm-trin-input[aria-invalid="true"] { border-color: var(--pm-red); box-shadow: 0 0 0 1px var(--pm-red); }
+.pm-opret-felter .pm-trin-field small { margin-top: 6px; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-opret-felter .pm-trin-field small[role="alert"] { font-weight: 600; color: var(--pm-red); }
+
+.pm-opret-konto { font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); overflow-wrap: anywhere; }
+.pm-opret-konto strong { color: var(--pm-text); }
+.pm-opret-konto > .pm-auth-link { display: flex; margin-bottom: -8px; padding: 0; }
+.pm-opret-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; margin: 0; font-size: 15px; line-height: 1.4; color: var(--pm-text-mid); }
+.pm-trin .pm-public-legal-footer { margin-top: 6px; padding-top: 0; border-top: 0; }
+.pm-trin .pm-public-legal-footer p { margin-top: 0; }
+/* "Log ind" i en fejl over knappen */
+.pm-trin-foot .pm-auth-link { min-height: 0; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+#onb-captcha > div,
+#verify-captcha > div { margin-top: 10px; }
+
+/* ── Hvor godt spiller du? ── */
+.pm-opret-niveauer .pm-trin-choice { min-height: 72px; padding-block: 9px; }
+.pm-opret-niveauer .pm-trin-choice small { text-wrap: balance; }
+.pm-opret-niveauer .pm-trin-choice-icon { font-family: var(--pm-font-brand); font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+.pm-svar-ark > .pm-quiz { margin: 0; padding: 0 0 8px; }
+
+/* ── Hvor og hvornår spiller du? ── */
+.pm-opret-felter > .pm-chip-group { margin-bottom: 0; }
+.pm-opret-region { margin: 0; padding: 0; list-style: none; }
+.pm-trin-card.pm-opret-felter > .pm-opret-region { margin: 6px -16px -10px; }
+.pm-svar[data-missing] .pm-svar-valg--tom { color: var(--pm-red); }
+
+/* ── Sådan ser de andre dig ── */
+.pm-opret-mig { display: flex; align-items: center; gap: 14px; }
+.pm-opret-mig.pm-trin-card > * + * { margin-top: 0; }
+.pm-opret-mig > div { flex: 1; min-width: 0; }
+.pm-opret-mig b { display: block; font-family: var(--pm-font-brand); font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.pm-opret-mig small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-opret-foto { position: relative; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pm-opret-foto > img { display: block; width: 68px; height: 68px; border-radius: 50%; object-fit: cover; }
+.pm-opret-foto > span { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid var(--pm-surface); border-radius: 50%; background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+.pm-opret-linjer > .pm-svar-gruppe { margin-top: 0; }
+
+.pm-opret-vilkaar { position: relative; display: flex; gap: 12px; padding: 6px; border-radius: var(--pm-radius-sm); cursor: pointer; }
+.pm-opret-vilkaar > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pm-opret-vilkaar > span { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 1.5px solid #8A97AD; border-radius: 8px; background: var(--pm-surface); color: transparent; transition: background-color 150ms ease-out; }
+.pm-opret-vilkaar > input:checked + span { border-color: var(--pm-accent-solid); background: var(--pm-accent-solid); color: var(--pm-on-accent); }
+.pm-opret-vilkaar > input:focus-visible + span { outline: 2px solid var(--pm-accent-solid); outline-offset: 2px; }
+.pm-opret-vilkaar[data-missing] > span { border-color: var(--pm-red); box-shadow: 0 0 0 1px var(--pm-red); }
+.pm-opret-vilkaar p { margin: 0; text-wrap: pretty; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
+/* Linkene ligger over fluebenets trykflade, så de stadig kan åbnes. */
+.pm-opret-vilkaar a { position: relative; color: var(--pm-accent); font-weight: 600; }
+.pm-opret-mails { margin: 0 6px; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+
+/* ── Koden fra SMS'en ── */
+.pm-kode { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.pm-kode > input {
+  width: 100%;
+  height: 58px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #8A97AD;
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  text-align: center;
+  font-family: var(--pm-font-brand);
+  font-size: 26px !important;
+  font-weight: 800;
+}
+.pm-kode > input:focus { outline: none; border-color: var(--pm-accent-solid); box-shadow: 0 0 0 1px var(--pm-accent-solid) !important; }
+.pm-kode > input[aria-invalid="true"] { border-color: var(--pm-red); }
+.pm-opret-sendt { margin: 0; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--pm-green); }
+
+@media (max-width: 374px) {
+  .pm-kode { gap: 6px; }
+  .pm-opret-dato { grid-template-columns: 72px minmax(0, 1fr) 70px; gap: 6px; }
+  .pm-opret-mig { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .pm-opret-vilkaar > span { transition: none; } }

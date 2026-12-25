@@ -64,7 +64,7 @@ test('triggeren lytter ogsaa paa opdatering, ikke kun oprettelse', () => {
 // --- Det vi lover, er det vi goer --------------------------------------
 
 test('frekvensen paa oprettelsessiden svarer til spaerren i databasen', () => {
-  const lovet = /højst én om (dagen|ugen)/.exec(onboarding);
+  const lovet = /højst én om (dagen|ugen)/.exec(read('src/components/opret/ProfilTrin.jsx'));
   assert.ok(lovet, 'oprettelsessiden naevner ingen frekvens');
 
   const cap = read('supabase/migrations/20260923103039_discovery_email_cap_one_per_day.sql');

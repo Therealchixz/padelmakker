@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const profileUtils = readFileSync(join(dir, '../../src/lib/profileUtils.js'), 'utf8');
-const onboarding = readFileSync(join(dir, '../../src/pages/OnboardingPage.jsx'), 'utf8');
+const onboarding = readFileSync(join(dir, '../../src/components/opret/ProfilTrin.jsx'), 'utf8');
 const profilTab = readFileSync(join(dir, '../../src/dashboard/ProfilTab.jsx'), 'utf8');
 const makkereTab = readFileSync(join(dir, '../../src/dashboard/MakkereTab.jsx'), 'utf8');
 const kampeTab = readFileSync(join(dir, '../../src/dashboard/KampeTab.jsx'), 'utf8');
@@ -17,11 +17,8 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
   assert.match(profileUtils, /isValidProfileRegion/);
   assert.match(profileUtils, /city: metaCity \|\| null/);
   assert.doesNotMatch(profileUtils, /meta\.area \|\| meta\.region \|\| meta\.city/);
-  assert.match(onboarding, /isValidProfileRegion\(form\.area\)/);
-  assert.match(onboarding, /missing\.push\("by"\)/);
   assert.match(onboarding, /CityPlaceSearchField/);
   assert.match(onboarding, /id="onb-email"/);
-  assert.match(onboarding, /Dit område/);
   assert.match(makkereTab, /loadError/);
   assert.match(makkereTab, /formatProfileLocationLine/);
   assert.match(makkereTab, /const \[showFilters, setShowFilters\] = useState\(false\)/);

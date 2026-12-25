@@ -2,19 +2,21 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { displayFont, theme } from '../lib/platformTheme'
-import { btnNavy, obInput, obLabel } from '../lib/onboardingStyles'
-import { AuthShell } from '../components/AuthShell'
+import { BackButton } from '../components/BackButton'
+import { PublicLegalFooter } from '../components/PublicLegalFooter'
+import { Felt } from '../components/opret/ProfilTrin'
+import { TrinTop } from '../components/opret/OpretTrin'
 import { normalizePhoneToE164, normalizeSignupPhone, PHONE_HELP } from '../lib/validationHelpers'
 import { isWrongCode, mapPhoneAuthErrorMessage } from '../lib/authErrorMessages'
 import { TurnstileWidget } from '../components/TurnstileWidget'
 import { getTurnstileSiteKey, isTurnstileEnabled } from '../lib/turnstileConfig'
 import { clearPendingSignupEmail, clearSignupEmailTaken, markSignupEmailTaken, writePendingSignupEmail } from '../lib/signupEmailPending'
-import { clearPendingPhoneSignup, clearSignupDraft, readPendingPhoneSignup, rememberedPassword, writePendingPhoneSignup } from '../lib/signupDraft'
+import { clearPendingPhoneSignup, clearSignupDraft, readPendingPhoneSignup, readSignupDraft, rememberedPassword, writePendingPhoneSignup } from '../lib/signupDraft'
 import { readPrefillPhone, clearPrefillPhone } from '../lib/profileCompleteness'
 import { tryAutoEnrollGrowthCampaign } from '../lib/growthCampaign'
 import { scrollToFieldById } from '../lib/formValidationScroll'
 import { shouldUseLegacyPhoneChangeFlow } from '../lib/phoneVerifyMode'
+import { signupSteps } from '../lib/signupSteps'
 
 /** Hele nummeret, så man kan se, om det er skrevet rigtigt. Før stod der +4520***33. */
 function showPhone(phone) {
@@ -72,7 +74,7 @@ function OtpBoxes({ value, onChange, onComplete, disabled, invalid, focusFirstNo
   }
 
   return (
-    <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 16, width: '100%' }} role="group" aria-label="6-cifret SMS-kode">
+    <div className="pm-kode" role="group" aria-label="6-cifret SMS-kode">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -87,23 +89,6 @@ function OtpBoxes({ value, onChange, onComplete, disabled, invalid, focusFirstNo
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          style={{
-            // Passer til en 390 px skærm: seks felter må højst fylde kortets bredde.
-            flex: '1 1 0',
-            minWidth: 0,
-            maxWidth: 58,
-            height: 60,
-            textAlign: 'center',
-            fontSize: 26,
-            fontWeight: 800,
-            fontFamily: displayFont,
-            color: theme.text,
-            border: `2px solid ${invalid ? theme.red : d ? theme.accent : theme.border}`,
-            borderRadius: 'var(--pm-radius-sm)',
-            background: theme.surface,
-            outline: 'none',
-            transition: 'border-color 0.15s',
-          }}
         />
       ))}
     </div>
@@ -164,7 +149,8 @@ export function PhoneVerificationPage() {
   const [resendAtMs, setResendAtMs] = useState(0)
   const [nowMs, setNowMs] = useState(Date.now())
   const [codeInvalid, setCodeInvalid] = useState(false)
-  const [focusFirstNonce, setFocusFirstNonce] = useState(0)
+  // Markøren står i det første felt, når koden er på vej.
+  const [focusFirstNonce, setFocusFirstNonce] = useState(1)
   /** Google-brugere (telefonskift) kan rette nummeret her. Ved almindelig oprettelse rettes det på /opret. */
   const [editPhone, setEditPhone] = useState(false)
   const leavingRef = useRef(false)
@@ -183,7 +169,7 @@ export function PhoneVerificationPage() {
       // new_phone: nummeret, der venter på koden. Så huskes det også, hvis siden hentes forfra.
       const waiting = stored?.phone || normalizePhoneToE164(user?.new_phone)
       const phone = waiting || prefillPhone || metaPhone || ''
-      setPhoneInput((prev) => prev || phone)
+      setPhoneInput((prev) => prev || showPhone(phone))
       setPendingPhone((prev) => prev || phone)
       if (waiting) setOtpSent(true)
       setResendAtMs(nextCodeAt(stored))
@@ -262,7 +248,7 @@ export function PhoneVerificationPage() {
         if (error) throw error
       }
 
-      writePendingPhoneSignup({ ...readPendingPhoneSignup(), phone: normalizedPhone })
+      writePendingPhoneSignup({ ...readPendingPhoneSignup(), phone: normalizedPhone, sentAt: Date.now() })
       setPendingPhone(normalizedPhone)
       setOtpSent(true)
       setOtpCode('')
@@ -355,7 +341,7 @@ export function PhoneVerificationPage() {
     }
   }
 
-  const showPhoneForm = !otpSent || editPhone
+  const codeStep = otpSent && !editPhone
   const waitForNext = otpSent && !canResend
   /** Inde med den forkerte Google-konto, eller nummeret hører til en anden profil. */
   const logOut = async () => {
@@ -366,145 +352,104 @@ export function PhoneVerificationPage() {
     navigate('/login', { replace: true })
   }
 
-  /** Tilbage til oprettelsen med alt, man har udfyldt, og markøren i telefonnummeret. */
-  const wrongPhone = () => {
-    clearPendingPhoneSignup()
+  /** Tilbage til oprettelsen med alt, man har udfyldt. `wrongPhone`: markøren står i telefonnummeret. */
+  const backToSignup = (wrongPhone) => {
     clearPrefillPhone()
-    navigate('/opret', { replace: true, state: { wrongPhone: true } })
+    navigate('/opret', { replace: true, state: wrongPhone ? { wrongPhone } : null })
   }
+  /** Kom man fra "Log ind" uden at have skrevet sin kode, fører tilbage derhen igen. */
+  const goBack = mode === 'phone_change'
+    ? (editPhone ? () => setEditPhone(false) : null)
+    : () => (readSignupDraft() ? backToSignup(false) : navigate('/login', { replace: true }))
+
+  const total = signupSteps().length
+  const captcha = mode === 'signup' && turnstileEnabled ? (
+    <div id="verify-captcha" className="pm-trin-card pm-opret-konto">
+      Bekræft, at du ikke er en robot
+      <TurnstileWidget siteKey={turnstileSiteKey} onTokenChange={setCaptchaToken} resetNonce={captchaResetNonce} />
+    </div>
+  ) : null
+
   return (
-    <AuthShell
-      title={otpSent && !editPhone ? 'Skriv koden fra SMS’en' : 'Bekræft dit telefonnummer'}
-      text={otpSent && !editPhone ? (
-        <>Vi har sendt en kode på 6 tal til <strong style={{ color: theme.text, whiteSpace: 'nowrap' }}>{showPhone(pendingPhone)}</strong>.</>
-      ) : mode === 'phone_change' ? (
-        'Skriv dit telefonnummer, så sender vi en kode på 6 tal på SMS.'
-      ) : pendingPhone ? (
-        <>Dit nummer <strong style={{ color: theme.text, whiteSpace: 'nowrap' }}>{showPhone(pendingPhone)}</strong> er ikke bekræftet endnu. Vi sender dig en kode på 6 tal på SMS.</>
-      ) : null}
-    >
-      {otpSent && !editPhone && (
+    <main className="pm-root pm-brand pm-opret">
+      <section className="pm-trin" aria-label="Bekræft dit telefonnummer">
+        <TrinTop
+          back={goBack ? <BackButton onBack={goBack} className="pm-trin-back" /> : null}
+          step={total}
+          total={total}
+          count="Sidste"
+          title={codeStep ? 'Skriv koden fra SMS’en' : 'Bekræft dit telefonnummer'}
+          sub={codeStep
+            ? `Vi har sendt 6 tal til ${showPhone(pendingPhone)}.`
+            : mode === 'phone_change' ? 'Du får en kode på 6 tal på SMS.' : `Du får en kode på 6 tal på SMS til ${showPhone(pendingPhone)}.`}
+        />
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault()
-            void verifyCode()
+            void (codeStep ? verifyCode() : sendCode())
           }}
         >
-          <div id="verify-otp" />
-          <OtpBoxes
-            value={otpCode}
-            disabled={submitting}
-            invalid={codeInvalid}
-            focusFirstNonce={focusFirstNonce}
-            onChange={(v) => { setOtpCode(v); setErr(''); setCodeInvalid(false) }}
-            onComplete={(code) => { void verifyCode(code) }}
-          />
-          <div role="alert" aria-live="assertive" style={{ minHeight: err ? undefined : 0 }}>
-            {err && <p style={{ color: theme.red, fontSize: '14px', fontWeight: 600, lineHeight: 1.45, margin: '0 0 12px' }}>{err}</p>}
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            style={{ ...btnNavy, opacity: submitting ? 0.55 : 1 }}
-          >
-            {submitting ? 'Bekræfter…' : 'Bekræft telefonnummer'}
-          </button>
-          {info && <p role="status" style={{ color: theme.green, fontSize: '14px', marginTop: '12px', fontWeight: 600, lineHeight: 1.45 }}>{info}</p>}
-        </form>
-      )}
-
-      {otpSent && !editPhone && (
-        <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: `1px solid ${theme.border}` }}>
-          <p style={{ fontSize: '15px', color: theme.textMid, margin: '0 0 4px', lineHeight: 1.5 }}>
-            Ingen SMS? Det kan tage op til et minut.
-          </p>
-          {canResend && mode === 'signup' && turnstileEnabled && (
-            <div id="verify-captcha" style={{ margin: '8px 0' }}>
-              <TurnstileWidget
-                siteKey={turnstileSiteKey}
-                onTokenChange={setCaptchaToken}
-                resetNonce={captchaResetNonce}
-              />
-            </div>
-          )}
-          <div className="pm-auth-links">
-            <button
-              type="button"
-              onClick={() => { void sendCode() }}
-              disabled={submitting || !canResend}
-              className="pm-auth-link"
-            >
-              {canResend ? 'Send kode igen' : `Send ny kode om ${resendSeconds} s`}
-            </button>
-            {mode === 'phone_change' ? (
-              <button type="button" onClick={() => { setEditPhone(true); setErr('') }} className="pm-auth-link">
-                Forkert nummer?
-              </button>
+          <div className="pm-trin-body">
+            {codeStep ? (
+              <>
+                <div id="verify-otp" className="pm-trin-card">
+                  <OtpBoxes
+                    value={otpCode}
+                    disabled={submitting}
+                    invalid={codeInvalid}
+                    focusFirstNonce={focusFirstNonce}
+                    onChange={(v) => { setOtpCode(v); setErr(''); setCodeInvalid(false) }}
+                    onComplete={(code) => { void verifyCode(code) }}
+                  />
+                </div>
+                {info ? <p role="status" className="pm-opret-sendt">{info}</p> : null}
+                {canResend ? captcha : null}
+                <div className="pm-opret-links">
+                  <button type="button" className="pm-auth-link" onClick={() => { void sendCode() }} disabled={submitting || !canResend}>
+                    {canResend ? 'Send kode igen' : `Send ny kode om ${resendSeconds} s`}
+                  </button>
+                  <button type="button" className="pm-auth-link" onClick={() => (mode === 'phone_change' ? (setEditPhone(true), setErr('')) : backToSignup(true))}>
+                    Forkert nummer? Ret det
+                  </button>
+                </div>
+              </>
             ) : (
-              <button type="button" onClick={wrongPhone} className="pm-auth-link">
-                Forkert nummer? Ret det
-              </button>
+              <>
+                {mode === 'phone_change' ? (
+                  <div className="pm-trin-card pm-opret-felter">
+                    <Felt
+                      id="verify-phone"
+                      label="Telefonnummer"
+                      type="tel"
+                      autoComplete="tel"
+                      inputMode="tel"
+                      placeholder="20 11 22 33"
+                      value={phoneInput}
+                      onChange={(e) => { setPhoneInput(e.target.value); setErr('') }}
+                    />
+                  </div>
+                ) : null}
+                {captcha}
+              </>
             )}
+            {mode === 'phone_change' ? (
+              <div className="pm-opret-links">
+                <button type="button" className="pm-auth-link" onClick={() => { void logOut() }}>Log ud</button>
+              </div>
+            ) : null}
+            <PublicLegalFooter />
           </div>
-        </div>
-      )}
-
-      {showPhoneForm && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void sendCode()
-          }}
-        >
-          {mode === 'phone_change' ? (
-            <>
-              <label htmlFor="verify-phone" style={obLabel}>Telefonnummer</label>
-              <input
-                id="verify-phone"
-                type="tel"
-                autoComplete="tel"
-                inputMode="tel"
-                value={phoneInput}
-                onChange={(e) => {
-                  setPhoneInput(e.target.value)
-                  setErr('')
-                }}
-                placeholder="20112233"
-                style={{ ...obInput, marginBottom: '16px' }}
-              />
-            </>
-          ) : null}
-
-          {mode === 'signup' && turnstileEnabled && (
-            <div id="verify-captcha" style={{ marginBottom: '14px' }}>
-              <TurnstileWidget
-                siteKey={turnstileSiteKey}
-                onTokenChange={setCaptchaToken}
-                resetNonce={captchaResetNonce}
-              />
-            </div>
-          )}
-          <div role="alert" aria-live="assertive">
-            {err && <p style={{ color: theme.red, fontSize: '14px', fontWeight: 600, lineHeight: 1.45, margin: '0 0 12px' }}>{err}</p>}
-          </div>
-          <button
-            type="submit"
-            disabled={submitting || waitForNext}
-            style={{ ...btnNavy, opacity: submitting || waitForNext ? 0.55 : 1 }}
-          >
-            {submitting ? 'Sender…' : waitForNext ? `Send igen om ${resendSeconds} s` : 'Send SMS-kode'}
-          </button>
-          {editPhone && (
-            <button type="button" onClick={() => setEditPhone(false)} className="pm-auth-link">
-              Tilbage til koden
+          <footer className="pm-trin-foot">
+            {err ? <p role="alert">{err}</p> : null}
+            <button type="submit" className="pm-trin-next" disabled={submitting || (!codeStep && waitForNext)}>
+              {codeStep
+                ? (submitting ? 'Bekræfter…' : 'Bekræft')
+                : submitting ? 'Sender…' : waitForNext ? `Send igen om ${resendSeconds} s` : 'Send SMS-kode'}
             </button>
-          )}
+          </footer>
         </form>
-      )}
-
-      {mode === 'phone_change' ? (
-        <button type="button" onClick={() => { void logOut() }} className="pm-auth-link" style={{ display: 'flex', margin: '8px auto 0' }}>Log ud</button>
-      ) : null}
-    </AuthShell>
+      </section>
+    </main>
   )
 }

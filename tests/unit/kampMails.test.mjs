@@ -125,7 +125,7 @@ test('kun de vigtigste ting giver mail', () => {
   const rem = read('supabase/functions/send-reminders/index.ts');
   assert.match(rem, /title: "Kamp i morgen/);
   assert.match(rem, /`i morgen kl\. \$\{hhmm\}`/);
-  for (const f of ['src/lib/notificationPreferences.js', 'src/components/EmailConfirmReminder.jsx', 'src/pages/EmailUnsubscribePage.jsx', 'src/pages/FaqPage.jsx', 'src/pages/PrivacyPage.jsx', 'src/pages/OnboardingPage.jsx']) {
+  for (const f of ['src/lib/notificationPreferences.js', 'src/components/EmailConfirmReminder.jsx', 'src/pages/EmailUnsubscribePage.jsx', 'src/pages/FaqPage.jsx', 'src/pages/PrivacyPage.jsx', 'src/components/opret/ProfilTrin.jsx']) {
     const s = read(f);
     assert.match(s, /aflyst\s+eller\s+ændret/, f);
     assert.match(s, /spiller\s+inviterer\s+dig/, f);

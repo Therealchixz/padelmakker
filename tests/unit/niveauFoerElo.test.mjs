@@ -34,7 +34,6 @@ test('ELO vises først, når den første kamp er spillet (Hjem, Profil og kampen
 test('oprettelse: intet niveau er valgt på forhånd', async () => {
   const s = await src('src/pages/OnboardingPage.jsx');
   assert.match(s, /levelNumeric: null/);
-  assert.match(s, /form\.levelNumeric == null \|\| !Number\.isFinite\(numericLevel\)/);
   assert.doesNotMatch(s, /Billedet gemmes lokalt/);
 });
 

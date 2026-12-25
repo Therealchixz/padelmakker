@@ -117,4 +117,6 @@ test('ingen blindgyder i oprettelsen', () => {
   const form = read('src/pages/OnboardingPage.jsx');
   assert.match(form, /if \(finishingRef\.current\) return;/, 'dobbelttryk opretter kun én gang');
   assert.match(form, /regionForPlace\(/, 'landsdelen udfyldes ud fra byen');
+  assert.match(form, /const alreadySent = waiting\?\.phone === normalizedPhone;/, 'tilbage fra koden: ingen ny SMS til samme nummer');
+  assert.match(form, /if \(alreadySent\) \{\s+writePendingPhoneSignup\(\{ phone: normalizedPhone, email, answers, sentAt: waiting\.sentAt \}\);/, 'men de nye svar gemmes');
 });

@@ -11,9 +11,10 @@ import '../../styles/opret-trin.css';
  * fører derfor til overblikket igen, så man ikke skal igennem de andre trin en gang til.
  *
  * @param {number} total
+ * @param {{ start?: number, editing?: boolean }} [begin] hvor man begynder, når man var i gang (opret profil)
  */
-export function useOpretTrin(total) {
-  const [at, setAt] = useState({ step: 1, editing: false, back: false });
+export function useOpretTrin(total, { start = 1, editing: ret = false } = {}) {
+  const [at, setAt] = useState({ step: start, editing: ret, back: false });
   useStepsOnBack(at.editing ? total + 1 : at.step, (to) => {
     setAt({ step: Math.min(to, total), editing: false, back: true });
   });
@@ -23,7 +24,30 @@ export function useOpretTrin(total) {
     back: c.editing,
   })), [total]);
   const edit = useCallback((step) => setAt({ step, editing: true, back: true }), []);
-  return { ...at, total, next, edit };
+  const goTo = useCallback((step) => setAt((c) => ({ step, editing: false, back: step < c.step })), []);
+  return { ...at, total, next, edit, goTo };
+}
+
+/**
+ * Den mørke top: tilbage, trin-streger og spørgsmålet.
+ *
+ * @param {{ back: import('react').ReactNode, step: number, total: number, count?: string, title: string, sub?: import('react').ReactNode, headingRef?: import('react').Ref<HTMLHeadingElement> }} props
+ *   count: teksten efter stregerne, når det ikke er "2 af 5".
+ */
+export function TrinTop({ back, step, total, count = `${step} af ${total}`, title, sub = null, headingRef = undefined }) {
+  return (
+    <header className="pm-trin-top">
+      <div className="pm-trin-bar">
+        {back}
+        <span className="pm-trin-steps" role="img" aria-label={`Trin ${step} af ${total}`}>
+          {Array.from({ length: total }, (_, i) => <span key={i} data-done={i < step ? 'true' : 'false'} />)}
+        </span>
+        <span className="pm-trin-count" aria-hidden>{count}</span>
+      </div>
+      <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
+      {sub ? <p aria-live="polite">{sub}</p> : null}
+    </header>
+  );
 }
 
 /**
@@ -37,13 +61,16 @@ export function useOpretTrin(total) {
  *   finish: string,
  *   onNext: () => void,
  *   busy?: string,
- *   error?: string,
+ *   error?: import('react').ReactNode,
+ *   onClose?: () => void,
+ *   scrollOnError?: boolean,
  *   children: import('react').ReactNode,
  * }} props
  *   name: hvad der oprettes ("Opret kamp"), til skærmlæsere. finish: knappens tekst på sidste trin.
  *   busy: knappens tekst, mens der ventes. error: hvad der mangler, før man kan komme videre.
+ *   onClose: hvad krydset på det første trin gør. scrollOnError: siden finder selv hen til feltet, når den er falsk.
  */
-export function OpretTrin({ name, trin, title, sub, finish, onNext, busy = '', error = '', children }) {
+export function OpretTrin({ name, trin, title, sub, finish, onNext, busy = '', error = '', onClose = undefined, scrollOnError = true, children }) {
   const { step, total, editing, back } = trin;
   const headingRef = useRef(null);
   const shownStep = useRef(step);
@@ -61,30 +88,30 @@ export function OpretTrin({ name, trin, title, sub, finish, onNext, busy = '', e
 
   // Det, der mangler, står altid øverst på trinnet.
   useEffect(() => {
-    if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [error]);
+    if (error && scrollOnError) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [error, scrollOnError]);
 
   const first = step === 1 && !editing;
   const label = editing ? 'Færdig' : step < total ? 'Næste' : finish;
 
   return (
     <section className="pm-trin" aria-label={name}>
-      <header className="pm-trin-top">
-        <div className="pm-trin-bar">
+      <TrinTop
+        back={(
           <BackButton
+            onBack={first ? onClose : undefined}
             fallback="/dashboard/kampe"
             label={first ? 'Luk' : 'Tilbage'}
             className="pm-trin-back"
             icon={first ? <X size={20} aria-hidden /> : <ChevronLeft size={20} aria-hidden />}
           />
-          <span className="pm-trin-steps" role="img" aria-label={`Trin ${step} af ${total}`}>
-            {Array.from({ length: total }, (_, i) => <span key={i} data-done={i < step ? 'true' : 'false'} />)}
-          </span>
-          <span className="pm-trin-count" aria-hidden>{step} af {total}</span>
-        </div>
-        <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
-        <p aria-live="polite">{sub}</p>
-      </header>
+        )}
+        step={step}
+        total={total}
+        title={title}
+        sub={sub}
+        headingRef={headingRef}
+      />
       <div key={step} className="pm-trin-body" data-back={back ? 'true' : 'false'}>{children}</div>
       <footer className="pm-trin-foot">
         {error ? <p role="alert">{error}</p> : null}

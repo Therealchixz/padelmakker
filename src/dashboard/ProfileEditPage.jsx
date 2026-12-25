@@ -9,7 +9,7 @@ import { buildRegionPatch, buildSharedAvailabilityPatch, daysLabel, timesLabel }
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { parseRankedinId } from '../lib/rankedin.js';
-import { birthDateProblem } from '../lib/birthDate';
+import { birthDateProblem, MONTH_NAMES } from '../lib/birthDate';
 import { isValidCityPlace } from '../lib/dawaPlaceSearch';
 import { uploadAvatar } from '../lib/avatarUpload';
 import { fetchUsersIBlocked, unblockUser } from '../lib/userModeration';
@@ -29,8 +29,6 @@ import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
 import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
 import { birthDateLabel, profileFormState } from './profileTabHelpers';
-
-const MONTHS = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
 
 const asOptions = (list) => list.map((v) => ({ value: v, label: v }));
 
@@ -68,7 +66,7 @@ function BirthDateWindow({ form, save, onClose }) {
         </select>
         <select className="pm-vindue-field" aria-label="Fødselsmåned" value={month} onChange={(e) => setMonth(e.target.value)}>
           <option value="">Måned</option>
-          {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          {MONTH_NAMES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
         </select>
         <input
           className="pm-vindue-field"
