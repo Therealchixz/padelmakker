@@ -1,0 +1,30 @@
+/* ── Filteret på Kampe og Makkere (FilterSheet.jsx, ejeren 25. dec. 2026) ── */
+.pm-sheet.pm-filter-ark { --sheet-bg: var(--pm-bg); }
+.pm-filter { padding: 4px 16px 0; }
+.pm-filter .pm-svar-gruppe { margin-top: 12px; }
+.pm-filter .pm-svar-gruppe:first-child { margin-top: 4px; }
+
+/* Makkere: de valgte filtre på deres egen linje, ligesom på Kampe */
+.pm-kl-chips.pm-makker-valgte { margin: 0 0 12px; }
+
+.pm-filter-soeg { position: relative; }
+.pm-filter-soeg svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--pm-text-light); pointer-events: none; }
+.pm-filter-soeg input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px 0 42px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  color: var(--pm-text);
+  font: inherit;
+  font-size: 16px; /* mindre, og så zoomer iPhone ind */
+  text-overflow: ellipsis;
+  appearance: none;
+}
+.pm-filter-soeg input::placeholder { color: var(--pm-text-light); }
+.pm-filter-soeg input:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -1px; }
+
+.pm-filter-knapper { display: flex; gap: 8px; margin-top: 16px; }
+.pm-filter-knapper > .pm-knap:last-child { flex: 1; min-width: 0; }

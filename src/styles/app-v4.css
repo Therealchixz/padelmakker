@@ -115,7 +115,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 1201;
+  /* Som det mørke bag det: så kan et ark ligge oven på et andet, og det mørke dækker det nederste. */
+  z-index: 1200;
   max-height: 86dvh;
   display: flex;
   flex-direction: column;
@@ -484,8 +485,7 @@ button.pm-notif-v4-item { cursor: pointer; }
   .pm-listhead-back:hover { color: var(--pm-text); }
 }
 
-/* Valg-knap som rund pille med telefonens egen vaelger: en usynlig, rigtig <select>
-   ligger ovenpaa, saa knappen kun er saa bred som teksten (Rangliste: region). */
+/* Valg-knap som rund pille; valgene kommer op i et ark (Rangliste: region). */
 .pm-select-pill {
   position: relative;
   display: inline-flex;
@@ -497,7 +497,9 @@ button.pm-notif-v4-item { cursor: pointer; }
   box-sizing: border-box;
   border-radius: var(--pm-radius-pill);
   background: var(--pm-surface);
+  border: 0;
   color: var(--pm-text);
+  font: inherit;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -514,24 +516,7 @@ button.pm-notif-v4-item { cursor: pointer; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pm-select-pill select {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: max(100%, 44px);
-  transform: translateY(-50%);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  /* Under 16 px zoomer iPhone ind, naar vaelgeren aabner. */
-  font-size: 16px;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.pm-select-pill:has(select:focus-visible) {
+.pm-select-pill:focus-visible {
   outline: 2px solid var(--pm-accent);
   outline-offset: 2px;
 }

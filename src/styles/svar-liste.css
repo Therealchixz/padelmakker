@@ -49,8 +49,11 @@
 .pm-svar > svg { flex-shrink: 0; margin-left: auto; color: var(--pm-text-light); }
 .pm-svar-valg { flex: 1; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; text-wrap: balance; color: var(--pm-text); }
 .pm-svar-valg--tom { color: var(--pm-accent); }
+.pm-svar-valg--alle { font-weight: 500; color: var(--pm-text-mid); }
 .pm-svar-valg--kort { overflow: hidden; padding-left: 32px; text-overflow: ellipsis; white-space: nowrap; }
 .pm-svar--roed { color: var(--pm-red); font-weight: 600; }
+.pm-svar--kontakt { box-sizing: border-box; padding-right: 16px; }
+.pm-svar--kontakt > span { flex: 1; min-width: 0; }
 @media (hover: hover) and (pointer: fine) {
   .pm-svar:hover { background: var(--pm-surface-alt); }
 }

@@ -25,12 +25,12 @@ export function syncThemeColorWithTheme() {
   setThemeColor(dark ? THEME_COLOR_DARK : THEME_COLOR_LIGHT);
 }
 
-/** Farven, som den ser ud under det sorte bag et vindue eller et ark (`--pm-overlay`). */
-export function dimColor(hex) {
+/** Farven, som den ser ud under det sorte bag et vindue eller et ark (`--pm-overlay`), eller bag flere. */
+export function dimColor(hex, layers = 1) {
   const parts = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
   if (!parts) return '';
   const black = hex.toUpperCase() === THEME_COLOR_DARK ? 0.5 : 0.35;
-  return `#${parts.slice(1).map((c) => Math.round(parseInt(c, 16) * (1 - black)).toString(16).padStart(2, '0')).join('')}`;
+  return `#${parts.slice(1).map((c) => Math.round(parseInt(c, 16) * (1 - black) ** layers).toString(16).padStart(2, '0')).join('')}`;
 }
 
 let dimmedBy = 0;
@@ -46,16 +46,21 @@ export function dimStatusBar() {
   if (!meta) return () => {};
   if (dimmedBy === 0) {
     before = meta.getAttribute('content') || '';
-    shown = dimColor(before);
-    if (shown) setThemeColor(shown);
+    shown = before;
   }
+  // Har siden selv skiftet farve imens (lyst/mørkt), beholder den sin nye.
+  const dim = () => {
+    if (meta.getAttribute('content') !== shown) return;
+    shown = dimmedBy > 0 ? dimColor(before, dimmedBy) || before : before;
+    setThemeColor(shown);
+  };
   dimmedBy += 1;
+  dim();
   let released = false;
   return () => {
     if (released) return;
     released = true;
     dimmedBy -= 1;
-    // Har siden selv skiftet farve imens (lyst/mørkt), beholder den sin nye.
-    if (dimmedBy === 0 && shown && meta.getAttribute('content') === shown) setThemeColor(before);
+    dim();
   };
 }

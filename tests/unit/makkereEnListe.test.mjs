@@ -33,7 +33,9 @@ test('Find makker viser enten kortet med forslag eller én samlet liste', () => 
 // to forskellige ting. Listen har ét "Filter"; hvem man får besked om, vælges et andet sted.
 test('Find makker har ét sted at filtrere listen', () => {
   const src = read('src/dashboard/MakkereTab.jsx');
-  assert.match(src, /aria-expanded=\{showFilters\}/);
+  // Ejeren 25. dec. 2026: valgene står i det samme ark som på Kampe, ikke som felter på siden.
+  assert.match(src, /<FilterSheet\s+open=\{showFilters\}/);
+  assert.doesNotMatch(src, /<select/);
   assert.match(src, /<SlidersHorizontal size=\{13\} aria-hidden \/>\s+Filter\n/);
   assert.doesNotMatch(src, /Flere kriterier|Dine makker-kriterier|\n\s+Kriterier\n/);
   const page = read('src/dashboard/MakkerSearchFilterPage.jsx');

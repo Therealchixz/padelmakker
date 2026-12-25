@@ -26,9 +26,11 @@ import {
   FILTER_RETURN_MAKKERE,
   FILTER_RETURN_KAMPE,
 } from '../lib/filterReturnNavigation';
-import { AppModal } from './AppModal';
+import { ChoiceSheet } from './ChoiceSheet';
 import { ChevronDown, Clock } from 'lucide-react';
 import { ToggleSwitch } from './ToggleSwitch';
+
+const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: r }));
 
 function StatusDot({ active, expired }) {
   const color = active ? theme.green : expired ? theme.warm : theme.textLight;
@@ -297,19 +299,23 @@ export function ActiveSeekingPanel({
     );
   };
 
+  /** Uden en region ved vi ikke, hvor man vil have besked fra. Valget slår det til med det samme. */
+  const regionSheet = (
+    <ChoiceSheet
+      open={regionModal != null}
+      title="Hvor vil du spille?"
+      options={REGION_OPTIONS}
+      value=""
+      onPick={(region) => void persistSeeking(regionModal, true, region)}
+      onClose={() => setRegionModal(null)}
+    />
+  );
+
   if (variant === 'compact') {
     return (
       <div className="pm-active-seeking-panel">
         {channels.map(renderRow)}
-        <AppModal
-          open={regionModal != null}
-          onClose={() => setRegionModal(null)}
-          title="Hvor vil du spille?"
-          showClose
-          maxWidthPreset="sm"
-        >
-          {regionModalContent(regionModal, busyChannel, persistSeeking)}
-        </AppModal>
+        {regionSheet}
       </div>
     );
   }
@@ -366,37 +372,7 @@ export function ActiveSeekingPanel({
         ) : null}
       </section>
 
-      <AppModal
-        open={regionModal != null}
-        onClose={() => setRegionModal(null)}
-        title="Hvor vil du spille?"
-        showClose
-        maxWidthPreset="sm"
-      >
-        {regionModalContent(regionModal, busyChannel, persistSeeking)}
-      </AppModal>
-    </div>
-  );
-}
-
-function regionModalContent(regionModal, busyChannel, persistSeeking) {
-  return (
-    <div className="pm-vindue">
-      <p className="pm-vindue-lead">
-        Vælg dit område, så du kun får besked om {regionModal === 'kamp' ? 'kampe' : 'makkere'} i nærheden.
-      </p>
-      <div className="pm-vindue-pills">
-        {REGIONS.map((r) => (
-          <button
-            key={r}
-            type="button"
-            disabled={busyChannel != null}
-            onClick={() => void persistSeeking(regionModal, true, r)}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
+      {regionSheet}
     </div>
   );
 }

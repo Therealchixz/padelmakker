@@ -9,6 +9,8 @@ import { eloOf } from '../lib/matchDisplayUtils';
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
+// De valgte filtre står som på Kampe (.pm-kl-chip).
+import '../styles/kampe-liste.css';
 import { canonicalAppRegion } from '../lib/appRegions';
 import { makkerSheetTitle, sameLevelFirst } from '../lib/makkerLevelSplit';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -17,7 +19,10 @@ import { EmptyState, ErrorState } from '../components/ScreenState';
 import { preloadable } from '../lib/preloadable';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 
-import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
+import { formatPlaytomicLevel, formatPlaytomicLevelRange, levelRangeForWindow } from '../lib/padelLevelUtils';
+import { countLabel } from '../lib/danishCount';
+import { filterRowIsOn, filterRowText } from '../lib/filterRows';
+import { FilterSheet } from '../components/FilterSheet';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { InviteToMatchModal } from './InviteToMatchModal';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -44,6 +49,13 @@ import { formatApproxKm } from '../lib/geoDistance.js';
 import { loadInviteMatchOptions } from '../lib/inviteMatchOptions';
 import { openPlayerChat, prefetchBeskedTabChunk } from '../lib/playerChat';
 import { shareInviteFriendToApp, shareResultToastMessage } from '../lib/shareUtils';
+
+const NO_FILTER = { region: '', level: '', side: '', style: '', intent: '', seeking: false };
+const REGION_ROWS = [{ value: '', label: 'Hele landet' }, ...REGIONS.map((r) => ({ value: r, label: r }))];
+const SIDE_ROWS = [{ value: '', label: 'Ligegyldigt' }, ...COURT_SIDES.map((s) => ({ value: s, label: s }))];
+// "Ved ikke endnu" er et svar i profilen, ikke noget, man kan lede efter.
+const STYLE_ROWS = [{ value: '', label: 'Alle' }, ...PLAY_STYLES.filter((s) => s !== 'Ved ikke endnu').map((s) => ({ value: s, label: s }))];
+const INTENT_ROWS = [{ value: '', label: 'Alle' }, ...INTENTS.map((i) => ({ value: i.value, label: i.label }))];
 
 const isSeekingActive = (p) => isSeekingActiveProfile(p);
 
@@ -75,12 +87,7 @@ export function MakkereTab({ user, showToast }) {
   const [search, setSearch]           = useState('');
   // Kan telefonen ikke tegne kortet, vises listen uden.
   const [mapFailed, setMapFailed]     = useState(false);
-  const [filterElo, setFilterElo]     = useState('all');
-  const [filterArea, setFilterArea]   = useState('all');
-  const [filterStyle, setFilterStyle] = useState('all');
-  const [filterIntent, setFilterIntent] = useState('all');
-  const [filterCourtSide, setFilterCourtSide] = useState('all');
-  const [filterSeeking, setFilterSeeking] = useState(() => shouldShowSeekingFromUrl);
+  const [filter, setFilter]           = useState(() => ({ ...NO_FILTER, seeking: shouldShowSeekingFromUrl }));
   const [filterFav, setFilterFav]     = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   // Spillerne huskes (screenCache), så siden står der med det samme, når man kommer tilbage.
@@ -131,8 +138,7 @@ export function MakkereTab({ user, showToast }) {
 
   useEffect(() => {
     if (!shouldShowSeekingFromUrl) return;
-    setFilterSeeking(true);
-    setShowFilters(true);
+    setFilter((f) => ({ ...f, seeking: true }));
     setPage(0);
     setShowAllSuggestions(true);
   }, [shouldShowSeekingFromUrl]);
@@ -400,12 +406,12 @@ export function MakkereTab({ user, showToast }) {
       const n = (p.full_name || p.name || '').toLowerCase();
       const c = (p.city || '').toLowerCase();
       if (q && !n.includes(q) && !c.includes(q)) return false;
-      if (filterArea !== 'all' && canonicalAppRegion(p.area) !== filterArea) return false;
-      if (filterElo === 'close' && !(Math.abs(Number(p.level) - Number(user?.level)) <= 0.5)) return false;
-      if (filterStyle !== 'all' && p.play_style !== filterStyle) return false;
-      if (filterIntent !== 'all' && p.intent_now !== filterIntent) return false;
-      if (filterCourtSide !== 'all' && p.court_side !== filterCourtSide) return false;
-      if (filterSeeking && !isSeekingActive(p)) return false;
+      if (filter.region && canonicalAppRegion(p.area) !== filter.region) return false;
+      if (filter.level === 'close' && !(Math.abs(Number(p.level) - Number(user?.level)) <= 0.5)) return false;
+      if (filter.style && p.play_style !== filter.style) return false;
+      if (filter.intent && p.intent_now !== filter.intent) return false;
+      if (filter.side && p.court_side !== filter.side) return false;
+      if (filter.seeking && !isSeekingActive(p)) return false;
       if (filterFav && !favorites.has(String(p.id))) return false;
       return true;
     });
@@ -418,16 +424,10 @@ export function MakkereTab({ user, showToast }) {
       favoriteIds: favorites,
     });
   }, [
-    players, search, user, filterArea, filterElo,
-    filterStyle, filterIntent, filterCourtSide, filterSeeking, filterFav, favorites,
+    players, search, user, filter, filterFav, favorites,
     eloByUserId, gamesByUserId, inviteStatsByUserId,
     exposureCountByUserId, pastMatchesByUserId,
   ]);
-
-  const activeFilterCount = [
-    filterElo !== 'all', filterArea !== 'all', filterStyle !== 'all',
-    filterIntent !== 'all', filterCourtSide !== 'all', filterSeeking,
-  ].filter(Boolean).length;
 
   const PAGE_SIZE = 20;
   const totalPages = Math.max(1, Math.ceil(rankedSearch.length / PAGE_SIZE));
@@ -435,16 +435,26 @@ export function MakkereTab({ user, showToast }) {
   const paginated = rankedSearch.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
   const handleFilterChange = (fn) => { fn(); setPage(0); };
-  const resetCriteria = () => {
-    setFilterElo('all');
-    setFilterArea('all');
-    setFilterStyle('all');
-    setFilterIntent('all');
-    setFilterCourtSide('all');
-    setFilterSeeking(false);
-    setFilterFav(false);
-    setPage(0);
-  };
+  const pickFilter = (key) => (value) => handleFilterChange(() => setFilter((f) => ({ ...f, [key]: value })));
+  const near = user?.level == null ? null : levelRangeForWindow(user.level, 0.5);
+  const closeTo = near ? formatPlaytomicLevelRange(near.min, near.max) : '';
+  /** @type {import('../lib/filterRows').FilterRow[]} */
+  const filterRows = [
+    { label: 'Region', value: filter.region, options: REGION_ROWS, onChange: pickFilter('region') },
+    // Uden et niveau på profilen er der ikke noget at være tæt på.
+    ...(closeTo ? [{
+      label: 'Niveau',
+      value: filter.level,
+      options: [{ value: '', label: 'Alle niveauer' }, { value: 'close', label: `Tæt på mit niveau (${closeTo})`, short: closeTo }],
+      onChange: pickFilter('level'),
+    }] : []),
+    { label: 'Side på banen', value: filter.side, options: SIDE_ROWS, onChange: pickFilter('side') },
+    { label: 'Spillestil', value: filter.style, options: STYLE_ROWS, onChange: pickFilter('style') },
+    { label: 'Søger mest', value: filter.intent, options: INTENT_ROWS, onChange: pickFilter('intent') },
+    { label: 'Kun dem, der søger nu', value: filter.seeking, onChange: pickFilter('seeking') },
+  ];
+  const filtersOn = filterRows.filter(filterRowIsOn);
+  const resetFilter = () => handleFilterChange(() => setFilter(NO_FILTER));
   const handleInviteSent = useCallback(({ candidateId, matchId }) => {
     const changed = recordInviteSent(user.id, { candidateId, matchId });
     if (changed) setTelemetryVersion((prev) => prev + 1);
@@ -634,81 +644,40 @@ export function MakkereTab({ user, showToast }) {
         </button>
         <button
           type="button"
-          onClick={() => setShowFilters((v) => !v)}
-          aria-expanded={showFilters}
-          className={`pm-ui-btn-chip pm-hit-44 ${showFilters || activeFilterCount > 0 ? 'pm-ui-btn-chip-active' : ''}`}
+          onClick={() => setShowFilters(true)}
+          aria-haspopup="dialog"
+          className={`pm-ui-btn-chip pm-hit-44 ${filtersOn.length > 0 ? 'pm-ui-btn-chip-active' : ''}`}
           style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', fontSize: '13px' }}
         >
           <SlidersHorizontal size={13} aria-hidden />
           Filter
-          {activeFilterCount > 0 && (
-            <span
-              style={{
-                background: showFilters || activeFilterCount > 0 ? 'color-mix(in srgb, var(--pm-on-accent) 30%, transparent)' : theme.accent,
-                color: theme.onAccent,
-                borderRadius: 'var(--pm-radius-sm)',
-                fontSize: '13px',
-                lineHeight: 1.38,
-                fontWeight: 800,
-                padding: '1px 6px',
-                marginLeft: '2px',
-              }}
-            >
-              {activeFilterCount}
-            </span>
-          )}
         </button>
-        {(activeFilterCount > 0 || filterFav) && (
-          <button
-            type="button"
-            onClick={resetCriteria}
-            style={{ fontSize: '13px', lineHeight: 1.38, color: theme.red, background: 'none', border: 'none', cursor: 'pointer', padding: '4px', fontWeight: 600 }}
-          >
-            Nulstil
-          </button>
-        )}
       </div>
-
-      {showFilters && (
-        <div className="pm-filter-panel">
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select value={filterElo} onChange={e => handleFilterChange(() => setFilterElo(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle niveauer</option>
-              <option value="close" disabled={user?.level == null}>Tæt på dit niveau{user?.level != null ? ` (${formatPlaytomicLevel(user.level)})` : ''}</option>
-            </select>
-            <select value={filterArea} onChange={e => handleFilterChange(() => setFilterArea(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle regioner</option>
-              {REGIONS.map((r) => <option key={r} value={r}>{r.replace('Region ', '')}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select aria-label="Spillestil" value={filterStyle} onChange={e => handleFilterChange(() => setFilterStyle(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle spillestile</option>
-              {PLAY_STYLES.filter(s => s !== 'Ved ikke endnu').map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select aria-label="Hvad de spiller for" value={filterIntent} onChange={e => handleFilterChange(() => setFilterIntent(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle formål</option>
-              {INTENTS.map(i => <option key={i.value} value={i.value}>{i.label}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select aria-label="Side på banen" value={filterCourtSide} onChange={e => handleFilterChange(() => setFilterCourtSide(e.target.value))} style={{ ...inputStyle, width: 'auto', padding: '8px 12px', fontSize: '13px', flex: '1 1 140px', minHeight: 'var(--pm-control-h)' }}>
-              <option value="all">Alle sider af banen</option>
-              {COURT_SIDES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+      {filtersOn.length > 0 ? (
+        <div className="pm-kl-chips pm-makker-valgte">
+          {filtersOn.map((row) => (
             <button
+              key={row.label}
               type="button"
-              onClick={() => handleFilterChange(() => setFilterSeeking((v) => !v))}
-              className={`pm-ui-btn-chip ${filterSeeking ? 'pm-ui-btn-chip-active' : ''}`}
-              style={{ padding: '8px 14px', fontSize: '13px' }}
+              className="pm-kl-chip pm-hit-44"
+              aria-label={`Fjern filteret ${row.label}`}
+              onClick={() => row.onChange(typeof row.value === 'boolean' ? false : '')}
             >
-              {filterSeeking ? 'Kun søgende spillere' : 'Vis kun søgende spillere'}
+              {row.label === 'Niveau' ? `Niveau ${filterRowText(row)}` : filterRowText(row)} ×
             </button>
-          </div>
+          ))}
         </div>
-      )}
+      ) : null}
+
+      <FilterSheet
+        open={showFilters}
+        onClose={() => setShowFilters(false)}
+        title="Filtrér spillere"
+        rows={filterRows}
+        showLabel={rankedSearch.length > 0 ? `Vis ${countLabel(rankedSearch.length, 'spiller', 'spillere')}` : 'Ingen spillere passer'}
+        empty={rankedSearch.length === 0}
+        onReset={resetFilter}
+      />
 
       {rankedSearch.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', fontSize: '13px', color: theme.textMid }}>
@@ -773,11 +742,11 @@ export function MakkereTab({ user, showToast }) {
                 copy="Tryk på stjernen ved en spiller, så finder du spilleren her."
                 secondary={{ label: 'Vis alle spillere', onClick: () => handleFilterChange(() => setFilterFav(false)) }}
               />
-            ) : activeFilterCount > 0 || filterFav || search.trim() ? (
+            ) : filtersOn.length > 0 || filterFav || search.trim() ? (
               <EmptyState
                 title="Ingen spillere passer"
                 copy="Dine valg eller din søgning skjuler dem alle."
-                secondary={{ label: 'Vis alle spillere', onClick: () => { setSearch(''); resetCriteria(); } }}
+                secondary={{ label: 'Vis alle spillere', onClick: () => { setSearch(''); setFilterFav(false); resetFilter(); } }}
               />
             ) : (
               <EmptyState

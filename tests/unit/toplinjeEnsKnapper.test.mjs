@@ -48,13 +48,8 @@ test('Rangliste: regionen vælges ved perioden, og toplinjen er som på de andre
   const s = await src('src/dashboard/RankingTab.jsx');
   assert.match(s, /<ScreenHeader title="Rangliste" back="mobile" \/>/);
   assert.match(s, /className="pm-rank-filter-row"/);
-  assert.match(s, /aria-label="Vælg region"/);
-  assert.match(s, /<option value="all">Hele landet<\/option>/);
-  const css = await src('src/styles/app-v4.css');
-  // Usynlig, rigtig <select> oven på pillen. 16 px, så iPhone ikke zoomer ind.
-  const sel = /\.pm-select-pill select \{([^}]*)\}/.exec(css);
-  assert.ok(sel);
-  assert.match(sel[1], /opacity: 0;/);
-  assert.match(sel[1], /font-size: 16px;/);
-  assert.match(css, /\.pm-select-pill:has\(select:focus-visible\)/);
+  // Ejeren 24. og 25. dec. 2026: en region vælges fra den samme liste overalt (ChoiceSheet).
+  assert.match(s, /<ChoiceSheet\s+open=\{pickingArea\}\s+title="Region"/);
+  assert.match(s, /\{ value: 'all', label: 'Hele landet' \}/);
+  assert.doesNotMatch(s, /<select/);
 });

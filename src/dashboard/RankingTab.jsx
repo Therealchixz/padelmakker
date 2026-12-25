@@ -20,6 +20,7 @@ import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PillTabs } from '../components/PillTabs';
+import { ChoiceSheet } from '../components/ChoiceSheet';
 import {
   TWO_V_TWO_ELO_LABEL,
   TOURNAMENT_ELO_LABEL,
@@ -32,6 +33,8 @@ import {
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { fetchRankingPage, RANKING_START_CURSOR } from '../lib/rankingPages';
 import { countLabel } from '../lib/danishCount';
+
+const AREA_OPTIONS = [{ value: 'all', label: 'Hele landet' }, ...REGIONS.map((r) => ({ value: r, label: r }))];
 
 const RANKING_PAGE_SIZE = 50;
 const PERIOD_HISTORY_LIMIT = 1500;
@@ -112,6 +115,7 @@ export function RankingTab({ user }) {
   const [period, setPeriod] = useState(known.period);
   // "Hele listen" fra Hjem åbner ranglisten for din landsdel (?region=Nordjylland).
   const [filterArea, setFilterArea] = useState(known.area);
+  const [pickingArea, setPickingArea] = useState(false);
 
   const profileCursorRef = useRef(RANKING_START_CURSOR);
   const profileFetchGenRef = useRef(0);
@@ -796,19 +800,24 @@ export function RankingTab({ user }) {
           size="sm"
           className="pm-rank-period"
         />
-        {/* Rund valg-knap med telefonens egen vaelger (en usynlig <select> ligger ovenpaa). */}
-        <label className={`pm-select-pill pm-rank-region${filterArea !== 'all' ? ' is-active' : ''}`}>
+        <button
+          type="button"
+          className={`pm-select-pill pm-hit-44 pm-rank-region${filterArea !== 'all' ? ' is-active' : ''}`}
+          aria-haspopup="dialog"
+          aria-label={`Region: ${filterArea === 'all' ? 'hele landet' : filterArea}`}
+          onClick={() => setPickingArea(true)}
+        >
           <span className="pm-select-pill-value">{filterArea === 'all' ? 'Hele landet' : filterArea}</span>
           <ChevronDown size={16} aria-hidden />
-          <select
-            value={filterArea}
-            onChange={(e) => setFilterArea(e.target.value)}
-            aria-label="Vælg region"
-          >
-            <option value="all">Hele landet</option>
-            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </label>
+        </button>
+        <ChoiceSheet
+          open={pickingArea}
+          title="Region"
+          options={AREA_OPTIONS}
+          value={filterArea}
+          onPick={setFilterArea}
+          onClose={() => setPickingArea(false)}
+        />
       </div>
 
       <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textLight, marginBottom: '16px', textAlign: 'center' }}>
