@@ -27,6 +27,7 @@ export function preloadKampeFormats() {
 }
 import { theme, btn } from '../lib/platformTheme';
 import { preloadable } from '../lib/preloadable';
+import { afterSlide } from '../lib/pageSlide';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, fetchEloByUserIdFromHistory } from '../lib/eloHistoryUtils';
@@ -475,17 +476,36 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     const hydrateDetailMatch = async () => {
       try {
-        const { data: match, error: matchErr } = await supabase
-          .from('matches')
-          .select('*')
-          .eq('id', detailMatchId)
-          .maybeSingle();
+        // Alt vises samlet. Kom kampen først, stod den kort som tom (0/4), og alle hed "Ny spiller".
+        const [{ data: match, error: matchErr }, { data: players, error: playersErr }, joinRes] = await Promise.all([
+          supabase
+            .from('matches')
+            .select('*')
+            .eq('id', detailMatchId)
+            .maybeSingle(),
+          supabase
+            .from('match_players')
+            .select(MATCH_PLAYERS_SAFE_SELECT)
+            .eq('match_id', detailMatchId),
+          supabase
+            .from('match_join_requests')
+            .select('*')
+            .eq('match_id', detailMatchId),
+        ]);
         if (cancelled) return;
         if (matchErr) throw matchErr;
         if (!match || String(match.status || '').toLowerCase() === 'cancelled') {
           setDetailFetchStatus('missing');
           return;
         }
+        if (playersErr) throw playersErr;
+
+        const playerRows = players || [];
+        const profileIds = [...new Set([match.creator_id, ...playerRows.map((p) => p?.user_id)].filter(Boolean).map(String))];
+        const [histEloMap, pById] = profileIds.length > 0
+          ? await Promise.all([fetchEloByUserIdFromHistory(profileIds), fetchProfilesByIdMap(profileIds)])
+          : [{}, {}];
+        if (cancelled) return;
 
         setMatches((prev) => {
           // Den huskede liste kan være lidt gammel; den, vi lige har hentet, er den rigtige.
@@ -494,47 +514,19 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           }
           return [...prev, match];
         });
-
-        const [{ data: players, error: playersErr }, joinRes] = await Promise.all([
-          supabase
-            .from('match_players')
-            .select(MATCH_PLAYERS_SAFE_SELECT)
-            .eq('match_id', match.id),
-          supabase
-            .from('match_join_requests')
-            .select('*')
-            .eq('match_id', match.id),
-        ]);
-        if (cancelled) return;
-        if (playersErr) throw playersErr;
-
-        const playerRows = players || [];
         setMatchPlayers((prev) => ({ ...prev, [match.id]: playerRows }));
         if (!joinRes.error) {
           setJoinRequests((prev) => ({ ...prev, [String(match.id)]: joinRes.data || [] }));
         }
+        setEloFromHistoryByUserId((prev) => ({ ...prev, ...histEloMap }));
+        setEloByUserId((prev) => {
+          const next = { ...prev };
+          for (const [id, pr] of Object.entries(pById)) next[id] = eloOf(pr);
+          return next;
+        });
+        setProfilesById((prev) => ({ ...prev, ...pById }));
 
-        const profileIds = new Set();
-        if (match.creator_id) profileIds.add(String(match.creator_id));
-        for (const p of playerRows) {
-          if (p?.user_id) profileIds.add(String(p.user_id));
-        }
-        if (profileIds.size > 0) {
-          const [histEloMap, pById] = await Promise.all([
-            fetchEloByUserIdFromHistory([...profileIds]),
-            fetchProfilesByIdMap([...profileIds]),
-          ]);
-          if (cancelled) return;
-          setEloFromHistoryByUserId((prev) => ({ ...prev, ...histEloMap }));
-          setEloByUserId((prev) => {
-            const next = { ...prev };
-            for (const [id, pr] of Object.entries(pById)) next[id] = eloOf(pr);
-            return next;
-          });
-          setProfilesById((prev) => ({ ...prev, ...pById }));
-        }
-
-        if (!cancelled) setDetailFetchStatus('ready');
+        setDetailFetchStatus('ready');
       } catch (e) {
         console.warn('detail match hydrate:', e?.message || e);
         if (!cancelled) setDetailFetchStatus('error');
@@ -3134,15 +3126,20 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         }))
     : null;
   const detailBundle = detailMatch ? getMatchCardBundle(detailMatch) : null;
-  // Fra Velkommen: man har allerede sagt "Tilmeld mig", så spørg om holdet med det samme.
+  // Fra Hjem og Velkommen: man har allerede sagt "Tilmeld mig", så spørg om holdet, når siden er på plads.
   const detailCanJoin = Boolean(detailBundle)
     && !detailBundle.cardState.isClosed && !detailBundle.cardState.joined && detailBundle.cardState.left > 0;
   const askTeamFor = detailCanJoin && location.state?.tilmeld ? detailMatch.id : null;
   const askTeamLevel = detailMatch?.level_range;
   useEffect(() => {
-    if (!askTeamFor) return;
-    navigate(location.pathname, { replace: true, state: null });
-    void startJoin(askTeamFor, askTeamLevel);
+    if (!askTeamFor) return undefined;
+    let left = false;
+    void afterSlide().then((inPlace) => {
+      if (left || !inPlace) return;
+      navigate(location.pathname, { replace: true, state: null });
+      void startJoin(askTeamFor, askTeamLevel);
+    });
+    return () => { left = true; };
   }, [askTeamFor, askTeamLevel, location.pathname, navigate, startJoin]);
   // Lukket eller fuld kamp: hvad er der sket med min anmodning?
   const detailAsk = detailBundle

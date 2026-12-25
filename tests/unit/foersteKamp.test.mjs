@@ -137,3 +137,14 @@ test('cookie-linjen dækker hverken "Næste" eller menuen for en ny spiller', ()
   assert.match(read('src/responsive.css'), /\.pm-mobile-bottom-nav \{[^}]*bottom: var\(--pm-cookie-bar-h, 0px\)/);
   assert.match(read('src/styles/kampdetalje.css'), /\.pm-kd-primary,\s*\.pm-kampe-v2-detail-page \.pm-kd-answer \{[^}]*--pm-cookie-bar-h/);
 });
+
+// "Tilmeld mig" på Hjem og i Velkommen skifter til kampen og spørger så om holdet (25. dec. 2026):
+// vinduet kom op, mens siden gled ind, og viste "Ingen endnu", før spillerne var hentet.
+test('"Tilmeld mig" spørger først om holdet, når kampen er på plads og spillerne er hentet', () => {
+  const kampe = read('src/dashboard/KampeTab.jsx');
+  assert.match(kampe, /afterSlide\(\)\.then\(\(inPlace\) => \{\s*if \(left \|\| !inPlace\) return;[\s\S]{0,120}startJoin\(askTeamFor, askTeamLevel\)/);
+  const hydrate = kampe.slice(kampe.indexOf('const hydrateDetailMatch'), kampe.indexOf('void hydrateDetailMatch()'));
+  const shown = hydrate.indexOf('setMatches(');
+  assert.ok(shown > hydrate.indexOf(".from('match_players')"), 'spillerne hentes, før kampen vises');
+  assert.doesNotMatch(hydrate.slice(shown, hydrate.indexOf('setMatchPlayers(')), /await/);
+});

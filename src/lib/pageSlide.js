@@ -18,6 +18,17 @@ const OWN_BACK_MS = 1000;
 /** Når browseren ikke at tage billederne inden da, skifter siden uden bevægelse. */
 const GIVE_UP_MS = 500;
 
+/** Det seneste sideskift, der gled. */
+let lastSlide = Promise.resolve(true);
+
+/**
+ * Når siden er gledet på plads. Et vindue, der åbner af sig selv på den nye side, venter på det:
+ * kommer det op, mens siden glider, ser man to bevægelser oven i hinanden (ejeren 25. dec. 2026).
+ *
+ * @returns {Promise<boolean>} false: man er allerede på vej videre (fx tilbage), så åbn ingenting
+ */
+export const afterSlide = () => lastSlide;
+
 const CLASSES = ['pm-skift-ind', 'pm-skift-ud', 'pm-skift-menu'];
 
 /** Opret-formularen, "Kampe i gang" og "Rediger profil" deler adresse med en anden side. */
@@ -140,11 +151,12 @@ export function createPageSlide(win, { ios = false } = {}) {
       slide.updateCallbackDone.catch(() => {});
       const done = () => {
         win.clearTimeout(giveUp);
-        if (running !== slide) return;
+        if (running !== slide) return false;
         running = null;
         clear();
+        return true;
       };
-      slide.finished.then(done, done);
+      lastSlide = slide.finished.then(done, done);
     },
 
     /** Et nyt sideskift er på vej: afslut det, der er i gang. */

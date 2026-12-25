@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createPageSlide, keepsBottomMenu, pageDepth, slideDirection } from '../../src/lib/pageSlide.js';
+import { afterSlide, createPageSlide, keepsBottomMenu, pageDepth, slideDirection } from '../../src/lib/pageSlide.js';
 
 const at = (url, state = null) => {
   const [pathname, search = ''] = url.split('?');
@@ -191,4 +191,28 @@ test('appen bruger routeren med bevægelse, og bevægelsen er kort', async () =>
   const css = await readFile('src/styles/sideskift.css', 'utf8');
   const times = [...css.matchAll(/--pm-skift-tid: (\d+)ms/g)].map((m) => Number(m[1]));
   assert.deepEqual(times, [250, 200]);
+});
+
+test('et vindue, der åbner af sig selv, venter, til siden er gledet på plads', async () => {
+  const win = fakeWindow();
+  const slide = createPageSlide(win);
+  slide.run('ind', () => {});
+  let ready = null;
+  const waiting = afterSlide().then((inPlace) => { ready = inPlace; });
+  win.slides[0].update();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(ready, null);
+  win.slides[0].finish();
+  await waiting;
+  assert.equal(ready, true);
+  // Uden et nyt sideskift er der intet at vente på.
+  assert.equal(await afterSlide(), true);
+
+  // Går man tilbage, mens siden glider, må vinduet ikke åbne på den side, man kom fra.
+  slide.run('ind', () => {});
+  const interrupted = afterSlide();
+  slide.run('ud', () => {});
+  assert.equal(await interrupted, false);
+  win.slides[2].finish();
+  assert.equal(await afterSlide(), true);
 });
