@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
-  const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
+  const oneClickBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
   const todayLabel = copenhagenDateLabel();
   const details = { matches: matchesById, players: playersById, todayLabel };
 
@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
       { ...details, recipientName: row.first_name },
     );
 
-  const drafts = all.map((row) => ({ row, email: build(row, `${unsubBase}?t=UDKAST`) }));
+  const drafts = all.map((row) => ({ row, email: build(row, `${siteUrl}/afmeld?t=UDKAST`) }));
   const withItems = drafts.filter((d) => d.email.matchCount + d.email.playerCount > 0);
   const targets = (includeEmpty ? drafts : withItems).slice(0, limit);
 
@@ -183,7 +183,9 @@ Deno.serve(async (req: Request) => {
       console.error("send-winback: intet frameldingstoken:", tokenErr?.message || "tomt token");
       continue;
     }
-    const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+    const oneClickLink = `${oneClickBase}${unsubQuery}`;
     const email = build(row, unsubLink);
 
     // Løftet "højst én mail om dagen" gælder også her.
@@ -222,7 +224,7 @@ Deno.serve(async (req: Request) => {
         text: email.text,
         html: email.html,
         headers: {
-          "List-Unsubscribe": `<${unsubLink}>`,
+          "List-Unsubscribe": `<${oneClickLink}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       }),

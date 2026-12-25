@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
     // og bed om at blive fjernet" - den slags foerer til spam-knappen i
     // stedet, og nok spam-markeringer faar Gmail og Outlook til at sortere
     // ALLE mails fra padelmakker.dk fra, ogsaa kodeord-nulstilling.
-    const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
+    const oneClickBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
     const buttonLabel = ctaLabel(type);
 
     let sent = 0;
@@ -259,7 +259,9 @@ Deno.serve(async (req: Request) => {
         );
         continue;
       }
-      const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}`;
+      const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}`;
+      const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+      const oneClickLink = `${oneClickBase}${unsubQuery}`;
 
       // Hoejst én opdagelses-mail per person per uge.
       //
@@ -331,7 +333,7 @@ Deno.serve(async (req: Request) => {
             // RFC 8058: naar begge headere er sat, viser Gmail og Outlook deres
             // EGEN afmeld-knap i toppen af mailen og sender et POST hertil.
             // Det er den knap, folk faktisk finder - alternativet er spam-knappen.
-            "List-Unsubscribe": `<${unsubLink}>`,
+            "List-Unsubscribe": `<${oneClickLink}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           },
         }),

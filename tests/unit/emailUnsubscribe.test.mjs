@@ -122,12 +122,38 @@ test('linket staar baade i tekst- og HTML-udgaven', () => {
 test('begge one-click-headere er sat', () => {
   // Uden BEGGE viser Gmail/Outlook ikke deres egen afmeld-knap i toppen af
   // mailen - og det er den knap, folk faktisk finder.
-  assert.match(mailFn, /"List-Unsubscribe": `<\$\{unsubLink\}>`/, 'List-Unsubscribe mangler');
+  assert.match(mailFn, /"List-Unsubscribe": `<\$\{oneClickLink\}>`/, 'List-Unsubscribe mangler');
   assert.match(
     mailFn,
     /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/,
     'List-Unsubscribe-Post mangler',
   );
+});
+
+// Et link til et fremmed domæne i en mail fra padelmakker.dk ligner spam, og
+// ejerens prøvemail røg i uønsket post hos Hotmail (25. dec. 2026). Linket, man
+// ser, går derfor lige til vores egen side. Kun mailprogrammets egen
+// afmeld-knap bruger funktionen, for den skal kunne afmelde uden en side.
+test('alle mails linker til vores egen afmeld-side og ikke til supabase.co', () => {
+  const mails = {
+    'send-match-emails': '&k=kampe',
+    'send-discovery-digest': '',
+    'send-discovery-email': '',
+    'send-reactivation': '',
+    'send-winback': '',
+    'send-signup-rescue': '',
+  };
+  for (const [navn, slut] of Object.entries(mails)) {
+    const src = readFileSync(join(root, `supabase/functions/${navn}/index.ts`), 'utf8');
+    assert.ok(
+      src.includes('const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}' + slut + '`;'),
+      `${navn}: token og slags skal med i linket`,
+    );
+    assert.ok(src.includes('const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;'), `${navn}: linket skal gå til /afmeld`);
+    assert.match(src, /const oneClickLink = `[^`]*\$\{unsubQuery\}`;/, `${navn}: knappen skal have samme token`);
+    assert.ok(src.includes('"List-Unsubscribe": `<${oneClickLink}>`'), `${navn}: mailprogrammets knap skal ramme funktionen`);
+    assert.doesNotMatch(src, /unsubBase/, `${navn}: det gamle navn findes ikke mere`);
+  }
 });
 
 test('funktionen deployes uden login-krav', () => {

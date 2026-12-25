@@ -120,7 +120,7 @@ test('der sendes ikke mail uden et frameldingslink', () => {
 });
 
 test('Gmail og Outlook faar deres egen afmeld-knap', () => {
-  assert.match(fn, /"List-Unsubscribe": `<\$\{unsubLink\}>`/, 'List-Unsubscribe mangler');
+  assert.match(fn, /"List-Unsubscribe": `<\$\{oneClickLink\}>`/, 'List-Unsubscribe mangler');
   assert.match(
     fn,
     /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/,
