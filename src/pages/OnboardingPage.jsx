@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { splitDisplayName, oauthAvatarUrl } from '../lib/authOAuth';
+import { googlePhotoOrNull } from '../lib/googleLetterPicture';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { sanitizeText } from '../lib/platformUtils';
 import { canAccessDashboard, toPersonNameCase } from '../lib/profileUtils';
@@ -86,6 +87,7 @@ export function OnboardingPage() {
   /** Adgangskoden er allerede tjekket mod kendte læk ved "Næste" — så spørger vi ikke igen ved oprettelsen. */
   const breachCheckedPasswordRef = useRef(null);
   const [avatarFile, setAvatarFile]         = useState(null);
+  const [googlePic, setGooglePic]           = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(() => (draft ? pendingAvatarPreview() : null));
   /** Adgangskoden er kendt fra et læk: så står fejlen ved feltet, til den er skiftet. */
   const [breachedPassword, setBreachedPassword] = useState(null);
@@ -172,7 +174,7 @@ export function OnboardingPage() {
   }, [user, profile, phoneExempt, phoneExemptResolved, serverPhoneExempt, navigate]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setGooglePic(null); return undefined; }
     const { first, last } = splitDisplayName(user.user_metadata?.full_name || user.user_metadata?.name);
     const email = user.email || '';
     setForm((f) => ({
@@ -181,11 +183,15 @@ export function OnboardingPage() {
       last_name: f.last_name || last,
       email: f.email || email,
     }));
-    const pic = oauthAvatarUrl(user);
-    if (pic && !form.avatarChosen && !avatarPreviewUrl && !avatarFile) {
-      setAvatarPreviewUrl(pic);
-    }
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps -- prefill once per OAuth session
+    let gone = false;
+    googlePhotoOrNull(oauthAvatarUrl(user)).then((pic) => { if (!gone) setGooglePic(pic); });
+    return () => { gone = true; };
+  }, [user]);
+
+  // Billedet fra Google foreslås, når det er et rigtigt billede, og man ikke selv har valgt ét.
+  useEffect(() => {
+    if (googlePic && !form.avatarChosen && !avatarPreviewUrl && !avatarFile) setAvatarPreviewUrl(googlePic);
+  }, [googlePic]); // eslint-disable-line react-hooks/exhaustive-deps -- kun når billedet er hentet
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const birthDateError = birthDateErrorIn(form);
@@ -367,7 +373,6 @@ export function OnboardingPage() {
       const displayName = toPersonNameCase(`${form.first_name.trim()} ${form.last_name.trim()}`);
       const levelNum = Number(form.levelNumeric);
       // Google-billedet bruges kun, hvis det stadig er det, der vises.
-      const googlePic = oauthAvatarUrl(user);
       const keepsGooglePic = Boolean(googlePic) && avatarPreviewUrl === googlePic;
       const profilePayload = {
         full_name: sanitizeText(displayName),
