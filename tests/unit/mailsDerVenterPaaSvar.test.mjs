@@ -93,3 +93,14 @@ test('det står på oprettelsen, og mailene linker til indstillingerne', () => {
 test('kommer man fra "I er 4", ligger et gammelt "Bekræft resultat" ikke ovenpå', () => {
   assert.match(read('src/components/PendingResultConfirmModal.jsx'), /if \(parseProposalFocusId\(search\) \|\| ![^\n]*return null;/);
 });
+
+test('en prøvemail bruger opdigtede kampe og kan ikke blive til en rigtig kørsel', async () => {
+  const { TEST_MAILS, testMailInput } = await import('../../supabase/functions/send-match-emails/sample.ts');
+  const emner = TEST_MAILS.map((k) => mail(testMailInput(k, new Date('2026-12-30T23:30:00Z'))));
+  assert.match(emner[0].subject, /^I er 4 – bekræft jeres kamp · søndag 3\. januar kl\. 18:00$/);
+  assert.match(emner[1].subject, /^Clara vil gerne være med i din kamp · lørdag 2\. januar kl\. 19:00$/);
+  for (const m of emner) assert.deepEqual([m.itemIds, m.senderIds], [[], []]);
+  const src = read('supabase/functions/send-match-emails/index.ts');
+  const [adgang, proeve, rigtig] = ['"Unauthorized"', '"testTo" in body', 'rpc("get_due_match_emails")'].map((x) => src.indexOf(x));
+  assert.ok(adgang > 0 && adgang < proeve && proeve < rigtig, 'nøglen først, så prøven, så de rigtige modtagere');
+});
