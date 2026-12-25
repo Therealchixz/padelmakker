@@ -5,10 +5,11 @@ import { EmptyState, ErrorState } from './ScreenState';
 import { supabase } from '../lib/supabase';
 import { adminCorrectLeagueMatch } from '../lib/adminCorrectLeagueMatch';
 import { resolveLigaMatchSystem } from '../lib/ligaSchedule';
-import { leagueMatchToPadelResult, parseLeagueSets } from '../lib/ligaStandings';
+import { leagueMatchToPadelResult, leagueScoreText, parseLeagueSets } from '../lib/ligaStandings';
 import { winnerFirstScore } from '../lib/ligaRun';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { LigaMatchRow } from '../dashboard/LigaParts';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 /** Admin retter et liga-resultat. Sættene tastes ind som hos spillerne (ejeren 23. dec. 2026). */
 export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
@@ -68,7 +69,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
     const winnerId = oneWon ? match.team1_id : match.team2_id;
     const score = winnerFirstScore(result);
     const ok = await ask({
-      message: `${teamName(winnerId)} vandt ${score}. Stillingen bliver regnet om. Er det rigtigt?${nextRoundNote(match, winnerId)}`,
+      message: `${teamName(winnerId)} vandt ${leagueScoreText(score, true)}. Stillingen bliver regnet om. Er det rigtigt?${nextRoundNote(match, winnerId)}`,
       confirmLabel: 'Ja, gem',
       danger: true,
     });
@@ -82,7 +83,7 @@ export function AdminLeagueResultEditor({ league, onClose, onSaved }) {
       onSaved?.();
       await ask({ message: 'Resultatet er rettet, og stillingen er regnet om.', notice: true });
     } catch (e) {
-      await ask({ message: e?.message || 'Resultatet blev ikke gemt. Prøv igen.', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Resultatet blev ikke gemt. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }

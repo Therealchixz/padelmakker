@@ -1,3 +1,5 @@
+import { toPersonNameCase } from './personNameCase.js';
+
 /**
  * Gæster på en 2v2-kamp: "min fjerde mand er ikke på appen".
  * En gæst er en plads med et navn, men uden konto. Kampen kan blive fuld og få
@@ -21,6 +23,22 @@ export function playersWithAccount(players) {
 export function cleanGuestName(raw) {
   return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, GUEST_NAME_MAX);
 }
+
+const NOT_A_NAME = /(^|\s)(fra|på|min|mit|mine|med|og|til|hos)(\s|$)/;
+
+/**
+ * Gæstens navn, som det vises. Det er skrevet i hånden og tit mere end et navn: "Jørgen fra
+ * arbejdet" og "min bror" må ikke blive til "Jørgen Fra Arbejdet" og "Min Bror".
+ */
+export function guestDisplayName(raw) {
+  const name = cleanGuestName(raw);
+  if (name !== name.toLocaleLowerCase('da')) return name;
+  return NOT_A_NAME.test(name) ? name.charAt(0).toLocaleUpperCase('da') + name.slice(1) : toPersonNameCase(name);
+}
+
+/** Navnet på en, der er med i en kamp: en gæst, som det er skrevet, og en spiller med store bogstaver. */
+export const shownPlayerName = (player) =>
+  (isGuestPlayer(player) ? guestDisplayName : toPersonNameCase)(player?.user_name || '');
 
 /** Må jeg sætte en gæst på denne kamp? I lukkede kampe bestemmer opretteren. */
 export function canAddGuest({ status, joined, left, isClosed, isCreator, isAdmin = false }) {

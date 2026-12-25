@@ -1114,6 +1114,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
     lastNonAdminTabRef.current = tab;
   }, [tab]);
 
+  // Admin-siden er kun for admin. Åbner en anden linket, er Hjem det rigtige sted (før: en blank side).
+  useEffect(() => {
+    if (user?.id && !isAdmin && tab === "admin") navigate("/dashboard", { replace: true });
+  }, [isAdmin, navigate, tab, user?.id]);
+
   /** Deep link fra admin-notifikation: ?adminSub=result_errors | reports */
   useEffect(() => {
     if (!isAdmin || tab !== "admin") return;

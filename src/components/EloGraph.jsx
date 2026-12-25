@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isSyntheticMouseAfterTouch, nextSelectedIndex } from '../lib/touchMouseGuard';
 import { font, theme } from '../lib/platformTheme';
 import { sortEloHistoryChronological, formatEloHistoryDate } from '../lib/eloHistoryUtils';
@@ -63,11 +63,23 @@ export function EloGraph({
   const palette = graphPalette(dark);
   const gradId = dark ? 'eloGradDark' : 'eloGradLight';
 
-  const W = 320;
-  const H = 150;
-  const PX = 36;
+  // Grafen tegnes i den bredde, den faktisk har. Før blev den strakt eller klemt sammen, og så blev
+  // tallene kun 7-9 punkter på en telefon (fejljagten 25. dec. 2026).
+  const [W, setW] = useState(320);
+  const H = 156;
+  const PX = 38;
   const PY = 22;
   const hasGraph = data && data.length >= 2;
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const measure = () => setW((prev) => Math.round(el.clientWidth) || prev);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasGraph]);
   const sorted = hasGraph ? sortEloHistoryChronological(data) : [];
   const values = (() => {
     if (!sorted.length) return [];
@@ -175,7 +187,9 @@ export function EloGraph({
 
   const hi = hoverIdx != null && points[hoverIdx] ? points[hoverIdx] : null;
   const last = points[points.length - 1];
-  const showXLabels = points.length <= 6;
+  // Datoerne står under alle kampe, når der er plads. Ellers kun under den første og den sidste.
+  const roomForAll = points.length > 1 && (W - PX * 2) / (points.length - 1) >= 50;
+  const dateAt = (i) => roomForAll || i === 0 || i === points.length - 1;
 
   if (!hasGraph) {
     return (
@@ -190,7 +204,7 @@ export function EloGraph({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        style={{ width: '100%', height: 'auto', maxHeight: '190px', display: 'block', cursor: 'crosshair' }}
+        style={{ width: '100%', height: `${H}px`, display: 'block', cursor: 'crosshair' }}
         onMouseMove={onSvgPointerMove}
         onMouseLeave={onSvgPointerLeave}
         onTouchStart={onTouch(true)}
@@ -205,7 +219,7 @@ export function EloGraph({
           return (
             <g key={i}>
               <line x1={PX} y1={y} x2={W - PX} y2={y} stroke={palette.gridLine} strokeWidth="1" strokeDasharray="4,4" />
-              <text x={PX - 6} y={y + 3} textAnchor="end" fontSize="9" fill={palette.gridText} fontFamily={font}>
+              <text x={PX - 8} y={y + 4} textAnchor="end" fontSize="12" fill={palette.gridText} fontFamily={font}>
                 {v}
               </text>
             </g>
@@ -266,7 +280,7 @@ export function EloGraph({
             x={last.x}
             y={last.y - 10}
             textAnchor="middle"
-            fontSize="10"
+            fontSize="13"
             fontWeight="700"
             fill={palette.valueLabel}
             fontFamily={font}
@@ -274,20 +288,19 @@ export function EloGraph({
             {Math.round(last.val)}
           </text>
         )}
-        {showXLabels &&
-          points.map((p, i) => (
+        {points.map((p, i) => dateAt(i) ? (
             <text
               key={`x-${i}`}
               x={p.x}
               y={H - 4}
               textAnchor="middle"
-              fontSize="8.5"
+              fontSize="12"
               fill={palette.axisLabel}
               fontFamily={font}
             >
               {shortEloDate(p.date)}
             </text>
-          ))}
+          ) : null)}
       </svg>
       {hi && (
         <div

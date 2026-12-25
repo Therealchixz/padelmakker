@@ -93,7 +93,9 @@ test('Americano and Liga hydrate detail routes without waiting for the full list
   assert.match(americano, /if \(!embedDetailId && loading\)/);
   assert.match(americano, /\.eq\('id', embedDetailId\)/);
   assert.match(americano, /Turneringen blev ikke fundet/);
-  assert.match(liga, /embedDetailLeagueId && !selectedLeague/);
+  // Siden venter kun på denne ligas egne hold og kampe, ikke på hele listen.
+  assert.match(liga, /embedDetailLeagueId && !detailReady/);
+  assert.match(liga, /loadedLeagueIds\.has\(embedDetailLeagueId\)/);
   assert.match(liga, /\.eq\('id', embedDetailLeagueId\)/);
   assert.match(liga, /Ligaen blev ikke fundet/);
 });

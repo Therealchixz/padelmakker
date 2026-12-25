@@ -12,6 +12,7 @@ import {
   venueShowsTimes,
   venueTimeSummary,
 } from '../lib/venueSlots';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 const DATE_FIELD_STYLE = { ...inputStyle, fontSize: '14px', marginBottom: 0 };
 
@@ -72,7 +73,7 @@ export function VenueSchedule({ venue, initialDate = null, showBookingLink = tru
     } catch (e) {
       if (ac.signal.aborted || e?.name === 'AbortError') return;
       setData(null);
-      setError(e.message);
+      setError(mapUserFacingError(e));
     } finally {
       if (abortRef.current === ac) setLoading(false);
     }

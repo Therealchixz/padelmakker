@@ -1,6 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 
+import { PillTabs } from "./PillTabs";
 import { scrollFormFieldIntoView, scrollToFieldById } from "../lib/formValidationScroll";
+import {
+  finishedSet, hasTiebreak, isSuperTiebreak, isValidTiebreak, padelSetError, padelSetWinner, superTiebreakSet,
+} from "../lib/padelSetRules";
 import "../styles/score-h.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -39,183 +43,50 @@ export interface PadelMatchResultInputProps {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Hjælpere — tomme felter vs. tal
+   Tallene, som de står på skærmen
 ═══════════════════════════════════════════════════════════════════════════ */
 
-function numOrUndef(v: string): number | undefined {
-  const t = v.trim();
-  if (t === "") return undefined;
-  const n = parseInt(t, 10);
-  return Number.isFinite(n) ? n : undefined;
+type SetForm = { games1: number; games2: number; tb1: number; tb2: number };
+type Forms = [SetForm, SetForm, SetForm];
+type SetIndex = 0 | 1 | 2;
+
+const emptySetForm = (): SetForm => ({ games1: 0, games2: 0, tb1: 0, tb2: 0 });
+
+const noPoints = (f: SetForm) => f.tb1 === 0 && f.tb2 === 0;
+
+/** Et sæt, der står på 0-0, er ikke skrevet ind, heller ikke når man har trykket plus og så minus. */
+const isSetEmpty = (f: SetForm, superTiebreak = false) => (superTiebreak ? noPoints(f) : f.games1 === 0 && f.games2 === 0);
+
+function formToPadelSet(index: SetIndex, f: SetForm, superTiebreak = false): PadelSet {
+  if (superTiebreak) return superTiebreakSet(f.tb1, f.tb2) as PadelSet;
+  // Rettes 7-6 til 6-4, tæller pointene fra tiebreaken ikke længere med.
+  const points = hasTiebreak(f.games1, f.games2) && !noPoints(f) ? { tiebreakTeam1: f.tb1, tiebreakTeam2: f.tb2 } : {};
+  return { setNumber: (index + 1) as PadelSet["setNumber"], gamesTeam1: f.games1, gamesTeam2: f.games2, ...points };
 }
 
-function strFromNum(n: number | undefined): string {
-  return n === undefined || Number.isNaN(n) ? "" : String(n);
+function padelSetToForm(raw?: PadelSet): SetForm {
+  if (!raw) return emptySetForm();
+  const s = raw.gamesTeam1 === 6 && raw.gamesTeam2 === 6 ? finishedSet(raw) : raw;
+  return { games1: s.gamesTeam1, games2: s.gamesTeam2, tb1: raw.tiebreakTeam1 ?? 0, tb2: raw.tiebreakTeam2 ?? 0 };
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Tiebreak-validering
-   Tennis/padel tiebreak: mindst 7 point til vinderen, og mindst 2 points forspring.
-   Gyldige: 7-0 … 7-5, 8-6, 9-7, … (altså max≥7 og |diff|≥2)
-═══════════════════════════════════════════════════════════════════════════ */
-
-export function isValidTiebreak(t1: number, t2: number): boolean {
-  if (t1 < 0 || t2 < 0) return false;
-  const hi = Math.max(t1, t2);
-  const lo = Math.min(t1, t2);
-  if (hi < 7) return false;
-  return hi - lo >= 2;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Sæt uden tiebreak (normale games)
-   Gyldige afsluttede sæt:
-   - 6-0, 6-1, 6-2, 6-3, 6-4 (og omvendt): vinder til 6, mindst 2 games forspring, modstander max 4
-   - 7-5 (og 5-7): unntaget score efter 5-5
-   Ugyldige: 6-5 (ingen forspring 2 ved 6), 5-5, 7-4, osv.
-   Bemærk: 6-6 er IKKE gyldigt som slutstand — kræver tiebreak → registreres som 7-6.
-═══════════════════════════════════════════════════════════════════════════ */
-
-export function isValidGamesWithoutTiebreak(g1: number, g2: number): boolean {
-  if (g1 < 0 || g2 < 0) return false;
-  const hi = Math.max(g1, g2);
-  const lo = Math.min(g1, g2);
-  if (g1 === 6 && g2 === 6) return false;
-
-  if (hi === 6 && lo <= 4) return true;
-  if (hi === 7 && lo === 5) return true;
-  return false;
-}
-
-/** 6-6 → tiebreak påkrævet */
-export function needsTiebreakAtSixAll(g1: number, g2: number): boolean {
-  return g1 === 6 && g2 === 6;
-}
-
-/** 7-6 / 6-7 betyder altid at tiebreak er spillet efter 6-6 */
-export function isSevenSixScore(g1: number, g2: number): boolean {
-  return (g1 === 7 && g2 === 6) || (g1 === 6 && g2 === 7);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Fuld sæt-validering → fejltekst på dansk eller null hvis OK
-═══════════════════════════════════════════════════════════════════════════ */
-
-export function validatePadelSet(set: PadelSet): string | null {
-  const { gamesTeam1: a, gamesTeam2: b, tiebreakTeam1: t1, tiebreakTeam2: t2 } = set;
-
-  if (a < 0 || b < 0) return "Games kan ikke være negative.";
-
-  if (needsTiebreakAtSixAll(a, b)) {
-    if (t1 === undefined || t2 === undefined) return "Ved 6-6 skal tiebreak-resultat udfyldes.";
-    if (!isValidTiebreak(t1, t2)) return "Ugyldigt tiebreak: mindst 7 point og mindst 2 points forspring (fx 7-5, 8-6).";
-    return null;
-  }
-
-  if (isSevenSixScore(a, b)) {
-    if (t1 === undefined || t2 === undefined) return "Ved 7-6 skal tiebreak-point udfyldes.";
-    if (!isValidTiebreak(t1, t2)) return "Ugyldigt tiebreak-score.";
-    return null;
-  }
-
-  if (!isValidGamesWithoutTiebreak(a, b)) {
-    if (a === 6 && b === 5) return "6-5 er ikke en gyldig slutstand — spil til 7-5 eller til 6-6 med tiebreak.";
-    if (a === 5 && b === 6) return "5-6 er ikke en gyldig slutstand.";
-    if (Math.max(a, b) >= 7 && !isSevenSixScore(a, b) && !(a === 7 && b === 5) && !(a === 5 && b === 7)) {
-      return "Kun 7-5 eller 7-6 (med tiebreak) er gyldige ved 7 games.";
-    }
-    return "Ugyldigt sæt. Tilladt: 6-0 … 6-4, 7-5, eller 6-6 med tiebreak → 7-6.";
-  }
-
-  if (t1 !== undefined || t2 !== undefined) {
-    return "Tiebreak må kun udfyldes ved 6-6 eller 7-6.";
-  }
-
-  return null;
-}
-
-/** Hvem vandt sættet (efter validering). null hvis ugyldigt eller uafgjort input */
-export function getSetWinner(set: PadelSet): "team1" | "team2" | null {
-  if (validatePadelSet(set) !== null) return null;
-  const { gamesTeam1: a, gamesTeam2: b, tiebreakTeam1: t1, tiebreakTeam2: t2 } = set;
-
-  if (needsTiebreakAtSixAll(a, b) && t1 !== undefined && t2 !== undefined) {
-    return t1 > t2 ? "team1" : "team2";
-  }
-  if (isSevenSixScore(a, b)) {
-    return a > b ? "team1" : "team2";
-  }
-  return a > b ? "team1" : "team2";
-}
-
-/** Konverter 6-6 + tiebreak til 7-6 i output-struktur */
-function normalizeSetForResult(set: PadelSet): PadelSet {
-  const { gamesTeam1: a, gamesTeam2: b, tiebreakTeam1: t1, tiebreakTeam2: t2 } = set;
-  if (needsTiebreakAtSixAll(a, b) && t1 !== undefined && t2 !== undefined) {
-    const w = t1 > t2 ? "team1" : "team2";
-    return {
-      setNumber: set.setNumber,
-      gamesTeam1: w === "team1" ? 7 : 6,
-      gamesTeam2: w === "team2" ? 7 : 6,
-      tiebreakTeam1: t1,
-      tiebreakTeam2: t2,
-    };
-  }
-  return { ...set };
-}
-
-type SetForm = {
-  games1: string;
-  games2: string;
-  tb1: string;
-  tb2: string;
-};
-
-const emptySetForm = (): SetForm => ({ games1: "", games2: "", tb1: "", tb2: "" });
-
-function formToPadelSet(n: 1 | 2 | 3, f: SetForm): PadelSet {
-  const g1 = numOrUndef(f.games1);
-  const g2 = numOrUndef(f.games2);
-  const t1 = numOrUndef(f.tb1);
-  const t2 = numOrUndef(f.tb2);
-  return {
-    setNumber: n,
-    gamesTeam1: g1 ?? -1,
-    gamesTeam2: g2 ?? -1,
-    ...(t1 !== undefined ? { tiebreakTeam1: t1 } : {}),
-    ...(t2 !== undefined ? { tiebreakTeam2: t2 } : {}),
-  };
-}
-
-function padelSetToForm(s: PadelSet): SetForm {
-  return {
-    games1: strFromNum(s.gamesTeam1 >= 0 ? s.gamesTeam1 : undefined),
-    games2: strFromNum(s.gamesTeam2 >= 0 ? s.gamesTeam2 : undefined),
-    tb1: strFromNum(s.tiebreakTeam1),
-    tb2: strFromNum(s.tiebreakTeam2),
-  };
-}
-
-function isSetEmpty(f: SetForm): boolean {
-  return f.games1.trim() === "" && f.games2.trim() === "" && f.tb1.trim() === "" && f.tb2.trim() === "";
-}
-
-function isSetPartiallyFilled(f: SetForm): boolean {
-  const g1 = f.games1.trim() !== "";
-  const g2 = f.games2.trim() !== "";
-  const anyTb = f.tb1.trim() !== "" || f.tb2.trim() !== "";
-  return g1 || g2 || anyTb;
-}
+const wasSuperTiebreak = (data?: PadelMatchResult | null) => Boolean(
+  data?.sets?.some((s) => isSuperTiebreak(s.setNumber, s.tiebreakTeam1, s.tiebreakTeam2)),
+);
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Komponent
 ═══════════════════════════════════════════════════════════════════════════ */
 
 const SET_RULES =
-  "Sæt vindes ved 6 games med mindst 2 games forspring (6-0 … 6-4), eller 7-5. Ved 6-6 spilles tiebreak (mindst 7 point, vind med 2).";
-const ONE_SET_OR_THREE =
-  "Du kan enten registrere ét afsluttet sæt (fx 6-2) som hele kampen, eller spille bedst af 3 — først til 2 sæt vinder.";
+  "Et sæt vindes med 6 partier og mindst 2 partiers forspring (6-0 til 6-4) eller 7-5. Ved 6-6 spilles tiebreak, og sættet ender 7-6.";
+const ONE_SET_OR_THREE = "Spillede I kun ét sæt, så skriv bare det. Ellers er det bedst af 3.";
 const BEST_OF_THREE = "I spiller bedst af 3. Først til 2 sæt vinder.";
+const SUPER_TIEBREAK = "Ved 1-1 kan tredje sæt også være en super tiebreak til 10 point.";
+const THIRD_SET = [
+  { id: "set", label: "Et helt sæt" },
+  { id: "super", label: "Super tiebreak" },
+];
 
 export default function PadelMatchResultInput({
   initialData = null,
@@ -230,19 +101,10 @@ export default function PadelMatchResultInput({
   const [team1, setTeam1] = useState(initialData?.team1 ?? "");
   const [team2, setTeam2] = useState(initialData?.team2 ?? "");
 
-  const initialForms = useMemo((): [SetForm, SetForm, SetForm] => {
-    if (!initialData?.sets?.length) {
-      return [emptySetForm(), emptySetForm(), emptySetForm()];
-    }
-    const arr = initialData.sets;
-    const f = (i: number): SetForm => {
-      const s = arr.find((x) => x.setNumber === ((i + 1) as 1 | 2 | 3));
-      return s ? padelSetToForm(s) : emptySetForm();
-    };
-    return [f(0), f(1), f(2)];
-  }, [initialData]);
-
-  const [forms, setForms] = useState<[SetForm, SetForm, SetForm]>(initialForms);
+  const [forms, setForms] = useState<Forms>(() => (
+    [1, 2, 3].map((n) => padelSetToForm(initialData?.sets?.find((s) => s.setNumber === n))) as Forms
+  ));
+  const [superTiebreak, setSuperTiebreak] = useState(() => wasSuperTiebreak(initialData));
   const [triedSubmit, setTriedSubmit] = useState(false);
   const setCardRefs = [
     useRef<HTMLDivElement>(null),
@@ -250,138 +112,51 @@ export default function PadelMatchResultInput({
     useRef<HTMLDivElement>(null),
   ] as const;
 
-  const updateForm = useCallback((index: 0 | 1 | 2, patch: Partial<SetForm>) => {
-    setForms((prev) => {
-      const next: [SetForm, SetForm, SetForm] = [...prev] as [SetForm, SetForm, SetForm];
-      next[index] = { ...next[index], ...patch };
-      return next;
+  const { sets, empty, errors, winners, playedSets, tied } = useMemo(() => {
+    const isSuper = (i: number) => i === 2 && superTiebreak;
+    const allSets = forms.map((f, i) => formToPadelSet(i as SetIndex, f, isSuper(i)));
+    const isEmpty = forms.map((f, i) => isSetEmpty(f, isSuper(i)));
+    const problems = allSets.map((set, i) => {
+      if (isEmpty[i]) return null;
+      if (!isSuper(i)) return padelSetError(set) as string | null;
+      return isValidTiebreak(forms[i].tb1, forms[i].tb2, 10) ? null : "En super tiebreak vindes med mindst 10 point og 2 points forspring.";
     });
-  }, []);
-
-  const padelSets = useMemo(
-    () =>
-      ([0, 1, 2] as const).map((i) =>
-        formToPadelSet((i + 1) as 1 | 2 | 3, forms[i])
-      ) as [PadelSet, PadelSet, PadelSet],
-    [forms]
-  );
-
-  const showTiebreak = (i: 0 | 1 | 2) => {
-    const g1 = numOrUndef(forms[i].games1);
-    const g2 = numOrUndef(forms[i].games2);
-    if (g1 === undefined || g2 === undefined) return false;
-    return needsTiebreakAtSixAll(g1, g2) || isSevenSixScore(g1, g2);
-  };
-
-  /** Efter 2 fuldt gyldige sæt: er kampen allerede afgjort? */
-  const matchDecidedAfterTwo = useMemo(() => {
-    const s1 = padelSets[0];
-    const s2 = padelSets[1];
-    if (isSetEmpty(forms[0]) || isSetEmpty(forms[1])) return false;
-    const e1 = validatePadelSet({ ...s1, gamesTeam1: s1.gamesTeam1 < 0 ? 0 : s1.gamesTeam1, gamesTeam2: s1.gamesTeam2 < 0 ? 0 : s1.gamesTeam2 });
-    const e2 = validatePadelSet({ ...s2, gamesTeam1: s2.gamesTeam1 < 0 ? 0 : s2.gamesTeam1, gamesTeam2: s2.gamesTeam2 < 0 ? 0 : s2.gamesTeam2 });
-    if (e1 || e2) return false;
-    const w1 = getSetWinner(s1);
-    const w2 = getSetWinner(s2);
-    if (!w1 || !w2) return false;
-    return w1 === w2;
-  }, [forms, padelSets]);
-
-  /** Kun sæt 1 udfyldt og gyldigt — kampen kan gemmes som ét sæt (fx 6-2). */
-  const matchCompleteWithOneSet = useMemo(() => {
-    if (!allowOneSet) return false;
-    if (!isSetEmpty(forms[1]) || !isSetEmpty(forms[2])) return false;
-    if (isSetEmpty(forms[0])) return false;
-    const s0 = padelSets[0];
-    const s0n = {
-      ...s0,
-      gamesTeam1: s0.gamesTeam1 < 0 ? 0 : s0.gamesTeam1,
-      gamesTeam2: s0.gamesTeam2 < 0 ? 0 : s0.gamesTeam2,
+    const wonBy = allSets.map((set, i) => (isEmpty[i] || problems[i] ? null : padelSetWinner(set) as "team1" | "team2" | null));
+    const both = Boolean(wonBy[0] && wonBy[1]);
+    return {
+      sets: allSets,
+      empty: isEmpty,
+      errors: problems,
+      winners: wonBy,
+      tied: both && wonBy[0] !== wonBy[1],
+      // Så mange sæt er kampen på: ét, to (2-0) eller tre.
+      playedSets: allowOneSet && wonBy[0] && isEmpty[1] && isEmpty[2] ? 1 : both && wonBy[0] === wonBy[1] ? 2 : 3,
     };
-    if (validatePadelSet(s0n) !== null) return false;
-    return getSetWinner(s0n) !== null;
-  }, [allowOneSet, forms, padelSets]);
+  }, [forms, superTiebreak, allowOneSet]);
 
-  const setErrors = useMemo(() => {
-    return padelSets.map((raw, i) => {
-      const f = forms[i as 0 | 1 | 2];
-      if (matchDecidedAfterTwo && i === 2) return null;
-      if (matchCompleteWithOneSet && (i === 1 || i === 2)) return null;
-      if (isSetEmpty(f)) {
-        if (i === 0) return "Sæt 1 skal udfyldes.";
-        if (i === 1) {
-          if (isSetEmpty(forms[0])) return "Udfyld sæt 1 først.";
-          const w1 = getSetWinner(padelSets[0]);
-          if (!w1) return "Udfyld først et gyldigt sæt 1.";
-          return "Sæt 2 skal udfyldes.";
-        }
-        if (i === 2) {
-          if (matchDecidedAfterTwo) return null;
-          if (isSetEmpty(forms[1]) && isSetPartiallyFilled(f)) return "Udfyld sæt 2 før sæt 3.";
-          const w1 = getSetWinner(padelSets[0]);
-          const w2 = getSetWinner(padelSets[1]);
-          if (!w1 || !w2) return "Udfyld sæt 1 og 2 først.";
-          if (w1 === w2) return null;
-          return "Sæt 3 skal udfyldes ved 1-1.";
-        }
-        return null;
-      }
-      const s = {
-        ...raw,
-        gamesTeam1: raw.gamesTeam1 < 0 ? 0 : raw.gamesTeam1,
-        gamesTeam2: raw.gamesTeam2 < 0 ? 0 : raw.gamesTeam2,
-      };
-      if (isSetPartiallyFilled(f) && (numOrUndef(f.games1) === undefined || numOrUndef(f.games2) === undefined)) {
-        return "Indtast games for begge hold.";
-      }
-      return validatePadelSet(s);
-    });
-  }, [forms, padelSets, matchDecidedAfterTwo, matchCompleteWithOneSet]);
+  /** Det, der mangler eller er forkert i et sæt. */
+  const setErrors = [0, 1, 2].map((i) => {
+    if (i >= playedSets) return null;
+    if (!empty[i]) return i === 2 && !(winners[0] && winners[1]) ? "Skriv sæt 1 og 2 først." : errors[i];
+    if (i > 0 && !winners[i - 1]) return `Skriv sæt ${i} først.`;
+    return i === 2 ? "Det står 1-1, så tredje sæt skal med." : `Sæt ${i + 1} mangler.`;
+  });
 
-  const setsWon = useMemo(() => {
-    let t1 = 0;
-    let t2 = 0;
-    const limit = matchCompleteWithOneSet ? 1 : matchDecidedAfterTwo ? 2 : 3;
-    for (let i = 0; i < limit; i++) {
-      if (setErrors[i] || isSetEmpty(forms[i as 0 | 1 | 2])) continue;
-      const w = getSetWinner(padelSets[i]);
-      if (w === "team1") t1++;
-      if (w === "team2") t2++;
-    }
-    return { t1, t2 };
-  }, [padelSets, setErrors, forms, matchDecidedAfterTwo, matchCompleteWithOneSet]);
+  const wonSets = (team: "team1" | "team2") => winners.slice(0, playedSets).filter((w) => w === team).length;
+  const setsWon = { t1: wonSets("team1"), t2: wonSets("team2") };
 
   const team1Trim = team1.trim();
   const team2Trim = team2.trim();
   const namesOk = team1Trim.length > 0 && team2Trim.length > 0;
-
-  const formValid = useMemo(() => {
-    if (!namesOk) return false;
-    if (matchCompleteWithOneSet) {
-      return !setErrors[0] && !isSetEmpty(forms[0]);
-    }
-    for (let i = 0; i < 3; i++) {
-      if (matchDecidedAfterTwo && i === 2) continue;
-      if (setErrors[i]) return false;
-      if (isSetEmpty(forms[i as 0 | 1 | 2])) return false;
-    }
-    /* Kamp færdig: 2 sæt til samme hold, eller ét gyldigt sæt (håndteres af matchCompleteWithOneSet) */
-    if (setsWon.t1 < 2 && setsWon.t2 < 2) return false;
-    return true;
-  }, [namesOk, setErrors, forms, matchDecidedAfterTwo, setsWon, matchCompleteWithOneSet]);
+  const formValid = namesOk && setErrors.every((e) => !e);
 
   const scrollToFirstInvalid = () => {
     if (playersEditable && !namesOk) {
       scrollToFieldById(!team1.trim() ? "padel-team1" : "padel-team2");
       return;
     }
-    const maxSet = matchCompleteWithOneSet ? 1 : matchDecidedAfterTwo ? 2 : 3;
-    for (let i = 0; i < maxSet; i++) {
-      if (setErrors[i] || isSetEmpty(forms[i as 0 | 1 | 2])) {
-        scrollFormFieldIntoView(setCardRefs[i].current);
-        return;
-      }
-    }
+    const first = setErrors.findIndex(Boolean);
+    if (first >= 0) scrollFormFieldIntoView(setCardRefs[first as SetIndex].current);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -391,46 +166,30 @@ export default function PadelMatchResultInput({
       scrollToFirstInvalid();
       return;
     }
-
-    const normalized: PadelSet[] = [];
-    const maxSet = matchCompleteWithOneSet ? 1 : matchDecidedAfterTwo ? 2 : 3;
-    for (let i = 0; i < maxSet; i++) {
-      normalized.push(normalizeSetForResult(padelSets[i]));
-    }
-
-    const winner: "team1" | "team2" | null =
-      setsWon.t1 > setsWon.t2 ? "team1" : setsWon.t2 > setsWon.t1 ? "team2" : null;
-
     onSubmit({
       team1: team1Trim,
       team2: team2Trim,
-      sets: normalized,
-      winner,
+      sets: sets.slice(0, playedSets).map((set, i) => (i === 2 && superTiebreak ? set : finishedSet(set) as PadelSet)),
+      winner: setsWon.t1 > setsWon.t2 ? "team1" : "team2",
       completed: true,
     });
   };
 
-  const step = (idx: 0 | 1 | 2, field: keyof SetForm, dir: 1 | -1, maxVal: number) => {
-    const cur = numOrUndef(forms[idx][field]) ?? 0;
-    const next = Math.max(0, Math.min(maxVal, cur + dir));
-    // Det andet hold viser allerede 0; gem det som 0, saa "Indtast games for begge hold" ikke dukker op.
-    const partner: Record<string, keyof SetForm> = { games1: 'games2', games2: 'games1', tb1: 'tb2', tb2: 'tb1' };
-    const other = partner[field as string];
-    const patch: Partial<SetForm> = { [field]: String(next) };
-    if (other && numOrUndef(forms[idx][other]) === undefined) patch[other] = '0';
-    updateForm(idx, patch);
+  const step = (index: SetIndex, field: keyof SetForm, dir: 1 | -1, maxVal: number) => {
+    setForms((prev) => prev.map((f, i) => (
+      i === index ? { ...f, [field]: Math.max(0, Math.min(maxVal, f[field] + dir)) } : f
+    )) as Forms);
   };
 
-  const cntBtn = (idx: 0 | 1 | 2, field: keyof SetForm, dir: 1 | -1, maxVal: number, disabled: boolean, teamName: string) => {
+  const cntBtn = (index: SetIndex, field: keyof SetForm, dir: 1 | -1, maxVal: number, disabled: boolean, teamName: string) => {
     const isPlus = dir === 1;
-    const cur = numOrUndef(forms[idx][field]) ?? 0;
-    const atLimit = isPlus ? cur >= maxVal : cur <= 0;
+    const cur = forms[index][field];
     return (
       <button
         type="button"
         className={isPlus ? 'pm-score-step pm-score-step--plus' : 'pm-score-step'}
-        disabled={disabled || atLimit}
-        onClick={() => step(idx, field, dir, maxVal)}
+        disabled={disabled || (isPlus ? cur >= maxVal : cur <= 0)}
+        onClick={() => step(index, field, dir, maxVal)}
         aria-label={`${isPlus ? 'Én mere' : 'Én mindre'} til ${teamName}`}
       >
         {isPlus ? '+' : '−'}
@@ -438,31 +197,28 @@ export default function PadelMatchResultInput({
     );
   };
 
-  const setCard = (index: 0 | 1 | 2) => {
+  const setCard = (index: SetIndex) => {
     const n = (index + 1) as 1 | 2 | 3;
-    const disabled = index === 2 && matchDecidedAfterTwo;
+    const disabled = index === 2 && playedSets === 2;
     const f = forms[index];
     const err = setErrors[index];
-    const empty = isSetEmpty(f);
-    const tb = showTiebreak(index);
-    const t1Name = team1.trim() || 'Hold 1';
-    const t2Name = team2.trim() || 'Hold 2';
+    const isSuper = index === 2 && superTiebreak;
+    const t1Name = team1Trim || 'Hold 1';
+    const t2Name = team2Trim || 'Hold 2';
     const setNote = n === 3
-      ? (matchDecidedAfterTwo ? 'Ikke nødvendigt' : 'Kun ved 1–1 i sæt')
+      ? (disabled ? 'Ikke nødvendigt' : tied ? '' : 'Kun ved 1–1 i sæt')
       : (err ? 'Skal udfyldes' : '');
-    const winner = !err && !empty ? getSetWinner(padelSets[index]) : null;
+    const winner = disabled ? null : winners[index];
     // Fejl vises foerst, naar man har roert saettet eller trykket "Send" (ikke med roedt fra start).
-    const showError = Boolean(err) && (triedSubmit || !empty);
-    const hint = !showError && err && empty && index > 0 ? err : null;
+    const showError = Boolean(err) && (triedSubmit || !empty[index]);
+    const hint = !showError && err && empty[index] && index > 0 ? err : null;
 
     const scoreRow = (field: keyof SetForm, teamName: string, maxVal: number, won: boolean) => (
       <div className={won ? 'pm-score-row pm-score-row--won' : 'pm-score-row'}>
         <span className="pm-score-team">{teamName}</span>
         <div className="pm-score-stepper">
           {cntBtn(index, field, -1, maxVal, disabled, teamName)}
-          <output className="pm-score-num" aria-label={`${teamName}: ${numOrUndef(f[field]) ?? 0}`}>
-            {numOrUndef(f[field]) ?? 0}
-          </output>
+          <output className="pm-score-num" aria-label={`${teamName}: ${f[field]}`}>{f[field]}</output>
           {cntBtn(index, field, 1, maxVal, disabled, teamName)}
         </div>
       </div>
@@ -477,20 +233,41 @@ export default function PadelMatchResultInput({
         className={disabled ? 'pm-score-set pm-score-set--off' : 'pm-score-set'}
       >
         <header className="pm-score-set-head">
-          <h3>Sæt {n}{n === 3 ? ' (tiebreak)' : ''}</h3>
+          <h3>Sæt {n}</h3>
           <span>{setNote}</span>
         </header>
 
-        {scoreRow('games1', t1Name, 7, winner === 'team1')}
-        {scoreRow('games2', t2Name, 7, winner === 'team2')}
+        {index === 2 && (tied || isSuper) && !disabled ? (
+          <PillTabs
+            tabs={THIRD_SET}
+            value={isSuper ? "super" : "set"}
+            onChange={(id: string) => setSuperTiebreak(id === "super")}
+            ariaLabel="Hvad var tredje sæt?"
+            size="sm"
+            className="pm-score-third"
+            style={undefined}
+          />
+        ) : null}
 
-        {tb && (
+        {isSuper ? (
+          <>
+            {scoreRow('tb1', t1Name, 99, winner === 'team1')}
+            {scoreRow('tb2', t2Name, 99, winner === 'team2')}
+          </>
+        ) : (
+          <>
+            {scoreRow('games1', t1Name, 7, winner === 'team1')}
+            {scoreRow('games2', t2Name, 7, winner === 'team2')}
+          </>
+        )}
+
+        {!isSuper && hasTiebreak(f.games1, f.games2) ? (
           <div className="pm-score-tb">
-            <p>Tiebreak-point</p>
+            <p>Tiebreak-point (valgfrit)</p>
             {scoreRow('tb1', t1Name, 99, false)}
             {scoreRow('tb2', t2Name, 99, false)}
           </div>
-        )}
+        ) : null}
 
         {showError && (
           <p className="pm-score-msg pm-score-msg--error" role="alert">{err}</p>
@@ -505,7 +282,7 @@ export default function PadelMatchResultInput({
   const rules = (
     <details className="pm-score-rules">
       <summary>Hvordan regnes et sæt?</summary>
-      <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE}</p>
+      <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE} {SUPER_TIEBREAK}</p>
     </details>
   );
 

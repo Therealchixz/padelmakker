@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useScreenState } from '../lib/screenCache';
+import { KeepRoom } from '../components/KeepRoom';
 import { Link } from 'react-router-dom';
 import {
   ChevronRight, Moon, Compass,
@@ -105,8 +107,10 @@ export function MereTab({
     () => [...new Set((ratedRows || []).map((r) => r.match_id).filter(Boolean))].sort().join(','),
     [ratedRows],
   );
-  const [venueCounts, setVenueCounts] = useState([]);
+  const [venues, setVenueCounts] = useScreenState(`mere-baner:${user?.id || ''}`, null);
+  const venueCounts = venues || [];
   useEffect(() => {
+    if (bundleLoading) return undefined;
     if (!matchIdsKey) {
       setVenueCounts([]);
       return undefined;
@@ -118,7 +122,8 @@ export function MereTab({
           .from('matches')
           .select('id, court_name')
           .in('id', matchIdsKey.split(',').slice(0, 300));
-        if (cancelled || error) return;
+        if (cancelled) return;
+        if (error) throw error;
         const counts = new Map();
         for (const m of data || []) {
           const name = String(m.court_name || '').trim();
@@ -128,10 +133,11 @@ export function MereTab({
         setVenueCounts([...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => ({ name, count })));
       } catch {
         /* Baner er pynt paa profilen; uden dem vises resten stadig. */
+        if (!cancelled) setVenueCounts((prev) => prev || []);
       }
     })();
     return () => { cancelled = true; };
-  }, [matchIdsKey]);
+  }, [matchIdsKey, bundleLoading, setVenueCounts]);
   const maxVenue = venueCounts[0]?.count || 1;
 
   // "Første 200: regler" vises kun, mens kampagnen kører (indtil lodtrækningen er sket).
@@ -148,6 +154,10 @@ export function MereTab({
 
   const { partnerOpponentStats } = usePartnerOpponentStats(user?.id, ratedRows);
   const bestPartner = partnerOpponentStats?.partners?.[0] || null;
+  // Banerne og makkeren kommer på én gang og på en plads, der er holdt fri. Før skubbede de resten
+  // af siden ned, mens man var ved at trykke (fejljagten 25. dec. 2026).
+  const hasPlayed = (Number(user?.games_played) || 0) > 0;
+  const cardsReady = !bundleLoading && venues != null && (!matchIdsKey || partnerOpponentStats != null);
   const whereLine = [user?.city || user?.area || null, user?.court_side ? `spiller ${String(user.court_side).toLowerCase()}` : null]
     .filter(Boolean)
     .join(' · ');
@@ -177,15 +187,17 @@ export function MereTab({
           <span className="pm-prof-elo-label">{showElo ? 'ELO' : 'Niveau'}</span>
           <span className="pm-prof-elo-num">{showElo ? elo : formatPlaytomicLevel(user.level)}</span>
         </div>
-        {bundleLoading ? null : ratedRows.length >= 2 ? (
-          <EloGraph data={ratedRows} valueLabel="2v2-ELO" emptyText="" dark />
-        ) : (
-          <p className="pm-prof-elo-empty">
-            {games === 0
-              ? 'Når din første kamp er spillet og godkendt, får du også en ELO, som går op og ned med dine resultater.'
-              : 'Spil én kamp mere, så kan du følge din ELO på en graf.'}
-          </p>
-        )}
+        <KeepRoom name="graf" ready={!bundleLoading} guess={hasPlayed ? 170 : 74}>
+          {ratedRows.length >= 2 ? (
+            <EloGraph data={ratedRows} valueLabel="2v2-ELO" emptyText="" dark />
+          ) : games < 2 ? (
+            <p className="pm-prof-elo-empty">
+              {games === 0
+                ? 'Når din første kamp er spillet og godkendt, får du også en ELO, som går op og ned med dine resultater.'
+                : 'Spil én kamp mere, så kan du følge din ELO på en graf.'}
+            </p>
+          ) : null}
+        </KeepRoom>
         <div className="pm-prof-elo-facts">
           {hasLevel && showElo ? <span><b>Niveau {formatPlaytomicLevel(user.level)}</b><small>af 7</small></span> : null}
           <button type="button" onClick={() => setTab('ranking')}><b>Rangliste</b><small>se din plads</small></button>
@@ -206,6 +218,7 @@ export function MereTab({
         <ChevronRight size={18} aria-hidden />
       </button>
 
+      <KeepRoom name="baner" ready={cardsReady} guess={hasPlayed ? 210 : 0} className="pm-prof-wait">
       {venueCounts.length > 0 ? (
         <section className="pm-prof-card" aria-labelledby="pm-prof-baner">
           <h3 id="pm-prof-baner">Dine baner</h3>
@@ -228,6 +241,7 @@ export function MereTab({
           <ChevronRight size={18} aria-hidden />
         </button>
       ) : null}
+      </KeepRoom>
 
       </div>
 

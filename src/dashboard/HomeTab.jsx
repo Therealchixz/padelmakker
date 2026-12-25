@@ -8,7 +8,10 @@ import { fetchCourtsCached } from '../lib/courtsCache';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import '../styles/home.css';
 
-import { AvatarCircle } from '../components/AvatarCircle';
+import { homeFromYmd, homeMatchStep } from '../lib/homeUpcoming';
+import { useNowHour } from '../lib/useToday';
+import { isPastSlot } from '../lib/inviteMatchState';
+import { AvatarCircle, AvatarImage } from '../components/AvatarCircle';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { HomeGhost, HOME_MAKKERE_HEIGHT } from '../components/HomeGhost';
 import { HomeNyt } from '../components/HomeNyt';
@@ -23,7 +26,6 @@ import { parseMatchLevelRange } from '../lib/matchLevelRange';
 import { dayAndTimeDa, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 import { NYT_MIN, pickNyt } from '../lib/homeNyt';
 import { fetchDmHiddenUserIds } from '../lib/userModeration';
-import { matchPlayerActions } from '../lib/matchLifecycle';
 import { canonicalAppRegion, otherRegionLabel, regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
 import { resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { createNotification } from '../lib/notifications';
@@ -94,23 +96,21 @@ function homeNextSub(it) {
 
 /** Brugerens kommende 2v2, turneringer og ligakampe — køres parallelt med aktivitetsfeed. */
 async function fetchHomeUpcomingItems(userId) {
-  const now = new Date();
-  const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const fromYmd = homeFromYmd();
+  const today = copenhagenTodayYmd();
   const [mRes, amRes, ltRes] = await Promise.all([
     supabase.from('match_players')
-      .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range)')
+      .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range, match_results(id))')
       .eq('user_id', userId)
-      .gte('matches.date', todayYMD)
+      .gte('matches.date', fromYmd)
       .in('matches.status', ['open', 'full', 'in_progress'])
-      .order('date', { referencedTable: 'matches', ascending: true })
-      .limit(8),
+      .limit(60),
     supabase.from('americano_participants')
       .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format)')
       .eq('user_id', userId)
-      .gte('americano_tournaments.tournament_date', todayYMD)
+      .gte('americano_tournaments.tournament_date', fromYmd)
       .neq('americano_tournaments.status', 'completed')
-      .order('tournament_date', { referencedTable: 'americano_tournaments', ascending: true })
-      .limit(8),
+      .limit(60),
     supabase.from('league_teams')
       .select('id, name, league_id, leagues!inner(id, name, status, current_round)')
       .or(`player1_id.eq.${userId},player2_id.eq.${userId}`)
@@ -126,8 +126,9 @@ async function fetchHomeUpcomingItems(userId) {
     const m = r.matches;
     if (!m) continue;
     // Er I fire, siger mærket, hvad der skal ske nu (ejeren 22. dec. 2026).
-    const can = matchPlayerActions({ match: m, status: m.status, joined: true, isFull: m.status === 'full' });
-    const statusLabel = m.status === 'in_progress' ? 'I gang' : m.status === 'full' ? (can.result ? 'Tast resultat' : can.start ? 'Start kamp' : 'Fuld') : 'Åben';
+    const step = homeMatchStep(m);
+    if (!step) continue;
+    const statusLabel = step.label;
     const statusTone = m.status === 'in_progress' ? theme.text : m.status === 'full' ? theme.textMid : theme.green;
     const statusBg = m.status === 'in_progress' ? theme.surfaceMuted : m.status === 'full' ? theme.surfaceMuted : theme.greenBg;
     const players = (m.current_players != null && m.max_players != null) ? `${m.current_players}/${m.max_players} spillere` : '';
@@ -135,6 +136,7 @@ async function fetchHomeUpcomingItems(userId) {
       key: `m-${m.id}`, kind: 'match', when: dayAndTimeDa(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${m.date} ${m.time || ''}`,
       title: <strong style={{ fontWeight: 700 }}>{m.court_name || 'Padelkamp'}</strong>, titleText: m.court_name || 'Padelkamp', tag: '2v2',
       statusLabel,
+      over: step.over,
       subtitle: [m.time ? `Kl. ${m.time}` : null, players].filter(Boolean).join(' · '),
       target: { tab: 'kampe', search: `focus=${encodeURIComponent(String(m.id))}` },
       match: m,
@@ -143,7 +145,8 @@ async function fetchHomeUpcomingItems(userId) {
 
   for (const r of (amRes.data || [])) {
     const t = r.americano_tournaments;
-    if (!t) continue;
+    // En turnering, der er i gang hen over midnat, bliver stående. En, der aldrig gik i gang, gør ikke.
+    if (!t || (t.status !== 'playing' && String(t.tournament_date || '') < today)) continue;
     const fmt = String(t.format || '').toLowerCase() === 'mexicano' ? 'Mexicano' : 'Americano';
     // Du står på listen, fordi du er tilmeldt: "Tilmeldt" før start, "I gang" når den spilles.
     // Har opretteren sat dig på, skal du selv svare først.
@@ -394,7 +397,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         p_user_emoji: it.reqUserEmoji || "🎾",
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Ukendt fejl");
+      if (!data?.success) throw new Error(data?.error || "Svaret blev ikke gemt. Prøv igen.");
       const myName = resolveDisplayName(user, user);
       const answer = joinAnswerNotice({ approved: true, creatorName: myName, team: data.team, match: it.match });
       await createNotification(it.reqUserId, "match_join", answer.title, answer.body, it.matchId).catch(() => {});
@@ -522,8 +525,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .select('id, name, updated_at, points_win, points_draw, points_loss, match_system, region').eq('status', 'completed')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('matches')
-          .select('id, creator_id, date, time, time_end, court_name, level_range, created_at').eq('status', 'open')
-          .gte('date', today).order('created_at', { ascending: false }).limit(5),
+          .select('id, creator_id, date, time, time_end, court_name, level_range, match_type, created_at').eq('status', 'open')
+          // Alle de åbne: med kun de fem nyeste i landet kunne en kamp i ens egen by mangle.
+          .gte('date', today).order('created_at', { ascending: false }).limit(80),
         supabase.from('americano_tournaments')
           .select('id, name, tournament_date, time_slot, player_slots, court_id, court_name, creator_id, created_at, format').eq('status', 'registration').not('is_public', 'is', false)
           .gte('tournament_date', today)
@@ -683,12 +687,11 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         const court =
           courtRaw && courtRaw.toLowerCase() !== 'bane ikke valgt'
             ? courtRaw
-            : booked === false
-              ? 'Bane ikke valgt endnu'
-              : 'Ukendt bane';
+            : 'Bane ikke valgt endnu';
         return {
           type: 'open_match',
           matchId: m.id,
+          closed: m.match_type === 'closed',
           creatorName: p.full_name || p.name || 'En spiller',
           creatorAvatar: p.avatar || null,
           area: p.area || '',
@@ -887,6 +890,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .filter((r) => (r.playerCount || 0) < 4)
       .filter((r) => !(r.players || []).some((pl) => String(pl.userId) === String(user?.id)))
       .filter((r) => !r.date || r.date >= today)
+      .filter((r) => !isPastSlot(r.date, r.time))
       .filter(fitsMyLevel)
       // Kampe i din egen region først. De andre vises med regionens navn, så man kan se, at der er langt.
       .map((r) => ({ ...r, awayRegion: otherRegionLabel(r.area, user?.area) }))
@@ -916,16 +920,19 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     else if (target?.kind === 'player') setViewPlayer({ id: target.id, name: who });
   };
 
+  const nowHour = useNowHour();
   const greetingText = useMemo(() => {
     const h = new Date().getHours();
     if (h < 10) return 'Godmorgen';
     if (h < 12) return 'God formiddag';
     if (h < 18) return 'God eftermiddag';
     return 'God aften';
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- regnes om, når der kommer en ny time
+  }, [nowHour]);
   const todayLabel = useMemo(
     () => new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'short' }),
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ny time, måske ny dag
+    [nowHour],
   );
 
   // "Invitér" paa din naeste kamp: del kampen (telefonens del-menu, ellers kopieres linket).
@@ -957,7 +964,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
               {p.isMe
                 ? 'Dig'
                 : isAvatarUrl(p.avatar)
-                  ? <img src={p.avatar} alt="" />
+                  ? <AvatarImage avatar={p.avatar}>{nameInitials(p.name) || '?'}</AvatarImage>
                   : !isDefaultAvatar(p.avatar)
                     ? <span className="pm-home-next-face-emoji">{p.avatar}</span>
                     : nameInitials(p.name) || '?'}
@@ -1035,7 +1042,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                 className="pm-home-next-open"
               >
                 <span className="pm-home-next-top">
-                  <span>Din næste kamp</span>
+                  <span>{it.over ? 'Mangler resultat' : 'Din næste kamp'}</span>
                   {it.statusLabel ? <span className="pm-home-next-pill">{it.statusLabel}</span> : null}
                 </span>
                 <span className="pm-home-next-title">
@@ -1187,7 +1194,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
                         {row.awayRegion ? <span>{row.awayRegion}</span> : null}
                       </span>
                     </span>
-                    <span className="pm-home-open-cta">Tilmeld mig</span>
+                    <span className="pm-home-open-cta">{row.closed ? 'Bed om plads' : 'Tilmeld mig'}</span>
                   </button>
                 </li>
               );

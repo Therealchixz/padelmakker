@@ -38,6 +38,8 @@
 .pm-score-set-head h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .pm-score-set-head span { font-size: 13px; line-height: 1.38; color: var(--pm-text-light); }
 
+.pm-score-third { margin: 4px 0 8px; }
+
 .pm-score-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
 .pm-score-row + .pm-score-row { border-top: 1px solid var(--pm-border); }
 .pm-score-team {

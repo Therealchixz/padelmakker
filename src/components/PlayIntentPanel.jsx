@@ -9,6 +9,7 @@ import { useGoBack } from '../lib/useCloseOnBack.js';
 import { AppModal } from './AppModal';
 import { AvatarCircle } from './AvatarCircle';
 import { PlayerProfileModal } from '../dashboard/PlayerProfileModal';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import {
   cancelPlayIntent,
@@ -171,7 +172,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
     setBusyProposal(null);
 
     if (!res.ok) {
-      showToast?.(res.error, 'error');
+      showToast?.(mapUserFacingError(res.error), 'error');
       return;
     }
     if (res.status === 'confirmed') {
@@ -199,7 +200,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
     const res = await cancelPlayIntent(intentId);
     setDroppingId(null);
     if (!res.ok) {
-      showToast?.(res.error, 'error');
+      showToast?.(mapUserFacingError(res.error), 'error');
       return;
     }
     await reload();

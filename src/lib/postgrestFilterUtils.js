@@ -14,5 +14,7 @@ export function sanitizePostgrestIlikePattern(input) {
 export function buildProfileNameSearchOrFilter(query) {
   const q = sanitizePostgrestIlikePattern(query);
   if (!q || q.length < 2) return null;
-  return `full_name.ilike.%${q}%,name.ilike.%${q}%`;
+  // "Anne Marie" skal ogsaa finde "Anne-Marie".
+  const like = q.replace(/[\s-]+/g, '%');
+  return `full_name.ilike.%${like}%,name.ilike.%${like}%`;
 }

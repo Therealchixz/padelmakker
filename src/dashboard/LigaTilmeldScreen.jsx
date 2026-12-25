@@ -13,6 +13,7 @@ import { useCloseOnBack } from '../lib/useCloseOnBack';
 import { DateTime } from 'luxon';
 import { supabase } from '../lib/supabase';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
+import { playerPlaceLine } from '../lib/nearbyPlayers';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import '../styles/liga-h.css';
 
@@ -55,7 +56,7 @@ function usePartnerOptions(userId, query) {
         (co || []).forEach((r) => { if (r.user_id) counts[r.user_id] = (counts[r.user_id] || 0) + 1; });
         const topIds = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
         if (topIds.length === 0) return;
-        const { data: profs } = await supabase.from('profiles').select('id, full_name, name, avatar, elo_rating, level').in('id', topIds);
+        const { data: profs } = await supabase.from('profiles').select('id, full_name, name, avatar, elo_rating, level, city, area').in('id', topIds);
         const byId = Object.fromEntries((profs || []).map((p) => [p.id, p]));
         const list = topIds.map((id) => ({ ...(byId[id] || { id }), gamesTogether: counts[id] })).filter((p) => p.full_name || p.name);
         if (!cancelled) setSuggested(list);
@@ -75,10 +76,11 @@ function usePartnerOptions(userId, query) {
       if (!orFilter) { setResults([]); return; }
       const { data } = await supabase
         .from('profiles')
-        .select('id, full_name, name, avatar, elo_rating, level')
+        .select('id, full_name, name, avatar, elo_rating, level, city, area')
         .or(orFilter)
         .neq('id', userId)
-        .limit(6);
+        .order('full_name', { ascending: true })
+        .limit(25);
       setResults(data || []);
     }, 280);
     return () => clearTimeout(t);
@@ -89,9 +91,8 @@ function usePartnerOptions(userId, query) {
 
 function PartnerOption({ p, selected, onSelect, gamesById }) {
   const name = p.full_name || p.name || 'Spiller';
-  const lvl = levelNum(p.level);
   const games = p.gamesTogether ?? gamesById[p.id] ?? 0;
-  const info = [lvl ? `Niveau ${formatPlaytomicLevel(lvl)}` : null, games ? `${games} ${games === 1 ? 'kamp' : 'kampe'} sammen` : null]
+  const info = [playerPlaceLine(p) || null, games ? `${games} ${games === 1 ? 'kamp' : 'kampe'} sammen` : null]
     .filter(Boolean).join(' · ');
   return (
     <button type="button" role="radio" aria-checked={selected} className={selected ? 'pm-lt-opt is-on' : 'pm-lt-opt'} onClick={() => onSelect(p)}>

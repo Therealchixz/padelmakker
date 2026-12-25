@@ -5,7 +5,7 @@
  */
 import { countLabel } from './danishCount.js';
 import { resolveLigaMatchSystem } from './ligaSchedule.js';
-import { formatSubmittedPadelScore } from './matchResultScore.js';
+import { formatSetScore } from './matchResultScore.js';
 import { rpcRunner } from './rpcRunner.js';
 
 const ERRORS = {
@@ -25,6 +25,7 @@ const ERRORS = {
   too_late: 'Resultatet kan ikke rettes herfra længere. Skriv til den, der holder ligaen.',
   next_round_played: 'Vinderen har allerede spillet i næste runde, så vinderen kan ikke ændres.',
   team_not_found: 'Holdet er ikke med i ligaen længere.',
+  no_score: 'Skriv resultatet ind først.',
 };
 
 const { call } = rpcRunner('liga', ERRORS);
@@ -65,9 +66,15 @@ const turnSet = (set) => ({
   tiebreakTeam2: set.tiebreakTeam1,
 });
 
-/** Scoren med vinderens tal først, så den kan læses højt: "Holdet vandt 6-4, 7-5". @param {{ winner: string, sets: any[] }} result */
-export const winnerFirstScore = (result) =>
-  formatSubmittedPadelScore(result.winner === 'team1' ? result.sets : result.sets.map(turnSet));
+/**
+ * Scoren, som databasen gemmer den, med vinderens tal først: "6-4, 3-6, 7-6 (TB 10-8)". Den vises
+ * gennem leagueScoreText, hvor en super tiebreak bliver til "10-8".
+ * @param {{ winner: string, sets: any[] }} result
+ */
+export const winnerFirstScore = (result) => (result.winner === 'team1' ? result.sets : result.sets.map(turnSet))
+  .map((set) => formatSetScore(set.gamesTeam1, set.gamesTeam2, set.tiebreakTeam1, set.tiebreakTeam2))
+  .filter(Boolean)
+  .join(', ');
 
 /** Det, man siger ja til, når ligaen startes. @param {any} league @param {{ status?: string }[]} allTeams */
 export function startLeagueQuestion(league, allTeams) {

@@ -4,6 +4,7 @@ import { ADMIN_PIN_SESSION_MINUTES, digitsOnly } from '../lib/adminPinConfig';
 import { AppModal } from './AppModal';
 import { AdminPinField } from './AdminPinField';
 import { scrollFormFieldIntoView } from '../lib/formValidationScroll';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 function pinIsValid(pin) {
   return /^\d{6}$/.test(String(pin || ''));
@@ -44,7 +45,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
       console.warn('AdminPinGate: funktionerne fra supabase/sql/admin_pin_guard.sql mangler i databasen.');
       return 'Admin-koden kan ikke tjekkes lige nu. Prøv igen om lidt.';
     }
-    return msg || fallbackText;
+    return mapUserFacingError(err, fallbackText);
   };
 
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { isSuperTiebreak } from './padelSetRules.js';
+
 export function isTiebreakScore(scoreText) {
   return !!(scoreText && /7-6|6-7/.test(scoreText));
 }
@@ -10,6 +12,13 @@ export function isTiebreakScore(scoreText) {
 export function parseLeagueSets(scoreText) {
   const plain = String(scoreText || '').replace(/\([^)]*\)/g, ' ');
   return [...plain.matchAll(/(\d+)\s*[-–]\s*(\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+}
+
+/** Pointene, når tredje sæt var en super tiebreak: "6-4, 3-6, 7-6 (TB 10-8)" → [10, 8]. Ellers null. */
+function superTiebreakIn(scoreText) {
+  const third = String(scoreText || '').split(',')[2];
+  const points = /\(TB\s*(\d+)\s*[-–]\s*(\d+)\)/.exec(third || '')?.slice(1, 3).map(Number);
+  return points && isSuperTiebreak(3, points[0], points[1]) ? points : null;
 }
 
 const sumSide = (sets, side) => sets.reduce((sum, set) => sum + set[side], 0);
@@ -25,14 +34,19 @@ const setsWonBy = (sets, side) => sets.filter((set) => set[side] > set[1 - side]
 export function leagueScoreFrom(scoreText, leftWon) {
   const sets = parseLeagueSets(scoreText);
   const won = [setsWonBy(sets, 0), setsWonBy(sets, 1)];
-  if (!isScoreTurned(sets, leftWon)) return { sets, won: [won[0], won[1]] };
-  return { sets: sets.map(([a, b]) => [b, a]), won: [won[1], won[0]] };
+  const points = superTiebreakIn(scoreText);
+  const shown = points ? [...sets.slice(0, 2), points] : sets;
+  if (!isScoreTurned(sets, leftWon)) return { sets: shown, won: [won[0], won[1]] };
+  return { sets: shown.map(([a, b]) => [b, a]), won: [won[1], won[0]] };
 }
 
 /** Scoren som tekst, set fra det ene hold, med tiebreak-point: "4-6, 6-7 (TB 5-7)". @param {string} scoreText @param {boolean} won */
 export function leagueScoreText(scoreText, won) {
-  if (!isScoreTurned(parseLeagueSets(scoreText), won)) return String(scoreText);
-  return String(scoreText).replace(/(\d+)(\s*[-–]\s*)(\d+)/g, '$3$2$1');
+  const text = superTiebreakIn(scoreText)
+    ? String(scoreText).replace(/[^,]*\(TB\s*([^)]*)\)\s*$/, ' $1')
+    : String(scoreText);
+  if (!isScoreTurned(parseLeagueSets(scoreText), won)) return text;
+  return text.replace(/(\d+)(\s*[-–]\s*)(\d+)/g, '$3$2$1');
 }
 
 /** Står scoren skrevet fra det andet holds side end det til venstre? */
@@ -73,8 +87,9 @@ export function leagueMatchToPadelResult(match, team1 = 'Hold 1', team2 = 'Hold 
 
 /** Forskel i partier over alle sæt, set fra team1. */
 export function parseGameDiff(scoreText, winnerId, team1Id) {
-  const { sets } = leagueScoreFrom(scoreText, winnerId === team1Id);
-  return sumSide(sets, 0) - sumSide(sets, 1);
+  const sets = parseLeagueSets(scoreText);
+  const diff = sumSide(sets, 0) - sumSide(sets, 1);
+  return isScoreTurned(sets, winnerId === team1Id) ? 0 - diff : diff;
 }
 
 export function computeStandings(teams, matches, opts = {}) {

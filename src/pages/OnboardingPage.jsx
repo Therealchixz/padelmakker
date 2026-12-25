@@ -10,7 +10,7 @@ import { canAccessDashboard, toPersonNameCase } from '../lib/profileUtils';
 import { isPhoneVerificationExempt, fetchPhoneVerificationExemptFromServer } from '../lib/phoneVerification';
 import { isValidSignupEmail, isValidSignupPhone, normalizeSignupPhone, PHONE_HELP } from '../lib/validationHelpers';
 import { clearPendingPhoneSignup, clearSignupDraft, readPendingPhoneSignup, readSignupDraft, saveSignupDraft, writePendingPhoneSignup } from '../lib/signupDraft';
-import { birthDateErrorIn, missingInStep, missingText, signupSteps } from '../lib/signupSteps';
+import { birthDateErrorIn, missingInStep, missingText, nameErrorsIn, signupSteps } from '../lib/signupSteps';
 import { checkPasswordBreached, BREACHED_PASSWORD_MESSAGE } from '../lib/passwordBreachCheck';
 import { mapAuthErrorMessage, authErrorSuggestsLogin } from '../lib/authErrorMessages';
 import { clearSignupEmailTaken, signupEmailTaken } from '../lib/signupEmailPending';
@@ -505,7 +505,10 @@ export function OnboardingPage() {
   }[step];
 
   /** Felter med deres egen fejl skal ikke også nævnes over knappen. */
+  const nameErrors = nameErrorsIn(form);
   const ownError = {
+    // Er det ene navn tomt, står det over knappen, også når det andet er forkert.
+    'fornavn og efternavn': form.first_name.trim() && form.last_name.trim() ? nameErrors.first || nameErrors.last : '',
     'gyldig fødselsdato': birthDateError,
     'gyldigt telefonnummer': loginErrors.phone,
     'gyldig e-mail': loginErrors.email,

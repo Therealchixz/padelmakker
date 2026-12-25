@@ -35,6 +35,7 @@ const OnboardingPageLazy = lazy(() =>
 import { CookieNoticeBar } from "./components/CookieNoticeBar";
 import { AppToast } from "./components/AppToast";
 import { resolveToastType, toastDurationMs } from "./lib/toastUtils";
+import { REFRESH_FAILED_TOAST } from "./lib/userFacingErrors";
 
 const PrivacyPageLazy = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
 const TermsPageLazy = lazy(() => import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })));
@@ -118,8 +119,10 @@ export default function PadelMakker() {
     navigate(mapAuthReturnToDashboardPath(returnPath), { replace: true });
   }, [canUseApp, requiresProfileCompleteness, requiresEmailVerification, requiresPhoneVerification, navigate]);
   const showToast = useCallback((msg, type) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     const message = String(msg || '');
+    // "Du blev ikke tilmeldt" må ikke straks blive dækket af "Kunne ikke hente nyt".
+    if (message === REFRESH_FAILED_TOAST && toastTimerRef.current) return;
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     const tone = resolveToastType(type, message);
     setToast({ message, type: tone });
     toastTimerRef.current = setTimeout(() => {

@@ -23,6 +23,7 @@ import { AVAILABILITY, availabilityLabel, COURT_SIDES, DAYS_OF_WEEK, PLAY_STYLES
 import { toPersonNameCase } from '../../lib/profileUtils';
 import { daysLabel, timesLabel } from '../../lib/sharedAvailability';
 import { SIGNUP_INTENTS } from '../../lib/signupIntents.js';
+import { nameErrorsIn } from '../../lib/signupSteps';
 import '../../styles/opret-profil.css';
 
 /**
@@ -68,6 +69,7 @@ export function Felt({ id, label, error = '', hint = '', missing = false, childr
 /** @param {{ form: any, set: (k: string, v: any) => void, missing: string[], birthDateError: string, children: import('react').ReactNode }} props */
 export function NavnTrin({ form, set, missing, birthDateError, children }) {
   const noName = missing.includes('fornavn og efternavn');
+  const nameErrors = noName ? nameErrorsIn(form) : { first: '', last: '' };
   const noDate = Boolean(birthDateError) || missing.includes('gyldig fødselsdato');
   return (
     <>
@@ -80,6 +82,7 @@ export function NavnTrin({ form, set, missing, birthDateError, children }) {
             autoComplete="given-name"
             autoCapitalize="words"
             missing={noName && !form.first_name.trim()}
+            error={nameErrors.first}
             value={form.first_name}
             onChange={(e) => set('first_name', e.target.value)}
             onBlur={() => set('first_name', toPersonNameCase(form.first_name))}
@@ -90,9 +93,10 @@ export function NavnTrin({ form, set, missing, birthDateError, children }) {
             autoComplete="family-name"
             autoCapitalize="words"
             missing={noName && !form.last_name.trim()}
+            error={nameErrors.last}
             value={form.last_name}
             onChange={(e) => set('last_name', e.target.value)}
-            onBlur={() => set('last_name', toPersonNameCase(form.last_name))}
+            onBlur={() => set('last_name', toPersonNameCase(form.last_name, { lastName: true }))}
           />
         </div>
         <div className="pm-trin-field" role="group" aria-labelledby="onb-birth-label">

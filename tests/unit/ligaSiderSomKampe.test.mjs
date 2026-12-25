@@ -31,7 +31,7 @@ test('den, der er spurgt som makker, kan svare på ligaens egen side', () => {
 });
 
 test('et liga-resultat bekræftes, før det gemmes', () => {
-  assert.match(tab, /vandt \$\{score\}\. Er det rigtigt\?/);
+  assert.match(tab, /vandt \$\{leagueScoreText\(score, true\)\}\. Er det rigtigt\?/);
   assert.match(tab, /'Ja, gem'/);
 });
 

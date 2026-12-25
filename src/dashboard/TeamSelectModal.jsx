@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AppModal } from '../components/AppModal';
-import { courtSideLabel, freeMatchCourtSides, playerFirstName, teamPlayerNameWithSide } from '../lib/matchPlayerCourtSide';
+import { courtSideLabel, freeMatchCourtSides, teamPlayerNameWithSide } from '../lib/matchPlayerCourtSide';
+import { shortNamesIn } from '../lib/matchTeams';
 
 function teamRoster(matchPlayers, teamNum) {
   return (matchPlayers || []).filter((p) => Number(p.team) === teamNum);
 }
 
 /** "Fuldt" · "Mads · Venstre" · "Ingen endnu, to ledige pladser" */
-function teamNote(players) {
-  const names = players.map((p) => teamPlayerNameWithSide(p)).join(', ');
+function teamNote(players, everyone) {
+  const nameOf = shortNamesIn(everyone);
+  const names = players.map((p) => teamPlayerNameWithSide(p, nameOf(p) || undefined)).join(', ');
   if (players.length >= 2) return `Fuldt: ${names}`;
   if (players.length === 1) return `Sammen med ${names}`;
   return 'Ingen endnu';
@@ -50,7 +52,7 @@ export function TeamSelectModal({ matchPlayers, seat = null, onSelect, onClose }
       <AppModal open onClose={onClose} title={lastTeam ? 'Den sidste plads' : 'Tag pladsen'} maxWidthPreset="sm" showClose>
         <div className="pm-vindue">
           <p className="pm-vindue-lead">
-            Du kommer på hold {place.team}{partner ? ` sammen med ${playerFirstName(partner)}` : ''}
+            Du kommer på hold {place.team}{partner ? ` sammen med ${shortNamesIn(matchPlayers)(partner)}` : ''}
             {place.side ? `, i ${courtSideLabel(place.side).toLowerCase()} side` : ''}.
             {lastTeam ? ' Så er kampen fuld, og de andre får besked.' : ''}
           </p>
@@ -99,7 +101,7 @@ export function TeamSelectModal({ matchPlayers, seat = null, onSelect, onClose }
               <button key={num} type="button" className="pm-vindue-choice" disabled={full} onClick={() => pickTeam(num)}>
                 <span>
                   <b>Hold {num}</b>
-                  <small>{teamNote(rosters[num])}</small>
+                  <small>{teamNote(rosters[num], matchPlayers)}</small>
                 </span>
                 {full ? null : <ChevronRight size={20} aria-hidden />}
               </button>

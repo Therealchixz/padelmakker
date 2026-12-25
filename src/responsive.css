@@ -3602,6 +3602,8 @@ button,
   }
 }
 
+.pm-besked-compose-row-text { display: grid; min-width: 0; }
+.pm-besked-compose-row-info { font-size: 13px; line-height: 1.38; color: var(--pm-text-light); }
 .pm-besked-compose-row-name {
   font-size: 14px;
   font-weight: 600;
@@ -4375,6 +4377,7 @@ button,
 
 .pm-kampe-v2-join-request-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -4386,24 +4389,30 @@ button,
 
 .pm-kampe-v2-join-request-user {
   display: flex;
+  flex: 1 1 210px;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 10px;
   min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.pm-kampe-v2-join-request-user span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.pm-kampe-v2-join-request-name { display: grid; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: break-word; }
+.pm-kampe-v2-join-request-name small { font-size: 13px; line-height: 1.38; font-weight: 500; color: var(--pm-text-light); }
 
 .pm-kampe-v2-join-request-actions {
   display: flex;
-  gap: 6px;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  gap: 8px;
 }
+
+.pm-kampe-v2-join-request-actions > * { flex: 1; justify-content: center; }
 
 .pm-kampe-v2-join-request-btn {
   padding: 5px 10px;

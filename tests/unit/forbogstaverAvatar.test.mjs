@@ -7,9 +7,11 @@ const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 test('AvatarCircle: forbogstaver i stedet for ketsjeren, når der er et navn', async () => {
   const s = await src('src/components/AvatarCircle.jsx');
   assert.match(s, /export function AvatarCircle\(\{ avatar, name = '',/);
-  assert.match(s, /const initials = !isUrl && isDefaultAvatar\(avatar\) \? nameInitials\(name\) : '';/);
+  // Også når billedet ikke kan hentes (fejljagten 25. dec. 2026): før stod der et ødelagt billede.
+  assert.match(s, /onError=\{onError\}/);
+  assert.match(s, /nameInitials\(name\)/);
   // Billede vinder, så forbogstaver, så ketsjer (uden navn), så emoji.
-  const order = ['<img src={avatar}', 'className="pm-avatar-initials"', '<PadelRacketIcon', '{avatar}</span>'].map((x) => s.indexOf(x));
+  const order = ['<img src={url}', 'className="pm-avatar-initials"', '<PadelRacketIcon', '{avatar}</span>'].map((x) => s.indexOf(x));
   for (const at of order) assert.ok(at > 0);
   for (let i = 1; i < order.length; i += 1) assert.ok(order[i] > order[i - 1]);
 });

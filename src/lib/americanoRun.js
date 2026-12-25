@@ -35,6 +35,7 @@ const ERRORS = {
   not_on_court: 'Du spiller ikke i den kamp.',
   already_locked: 'Resultatet er allerede skrevet ind. Er det forkert, kan den, der har oprettet turneringen, rette det.',
   earlier_round_open: 'Runden før skal være færdig først.',
+  invalid_score: 'Pointene skal passe med det antal, I spiller til. Se tallene efter, og prøv igen.',
 };
 
 const { send, call, runError } = rpcRunner('americano', ERRORS);

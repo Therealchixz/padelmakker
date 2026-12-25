@@ -2,6 +2,7 @@ import { countLabel } from './danishCount.js';
 import { firstNameOrDeleted } from './deletedPlayer.js';
 import { formatMatchLevelRangeLabel, formatPlaytomicLevel } from './padelLevelUtils.js';
 import { canonicalAppRegion, regionDisplayLabel } from './appRegions.js';
+import { isPastSlot } from './inviteMatchState.js';
 import { copenhagenTodayYmd, dayAndTimeDa } from './matchDisplayUtils.js';
 
 /**
@@ -44,6 +45,7 @@ function isRelevant(row, { userId, shownMatchIds = new Set(), shownPlayerIds = n
   if (row.type === 'elo') return row.result === 'win';
   if (row.type !== 'open_match') return true;
   return String(row.creatorId) !== me
+    && !isPastSlot(row.date, row.time)
     && (row.playerCount || 0) < 4
     && !(row.players || []).some((p) => String(p.userId) === me)
     && !shownMatchIds.has(String(row.matchId));

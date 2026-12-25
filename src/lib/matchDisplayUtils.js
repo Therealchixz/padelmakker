@@ -106,11 +106,11 @@ export function dayAndTimeDa(dateStr, timeStr) {
   if (!dateStr) return '';
   const d = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`);
   if (Number.isNaN(d.getTime())) return '';
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const today = new Date(`${copenhagenTodayYmd()}T12:00:00`);
   const diff = Math.round((d - today) / 86400000);
   let day;
   if (diff === 0) day = 'I dag';
+  else if (diff === -1) day = 'I går';
   else if (diff === 1) day = 'I morgen';
   else if (diff > 1 && diff < 7) {
     const w = d.toLocaleDateString('da-DK', { weekday: 'long' });

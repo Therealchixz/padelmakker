@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import '../../styles/kampdetalje.css'
 import { resolveCourtNameDirectionsQuery } from '../../lib/kampeListFilterCore'
 import { isAvatarUrl } from '../../lib/avatarUpload'
+import { AvatarImage } from '../../components/AvatarCircle'
 import { PadelRacketIcon, isDefaultAvatar } from '../../components/PadelRacketIcon'
 import { shortNames } from '../../lib/americanoPlayers.js'
 import { nameInitials } from '../../lib/nameInitials'
@@ -36,6 +37,8 @@ export type AmericanoDetailPlayer = {
   isMe?: boolean
   isCreator?: boolean
   elo?: number | null
+  /** ELO hentes stadig: linjen holder pladsen, så kortene ikke hopper. */
+  eloPending?: boolean
   points?: number | null
   eloChange?: number | null
   onView?: () => void
@@ -113,13 +116,14 @@ function PlayerTile({
   }
 
   const av = player.avatar
+  const initials = <span>{nameInitials(player.name) || <PadelRacketIcon size={24} />}</span>
   const avatarInner =
     av && isAvatarUrl(av) ? (
-      <img src={av} alt="" />
+      <AvatarImage avatar={av}>{initials}</AvatarImage>
     ) : av && !isDefaultAvatar(av) ? (
       <span>{av}</span>
     ) : (
-      <span>{nameInitials(player.name) || <PadelRacketIcon size={24} />}</span>
+      initials
     )
 
   const avatarEl = (
@@ -159,6 +163,9 @@ function PlayerTile({
       {player.note ? <span className="pm-americano-v2-detail-player-elo">{player.note}</span> : null}
       {!player.note && player.elo != null && Number.isFinite(player.elo) ? (
         <span className="pm-americano-v2-detail-player-elo">ELO {Math.round(player.elo)}</span>
+      ) : null}
+      {!player.note && player.eloPending ? (
+        <span className="pm-americano-v2-detail-player-elo" aria-hidden>{'\u00a0'}</span>
       ) : null}
       {player.eloChange != null && Number.isFinite(player.eloChange) ? (
         <span

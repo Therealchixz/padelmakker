@@ -5,8 +5,7 @@
  * får besked og skal selv sige ja, og turneringen kan ikke starte, før alle har svaret.
  */
 import { firstNameOrDeleted, isDeletedPlayerName } from './deletedPlayer.js';
-import { cleanGuestName, isGuestPlayer } from './matchGuests.js';
-import { toPersonNameCase } from './personNameCase.js';
+import { guestDisplayName, isGuestPlayer } from './matchGuests.js';
 
 /**
  * En, opretteren sætter på. Uden user_id er det en makker uden appen.
@@ -87,10 +86,7 @@ export function needsLastName(players, player) {
 }
 
 /** Et navn, der er skrevet i hånden: "morten  b" bliver til "Morten B", men "McCoy" får lov at være. */
-export function typedName(text) {
-  const name = cleanGuestName(text);
-  return name === name.toLocaleLowerCase('da') ? toPersonNameCase(name) : name;
-}
+export const typedName = guestDisplayName;
 
 /**
  * Spillerne på PadelMakker, der passer til det, man er ved at skrive ("em" og "emma f" finder

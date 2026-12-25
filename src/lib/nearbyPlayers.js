@@ -51,6 +51,12 @@ export function pickNearbyPlayers(user, players, { limit = 3, excludeIds = [], e
   return out.slice(0, limit);
 }
 
+/** "Niveau 3,0 · Aalborg": saa to med samme navn kan kendes fra hinanden, naar man soeger. */
+export function playerPlaceLine(p) {
+  const level = p?.level != null && p.level !== '' ? `Niveau ${formatPlaytomicLevel(p.level)}` : null;
+  return [level, p?.city || p?.area || null].filter(Boolean).join(' · ');
+}
+
 /** "Niveau 3,0 · 4 km" (uden placering: byen eller landsdelen). */
 export function nearbyPlayerLine(user, p) {
   const level = p?.level != null && p.level !== '' ? `Niveau ${formatPlaytomicLevel(p.level)}` : null;

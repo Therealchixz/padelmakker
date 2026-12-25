@@ -1,9 +1,12 @@
+import { mapUserFacingError } from './userFacingErrors.js';
+
 /** Brugervenlig fejl fra Supabase RPC (inkl. RAISE EXCEPTION fra Postgres). */
-export function rpcErrorMessage(error, fallback = 'Ukendt fejl') {
+export function rpcErrorMessage(error, fallback = 'Resultatet blev ikke gemt. Prøv igen.') {
   if (!error) return fallback;
   const msg = String(error.message || error).trim();
   if (/could not find the function|function .* does not exist|schema cache/i.test(msg)) {
-    return 'Database-funktionen mangler. Kør det nyeste SQL-script i Supabase SQL Editor.';
+    console.warn('rpc:', msg);
+    return 'Det virker ikke lige nu. Prøv igen om lidt.';
   }
-  return msg || fallback;
+  return mapUserFacingError(msg, fallback);
 }
