@@ -147,7 +147,7 @@ kan efterprøves direkte mod den kørende database.
 | `fetch_match_message_counts` | `00000000000000_baseline_schema.sql` | `fetch_match_message_counts_participants_only.sql`<br>`fetch_match_message_counts_rpc.sql` | — |
 | `format_padel_level` | `00000000000000_baseline_schema.sql` | `canonical_app_region_notify_fix.sql` | — |
 | `get_discovery_digest_candidates` | `20260923213710_discovery_daily_digest.sql` | `discovery_daily_digest.sql` | — |
-| `get_due_match_emails` | `20261222224521_mail_ved_invitation.sql` | `mail_ved_invitation.sql` | 3 |
+| `get_due_match_emails` | `20261225153034_mail_ved_kampforslag_og_anmodning.sql` | `mail_ved_kampforslag_og_anmodning.sql` | 3 |
 | `get_due_reactivation_nudges` | `20260924173215_reactivation_only_when_new.sql` | `reactivation_only_when_new.sql` | 1 |
 | `get_due_reminders` | `20261225145714_notifikationer_sendes_af_databasen.sql` | `push_outbox.sql` | 3 |
 | `get_growth_campaign_public` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
