@@ -39,7 +39,7 @@ test('filteret, der skjuler alt, siger det samme på alle tre slags spil', () =>
   }
   const src = read('src/dashboard/KampeTab.jsx');
   // Antallet i filterarket er det samme som i overskriften over listen.
-  assert.match(src, /\? openSeatCount \|\| openItems\.length/);
+  assert.match(src, /listLoading \|\| listFailed \? null : openSeatCount \|\| openItems\.length/);
 });
 
 test('"Mine kampe" viser kun Mine kampe-visningen, med resultater, der skal bekræftes', () => {

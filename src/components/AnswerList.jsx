@@ -9,7 +9,8 @@ import '../styles/svar-liste.css';
 
 /*
  * En side som en liste med ens egne svar (ejeren 24. dec. 2026, forslag "A"): Rediger profil,
- * "Besked om nye makkere" og "Besked om nye kampe". Et tryk på en linje viser valgene.
+ * "Besked om nye makkere" og "Besked om nye kampe". Et tryk på en linje viser valgene. Filteret på
+ * Kampe og Makkere (FilterSheet) bruger de samme linjer.
  *
  * Vælger man fra en liste, kommer der et ark op fra bunden (ChoiceSheet, AnswerSheet). Kan man
  * skrive, er det et vindue (AnswerWindow), så telefonens tastatur ikke dækker feltet.
@@ -20,14 +21,17 @@ export const SAVE_FAILED = 'Det blev ikke gemt. Tjek din forbindelse, og prøv i
 /** Læg et svar til listen, eller tag det af igen. */
 export const toggled = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
 
-/** En linje: spørgsmålet til venstre og dit svar til højre. Mangler svaret, står der `empty`. */
-export function AnswerRow({ label, value, empty = 'Tilføj', oneLine = false, danger = false, onClick, ...rest }) {
+/**
+ * En linje: spørgsmålet til venstre og dit svar til højre. Mangler svaret, står der `empty`.
+ * `quiet`: svaret er "alle" i et filter, så det træder tilbage.
+ */
+export function AnswerRow({ label, value, empty = 'Tilføj', oneLine = false, quiet = false, danger = false, onClick, ...rest }) {
   return (
     <li>
       <button type="button" className={`pm-svar${danger ? ' pm-svar--roed' : ''}`} aria-haspopup="dialog" onClick={onClick} {...rest}>
         <span>{label}</span>
         {danger ? null : (
-          <span className={`pm-svar-valg${value ? '' : ' pm-svar-valg--tom'}${oneLine ? ' pm-svar-valg--kort' : ''}`}>
+          <span className={`pm-svar-valg${value ? '' : ' pm-svar-valg--tom'}${quiet ? ' pm-svar-valg--alle' : ''}${oneLine ? ' pm-svar-valg--kort' : ''}`}>
             {value || empty}
           </span>
         )}
@@ -37,11 +41,24 @@ export function AnswerRow({ label, value, empty = 'Tilføj', oneLine = false, da
   );
 }
 
-export function AnswerGroup({ title, children }) {
+/** En linje, der kun slås til og fra. Man kan trykke hvor som helst på den. */
+export function AnswerToggle({ label, checked, onChange }) {
+  return (
+    <li>
+      <label className="pm-svar pm-svar--kontakt">
+        <span>{label}</span>
+        <ToggleSwitch checked={checked} onChange={onChange} ariaLabel={label} />
+      </label>
+    </li>
+  );
+}
+
+/** Linjerne i et hvidt kort. Er der kun ét kort, kan overskriften udelades (`ariaLabel`). */
+export function AnswerGroup({ title = '', ariaLabel = undefined, children }) {
   const id = useId();
   return (
-    <section className="pm-svar-gruppe" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+    <section className="pm-svar-gruppe" aria-labelledby={title ? id : undefined} aria-label={title ? undefined : ariaLabel}>
+      {title ? <h2 id={id}>{title}</h2> : null}
       <ul>{children}</ul>
     </section>
   );

@@ -3063,6 +3063,12 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         });
       });
     }
+    if (kampeFormat === "padel" && kampeListFilter.onlyOpen) {
+      chips.push({ id: "open", label: "Ledige pladser ×", onClick: () => onListFilterChange({ ...kampeListFilter, onlyOpen: false }) });
+    }
+    if (kampeFormat === "padel" && kampeListFilter.onlyBooked) {
+      chips.push({ id: "booked", label: "Booket bane ×", onClick: () => onListFilterChange({ ...kampeListFilter, onlyBooked: false }) });
+    }
     // "Søger kamp ×" er fjernet: krydset lignede, at man fjernede et filter, men det åbnede
     // filtret. "Besked om nye kampe" står i indstillingerne for notifikationer (ejeren 16. dec. 2026).
     return chips;
@@ -3211,13 +3217,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         format={kampeFormat}
         resultCount={
           kampeFormat === "padel"
-            ? openSeatCount || openItems.length
+            ? (listLoading || listFailed ? null : openSeatCount || openItems.length)
             : kampeFormat === "americano"
               ? americanoFilteredCount
               : ligaFilteredCount
         }
-        showRegionFilter
-        showEloFilter={kampeFormat === "padel"}
         facilityOptions={availableFacilities}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

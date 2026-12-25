@@ -11,10 +11,14 @@ const SHOW_PICK_MS = 180;
  * Arket bliver et øjeblik, så man ser fluebenet flytte sig, og så det andet tryk i et dobbelttryk
  * ikke rammer det, der ligger bagved.
  *
+ * Er `value` en liste, kan man vælge flere: arket bliver åbent, til man selv lukker det.
+ *
  * @param {{ value: string, label: string }[]} options
+ * @param {string | string[]} value
  * @param {(value: string) => void} onPick
  */
 export function ChoiceSheet({ open, title, hint = '', options, value, onPick, onClose }) {
+  const many = Array.isArray(value);
   const closing = useRef(0);
   const openedAt = useRef(0);
   useEffect(() => {
@@ -27,7 +31,7 @@ export function ChoiceSheet({ open, title, hint = '', options, value, onPick, on
     <BottomSheet open={open} title={title} onClose={onClose}>
       {hint ? <p className="pm-region-sheet-hint">{hint}</p> : null}
       {options.map((option) => {
-        const active = option.value === value;
+        const active = many ? value.includes(option.value) : option.value === value;
         return (
           <button
             key={option.value}
@@ -38,6 +42,7 @@ export function ChoiceSheet({ open, title, hint = '', options, value, onPick, on
               // Det andet tryk i et dobbelttryk på linjen må ikke vælge det, der kom op under fingeren.
               if (closing.current || isSecondTap(openedAt.current, performance.now())) return;
               onPick(option.value);
+              if (many) return;
               closing.current = window.setTimeout(onClose, SHOW_PICK_MS);
             }}
           >

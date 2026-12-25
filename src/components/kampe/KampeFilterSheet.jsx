@@ -1,251 +1,88 @@
-import { useId, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { useMemo } from 'react';
 import {
-  KAMPE_LIST_REGION_OPTIONS,
   KAMPE_LIST_ELO_BANDS,
-  normalizeKampeListFilter,
+  KAMPE_LIST_REGION_OPTIONS,
   defaultKampeListFilter,
+  getKampeListLevelBandLabel,
+  normalizeKampeListFilter,
 } from '../../lib/kampeListFilterCore';
-import { useBackdropClose } from '../../lib/useBackdropClose';
-import { useSheet } from '../../lib/useSheet';
-import { useDialogFocus } from '../../lib/useDialogFocus';
-import { useCloseOnBack } from '../../lib/useCloseOnBack';
-import { formatPlaytomicLevel } from '../../lib/padelLevelUtils';
-
 import { COURT_FACILITY_CATALOG } from '../../lib/courtFacilities.jsx';
+import { countLabel } from '../../lib/danishCount';
+import { filterRowIsOn } from '../../lib/filterRows';
+import { FilterSheet } from '../FilterSheet';
 
-function FilterToggle({ checked, onChange, label }) {
-  const labelId = useId();
-  return (
-    <div className="pm-kampe-v2-filter-toggle-row">
-      <span id={labelId} className="pm-kampe-v2-filter-toggle-label">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-labelledby={labelId}
-        onClick={() => onChange(!checked)}
-        className={`pm-kampe-v2-filter-toggle${checked ? ' pm-kampe-v2-filter-toggle--on' : ''}`}
-      >
-        <span className="pm-kampe-v2-filter-toggle-thumb" />
-      </button>
-    </div>
-  );
-}
+/** Ordene efter, hvad listen viser: 2v2 (og "Alle"), Americano/Mexicano eller liga. */
+const WORDS = {
+  padel: ['kamp', 'kampe'],
+  americano: ['turnering', 'turneringer'],
+  liga: ['liga', 'ligaer'],
+};
 
+const REGION_ROWS = KAMPE_LIST_REGION_OPTIONS.map((r) => ({ value: r.id, label: r.label }));
+
+/** Filteret på Kampe. "Kun mine" er ikke et filter: Mine kampe står øverst på siden (ejeren 16. dec. 2026). */
 export function KampeFilterSheet({
   open,
   onClose,
   listFilter,
   onListFilterChange,
-  myLevel = null,
+  myLevel,
   resultCount,
   format = 'padel',
-  showRegionFilter = true,
-  showEloFilter = true,
   facilityOptions = [],
-  searchQuery = '',
-  onSearchChange = undefined,
-  searchPlaceholder = 'Søg',
+  searchQuery,
+  onSearchChange,
+  searchPlaceholder,
 }) {
-  const { sheetRef, backdropRef } = useSheet(open, onClose);
-  const onBackdropClick = useBackdropClose(open, onClose);
-  useDialogFocus(open, sheetRef, onClose);
-
   const filter = useMemo(() => normalizeKampeListFilter(listFilter), [listFilter]);
+  const [one, many] = WORDS[format];
+  const set = (values) => onListFilterChange({ ...filter, ...values });
 
-  const n = resultCount ?? 0;
-  const resultLabel =
-    format === 'padel'
-      ? `${n} ${n === 1 ? 'kamp' : 'kampe'}`
-      : format === 'americano'
-        ? `${n} ${n === 1 ? 'turnering' : 'turneringer'}`
-        : `${n} ${n === 1 ? 'liga' : 'ligaer'}`;
+  const rows = [
+    { label: 'Region', value: filter.regionId, options: REGION_ROWS, onChange: (regionId) => set({ regionId }) },
+  ];
+  if (format === 'padel') {
+    rows.push({
+      label: 'Niveau',
+      value: filter.eloBandId,
+      options: KAMPE_LIST_ELO_BANDS.map(({ id, label, delta }) => {
+        const range = delta ? getKampeListLevelBandLabel(id, myLevel) : '';
+        return { value: id, label: range ? `${label} (${range})` : label, short: range };
+      }),
+      onChange: (eloBandId) => set({ eloBandId }),
+    });
+    const facilities = COURT_FACILITY_CATALOG.filter((f) => facilityOptions.includes(f.key));
+    if (facilities.length > 0) {
+      rows.push({
+        label: 'Faciliteter',
+        value: filter.facilities,
+        any: 'Ligegyldigt',
+        options: facilities.map((f) => ({ value: f.key, label: f.label })),
+        onChange: (next) => set({ facilities: next }),
+      });
+    }
+    rows.push(
+      { label: 'Kun med ledige pladser', value: filter.onlyOpen, onChange: (onlyOpen) => set({ onlyOpen }) },
+      { label: 'Kun med booket bane', value: filter.onlyBooked, onChange: (onlyBooked) => set({ onlyBooked }) },
+    );
+  }
 
-  const setRegion = (regionId) => {
-    onListFilterChange?.({ ...filter, regionId });
-  };
-
-  const setEloBand = (eloBandId) => {
-    onListFilterChange?.({ ...filter, eloBandId: filter.eloBandId === eloBandId ? '' : eloBandId });
-  };
-
-  const toggleFacility = (key) => {
-    const current = Array.isArray(filter.facilities) ? filter.facilities : [];
-    const next = current.includes(key) ? current.filter((f) => f !== key) : [...current, key];
-    onListFilterChange?.({ ...filter, facilities: next });
-  };
-
-  const facilityChips = COURT_FACILITY_CATALOG.filter((f) => facilityOptions.includes(f.key));
-
-  const handleReset = () => {
-    const def = defaultKampeListFilter();
-    onListFilterChange?.(def);
-    if (searchQuery) onSearchChange?.('');
-  };
-
-  useCloseOnBack(open, onClose);
-
-  if (!open) return null;
+  const narrowed = Boolean(searchQuery.trim()) || rows.some(filterRowIsOn);
+  const none = narrowed ? `Ingen ${many} passer` : `Ingen åbne ${many}`;
 
   return (
-    <>
-      <button
-        ref={backdropRef}
-        type="button"
-        className="pm-kampe-v2-sheet-backdrop"
-        aria-label="Luk filter"
-        onClick={onBackdropClick}
-      />
-      <div
-        ref={sheetRef}
-        className="pm-kampe-v2-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filtrer kampe"
-      >
-        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
-          <div className="pm-kampe-v2-sheet-handle" aria-hidden />
-          <div className="pm-kampe-v2-sheet-head">
-            <div>
-              <div className="pm-kampe-v2-sheet-title">Filtrér kampe</div>
-              {resultCount != null ? (
-                <div className="pm-kampe-v2-sheet-sub">{resultLabel} matcher</div>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              className="pm-kampe-v2-filter-reset pm-hit-44"
-              onClick={handleReset}
-            >
-              Nulstil
-            </button>
-          </div>
-        </div>
-
-        {onSearchChange ? (
-          <div className="pm-kampe-v2-sheet-section">
-            <label className="pm-kampe-v2-sheet-label" htmlFor="pm-kampe-filter-search">Søg</label>
-            <div className="pm-kampe-v2-search-wrap">
-              <Search size={16} className="pm-kampe-v2-search-icon" aria-hidden />
-              <input
-                id="pm-kampe-filter-search"
-                type="search"
-                enterKeyHint="search"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                placeholder={searchPlaceholder}
-                className="pm-kampe-v2-search-input pm-kampe-v4-sheet-search"
-              />
-            </div>
-          </div>
-        ) : null}
-
-        {/* "Kun mine" er ikke et filter længere: "Mine kampe" står ved siden af Filter
-            og viser alle formater (ejeren 16. dec. 2026). */}
-        {showRegionFilter ? (
-          <div className="pm-kampe-v2-sheet-section">
-            <div className="pm-kampe-v2-sheet-label">Region</div>
-            <div className="pm-kampe-v2-sheet-pills">
-              {KAMPE_LIST_REGION_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id || 'alle'}
-                  type="button"
-                  className={`pm-kampe-v2-sheet-pill${filter.regionId === opt.id ? ' pm-kampe-v2-sheet-pill--active' : ''}`}
-              aria-pressed={filter.regionId === opt.id}
-                  onClick={() => setRegion(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <p className="pm-kampe-v2-sheet-copy">
-              {format === 'liga'
-                ? 'Ligaer oprettet af spillere i den region.'
-                : 'Vi går efter banens region. Er banen ikke valgt endnu, bruger vi opretterens.'}
-            </p>
-          </div>
-        ) : null}
-
-        {showEloFilter ? (
-          <div className="pm-kampe-v2-sheet-section">
-            <div className="pm-kampe-v2-sheet-label">Niveau</div>
-            {myLevel != null ? (
-              <p className="pm-kampe-v2-sheet-copy" style={{ marginTop: 0, marginBottom: 10 }}>
-                Dit niveau er <strong>{formatPlaytomicLevel(myLevel)}</strong>. Vælg hvor tæt kampene skal være på det.
-              </p>
-            ) : null}
-            <div className="pm-kampe-v2-sheet-pills">
-              {KAMPE_LIST_ELO_BANDS.map((band) => (
-                <button
-                  key={band.id || 'alle'}
-                  type="button"
-                  className={`pm-kampe-v2-sheet-pill${filter.eloBandId === band.id ? ' pm-kampe-v2-sheet-pill--active' : ''}`}
-              aria-pressed={filter.eloBandId === band.id}
-                  onClick={() => setEloBand(band.id)}
-                >
-                  {band.label}
-                </button>
-              ))}
-            </div>
-            <p className="pm-kampe-v2-sheet-copy">
-              Du ser kampe, hvor en del af niveauet passer.
-            </p>
-          </div>
-        ) : null}
-
-        {format === 'padel' && facilityChips.length > 0 ? (
-          <div className="pm-kampe-v2-sheet-section">
-            <div className="pm-kampe-v2-sheet-label">Faciliteter på banen</div>
-            <div className="pm-kampe-v2-sheet-pills">
-              {facilityChips.map(({ key, label, Icon }) => {
-                const active = (filter.facilities || []).includes(key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`pm-kampe-v2-sheet-pill${active ? ' pm-kampe-v2-sheet-pill--active' : ''}`}
-              aria-pressed={active}
-                    onClick={() => toggleFacility(key)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                  >
-                    <Icon size={14} strokeWidth={2} aria-hidden />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="pm-kampe-v2-sheet-copy">Viser kun kampe på centre med de valgte faciliteter.</p>
-          </div>
-        ) : null}
-
-        {format === 'padel' ? (
-          <div className="pm-kampe-v2-sheet-section">
-            <div className="pm-kampe-v2-sheet-label">Præferencer</div>
-            <FilterToggle
-              checked={filter.onlyOpen}
-              onChange={(v) => onListFilterChange?.({ ...filter, onlyOpen: v })}
-              label="Kun kampe med ledige pladser"
-            />
-            <FilterToggle
-              checked={filter.onlyBooked}
-              onChange={(v) => onListFilterChange?.({ ...filter, onlyBooked: v })}
-              label="Kun kampe med booket bane"
-            />
-          </div>
-        ) : null}
-
-        <div className="pm-kampe-v2-sheet-section" style={{ paddingBottom: 8 }}>
-          <button
-            type="button"
-            className="pm-kampe-v2-filter-apply-btn"
-            onClick={onClose}
-          >
-            {resultCount != null ? `Vis ${resultLabel}` : 'Anvend filter'}
-          </button>
-        </div>
-      </div>
-    </>
+    <FilterSheet
+      open={open}
+      onClose={onClose}
+      title={`Filtrér ${many}`}
+      rows={rows}
+      search={{ value: searchQuery, onChange: onSearchChange, placeholder: searchPlaceholder }}
+      showLabel={resultCount === 0 ? none : `Vis ${resultCount == null ? many : countLabel(resultCount, one, many)}`}
+      empty={resultCount === 0}
+      onReset={() => {
+        onListFilterChange(defaultKampeListFilter());
+        onSearchChange('');
+      }}
+    />
   );
 }

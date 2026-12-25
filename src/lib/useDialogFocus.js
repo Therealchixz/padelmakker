@@ -34,15 +34,16 @@ export function useDialogFocus(open, ref, onClose) {
       el.focus({ preventScroll: true });
     }
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && onCloseRef.current) {
+      if (e.key !== 'Escape' && e.key !== 'Tab') return;
+      // Ligger der et ark eller et spørgsmål ovenpå, er tastaturet dets.
+      const inside = document.activeElement?.closest?.('[aria-modal="true"]');
+      if (inside && inside !== el) return;
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || !onCloseRef.current) return;
         e.preventDefault();
         onCloseRef.current();
         return;
       }
-      if (e.key !== 'Tab') return;
-      // Ligger der et spørgsmål ovenpå, er tastaturet dets.
-      const inside = document.activeElement?.closest?.('[aria-modal="true"]');
-      if (inside && inside !== el) return;
       const list = nodes();
       if (!list.length) return;
       const first = list[0];

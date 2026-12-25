@@ -31,7 +31,7 @@ test('makkere tab supports seeking deep link from URL', async () => {
   assert.match(makkereTab, /useLocation/)
   assert.match(makkereTab, /useRef/)
   assert.match(makkereTab, /new URLSearchParams\(location\.search\)/)
-  assert.match(makkereTab, /setFilterSeeking\(true\)/)
+  assert.match(makkereTab, /setFilter\(\(f\) => \(\{ \.\.\.f, seeking: true \}\)\)/)
   assert.match(makkereTab, /seekingResultsRef/)
   assert.match(makkereTab, /scrollIntoView\(\{\s*behavior:\s*'smooth',\s*block:\s*'start'/)
   assert.match(makkereTab, /ref=\{seekingResultsRef\}/)

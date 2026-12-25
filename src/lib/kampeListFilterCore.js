@@ -6,7 +6,7 @@
 import { REGIONS } from './platformConstants.js';
 import { BANER_VENUES } from './banerVenues.js';
 import { parseMatchLevelRange } from './matchLevelRange.js';
-import { clampPlaytomicLevel, eloRangeToLevelRange, levelRangeForWindow, formatPlaytomicLevel } from './padelLevelUtils.js';
+import { clampPlaytomicLevel, eloRangeToLevelRange, formatPlaytomicLevel } from './padelLevelUtils.js';
 import {
   canonicalAppRegion,
   LEGACY_CITY_ID_TO_APP_REGION,
@@ -125,7 +125,7 @@ export function regionShortLabel(fullRegion) {
 }
 
 export const KAMPE_LIST_REGION_OPTIONS = [
-  { id: '', label: 'Alle' },
+  { id: '', label: 'Hele landet' },
   ...REGIONS.map((r) => ({
     id: r,
     label: regionShortLabel(r),
@@ -140,19 +140,23 @@ export const KAMPE_LIST_REGION_OPTIONS = [
  * Id'erne er de samme som før, så gemte filtre virker.
  */
 export const KAMPE_LIST_ELO_BANDS = [
-  { id: '', label: 'Alle', delta: null },
-  { id: 'tight', label: 'Tæt på mit niveau (±0,5)', delta: 0.5 },
-  { id: 'flex', label: 'Lidt bredere (±1,0)', delta: 1 },
-  { id: 'open', label: 'Bredt (±2,0)', delta: 2 },
+  { id: '', label: 'Alle niveauer', delta: null },
+  { id: 'tight', label: 'Tæt på mit niveau', delta: 0.5 },
+  { id: 'flex', label: 'Lidt bredere', delta: 1 },
+  { id: 'open', label: 'Bredt', delta: 2 },
 ];
 
 const LEGACY_ELO_BAND_IDS = new Set(['800-1100', '1100-1300', '1300-1500', '1500+']);
 
-/** Niveau-interval omkring brugerens eget niveau. */
+/**
+ * Niveau-interval omkring brugerens eget niveau. Ikke levelRangeForWindow: den giver højst ±0,5,
+ * så "Lidt bredere" og "Bredt" var det samme som "Tæt på mit niveau" (rettet 25. dec. 2026).
+ */
 export function kampeLevelFilterRangeFromUser(eloBandId, userLevel) {
   const band = KAMPE_LIST_ELO_BANDS.find((o) => o.id === eloBandId);
   if (!band?.delta) return { min: null, max: null };
-  return levelRangeForWindow(clampPlaytomicLevel(userLevel), band.delta);
+  const level = clampPlaytomicLevel(userLevel);
+  return { min: clampPlaytomicLevel(level - band.delta), max: clampPlaytomicLevel(level + band.delta) };
 }
 
 export function defaultKampeListFilter() {

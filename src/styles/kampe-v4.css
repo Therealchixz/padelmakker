@@ -25,16 +25,6 @@
 }
 .pm-kampe-v4 .pm-kampe-v4-courts:active { transform: scale(0.96); }
 
-/* Soegefeltet i filterarket: 16px, saa iPhone ikke zoomer ind */
-label.pm-kampe-v2-sheet-label { display: block; }
-.pm-kampe-v2-sheet .pm-kampe-v4-sheet-search {
-  min-height: 44px;
-  font-size: 16px;
-}
-
-/* "Besked om nye kampe" i filterarket: uden ekstra luft under raekken */
-.pm-kampe-v2-sheet .pm-active-seeking-row--compact { margin-bottom: 0; }
-
 /* Godkend/afvis-anmodninger: store nok til en finger */
 .pm-kampe-v4-root .pm-kampe-v2-join-request-btn {
   display: inline-flex;
