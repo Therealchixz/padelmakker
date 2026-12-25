@@ -119,22 +119,41 @@ export function MakkereTab({ user, showToast }) {
 
   const myElo = eloOf(user);
 
+  // Et link til en spiller (?profile=). Profilen åbnes én gang pr. link: hentes listen igen, må den
+  // ikke springe op, efter at man har lukket den.
+  const openedProfileRef = useRef('');
   useEffect(() => {
     const pid = new URLSearchParams(location.search).get('profile');
-    if (!pid) return undefined;
+    const link = pid ? `${location.key}:${pid}` : '';
+    if (openedProfileRef.current === link) return undefined;
+    if (!pid) {
+      openedProfileRef.current = '';
+      return undefined;
+    }
+    const open = (row) => {
+      openedProfileRef.current = link;
+      setViewPlayer(row);
+    };
     const p = players.find((row) => String(row.id) === String(pid));
     if (p) {
-      setViewPlayer(p);
+      open(p);
       return undefined;
     }
     let cancelled = false;
     fetchMakkerePlayerProfileById(pid)
       .then((row) => {
-        if (!cancelled && row) setViewPlayer(row);
+        if (cancelled) return;
+        if (row) {
+          open(row);
+          return;
+        }
+        openedProfileRef.current = link;
+        showToast?.('Spilleren er ikke på PadelMakker længere.');
+        navigate(location.pathname, { replace: true });
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [location.search, players]);
+  }, [location.key, location.pathname, location.search, navigate, players, showToast]);
 
   useEffect(() => {
     if (!shouldShowSeekingFromUrl) return;

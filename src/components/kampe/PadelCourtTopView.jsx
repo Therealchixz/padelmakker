@@ -3,7 +3,8 @@
    stiplede ringe for ledige pladser (ejeren 25. sep. 2026).
    Ren SVG: skarp i alle størrelser, ingen billede-download ud over avatarer. */
 import { useId } from 'react';
-import { isAvatarUrl } from '../../lib/avatarUpload';
+import { nameInitials } from '../../lib/nameInitials';
+import { useAvatarUrl } from '../../lib/useAvatarUrl';
 import { isDeletedPlayerName } from '../../lib/deletedPlayer';
 
 /** Placering af 1–4 baner i en viewBox på 400 × 176 (kortet dækker de nederste ~34 px). */
@@ -14,13 +15,8 @@ function courtLayout(count) {
   return { s: 4.2, spots: [[108, 44], [208, 44], [108, 96], [208, 96]] };
 }
 
-function initialsOf(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-}
-
 function PlayerDot({ cx, cy, r, player, clipId }) {
+  const { url, onError } = useAvatarUrl(player?.avatar);
   if (!player) {
     return (
       <circle
@@ -37,7 +33,7 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
   }
   const avatar = String(player.avatar || '').trim();
   const ring = Math.max(1.4, r * 0.16);
-  if (isAvatarUrl(avatar)) {
+  if (url) {
     return (
       <g>
         <clipPath id={clipId}>
@@ -45,7 +41,8 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
         </clipPath>
         <circle cx={cx} cy={cy} r={r} fill="#F2A93B" />
         <image
-          href={avatar}
+          href={url}
+          onError={onError} // eslint-disable-line react/no-unknown-property -- React lytter efter fejl på <image> (SVG)
           x={cx - r}
           y={cy - r}
           width={r * 2}
@@ -72,7 +69,7 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
         fill="#0D2752"
         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
       >
-        {emoji || initialsOf(player.name)}
+        {emoji || nameInitials(player.name) || '?'}
       </text>
     </g>
   );

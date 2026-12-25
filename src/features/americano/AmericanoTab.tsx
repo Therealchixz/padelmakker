@@ -1192,8 +1192,7 @@ export function AmericanoTab({
       showToast('Turneringen er opdateret.', 'success')
       await load()
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message || e)
-      showToast('Kunne ikke gemme: ' + msg, 'error')
+      showToast(mapUserFacingError(e, 'Ændringen blev ikke gemt. Prøv igen.'), 'error')
     } finally {
       setSavingTournamentEdit(false)
     }
@@ -1228,8 +1227,7 @@ export function AmericanoTab({
       else setDetailTournamentId(null)
       await load()
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      showToast('Kunne ikke slette: ' + msg)
+      showToast(mapUserFacingError(e, 'Turneringen blev ikke slettet. Prøv igen.'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -1340,6 +1338,7 @@ export function AmericanoTab({
         isMe,
         isCreator: String(p.user_id) === String(t.creator_id),
         elo: eloRaw != null && Number.isFinite(Number(eloRaw)) ? Math.round(Number(eloRaw)) : null,
+        eloPending: Boolean(p.user_id) && !snap,
         points: cache?.pointsByPartId[p.id],
         eloChange: cache?.eloByUserId[p.user_id]?.change,
         // En slettet spiller har ingen statistik at åbne.

@@ -18,6 +18,7 @@ import {
 } from '../lib/eloHistoryUtils';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { PlayerProfileModal } from './PlayerProfileModal';
+import { shortNames } from '../lib/americanoPlayers.js';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PillTabs } from '../components/PillTabs';
 import { ChoiceSheet } from '../components/ChoiceSheet';
@@ -725,12 +726,14 @@ export function RankingTab({ user }) {
   // Podiet kræver tre, der har spillet; de står øverst i listen.
   const hasPodium = period === 'all' && !showInitialLoader && areaRankedCount >= 3;
 
+  const podNames = shortNames(displaySorted.slice(0, 3).map((x) => ({ id: String(x.id), display_name: x.full_name || x.name || 'Spiller' })));
   const renderPod = (p, place) => {
     const isFirst = place === 1;
     const isMe = String(p.id) === myId;
     const avatarSize = isFirst ? 62 : 50;
     const emojiSize = isFirst ? '19px' : '15px';
-    const firstName = (p.full_name || p.name || 'Spiller').split(' ')[0];
+    // Hedder to af dem Mads, skal man kunne se, hvem der er hvem.
+    const firstName = podNames.get(String(p.id)) || 'Spiller';
     return (
       <div
         key={`pod-${p.id}`}

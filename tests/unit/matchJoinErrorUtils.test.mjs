@@ -13,6 +13,7 @@ test('mapKickMatchError returns null on success', () => {
   assert.equal(mapKickMatchError({ success: true }, null), null);
 });
 
-test('mapKickMatchError uses transport error message', () => {
-  assert.equal(mapKickMatchError(null, { message: 'network down' }), 'network down');
+test('mapKickMatchError viser aldrig engelsk eller en kode', () => {
+  assert.equal(mapKickMatchError(null, { message: 'network down' }), 'Kunne ikke forbinde. Tjek dit netværk og prøv igen.');
+  assert.equal(mapKickMatchError(null, { message: 'column x does not exist' }), 'Kunne ikke fjerne spilleren.');
 });

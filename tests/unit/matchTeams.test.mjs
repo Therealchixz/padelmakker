@@ -70,8 +70,8 @@ test('teamMoveErrorMessage oversaetter kendte koder', () => {
   assert.match(teamMoveErrorMessage({ error: 'match_not_found' }), /blev ikke fundet/);
 });
 
-test('ukendt kode gives videre raat frem for at blive slugt', () => {
-  assert.equal(teamMoveErrorMessage({ error: 'noget_nyt' }), 'noget_nyt');
-  assert.equal(teamMoveErrorMessage({}), 'Ukendt fejl');
-  assert.equal(teamMoveErrorMessage(null), 'Ukendt fejl');
+test('en ukendt kode vises aldrig for spilleren', () => {
+  for (const data of [{ error: 'noget_nyt' }, {}, null]) {
+    assert.equal(teamMoveErrorMessage(data), 'Spilleren blev ikke flyttet. Prøv igen.');
+  }
 });

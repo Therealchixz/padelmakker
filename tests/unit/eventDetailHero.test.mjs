@@ -51,7 +51,7 @@ test('Americano viser tidsrum ud fra varighed, og "7 ledige" som på 2v2', () =>
 test('baggrunden er banen set oppefra med spillernes pladser', () => {
   const art = read('src/components/kampe/PadelCourtTopView.jsx');
   assert.match(art, /6\.95 \* s/); // servelinjen 6,95 m fra nettet
-  assert.match(art, /isAvatarUrl\(avatar\)/); // profilbillede
+  assert.match(art, /useAvatarUrl\(player\?\.avatar\)/); // profilbillede, og forbogstaver, når det ikke kan hentes
   assert.match(art, /strokeDasharray/); // stiplet = ledig plads
   assert.match(read('src/components/kampe/KampeMatchDetailSheet.jsx'), /players=\{courtPlayers\}/);
   assert.match(read('src/features/americano/AmericanoDetailSheet.tsx'), /courts=\{courtCount\}/);

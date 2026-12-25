@@ -307,8 +307,8 @@ export function PendingResultConfirmModal({ user, showToast }) {
         submitterName={submitterName}
         match={match}
         matchResult={result}
-        team1Names={teamFirstNames(t1, 'Hold 1')}
-        team2Names={teamFirstNames(t2, 'Hold 2')}
+        team1Names={teamFirstNames(t1, 'Hold 1', current.players, userId)}
+        team2Names={teamFirstNames(t2, 'Hold 2', current.players, userId)}
         busy={busy}
         error={failed.id === result.id ? failed.text : ''}
         guestMatch={hasGuest(current.players)}

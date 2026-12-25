@@ -7,6 +7,7 @@ import {
   hasIncompleteCityProfile,
   resolveCityPlaceFromName,
 } from '../lib/dawaPlaceSearch';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 /**
  * Blokerende modal: kræver by + koordinater før dashboard kan bruges.
@@ -41,7 +42,7 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
       setPlace(resolved);
       await savePlace(resolved);
     } catch (e) {
-      showToast?.(e?.message || 'Kunne ikke slå by op', 'error');
+      showToast?.(mapUserFacingError(e, 'Byen kunne ikke slås op. Prøv igen.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -56,7 +57,7 @@ export function CityRequiredModal({ open, user, onSaved, showToast }) {
     try {
       await savePlace(place);
     } catch (e) {
-      showToast?.(e?.message || 'Kunne ikke gemme by', 'error');
+      showToast?.(mapUserFacingError(e, 'Byen blev ikke gemt. Prøv igen.'), 'error');
     } finally {
       setSaving(false);
     }

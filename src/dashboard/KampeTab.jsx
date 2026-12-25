@@ -11,7 +11,7 @@ import { supabase } from '../lib/supabase';
 import { readKampeSessionPrefs, mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
 import {
-  matchPlayerTeam, movePlayerToSeat, shownSeat, sideOnOtherTeam, splitPlayersByTeam, teamFirstNames, teamMoveErrorMessage,
+  matchPlayerTeam, movePlayerToSeat, shortNamesIn, shownSeat, sideOnOtherTeam, splitPlayersByTeam, teamFirstNames, teamMoveErrorMessage,
 } from '../lib/matchTeams';
 import { PADEL_RULES } from '../lib/padelRules';
 const AmericanoTab = preloadable(() => import('../features/americano/AmericanoTab'), (m) => m.AmericanoTab);
@@ -61,7 +61,6 @@ import { openPlayerChat } from '../lib/playerChat';
 import {
   courtSideErrorMessage,
   courtSideLabel,
-  playerFirstName,
 } from '../lib/matchPlayerCourtSide';
 import { submitPadelMatchResult } from '../lib/submitPadelMatchResult';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
@@ -70,7 +69,7 @@ import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from 
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
-import { matchNextStepNote, matchPlayerActions } from '../lib/matchLifecycle';
+import { matchNextStepNote, matchPlayerActions, matchStartMs } from '../lib/matchLifecycle';
 import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
 import { hasDeletedPlayer } from '../lib/deletedPlayer';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
@@ -84,7 +83,7 @@ import {
 import { facilityLabel } from '../lib/courtFacilities.jsx';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
-import { profilePlaytomicLevel } from '../lib/padelLevelUtils';
+import { levelAndEloLabel, profilePlaytomicLevel } from '../lib/padelLevelUtils';
 import {
   KAMPE_FORMAT_PADEL,
   KAMPE_FORMAT_AMERICANO,
@@ -1055,7 +1054,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       await applyMatchPlayerCourtSide(matchId, targetUserId, side);
       const who = String(targetUserId) === String(user.id)
         ? 'Du'
-        : playerFirstName(before.find((p) => String(p.user_id) === String(targetUserId)));
+        : shortNamesIn(before)(before.find((p) => String(p.user_id) === String(targetUserId))) || 'Spilleren';
       const where = `i ${courtSideLabel(side).toLowerCase()} side`;
       showToast(from.team === team ? `${who} spiller nu ${where}` : `${who} er nu på Hold ${team} ${where}`);
     } catch (e) {
@@ -1120,13 +1119,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     const isCreator = String(match.creator_id) === String(user.id);
     const soonNotice = (() => {
-      if (!match.date || !match.time) return '';
-      try {
-        const dt = new Date(`${match.date}T${match.time}`);
-        const hoursLeft = (dt - Date.now()) / 3_600_000;
-        if (hoursLeft > 0 && hoursLeft < 24) return ' Kampen er om under 24 timer.';
-      } catch { /* ignore */ }
-      return '';
+      const start = matchStartMs(match);
+      const hoursLeft = start == null ? 0 : (start - Date.now()) / 3_600_000;
+      return hoursLeft > 0 && hoursLeft < 24 ? ' Kampen er om under 24 timer.' : '';
     })();
 
     const guestNotice = (matchPlayers[matchId] || []).some((p) => p.is_guest && String(p.added_by) === String(user.id))
@@ -1231,7 +1226,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         p_user_emoji: reqUserEmoji || "🎾",
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Ukendt fejl");
+      if (!data?.success) throw new Error(data?.error || "Svaret blev ikke gemt. Prøv igen.");
 
       const teamNum = data.team;
       const answer = joinAnswerNotice({ approved: true, creatorName: myDisplayName, team: teamNum, match: matches.find((m) => String(m.id) === String(matchId)) });
@@ -2342,18 +2337,32 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           </p>
         ) : null}
         <div className="pm-kampe-v2-join-requests-list">
-          {pendingRequests.map((req) => (
+          {pendingRequests.map((req) => {
+            const asker = profilesById[String(req.user_id)];
+            const askerName = asker?.full_name || req.user_name || "Ukendt";
+            // Opretteren skal kunne se, hvem det er, før de svarer: niveau og ELO, og et tryk åbner profilen.
+            const askerInfo = asker ? levelAndEloLabel({ level: asker.level, elo: asker.elo_rating, games: asker.games_played }) : "";
+            return (
             <div key={req.id} className="pm-kampe-v2-join-request-row">
-              <div className="pm-kampe-v2-join-request-user">
+              <button
+                type="button"
+                className="pm-kampe-v2-join-request-user"
+                onClick={() => asker && setViewPlayer(asker)}
+                disabled={!asker}
+                aria-label={`Se profil: ${askerName}`}
+              >
                 <AvatarCircle
-                  avatar={profilesById[String(req.user_id)]?.avatar || req.user_emoji || "🎾"}
-                  name={profilesById[String(req.user_id)]?.full_name || req.user_name}
-                  size={28}
-                  emojiSize="13px"
+                  avatar={asker?.avatar || req.user_emoji || "🎾"}
+                  name={askerName}
+                  size={36}
+                  emojiSize="15px"
                   style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border, flexShrink: 0 }}
                 />
-                <span>{req.user_name || "Ukendt"}</span>
-              </div>
+                <span className="pm-kampe-v2-join-request-name">
+                  {askerName}
+                  {askerInfo ? <small>{askerInfo}</small> : null}
+                </span>
+              </button>
               <div className="pm-kampe-v2-join-request-actions">
                 <button
                   type="button"
@@ -2374,7 +2383,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
@@ -2603,7 +2613,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                       {kickablePlayers.map((p) => {
                         const kickingBusy = busyId === m.id + "-kick-" + p.user_id;
-                        const label = (p.user_name || "Ukendt").split(" ")[0];
+                        const label = shortNamesIn(mp)(p) || "Ukendt";
                         return (
                           <button
                             key={p.user_id}
@@ -2749,7 +2759,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       if (diff > 1 && diff < 7) return withPrep ? `på ${dt.setLocale('da').toFormat('cccc')}` : dt.setLocale('da').toFormat('cccc');
       return dt.setLocale('da').toFormat('d. LLL');
     };
-    const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
     const base = (m) => {
       const players = matchPlayers[String(m.id)] || [];
       const me = players.find((p) => String(p.user_id) === myUidStr);
@@ -2792,7 +2801,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               : null;
         if (!kind) return null;
         const when = dayWord(m.date, true);
-        const opponents = me ? players.filter((p) => p.team !== me.team).map((p) => firstName(p.user_name)).filter(Boolean) : [];
+        const nameOf = shortNamesIn(players);
+        const opponents = me ? players.filter((p) => p.team !== me.team).map(nameOf).filter(Boolean) : [];
         return {
           id: m.id,
           kind,
@@ -2802,14 +2812,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               ? `Bekræft resultatet fra ${when}`
               : 'Resultatet venter på modstanderne',
           whenLabel: when,
-          meta: [m.court_name, partner ? `med ${firstName(partner.user_name)}` : null, opponents.length ? `mod ${opponents.join(' og ')}` : null].filter(Boolean).join(' · '),
+          meta: [m.court_name, partner ? `med ${nameOf(partner)}` : null, opponents.length ? `mod ${opponents.join(' og ')}` : null].filter(Boolean).join(' · '),
         };
       })
       .filter(Boolean)
       // Det, man selv skal gøre (lime), først; "venter på modstanderne" til sidst.
       .sort((a, b) => (a.kind === 'wait' ? 1 : 0) - (b.kind === 'wait' ? 1 : 0));
     const played = completedMatches.map((m) => {
-      const { me, partner } = base(m);
+      const { players, me, partner } = base(m);
       const mr = matchResults[m.id];
       const winner = mr?.confirmed && (mr.match_winner === 'team1' || mr.match_winner === 'team2') ? (mr.match_winner === 'team1' ? 1 : 2) : null;
       const myTeam = me ? Number(me.team) : null;
@@ -2822,7 +2832,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         sortKey: `${String(m.date || '').slice(0, 10)} ${fmtClock(m.time) || ''}`,
         result: winner && myTeam ? (winner === myTeam ? 'win' : 'loss') : 'none',
         score: score.replace(/-/g, '–').replace(/, /g, ' · '),
-        meta: [partner ? `Med ${firstName(partner.user_name)}` : null, m.court_name, dt.isValid ? dt.setLocale('da').toFormat('d. LLL') : null].filter(Boolean).join(' · '),
+        meta: [partner ? `Med ${shortNamesIn(players)(partner)}` : null, m.court_name, dt.isValid ? dt.setLocale('da').toFormat('d. LLL') : null].filter(Boolean).join(' · '),
         elo: elo != null && Number.isFinite(Number(elo)) ? Math.round(Number(elo)) : null,
       };
     });
@@ -3396,8 +3406,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const mp = matchPlayers[resultMatch] || [];
         const t1 = mp.filter(p => matchPlayerTeam(p) === 1);
         const t2 = mp.filter(p => matchPlayerTeam(p) === 2);
-        const t1Names = teamFirstNames(t1, 'Hold 1');
-        const t2Names = teamFirstNames(t2, 'Hold 2');
+        const t1Names = teamFirstNames(t1, 'Hold 1', mp, user.id);
+        const t2Names = teamFirstNames(t2, 'Hold 2', mp, user.id);
         return (
           <ResultModal
             team1Names={t1Names}
@@ -3417,10 +3427,10 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const mp = matchPlayers[confirmModalMatchId] || [];
         const t1 = mp.filter(p => matchPlayerTeam(p) === 1);
         const t2 = mp.filter(p => matchPlayerTeam(p) === 2);
-        const t1Names = teamFirstNames(t1, 'Hold 1');
-        const t2Names = teamFirstNames(t2, 'Hold 2');
-        const submitter = mr?.submitted_by ? profilesById[String(mr.submitted_by)] : null;
-        const submitterName = submitter?.name?.split(" ")[0] || null;
+        const t1Names = teamFirstNames(t1, 'Hold 1', mp, user.id);
+        const t2Names = teamFirstNames(t2, 'Hold 2', mp, user.id);
+        const submitter = mp.find((p) => p.user_id && String(p.user_id) === String(mr?.submitted_by));
+        const submitterName = shortNamesIn(mp)(submitter) || null;
         return (
           <ConfirmResultModal
             open

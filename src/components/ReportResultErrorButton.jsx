@@ -11,6 +11,7 @@ import {
   resultErrorReportDeadlineLabel,
   submitResultErrorReport,
 } from '../lib/resultErrorReports';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 const STATUS_LABELS = {
   open: 'Afventer admin',
@@ -103,7 +104,7 @@ export function ReportResultErrorButton({
         notice: true,
       });
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke sende indberetningen', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Din besked blev ikke sendt. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }

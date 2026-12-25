@@ -58,6 +58,7 @@ import { sanitizeText } from '../lib/platformUtils';
 import { uniqueChannelName } from '../lib/realtimeChannel';
 import { useScreenState } from '../lib/screenCache';
 import { buildProfileNameSearchOrFilter } from '../lib/postgrestFilterUtils';
+import { playerPlaceLine } from '../lib/nearbyPlayers';
 import { copenhagenTodayYmd } from '../lib/matchDisplayUtils';
 
 const CHAT_WINDOW_SIZE = 80;
@@ -164,6 +165,9 @@ export function BeskedTab({ user, showToast, setTab }) {
   const profilesRef = useRef(profiles);
   const profileRequestsRef = useRef(new Set());
   const markReadTimerRef = useRef(null);
+  // Samtaler, hvor spilleren, kampen eller turneringen er slettet (et gammelt link eller en besked).
+  const [goneChats, setGoneChats] = useState(() => new Set());
+  const markChatGone = useCallback((key) => setGoneChats((prev) => (prev.has(key) ? prev : new Set(prev).add(key))), []);
   const typingTimerRef = useRef(null);
   const leaveTimerRef = useRef(null);
   const composeSearchSeqRef = useRef(0);
@@ -219,16 +223,17 @@ export function BeskedTab({ user, showToast, setTab }) {
     if (!id || profilesRef.current[id] || profileRequestsRef.current.has(id)) return;
     profileRequestsRef.current.add(id);
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, name, avatar, elo_rating, games_played, level, last_active_at')
         .eq('id', id)
         .maybeSingle();
       if (data) setProfiles(prev => ({ ...prev, [data.id]: data }));
+      else if (!error) markChatGone(String(id));
     } finally {
       profileRequestsRef.current.delete(id);
     }
-  }, []);
+  }, [markChatGone]);
 
   const scheduleMarkRead = useCallback((otherId, delay = 180) => {
     if (!otherId || !user?.id) return;
@@ -502,7 +507,11 @@ export function BeskedTab({ user, showToast, setTab }) {
 
     fetchGroupMeta(selectedGroup)
       .then((meta) => {
-        if (cancelled || !meta) return;
+        if (cancelled) return;
+        if (!meta) {
+          markChatGone(selectedGroup);
+          return;
+        }
         setLinkedGroup(meta);
         void markGroupRead(selectedGroup, user.id, meta);
       })
@@ -515,7 +524,7 @@ export function BeskedTab({ user, showToast, setTab }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshTick, selectedGroup, updateThread, user?.id]);
+  }, [markChatGone, refreshTick, selectedGroup, updateThread, user?.id]);
 
   useEffect(() => {
     if (!selectedGroup || !user?.id) return undefined;
@@ -858,10 +867,11 @@ export function BeskedTab({ user, showToast, setTab }) {
         }
         const { data } = await supabase
           .from('profiles')
-          .select('id, full_name, name, avatar')
+          .select('id, full_name, name, avatar, level, city, area')
           .or(orFilter)
           .neq('id', user.id)
-          .limit(8);
+          .order('full_name', { ascending: true })
+          .limit(25);
         if (requestId === composeSearchSeqRef.current) {
           const rows = (data || []).filter((p) => !dmHiddenIds.has(String(p.id)));
           setComposeResults(rows);
@@ -942,15 +952,18 @@ export function BeskedTab({ user, showToast, setTab }) {
     const groupText = group ? describeGroup(group) : null;
     const richThread = !selectedGroup || groupIsRich(selectedGroup);
     const otherProfile = !groupText ? (profiles[selectedId] || getCachedChatPartner(selectedId)) : null;
+    const chatIsGone = goneChats.has(String(selectedGroup || selectedId));
     const chatIsBlocked = !groupText && dmHiddenIds.has(String(selectedId));
     const iBlockedThem = !groupText && blockedByMeIds.has(String(selectedId));
     const partnerOnline = !groupText && onlineIds.has(String(selectedId));
-    const threadTitle = groupText ? groupText.title : getName(selectedId);
+    const threadTitle = groupText ? groupText.title : chatIsGone ? 'Slettet spiller' : getName(selectedId);
     const partnerLevelTag = !groupText && otherProfile
       ? (levelAndEloLabel({ level: otherProfile.level, elo: otherProfile.elo_rating, games: otherProfile.games_played }) || null)
       : null;
 
-    const threadSubtitle = groupText
+    const threadSubtitle = chatIsGone
+      ? ''
+      : groupText
       ? groupText.sub
       : onlineStatusLabel(partnerOnline, otherProfile?.last_active_at, partnerLevelTag || '');
 
@@ -964,7 +977,7 @@ export function BeskedTab({ user, showToast, setTab }) {
         online={partnerOnline}
         onBack={closeThread}
         levelTag={threadSubtitle === partnerLevelTag ? null : partnerLevelTag}
-        actionsSlot={groupText ? (groupText.to ? (
+        actionsSlot={chatIsGone ? null : groupText ? (groupText.to ? (
           <button
             type="button"
             className="pm-chat-v2-thread-link"
@@ -1014,7 +1027,9 @@ export function BeskedTab({ user, showToast, setTab }) {
             </>
           ) : null}
           emptyText={
-            groupText
+            chatIsGone
+              ? (groupText ? groupText.gone : 'Spilleren er ikke på PadelMakker længere.')
+              : groupText
               ? groupText.empty
               : chatIsBlocked ? 'Ingen beskeder' : (
                 <>
@@ -1079,16 +1094,18 @@ export function BeskedTab({ user, showToast, setTab }) {
         onSend={handleSend}
         onKeyDown={handleKeyDown}
         onBlur={mobileChatActive ? () => nudgeMobileChatViewportAfterKeyboard() : undefined}
-        enableQuickActions={richThread && !chatIsBlocked}
+        enableQuickActions={richThread && !chatIsBlocked && !chatIsGone}
         onInviteMatch={() => void openMatchPicker()}
         onShareVenue={() => void openVenuePicker()}
         onSuggestTime={openTimePicker}
         placeholder={
-          groupText
+          chatIsGone
+            ? 'Du kan ikke skrive her længere'
+            : groupText
             ? groupText.placeholder
             : (chatIsBlocked ? 'Beskeder er blokeret' : 'Besked…')
         }
-        disabled={chatIsBlocked}
+        disabled={chatIsBlocked || chatIsGone}
       />
     );
 
@@ -1296,7 +1313,10 @@ export function BeskedTab({ user, showToast, setTab }) {
                 }}
               >
                 <AvatarCircle avatar={p.avatar} name={p.full_name || p.name} size={38} emojiSize="18px" style={{ background: theme.surfaceMuted, border: `1px solid ${theme.border}`, flexShrink: 0 }} />
-                <span className="pm-besked-compose-row-name">{p.full_name || p.name || 'Spiller'}</span>
+                <span className="pm-besked-compose-row-text">
+                  <span className="pm-besked-compose-row-name">{p.full_name || p.name || 'Spiller'}</span>
+                  {playerPlaceLine(p) ? <span className="pm-besked-compose-row-info">{playerPlaceLine(p)}</span> : null}
+                </span>
               </div>
             ))}
           </div>

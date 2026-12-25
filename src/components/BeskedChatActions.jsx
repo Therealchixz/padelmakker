@@ -10,6 +10,7 @@ import {
   reportUser,
   unblockUser,
 } from '../lib/userModeration';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 
 export function BeskedChatActions({
   otherUserId,
@@ -46,7 +47,7 @@ export function BeskedChatActions({
       });
       onBlocked?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke blokere brugeren', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Spilleren blev ikke blokeret. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }
@@ -60,7 +61,7 @@ export function BeskedChatActions({
       await ask({ message: `${otherName} er ikke længere blokeret.`, notice: true });
       onUnblocked?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke fjerne blokering', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Blokeringen blev ikke fjernet. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }
@@ -82,7 +83,7 @@ export function BeskedChatActions({
       });
       onReported?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke sende anmeldelsen', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Anmeldelsen blev ikke sendt. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }

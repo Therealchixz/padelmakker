@@ -5,18 +5,14 @@
  * (rene funktioner); hentningen står i mineKampeOtherFormats.js.
  */
 import { DateTime } from 'luxon';
+import { copenhagenTodayYmd } from './matchDisplayUtils.js';
 import { leagueScoreText } from './ligaStandings.js';
-
-/** "YYYY-MM-DD" for i dag i lokal tid. */
-export function localTodayYmd(now = new Date()) {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
 
 /**
  * "i dag", "i morgen", "fredag", "på fredag" (withPrep), "i fredags" eller "20. dec.".
  * Samme ord som 2v2-kortene i Mine kampe.
  */
-export function mineDayWord(ymd, withPrep, todayYmd = localTodayYmd()) {
+export function mineDayWord(ymd, withPrep, todayYmd = copenhagenTodayYmd()) {
   const d = String(ymd || '').slice(0, 10);
   const dt = DateTime.fromISO(d);
   if (!d || !dt.isValid) return '';
@@ -30,7 +26,7 @@ export function mineDayWord(ymd, withPrep, todayYmd = localTodayYmd()) {
 }
 
 /** "I dag", "I morgen", "Om 3 dage" eller "". */
-export function mineInLabel(ymd, todayYmd = localTodayYmd()) {
+export function mineInLabel(ymd, todayYmd = copenhagenTodayYmd()) {
   const dt = DateTime.fromISO(String(ymd || '').slice(0, 10));
   if (!dt.isValid) return '';
   const diff = Math.round(dt.diff(DateTime.fromISO(todayYmd), 'days').days);
@@ -54,7 +50,7 @@ function shortDate(ymd) {
  * @param {{ tournaments?: any[], teams?: any[], leagueMatches?: any[], teamNames?: Record<string,string> }} raw
  * @returns {{ upcoming: any[], played: any[] }}
  */
-export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatches = [], teamNames = {} } = {}, todayYmd = localTodayYmd()) {
+export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatches = [], teamNames = {} } = {}, todayYmd = copenhagenTodayYmd()) {
   const upcoming = [];
   const played = [];
 

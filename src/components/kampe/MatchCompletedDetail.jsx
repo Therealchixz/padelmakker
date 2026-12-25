@@ -1,17 +1,8 @@
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { AvatarCircle } from '../AvatarCircle';
 import { formatMatchResultScore } from '../../lib/matchResultScore';
-import { firstNameOrDeleted, hasDeletedPlayer } from '../../lib/deletedPlayer';
-
-function teamFirstNames(players, currentUserId) {
-  if (!players?.length) return '—';
-  return players
-    .map((p) => {
-      if (currentUserId && String(p.user_id) === String(currentUserId)) return 'Dig';
-      return firstNameOrDeleted(p.user_name);
-    })
-    .join(' & ');
-}
+import { hasDeletedPlayer } from '../../lib/deletedPlayer';
+import { teamFirstNames } from '../../lib/matchTeams';
 
 function countSetsWon(matchResult) {
   let t1 = 0;
@@ -87,9 +78,11 @@ export function MatchCompletedDetail({
 
   const t1 = teamStats?.t1 || [];
   const t2 = teamStats?.t2 || [];
+  const everyone = [...t1, ...t2];
   const changes = teamStats?.playerEloChangeByUserId || {};
   const sets = countSetsWon(matchResult);
-  const scoreDetail = formatMatchResultScore(matchResult);
+  // Linjen maa kun knaekke mellem to saet, ikke midt i "7-6 (TB 7-5)".
+  const scoreDetail = formatMatchResultScore(matchResult).replace(/ (?=\(TB)|(?<=\(TB) /g, '\u00a0');
   const t1AvgChange = teamAvgEloChange(t1, changes);
   const t2AvgChange = teamAvgEloChange(t2, changes);
   const winnerIsT1 = winnerTeam === 1;
@@ -106,7 +99,7 @@ export function MatchCompletedDetail({
     const won = (num === 1) === winnerIsT1;
     return {
       key: `t${num}`,
-      label: teamFirstNames(players, currentUserId),
+      label: teamFirstNames(players, '—', everyone, currentUserId),
       sublabel: `${won ? 'Vandt' : 'Tabte'} · gennemsnit for holdet`,
       delta: num === 1 ? t1AvgChange : t2AvgChange,
     };
@@ -131,7 +124,7 @@ export function MatchCompletedDetail({
         <div className="pm-kd-vs-row">
           <div className="pm-kd-vs-score">
             <TeamAvatars players={t1} profilesById={profilesById} />
-            <b>{teamFirstNames(t1, currentUserId)}</b>
+            <b>{teamFirstNames(t1, '—', everyone, currentUserId)}</b>
             {winnerIsT1 ? (
               <span className="pm-kd-tag pm-kd-tag--amber pm-kd-winner-tag">Vindere</span>
             ) : null}
@@ -146,7 +139,7 @@ export function MatchCompletedDetail({
           </div>
           <div className="pm-kd-vs-score">
             <TeamAvatars players={t2} profilesById={profilesById} />
-            <b>{teamFirstNames(t2, currentUserId)}</b>
+            <b>{teamFirstNames(t2, '—', everyone, currentUserId)}</b>
             {!winnerIsT1 ? (
               <span className="pm-kd-tag pm-kd-tag--amber pm-kd-winner-tag">Vindere</span>
             ) : null}

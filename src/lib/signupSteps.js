@@ -1,6 +1,7 @@
 import { birthDateProblem } from './birthDate.js';
 import { isValidCityPlace } from './dawaPlaceSearch.js';
-import { isValidProfileRegion, validateFirstLastName } from './profileUtils.js';
+import { nameFieldError } from './personNameCheck.js';
+import { isValidProfileRegion } from './profileUtils.js';
 import { isValidSignupEmail, isValidSignupPhone } from './validationHelpers.js';
 
 /**
@@ -17,12 +18,18 @@ export function birthDateErrorIn(form) {
   return filled ? birthDateProblem({ year: form.birth_year, month: form.birth_month, day: form.birth_day }) : '';
 }
 
+/** Fejlen under et navn, der er skrevet, men ikke kan bruges. Et tomt felt nævnes over knappen. */
+export const nameErrorsIn = (form) => ({
+  first: form.first_name.trim() ? nameFieldError(form.first_name, 'fornavn') : '',
+  last: form.last_name.trim() ? nameFieldError(form.last_name, 'efternavn') : '',
+});
+
 /** Det, der mangler på et trin, før man kan komme videre. */
 export function missingInStep(step, form, { oauthSession = false, phoneExempt = false, acceptedTerms = false } = {}) {
   const missing = [];
 
   if (step === 'navn') {
-    if (!validateFirstLastName(form.first_name, form.last_name).valid) missing.push('fornavn og efternavn');
+    if (nameFieldError(form.first_name, 'fornavn') || nameFieldError(form.last_name, 'efternavn')) missing.push('fornavn og efternavn');
     if (form.birth_year.length !== 4 || !form.birth_month || !form.birth_day || birthDateErrorIn(form)) missing.push('gyldig fødselsdato');
   }
 

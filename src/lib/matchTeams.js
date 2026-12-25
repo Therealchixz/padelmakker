@@ -3,7 +3,9 @@
  *
  * Laa i KampeTab. Ren logik uden React eller komponenttilstand.
  */
-import { oppositeCourtSide, sortPlayersByCourtSide, teamSlotsBySide } from './matchPlayerCourtSide.js';
+import { shortNames } from './americanoPlayers.js';
+import { oppositeCourtSide, playerFirstName, sortPlayersByCourtSide, teamSlotsBySide } from './matchPlayerCourtSide.js';
+import { shownPlayerName } from './matchGuests.js';
 
 export function matchPlayerTeam(p) {
   return Number(p?.team);
@@ -30,10 +32,29 @@ export function splitPlayersByTeam(players) {
   return { t1, t2 };
 }
 
-/** Fornavnene paa et hold: "Mads & Sofie" (eller `fallback`, naar holdet er tomt). */
-export function teamFirstNames(players, fallback = '') {
+/**
+ * Korte navne paa dem, der er med i kampen: "Mads", men "Mads H." og "Mads K.", naar der er to.
+ * Halvdelen af spillerne deler fornavn med en anden, og paa "Indtast resultat" stod der foer
+ * "Mads & Jonas" mod "Mads & Emil".
+ * @param {{ user_name?: string }[]} players
+ * @returns {(player: any) => string} tom, naar spilleren ikke har et navn
+ */
+export function shortNamesIn(players) {
+  const named = (players || []).filter((p) => String(p?.user_name || '').trim());
+  const short = shortNames(named.map((p, i) => ({ id: String(i), display_name: shownPlayerName(p) })));
+  return (player) => short.get(String(named.indexOf(player))) || (player?.user_name ? playerFirstName(player) : '');
+}
+
+/**
+ * Navnene paa et hold: "Mads & Sofie" (eller `fallback`, naar holdet er tomt).
+ * `everyone` er alle i kampen, saa to med samme fornavn paa hver sit hold kan kendes fra hinanden,
+ * og `myId` er en selv: "Dig & Sofie".
+ */
+export function teamFirstNames(players, fallback = '', everyone = players, myId = null) {
+  const nameOf = shortNamesIn(everyone);
   return (players || [])
-    .map((p) => String(p?.user_name || '').trim().split(/\s+/)[0])
+    // Navnet maa ikke knaekke midt over ("Mads / K.").
+    .map((p) => (myId != null && isRowOf(myId)(p) ? 'Dig' : nameOf(p).replace(/ /g, '\u00a0')))
     .filter(Boolean)
     .join(' & ') || fallback;
 }
@@ -80,5 +101,5 @@ export function teamMoveErrorMessage(data, fallbackTeam) {
   if (code === 'not_authorized') return 'Du har ikke lov til at flytte denne spiller.';
   if (code === 'player_not_in_match') return 'Spilleren er ikke i kampen.';
   if (code === 'match_not_found') return 'Kampen blev ikke fundet.';
-  return code || 'Ukendt fejl';
+  return 'Spilleren blev ikke flyttet. Prøv igen.';
 }

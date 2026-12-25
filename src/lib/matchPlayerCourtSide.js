@@ -1,6 +1,6 @@
 /** Venstre/højre på 2v2-banen — gemmes på match_players.court_side. */
 
-import { toPersonNameCase } from './personNameCase.js';
+import { shownPlayerName } from './matchGuests.js';
 
 export const MATCH_COURT_SIDES = Object.freeze(['left', 'right']);
 
@@ -16,13 +16,12 @@ export function courtSideLabel(side) {
 }
 
 export function playerFirstName(player) {
-  const full = toPersonNameCase(player?.user_name || '');
+  const full = shownPlayerName(player);
   return full.split(/\s+/)[0] || '?';
 }
 
-/** "Mike · Venstre" — kun side hvis den er valgt. */
-export function teamPlayerNameWithSide(player) {
-  const name = playerFirstName(player);
+/** "Mike · Venstre" — kun side hvis den er valgt. `name` er det korte navn, når to hedder det samme. */
+export function teamPlayerNameWithSide(player, name = playerFirstName(player)) {
   const side = normalizeMatchCourtSide(player?.court_side);
   return side ? `${name} · ${courtSideLabel(side)}` : name;
 }
@@ -77,5 +76,5 @@ export function courtSideErrorMessage(data) {
   if (code === 'not_authorized') return 'Du har ikke lov til at ændre denne placering.';
   if (code === 'player_not_in_match') return 'Spilleren er ikke i kampen.';
   if (code === 'match_not_found') return 'Kampen blev ikke fundet.';
-  return code || 'Kunne ikke skifte side.';
+  return 'Siden blev ikke skiftet. Prøv igen.';
 }

@@ -1,4 +1,4 @@
-import { playerFirstName } from './matchPlayerCourtSide.js';
+import { shortNamesIn } from './matchTeams.js';
 import { scoreSeenFrom } from './matchResultScore.js';
 import { buildMatchResultInsertPayload } from './matchResultPayload.js';
 import { validateMatchRosterForElo, validateSubmittedPadelResult } from './padelResultGuards.js';
@@ -24,7 +24,7 @@ async function existingResult({ supabaseClient, matchId, roster, submittedBy, sc
   const myTeam = getTeam(roster.find((p) => String(p.user_id) === String(submittedBy)));
   const writer = roster.find((p) => p.user_id && String(p.user_id) === String(data.submitted_by));
   return {
-    reason: `${writer ? playerFirstName(writer) : 'En anden'} har allerede skrevet ${scoreSeenFrom(data.score_display, myTeam)} ind. Passer det?`,
+    reason: `${shortNamesIn(roster)(writer) || 'En anden'} har allerede skrevet ${scoreSeenFrom(data.score_display, myTeam)} ind. Passer det?`,
     code: 'taken',
   };
 }

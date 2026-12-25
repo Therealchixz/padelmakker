@@ -12,7 +12,7 @@ import {
   teamSlotsBySide,
 } from '../../lib/matchPlayerCourtSide';
 import { kampeCount } from '../../lib/danishCount';
-import { canRemoveGuest, hasGuest, isGuestPlayer } from '../../lib/matchGuests';
+import { canRemoveGuest, guestDisplayName, hasGuest, isGuestPlayer } from '../../lib/matchGuests';
 import { DELETED_PLAYER_NAME, isDeletedPlayer } from '../../lib/deletedPlayer';
 
 const SLOTS_PER_TEAM = 2;
@@ -62,7 +62,7 @@ export function MatchCourtView({
         <div className="pm-kd-slot-main">
           <AvatarCircle avatar={null} name={player.user_name} size={43} emojiSize="18px" />
           <div className="pm-kd-slot-copy">
-            <span className="pm-kd-slot-name pm-kd-slot-name--guest">{toPersonNameCase(player.user_name) || 'Gæst'}</span>
+            <span className="pm-kd-slot-name pm-kd-slot-name--guest">{guestDisplayName(player.user_name) || 'Gæst'}</span>
             <div className="pm-kd-slot-meta">
               <span className="pm-kd-lvl-badge">Gæst</span>
             </div>

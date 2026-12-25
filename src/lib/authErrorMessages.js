@@ -4,8 +4,10 @@
  */
 
 import { mapTwilioSmsErrorMessage } from './twilioSmsErrors.js';
+import { isOwnSentence } from './ownSentence.js';
 
-export function mapAuthErrorMessage(message, context = 'login') {
+/** Den danske tekst til en fejl, vi kender. Null, når vi ikke gør. */
+export function knownAuthError(message, context = 'login') {
   const m = String(message || '').toLowerCase();
 
   if (m.includes('invalid login credentials') || m.includes('invalid_credentials')) {
@@ -55,14 +57,22 @@ export function mapAuthErrorMessage(message, context = 'login') {
     return 'E-mailen er allerede i brug på en anden profil.';
   }
 
+  return null;
+}
+
+const FAILED_TEXT = {
+  forgot: 'Kunne ikke sende nulstillingsmail. Prøv igen.',
+  signup: 'Oprettelsen fejlede. Prøv igen om lidt — eller skriv til kontakt@padelmakker.dk.',
+  reset: 'Kunne ikke gemme den nye adgangskode. Prøv igen, eller bed om et nyt link.',
+  login: 'Du blev ikke logget ind. Prøv igen om lidt.',
+};
+
+export function mapAuthErrorMessage(message, context = 'login') {
+  const known = knownAuthError(message, context);
+  if (known) return known;
   const raw = String(message || '').trim();
-  if (!raw || /^[a-z_]+$/i.test(raw) && raw.includes('_')) {
-    if (context === 'forgot') return 'Kunne ikke sende nulstillingsmail. Prøv igen.';
-    if (context === 'signup') return 'Oprettelsen fejlede. Prøv igen om lidt — eller skriv til kontakt@padelmakker.dk.';
-    if (context === 'reset') return 'Kunne ikke gemme den nye adgangskode. Prøv igen, eller bed om et nyt link.';
-    return 'Du blev ikke logget ind. Prøv igen om lidt.';
-  }
-  return raw;
+  // Koder og engelske sætninger siger ikke en spiller noget. Vores egne er på dansk.
+  return isOwnSentence(raw) ? raw : FAILED_TEXT[context] || FAILED_TEXT.login;
 }
 
 /** Skal fejlen vise en "Log ind i stedet"-genvej? (kontoen findes allerede) */

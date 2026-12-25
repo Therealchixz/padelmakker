@@ -6,6 +6,7 @@ import { buildMatchResultUpdateFields } from '../lib/matchResultPayload';
 import { matchResultRowToPadelResult } from '../lib/matchResultFromRow';
 import { validateMatchRosterForElo, validateSubmittedPadelResult } from '../lib/padelResultGuards';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import '../styles/liga-detalje.css';
 
 export function AdminMatchResultEditor({ match, matchResult, players, onClose, onSaved }) {
@@ -53,7 +54,7 @@ export function AdminMatchResultEditor({ match, matchResult, players, onClose, o
       onSaved?.();
       onClose?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Kunne ikke rette resultatet', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Resultatet blev ikke rettet. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }

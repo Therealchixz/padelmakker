@@ -1,3 +1,5 @@
+import { mapUserFacingError } from './userFacingErrors.js';
+
 const JOIN_ERROR_MESSAGES = {
   not_authenticated: 'Du skal være logget ind.',
   banned: 'Din konto kan ikke tilmelde sig kampe.',
@@ -30,7 +32,7 @@ export function mapJoinMatchError(data, error) {
     if (/duplicate key|unique constraint|already exists/i.test(raw)) {
       return 'Du er allerede tilmeldt. Opdater siden og prøv igen.';
     }
-    return raw || 'Kunne ikke tilmelde kampen.';
+    return mapUserFacingError(error, 'Kunne ikke tilmelde kampen.');
   }
   const code = data?.error;
   if (code && JOIN_ERROR_MESSAGES[code]) {
@@ -44,7 +46,7 @@ export function mapJoinMatchError(data, error) {
 }
 
 export function mapLeaveMatchError(data, error) {
-  if (error) return error.message || 'Kunne ikke forlade kampen.';
+  if (error) return mapUserFacingError(error, 'Kunne ikke forlade kampen.');
   const code = data?.error;
   if (code && JOIN_ERROR_MESSAGES[code]) return JOIN_ERROR_MESSAGES[code];
   if (data?.success === false) return 'Kunne ikke forlade kampen.';
@@ -52,7 +54,7 @@ export function mapLeaveMatchError(data, error) {
 }
 
 export function mapKickMatchError(data, error) {
-  if (error) return error.message || 'Kunne ikke fjerne spilleren.';
+  if (error) return mapUserFacingError(error, 'Kunne ikke fjerne spilleren.');
   const code = data?.error;
   if (code && KICK_ERROR_MESSAGES[code]) return KICK_ERROR_MESSAGES[code];
   if (data?.success === false) return 'Kunne ikke fjerne spilleren.';

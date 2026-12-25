@@ -19,6 +19,8 @@ import { PushOffer } from '../components/PushOffer';
 import { notificationIds } from '../lib/notificationLook';
 import { saveNotificationsRead } from '../lib/notificationNews';
 import { useSeenNews } from '../lib/useSeenNews';
+import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import { settleExpiredNotifications } from '../lib/notificationAge';
 
 const SETTINGS_PATH = '/dashboard/notifikationer/indstillinger';
@@ -26,6 +28,7 @@ const SETTINGS_PATH = '/dashboard/notifikationer/indstillinger';
 export function NotifikationerPage() {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
+  const ask = useConfirm();
   const location = useLocation();
   const userId = authUser?.id;
   const cacheKey = `notifikationer:${userId || ''}`;
@@ -119,6 +122,7 @@ export function NotifikationerPage() {
       emitNotificationsSync();
     } catch (err) {
       console.warn('notifications markAllRead:', err?.message || err);
+      void ask({ message: mapUserFacingError(err), notice: true });
       void load();
     }
   };
@@ -136,6 +140,7 @@ export function NotifikationerPage() {
     if (!deleted.length) {
       setNotifs(prevNotifs);
       if (unreadRemoved > 0) setUnreadTotal((prev) => prev + unreadRemoved);
+      void ask({ message: 'Notifikationen blev ikke slettet. Prøv igen.', notice: true });
       void load();
     }
   };
@@ -151,6 +156,7 @@ export function NotifikationerPage() {
     if (!deleted.length) {
       setNotifs(prevNotifs);
       setUnreadTotal(prevUnread);
+      void ask({ message: 'Notifikationerne blev ikke slettet. Prøv igen.', notice: true });
       void load();
     }
   };

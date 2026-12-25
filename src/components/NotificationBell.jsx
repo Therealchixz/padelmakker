@@ -13,6 +13,8 @@ import { notificationIds } from '../lib/notificationLook';
 import { settleExpiredNotifications } from '../lib/notificationAge';
 import { saveNotificationsRead } from '../lib/notificationNews';
 import { useSeenNews } from '../lib/useSeenNews';
+import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import { setAppBadgePart } from '../lib/appBadge';
 import {
   deleteNotificationsForUser,
@@ -27,6 +29,7 @@ const REALTIME_RETRY_DELAY_MS = 1500;
 const BELL_LIMIT = 20;
 
 export function NotificationBell({ tourForceOpen = false }) {
+  const ask = useConfirm();
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
   const userId = authUser?.id;
@@ -219,6 +222,7 @@ export function NotificationBell({ tourForceOpen = false }) {
       .eq("read", false);
     if (error) {
       console.warn("notifications markAllRead:", error.message || error);
+      void ask({ message: mapUserFacingError(error), notice: true });
       void load();
       return;
     }
@@ -235,6 +239,7 @@ export function NotificationBell({ tourForceOpen = false }) {
     const deleted = await deleteNotificationsForUser(supabase, userId, ids);
     if (!deleted.length) {
       setNotifs(prevNotifs);
+      void ask({ message: 'Notifikationerne blev ikke slettet. Prøv igen.', notice: true });
       void load();
     }
   };
@@ -251,6 +256,7 @@ export function NotificationBell({ tourForceOpen = false }) {
     const deleted = await deleteNotificationsForUser(supabase, userId, ids);
     if (!deleted.length) {
       setNotifs(prevNotifs);
+      void ask({ message: 'Notifikationen blev ikke slettet. Prøv igen.', notice: true });
       void load();
     }
   };

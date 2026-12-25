@@ -24,6 +24,7 @@ import { leagueRanking, leagueTeamRank } from '../lib/ligaSchedule';
 import {
   completeLeague, reportLeagueMatch, resultSavedText, startLeague, startLeagueQuestion, undoLeagueStart, withdrawLeagueTeam,
 } from '../lib/ligaRun';
+import { leagueScoreText } from '../lib/ligaStandings';
 import { countLabel } from '../lib/danishCount';
 import { leagueRegionLabel } from '../lib/appRegions';
 import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
@@ -611,7 +612,7 @@ export function LigaTab({
   /** Resultatet tæller med det samme, så der spørges én gang til. Uden score får holdet sejren uden kamp. */
   const reportResult = async (match, winner, score, { correct = false } = {}) => {
     const ok = await ask({
-      message: score ? `${winner.name} vandt ${score}. Er det rigtigt?` : `${winner.name} får sejren, uden at kampen bliver spillet. Er det rigtigt?`,
+      message: score ? `${winner.name} vandt ${leagueScoreText(score, true)}. Er det rigtigt?` : `${winner.name} får sejren, uden at kampen bliver spillet. Er det rigtigt?`,
       confirmLabel: 'Ja, gem',
       cancelLabel: 'Ret',
     });
@@ -806,6 +807,9 @@ export function LigaTab({
     () => (activeLeagueId ? leagues.find((l) => l.id === activeLeagueId) : null),
     [activeLeagueId, leagues],
   );
+  // Siden venter, til holdene og kampene er hentet. Ellers stod der kort "0 af 0" og en forkert
+  // knap, og så blev det hele skubbet ned (fejljagten 25. dec. 2026).
+  const detailReady = !embedInKampe || !embedDetailLeagueId || (!!selectedLeague && loadedLeagueIds.has(embedDetailLeagueId));
   const scheduleLeagueIdEffective = embedInKampe && embedLigaSub === 'schedule'
     ? embedDetailLeagueId
     : scheduleLeagueId;
@@ -922,10 +926,10 @@ export function LigaTab({
         </>
       ) : null}
 
-      {embedDetailLeagueId && !selectedLeague ? (
+      {embedDetailLeagueId && !detailReady ? (
         <KampeDetailState
           title="Liga"
-          status={detailFetchStatus}
+          status={selectedLeague && detailFetchStatus === 'missing' ? 'loading' : detailFetchStatus}
           onBack={closeLigaDetail}
           onRetry={() => setDetailHydrateNonce((n) => n + 1)}
           missing={{ title: 'Ligaen blev ikke fundet', copy: 'Den kan være slettet, eller du har ikke adgang til den længere.' }}
@@ -933,7 +937,7 @@ export function LigaTab({
         />
       ) : null}
 
-      {selectedLeague && !(embedInKampe && embedLigaSub) && (() => {
+      {selectedLeague && detailReady && !(embedInKampe && embedLigaSub) && (() => {
         const teams = teamsByLeague[selectedLeague.id] || [];
         const regTeams = allTeamsByLeague[selectedLeague.id] || [];
         const matches = matchesByLeague[selectedLeague.id] || [];
@@ -1005,7 +1009,7 @@ export function LigaTab({
         />
       ) : null}
 
-      {scheduleLeague ? (
+      {scheduleLeague && detailReady ? (
         <LigaScheduleSheet
           onClose={() => closeLigaSchedule(scheduleLeague.id)}
           league={scheduleLeague}

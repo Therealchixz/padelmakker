@@ -92,6 +92,8 @@
 }
 /* Titelkortet ligger lidt ind over kortet; kilden og afstanden skal staa fri af det */
 .pm-kd-hero--map .pm-map-source { bottom: 32px; }
+/* Paa en smal telefon er der ikke plads til afstand og kilde paa samme linje */
+@media (max-width: 350px) { .pm-kd-hero--map .pm-kd-hero-km { bottom: 56px; } }
 .pm-kd-hero--map + .pm-kd-price-card { margin-top: -24px; }
 
 /* Stiliseret padelbane (SVG): i midten og hoejst 400px bred, saa hele banen kan
@@ -688,12 +690,13 @@
   font-weight: 600;
   margin-top: 6px;
   color: var(--pm-text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .pm-kd-set-score {
   text-align: center;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 44%;
   padding: 0 6px;
 }
 
@@ -713,6 +716,7 @@
   color: var(--pm-text-light);
   font-weight: 600;
   margin-top: 2px;
+  text-wrap: balance;
 }
 
 /* ── Elo-ændringer (mockup .feed-ic kort) ── */

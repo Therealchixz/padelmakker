@@ -40,6 +40,7 @@ export function describeGroup(group, todayYmd) {
       toLabel: 'Se kampen',
       placeholder: 'Skriv til de andre…',
       empty: 'Skriv den første besked til de andre i kampen.',
+      gone: 'Kampen er slettet.',
     };
   }
   if (kind === 'turnering') {
@@ -52,6 +53,7 @@ export function describeGroup(group, todayYmd) {
       toLabel: 'Se turneringen',
       placeholder: 'Skriv til de andre…',
       empty: 'Skriv den første besked til de andre i turneringen.',
+      gone: 'Turneringen er slettet, eller du er ikke med i den længere.',
     };
   }
   const title = group?.name || 'Hold';
@@ -63,6 +65,7 @@ export function describeGroup(group, todayYmd) {
     toLabel: '',
     placeholder: 'Skriv til holdet…',
     empty: `Skriv den første besked til ${title}.`,
+    gone: 'Holdet er ikke med i ligaen længere.',
   };
 }
 

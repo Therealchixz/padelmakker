@@ -6,6 +6,7 @@ import { adminCorrectAmericanoTournament } from '../lib/adminCorrectAmericano';
 import { tellApart } from '../lib/americanoPlayers.js';
 import { complementAmericanoScore, isValidAmericanoScore } from '../lib/americanoScore';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
+import { mapUserFacingError } from '../lib/userFacingErrors';
 import '../styles/score-h.css';
 import '../styles/admin-vinduer.css';
 
@@ -139,7 +140,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
       onSaved?.();
       onClose?.();
     } catch (e) {
-      await ask({ message: e?.message || 'Resultaterne blev ikke gemt. Prøv igen.', notice: true });
+      await ask({ message: mapUserFacingError(e, 'Resultaterne blev ikke gemt. Prøv igen.'), notice: true });
     } finally {
       setBusy(false);
     }

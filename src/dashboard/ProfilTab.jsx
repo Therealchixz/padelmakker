@@ -13,6 +13,7 @@ import { calcAge } from '../lib/profileUtils';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats, sortEloHistoryChronological } from '../lib/eloHistoryUtils';
 import { useAmericanoPartnerOpponentStats } from '../lib/americanoRelationStats';
 import { americanoOutcomeColors } from '../features/americano/americanoOutcomeColors';
+import { KeepRoom } from '../components/KeepRoom';
 import { EloGraph } from '../components/EloGraph';
 import { Settings, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -785,16 +786,14 @@ export function ProfilTab({ user, showToast }) {
                   </div>
                 )}
               </div>
-              {activeEloGraphLoading ? (
-                <div style={{ textAlign: "center", padding: "16px 0", color: 'var(--pm-hero-subtitle)', fontSize: "13px" }}>Henter…</div>
-              ) : (
+              <KeepRoom name="graf" ready={!activeEloGraphLoading} guess={170}>
                 <EloGraph
                   data={activeEloGraphData}
                   valueLabel={activeEloGraphLabel}
                   emptyText={activeEloGraphEmptyText}
                   dark
                 />
-              )}
+              </KeepRoom>
             </div>
           )}
           </>
