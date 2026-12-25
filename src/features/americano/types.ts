@@ -1,7 +1,8 @@
 /** 4–16 spillere. 5–8 er de klassiske værdier; 4 og 9–16 kræver den nye round-robin generator. */
 export type AmericanoPlayerSlots = 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
 export type AmericanoPoints = 16 | 24 | 32
-export type AmericanoStatus = 'registration' | 'playing' | 'completed'
+/** cancelled: lukket uden resultat. Den tæller ikke med og vises ikke i appen. */
+export type AmericanoStatus = 'registration' | 'playing' | 'completed' | 'cancelled'
 
 /** 1 = normal længde; 2 = dobbelt. Fra før 24. dec. 2026, hvor man ikke kunne vælge antallet af runder. */
 export type AmericanoOpponentPasses = 1 | 2

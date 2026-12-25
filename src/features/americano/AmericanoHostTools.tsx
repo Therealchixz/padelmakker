@@ -1,6 +1,7 @@
 /**
  * Når det ikke går som planlagt: tiden er gået, en spiller må stoppe, eller turneringen blev
- * startet for tidligt. Kun for den, der har oprettet turneringen (ejeren 24. dec. 2026).
+ * startet for tidligt. Kun for den, der har oprettet turneringen (ejeren 24. dec. 2026). Vedkommende
+ * kan også vælge, at turneringen slet ikke skal tælle (ejeren 26. dec. 2026).
  */
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -8,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
-import { endEarlyQuestion, stopAmericanoPlayer, undoAmericanoStart } from '../../lib/americanoRun.js'
+import { closeAmericano, endEarlyQuestion, stopAmericanoPlayer, undoAmericanoStart } from '../../lib/americanoRun.js'
 import { currentAmericanoRound, isAmericanoMatchDone } from '../../lib/americanoStandings.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
 import { SectionHead, isOnCourt, type AmericanoPerson } from './AmericanoScoreParts'
@@ -35,7 +36,6 @@ export function AmericanoHostTools({ tournament, people, matches, total, allPlay
   const hasResult = matches.some((m) => m.team_a_score != null || m.team_b_score != null)
   const round = currentAmericanoRound(matches)
   const canStop = round != null && active.length > 4
-  if (allPlayed || matches.length === 0) return null
 
   const run = async (action: () => Promise<string>, now?: Partial<AmericanoTournament>) => {
     setBusy(true)
@@ -57,6 +57,17 @@ export function AmericanoHostTools({ tournament, people, matches, total, allPlay
       cancelLabel: 'Nej, spil videre',
     })
     if (ok) await run(async () => { await undoAmericanoStart(supabase, tournament.id); return 'Starten er fortrudt.' }, { status: 'registration' })
+  }
+
+  const close = async () => {
+    const ok = await ask({
+      title: 'Luk turneringen uden resultat?',
+      description: 'Fx hvis en blev skadet, eller det begyndte at regne. Den tæller ikke med nogen steder, og de andre får besked. Den kan ikke åbnes igen.',
+      confirmLabel: 'Ja, luk turneringen',
+      cancelLabel: 'Fortryd',
+      danger: true,
+    })
+    if (ok) await run(async () => { await closeAmericano(supabase, tournament.id); return 'Turneringen er lukket.' }, { status: 'cancelled' })
   }
 
   const stop = async (person: AmericanoPerson) => {
@@ -87,7 +98,7 @@ export function AmericanoHostTools({ tournament, people, matches, total, allPlay
     <>
       <SectionHead title="Går det ikke som planlagt?" />
       <div className="pm-ar-tools">
-        {hasResult ? (
+        {allPlayed || matches.length === 0 ? null : hasResult ? (
           <button type="button" className="pm-kd-btn-ghost" disabled={busy} onClick={() => onEndEarly(endEarlyQuestion({ matches, people, total }))}>
             Tiden er gået: slut nu
           </button>
@@ -101,6 +112,9 @@ export function AmericanoHostTools({ tournament, people, matches, total, allPlay
             En spiller må stoppe
           </button>
         ) : null}
+        <button type="button" className="pm-knap pm-knap--tekst pm-ar-luk" disabled={busy} onClick={() => void close()}>
+          Luk turneringen uden resultat
+        </button>
       </div>
       {picking ? (
         <AppModal open onClose={() => setPicking(false)} title="Hvem stopper?" showClose maxWidth={440}>

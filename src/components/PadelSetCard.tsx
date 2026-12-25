@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 
 import { PillTabs } from "./PillTabs";
+import { ScoreRow } from "./ScoreRow";
 import { hasTiebreak } from "../lib/padelSetRules";
 import "../styles/score-h.css";
 
@@ -44,30 +45,15 @@ export function PadelSetCard({
   number, form, onChange, team1, team2, winner = null, disabled = false, note = "", superTiebreak = false,
   onSuperTiebreak, error = null, hint = null, cardRef, children = null,
 }: PadelSetCardProps) {
-  const stepButton = (field: keyof SetForm, dir: 1 | -1, maxVal: number, teamName: string) => {
-    const isPlus = dir === 1;
-    return (
-      <button
-        type="button"
-        className={isPlus ? "pm-score-step pm-score-step--plus" : "pm-score-step"}
-        disabled={disabled || (isPlus ? form[field] >= maxVal : form[field] <= 0)}
-        onClick={() => onChange((old) => ({ ...old, [field]: Math.max(0, Math.min(maxVal, old[field] + dir)) }))}
-        aria-label={`${isPlus ? "Én mere" : "Én mindre"} til ${teamName}`}
-      >
-        {isPlus ? "+" : "−"}
-      </button>
-    );
-  };
-
-  const scoreRow = (field: keyof SetForm, teamName: string, maxVal: number, won: boolean) => (
-    <div className={won ? "pm-score-row pm-score-row--won" : "pm-score-row"}>
-      <span className="pm-score-team">{teamName}</span>
-      <div className="pm-score-stepper">
-        {stepButton(field, -1, maxVal, teamName)}
-        <output className="pm-score-num" aria-label={`${teamName}: ${form[field]}`}>{form[field]}</output>
-        {stepButton(field, 1, maxVal, teamName)}
-      </div>
-    </div>
+  const scoreRow = (field: keyof SetForm, team: string, max: number, won: boolean) => (
+    <ScoreRow
+      team={team}
+      value={form[field]}
+      max={max}
+      won={won}
+      disabled={disabled}
+      onStep={(dir) => onChange((old) => ({ ...old, [field]: Math.max(0, Math.min(max, old[field] + dir)) }))}
+    />
   );
 
   return (

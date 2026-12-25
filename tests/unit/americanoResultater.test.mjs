@@ -108,11 +108,26 @@ test('stilling og kampe bruger ligaens tabel og resultattavle', () => {
   assert.match(parts, /liga-detalje\.css/);
 });
 
-test('point trykkes ind på tal-knapper, uden tastatur, og det andet hold regnes ud', () => {
+test('man skriver point for det ene hold, og det andet udfyldes, uden 25 tal-knapper (ejeren 26. dec. 2026)', () => {
   const parts = read('src/features/americano/AmericanoScoreParts.tsx');
-  assert.match(parts, /Array\.from\(\{ length: pointsPerMatch \+ 1 \}/, 'alle tal fra 0 til kampens point');
-  assert.match(parts, /side === 0 \? \[value, pointsPerMatch - value\] : \[pointsPerMatch - value, value\]/);
-  assert.doesNotMatch(parts, /<input/);
+  assert.match(parts, /return index === 0 \? \[mine, pointsPerMatch - mine\] : \[pointsPerMatch - mine, mine\]/);
+  assert.match(parts, /<ScoreRow[\s\S]*?hold[\s\S]*?onStep=[\s\S]*?onType=/, 'plus og minus, hold nede, eller tast tallet');
+  assert.doesNotMatch(parts, /length: pointsPerMatch \+ 1/);
+  assert.doesNotMatch(read('src/styles/americano-resultater.css'), /pm-ar-pad/);
+  // Tallene på midten er kun et sted at starte, så rører man dem ikke, spørger appen først.
+  assert.match(parts, /if \(!saved && !touched && !\(await ask\(/);
+});
+
+test('opretteren kan lukke turneringen uden resultat, og så forsvinder den fra listerne', () => {
+  const tools = read('src/features/americano/AmericanoHostTools.tsx');
+  assert.match(tools, /closeAmericano\(supabase, tournament\.id\)/);
+  assert.doesNotMatch(tools, /if \(allPlayed[^)]*\) return null/, 'også når alle runder er spillet');
+  assert.match(read('src/features/americano/AmericanoTab.tsx'), /t\.status !== 'cancelled'\) byId\.set/);
+  assert.match(read('src/dashboard/HomeTab.jsx'), /\.in\('americano_tournaments\.status', \['registration', 'playing'\]\)/);
+  assert.match(read('src/lib/mineKampeOtherFormats.js'), /\.neq\('americano_tournaments\.status', 'cancelled'\)/);
+  const sql = read('supabase/sql/americano_uden_resultat.sql');
+  assert.match(sql, /ap\.user_id = p_user_id AND t\.status <> 'cancelled'/, 'sejre og nederlag tæller ikke');
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.close_americano_without_result\(uuid\) FROM PUBLIC, anon/);
 });
 
 test('Mexicano laver én runde ad gangen, så siden viser det planlagte antal runder', () => {

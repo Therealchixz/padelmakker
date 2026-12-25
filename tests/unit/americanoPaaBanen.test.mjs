@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { shortNames } from '../../src/lib/americanoPlayers.js';
 import {
-  benchText, courtsText, endEarlyQuestion, planAfterStop, reportAmericanoScore, startAmericano, stopAmericanoPlayer, totalRounds,
+  benchText, closeAmericano, courtsText, endEarlyQuestion, planAfterStop, reportAmericanoScore, startAmericano, stopAmericanoPlayer, totalRounds,
 } from '../../src/lib/americanoRun.js';
 import { americanoPlan } from '../../src/lib/americanoRoundRobinSchedule.ts';
 import { isStartDay } from '../../src/lib/americanoStart.js';
@@ -158,4 +158,11 @@ test('mærket øverst viser samme runde som kampene, og siden viser aldrig 0 spi
   const tab = readFileSync('src/features/americano/AmericanoTab.tsx', 'utf8');
   assert.match(tab, /onRound=\{\(round\) => setOpenedRound\(\{ id: t\.id, round \}\)\}/);
   assert.match(tab, /\{embedDetailId && !detailReady \? \(/);
+});
+
+test('luk uden resultat: ét kald til databasen, og er den allerede slut, får man det at vide', async () => {
+  const db = client({});
+  await closeAmericano(db, 't');
+  assert.deepEqual(db.calls, [['close_americano_without_result', { p_tournament_id: 't' }]]);
+  await assert.rejects(closeAmericano(client({ answer: { success: false, error: 'tournament_completed' } }), 't'), /allerede afsluttet/);
 });

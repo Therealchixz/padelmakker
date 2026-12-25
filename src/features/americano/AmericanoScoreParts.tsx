@@ -9,6 +9,8 @@ import '../../styles/score-h.css'
 import '../../styles/americano-resultater.css'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
+import { ScoreRow } from '../../components/ScoreRow'
+import { useConfirm } from '../../lib/ConfirmDialogProvider'
 import { shortNames } from '../../lib/americanoPlayers.js'
 import { americanoMatchScore, americanoRounds, pointsPerGameText } from '../../lib/americanoStandings.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
@@ -300,9 +302,10 @@ export function AmericanoMyMatch({
 }
 
 /**
- * Indtast eller ret en kamps point. Man trykker på det tal, det ene hold fik, og det andet holds
- * regnes ud med det samme, fordi de to altid giver kampens point tilsammen. Tallene ligger klar som
- * knapper, så man ikke skal have tastaturet frem midt på banen (som i Padel Fast og PadelMix).
+ * Indtast eller ret en kamps point (ejeren 26. dec. 2026: 25 tal-knapper "fylder meget"). Samme
+ * plus og minus som et sæt i 2v2, og de to hold hænger sammen, fordi de altid giver kampens point
+ * tilsammen: skriver man det ene, udfylder appen det andet. Man starter på midten og rykker derfra
+ * med plus og minus (holder man knappen nede, løber tallet), eller man taster tallet.
  */
 export function AmericanoScoreModal({
   match,
@@ -326,70 +329,78 @@ export function AmericanoScoreModal({
   onSave: (a: number, b: number) => void
   onClose: () => void
 }) {
+  const ask = useConfirm()
   const saved = americanoMatchScore(match, pointsPerMatch) as [number, number] | null
+  const [points, setPoints] = useState<[number, number]>(saved ?? [pointsPerMatch / 2, pointsPerMatch / 2])
+  const [touched, setTouched] = useState(false)
+  const short = useMemo(() => shortNames([...people.values()]), [people])
   const teams = matchTeams(match)
   const order = teams[1].includes(myId ?? '') ? [1, 0] : [0, 1]
-  const [points, setPoints] = useState<[number, number] | null>(saved)
-  const [side, setSide] = useState(order[0])
-  const [error, setError] = useState('')
-  const label = (index: number) => pairLabel(teams[index], people, myId)
+  const shown = `${points[order[0]]}–${points[order[1]]}`
 
-  const pick = (value: number) => {
-    setPoints(side === 0 ? [value, pointsPerMatch - value] : [pointsPerMatch - value, value])
-    setError('')
+  /** Holdets nye tal. Det andet hold får resten. */
+  const change = (index: number, next: (old: number) => number) => {
+    setTouched(true)
+    setPoints((old) => {
+      const mine = Math.max(0, Math.min(pointsPerMatch, next(old[index])))
+      return index === 0 ? [mine, pointsPerMatch - mine] : [pointsPerMatch - mine, mine]
+    })
   }
 
-  const save = () => {
-    if (!points) return setError('Tryk på det tal, holdet fik.')
+  const save = async () => {
+    // Tallene står på midten fra start. Har man ikke rørt dem, var det måske bare et tryk for hurtigt.
+    if (!saved && !touched && !(await ask({
+      title: `Endte kampen ${shown}?`,
+      confirmLabel: `Ja, gem ${shown}`,
+      cancelLabel: 'Nej, ret tallene',
+    }))) return
     onSave(points[0], points[1])
   }
 
-  const place = [`Runde ${match.round_number}`, multiCourt ? `Bane ${match.court_index + 1}` : '', `${pointsPerMatch} point`]
-    .filter(Boolean)
-    .join(' · ')
-  const title = saved ? 'Ret resultat' : 'Indtast resultat'
+  const requestClose = async () => {
+    const unsaved = touched && (saved == null || points[0] !== saved[0])
+    if (unsaved && !(await ask({
+      title: 'Resultatet er ikke gemt',
+      description: 'Lukker du nu, skal pointene skrives igen.',
+      confirmLabel: 'Luk alligevel',
+      cancelLabel: 'Bliv her',
+    }))) return
+    onClose()
+  }
 
   return (
-    <AppModal open onClose={busy ? undefined : onClose} title={title} showClose={!busy} maxWidth={440}>
-      <form
-        className="pm-vindue pm-score"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save()
-        }}
-      >
-        <p className="pm-vindue-lead">{place}</p>
-        <div className="pm-ar-score" role="group" aria-label="Hvilket hold trykker du point ind for?">
-          {order.map((index) => {
-            const won = points != null && points[index] > points[1 - index]
-            return (
-              <button
-                key={index}
-                type="button"
-                className={`pm-ar-score-side${won ? ' is-won' : ''}`}
-                aria-pressed={side === index}
-                aria-label={`${label(index)}, ${points ? `${points[index]} point` : 'ingen point endnu'}`}
-                onClick={() => setSide(index)}
-              >
-                <span className="pm-score-team pm-ar-score-team">{label(index)}</span>
-                <b aria-hidden>{points ? points[index] : '–'}</b>
-              </button>
-            )
-          })}
-        </div>
-        <div className="pm-ar-pad" role="group" aria-label={`Point til ${label(side)}`}>
-          {Array.from({ length: pointsPerMatch + 1 }, (_, value) => (
-            <button key={value} type="button" aria-pressed={points?.[side] === value} onClick={() => pick(value)}>
-              {value}
-            </button>
+    <AppModal
+      open
+      onClose={busy ? undefined : () => void requestClose()}
+      title={saved ? 'Ret resultat' : 'Indtast resultat'}
+      showClose={!busy}
+      maxWidth={440}
+    >
+      <div className="pm-vindue pm-score">
+        <section className={`pm-score-set pm-ar-score${saved || touched ? '' : ' is-new'}`} aria-label={`Runde ${match.round_number}`}>
+          <header className="pm-score-set-head">
+            <h3>Runde {match.round_number}</h3>
+            {multiCourt ? <span>Bane {match.court_index + 1}</span> : null}
+          </header>
+          {order.map((index) => (
+            <ScoreRow
+              key={index}
+              team={pairLabel(teams[index], people, myId, short)}
+              value={points[index]}
+              max={pointsPerMatch}
+              won={points[index] > points[1 - index]}
+              disabled={busy}
+              hold
+              onStep={(dir) => change(index, (old) => old + dir)}
+              onType={(value) => change(index, () => value)}
+            />
           ))}
-        </div>
-        {(error || problem) && !busy ? <p className="pm-score-msg pm-score-msg--error" role="alert">{error || problem}</p> : null}
-        <div className="pm-score-actions pm-ar-score-actions">
-          <button type="button" className="pm-score-cancel" onClick={onClose} disabled={busy}>Annuller</button>
-          <button type="submit" className="pm-score-send" aria-disabled={!points} disabled={busy}>{busy ? 'Gemmer…' : 'Gem'}</button>
-        </div>
-      </form>
+          {problem && !busy ? <p className="pm-score-msg pm-score-msg--error" role="alert">{problem}</p> : null}
+          <button type="button" className="pm-knap pm-knap--lime pm-ar-gem" disabled={busy} onClick={() => void save()}>
+            {busy ? 'Gemmer…' : `Gem ${shown}`}
+          </button>
+        </section>
+      </div>
     </AppModal>
   )
 }

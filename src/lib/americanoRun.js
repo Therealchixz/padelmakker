@@ -155,6 +155,13 @@ export const reportAmericanoScore = (client, matchId, a, b) =>
 export const completeAmericano = (client, tournamentId, early = false) =>
   call(client, 'complete_americano_tournament', { p_tournament_id: tournamentId, ...(early ? { p_early: true } : {}) }, 'Turneringen blev ikke afsluttet. Prøv igen.');
 
+/**
+ * Luk uden resultat: turneringen tæller ikke med nogen steder. Kun opretteren.
+ * @param {{ rpc: Function }} client @param {string} tournamentId
+ */
+export const closeAmericano = (client, tournamentId) =>
+  call(client, 'close_americano_without_result', { p_tournament_id: tournamentId }, 'Turneringen blev ikke lukket. Prøv igen.');
+
 const EARLY_ELO_ROUNDS = 3;
 
 /**
