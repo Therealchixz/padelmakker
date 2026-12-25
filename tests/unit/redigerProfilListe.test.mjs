@@ -34,7 +34,7 @@ test('et vindue med noget, der ikke er gemt, spørger, før det lukker', () => {
   assert.match(list, /title: 'Vil du lukke uden at gemme\?'/);
   assert.match(list, /if \(busy \|\| asking\.current\) return;/);
   assert.match(page, /<AnswerWindow /);
-  assert.match(page, /<AnswerSheet /);
+  assert.match(read('src/components/WhenSheet.jsx'), /<AnswerSheet /);
 });
 
 test('et nyt svar sender ikke de gamle konto-oplysninger med', () => {
@@ -48,8 +48,10 @@ test('et dobbelttryk lukker ikke arket igen og rammer ikke det bagved', () => {
 });
 
 test('manglende region åbner listen med regioner med det samme', () => {
-  assert.match(read('src/dashboard/ProfilTab.jsx'), /openEdit\('region'\)/);
-  assert.match(page, /useState\(\(\) => location\.state\?\.open \|\| ''\)/);
+  const tab = read('src/dashboard/ProfilTab.jsx');
+  assert.match(tab, /setRegionOpen\(true\)/);
+  assert.match(tab, /updateProfile\(buildRegionPatch\(user, area\)\)/);
+  assert.match(tab, /<ChoiceSheet\s*open=\{regionOpen\}/);
 });
 
 test('tider og dage som korte svar', () => {

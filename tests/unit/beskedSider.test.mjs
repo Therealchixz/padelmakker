@@ -87,3 +87,19 @@ test('den faste toplinje har hele pixels, så iPhone ikke tegner en sort streg u
   const rule = /\.pm-subpage-head-title \{([^}]*)\}/.exec(css)[1];
   assert.match(rule, /line-height: \d+px;/);
 });
+
+// Ejeren 25. dec. 2026: "så åbner den et nyt vindue men blinker og opdatere 2 gange". Siden gled ind,
+// mens arket kom op, og den hentede siden viste først en forkert overskrift.
+test('et svar åbner dér, hvor man står, aldrig ved at skifte side', () => {
+  for (const p of ['MakkerSearchFilterPage', 'MatchSearchFilterPage', 'ProfileEditPage', 'ProfilTab']) {
+    assert.doesNotMatch(read(`src/dashboard/${p}.jsx`), /state: \{ edit: true, open|state\?\.open/, p);
+  }
+  assert.match(read('src/dashboard/ProfileEditPage.jsx'), /<WhenSheet availability=\{form\.availability\}/);
+});
+
+test('Rediger profil har sin egen toplinje, også mens siden hentes', () => {
+  const dash = read('src/dashboard/DashboardPage.jsx');
+  assert.match(dash, /EDIT_PROFILE_SKELETON = \{ title: 'Rediger profil', back: true, showMessages: false, showBell: false \}/);
+  assert.match(dash, /tab === 'profil' && location\.state\?\.edit \? EDIT_PROFILE_SKELETON/);
+  assert.match(read('src/dashboard/ProfileEditPage.jsx'), /<ScreenHeader title="Rediger profil" back showBell=\{false\} showMessages=\{false\} \/>/);
+});

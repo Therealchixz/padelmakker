@@ -80,7 +80,9 @@ test('teksten i makkerfiltret', () => {
 test('filtrene spørger ikke selv; profilen gemmer tiderne i filtrene; appen gør gamle profiler ens', async () => {
   const makker = await src('src/dashboard/MakkerSearchFilterPage.jsx');
   assert.match(makker, /<AnswerGroup title="Fra din profil">\s*<AnswerRow\s*label="Du kan spille"\s*value=\{sharedAvailabilityLabel\(user\)\}/);
-  assert.match(makker, /navigate\('\/dashboard\/profil', \{ state: \{ edit: true, open: 'tider' \} \}\)/);
+  // Samme ark som på Rediger profil, og svaret gemmes i profilen og begge filtre.
+  assert.match(makker, /<WhenSheet availability=\{shared\.availability\} days=\{shared\.days\} save=\{saveWhen\}/);
+  assert.match(makker, /\.\.\.buildSharedAvailabilityPatch\(user, \{ availability, days \}\),\s*availability,\s*available_days: days,/);
   assert.doesNotMatch(makker, /toggleAvailability|toggleDay/);
   const kamp = await src('src/dashboard/MatchSearchFilterPage.jsx');
   assert.doesNotMatch(kamp, /Hvornår søger du kamp|Ugedage|toggleAvailability|toggleDay/);

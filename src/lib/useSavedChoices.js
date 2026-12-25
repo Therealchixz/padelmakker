@@ -37,14 +37,15 @@ export function createChoiceQueue(onChange) {
  * "Besked om nye makkere" og "Besked om nye kampe"). Skærmen viser det nye valg straks.
  *
  * @param {object} stored det, der er gemt
- * @param {(prefs: object) => Promise<unknown>} write
- * @returns {{ prefs: object, save: (values: object) => Promise<void> }}
+ * @param {(prefs: object, extra: object) => Promise<unknown>} write `extra`: andet, der gemmes
+ *   sammen med netop dette valg (fx selve profilens svar)
+ * @returns {{ prefs: object, save: (values: object, extra?: object) => Promise<void> }}
  */
 export function useSavedChoices(stored, write) {
   const [chosen, setChosen] = useState({});
   const [queue] = useState(() => createChoiceQueue(setChosen));
   return {
     prefs: { ...stored, ...chosen },
-    save: (values) => queue.save(values, (all) => write({ ...stored, ...all })),
+    save: (values, extra = {}) => queue.save(values, (all) => write({ ...stored, ...all }, extra)),
   };
 }

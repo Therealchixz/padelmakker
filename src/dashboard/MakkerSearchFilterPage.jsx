@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import { useSavedChoices } from '../lib/useSavedChoices';
@@ -8,7 +8,7 @@ import { INTENTS, PLAY_STYLES } from '../lib/platformConstants';
 import { normalizeMakkerSearchPrefs, buildProfilePatchFromMakkerSearchPrefs, resolveMakkerFilterLevel } from '../lib/makkerSearchFilterUtils';
 import { makkerFilterLevelBounds } from '../lib/makkerFilterMatch';
 import { isMakkerNotifyOn } from '../lib/activeSeeking';
-import { resolveSharedAvailability, sharedAvailabilityLabel, slotsForFilter } from '../lib/sharedAvailability';
+import { buildSharedAvailabilityPatch, resolveSharedAvailability, sharedAvailabilityLabel, slotsForFilter } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel, formatPlaytomicLevelRange, profilePlaytomicLevel } from '../lib/padelLevelUtils';
 import { filterReturnFromState } from '../lib/filterReturnNavigation';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -17,6 +17,7 @@ import { ChoiceSheet } from '../components/ChoiceSheet';
 import { ChipGroup } from '../components/ChipGroup';
 import { LevelRangeSlider } from '../components/LevelRangeSlider';
 import { ToggleSwitch } from '../components/ToggleSwitch';
+import { WhenSheet } from '../components/WhenSheet';
 
 const REGION_OPTIONS = APP_REGIONS.map((r) => ({ value: r, label: r }));
 const SIDE_OPTIONS = [
@@ -88,7 +89,6 @@ function IntentSheet({ prefs, save, onClose }) {
  * samme. Valgene ændrer ikke listen på Find makker; det gør kun "Filter" dér.
  */
 export function MakkerSearchFilterPage({ user, showToast }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const ask = useConfirm();
   const { updateProfile } = useAuth();
@@ -99,12 +99,12 @@ export function MakkerSearchFilterPage({ user, showToast }) {
   const stored = {
     ...normalizeMakkerSearchPrefs(user.makker_search_prefs, user),
     notify: isMakkerNotifyOn(user),
-    // Spørges kun i profilen (ejeren 16. dec. 2026): beskederne bruger profilens svar.
+    // Profilens svar (ejeren 16. dec. 2026): beskederne har ikke deres eget.
     availability: slotsForFilter(shared.availability),
     days: shared.days,
   };
-  const { prefs, save } = useSavedChoices(stored, async (next) => {
-    await updateProfile(buildProfilePatchFromMakkerSearchPrefs(next, user));
+  const { prefs, save } = useSavedChoices(stored, async (next, extra) => {
+    await updateProfile({ ...extra, ...buildProfilePatchFromMakkerSearchPrefs(next, user) });
     showToast('Gemt', 'success');
   });
   /** Et svar valgt fra en liste: arket er allerede lukket, så en fejl vises som besked. */
@@ -115,6 +115,13 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       showToast(SAVE_FAILED, 'error');
     });
   };
+
+  /** Svaret hører til profilen og gælder også kampfiltret, præcis som når det gemmes på Rediger profil. */
+  const saveWhen = (availability, days) => save({ availability: slotsForFilter(availability), days }, {
+    ...buildSharedAvailabilityPatch(user, { availability, days }),
+    availability,
+    available_days: days,
+  });
 
   const region = canonicalAppRegion(prefs.region);
   const ownLevel = resolveMakkerFilterLevel(prefs, user);
@@ -158,11 +165,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
       </AnswerGroup>
 
       <AnswerGroup title="Fra din profil">
-        <AnswerRow
-          label="Du kan spille"
-          value={sharedAvailabilityLabel(user)}
-          onClick={() => navigate('/dashboard/profil', { state: { edit: true, open: 'tider' } })}
-        />
+        <AnswerRow label="Du kan spille" value={sharedAvailabilityLabel(user)} onClick={() => setOpen('tider')} />
       </AnswerGroup>
 
       {isStandard ? null : (
@@ -196,6 +199,7 @@ export function MakkerSearchFilterPage({ user, showToast }) {
         onClose={close}
       />
       {open === 'soeger' ? <IntentSheet prefs={prefs} save={save} onClose={close} /> : null}
+      {open === 'tider' ? <WhenSheet availability={shared.availability} days={shared.days} save={saveWhen} onClose={close} /> : null}
     </div>
   );
 }
