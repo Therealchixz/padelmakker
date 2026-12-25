@@ -5,6 +5,7 @@
  * resultatet er skrevet (højst to uger). De første to dage står den øverst, derefter efter de
  * kampe, der kommer. En kamp, hvor tiden gik, uden at I blev fire, er ikke "din næste kamp".
  */
+import { liveSetsOf } from './liveSets.js';
 import { matchEndMs, matchPlayerActions, mayStillPlay } from './matchLifecycle.js';
 import { copenhagenTodayYmd } from './matchDisplayUtils.js';
 
@@ -35,7 +36,8 @@ export function homeMatchStep(match, now = Date.now()) {
     if (hasResult) return null;
     if (over) {
       return {
-        label: 'Tast resultat',
+        // Har de gemt sæt undervejs, mangler de kun at afslutte kampen.
+        label: liveSetsOf(match).length > 0 ? 'Afslut kampen' : 'Tast resultat',
         kicker: mayStillPlay(match, now) ? 'Spiller I stadig?' : 'Mangler resultat',
         late: String(match?.date || '') < homeFromYmd(FIRST_DAYS, now),
       };

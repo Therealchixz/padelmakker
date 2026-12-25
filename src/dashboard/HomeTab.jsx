@@ -100,7 +100,7 @@ async function fetchHomeUpcomingItems(userId) {
   const today = copenhagenTodayYmd();
   const [mRes, amRes, ltRes] = await Promise.all([
     supabase.from('match_players')
-      .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range, match_results(id))')
+      .select('matches!inner(id, date, time, time_end, court_name, status, current_players, max_players, level_range, live_sets, match_results(id))')
       .eq('user_id', userId)
       .gte('matches.date', homeFromYmd())
       .in('matches.status', ['open', 'full', 'in_progress'])

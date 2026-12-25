@@ -48,7 +48,7 @@ test('danske ord i stedet for engelske og blandede', () => {
   const kampe = read('src/dashboard/KampeTab.jsx');
   assert.doesNotMatch(kampe, /Creator-værktøjer|Indrapportér resultat/);
   assert.match(kampe, /"Opretter-værktøjer"/);
-  assert.match(kampe, /label: "Indtast resultat"/);
+  assert.match(kampe, /"Indtast resultat"/);
   const profil = read('src/dashboard/ProfilTab.jsx');
   assert.doesNotMatch(profil, /Performance ·|Sejrsstreak|2v2-ranking|Handlinger ·/);
   assert.doesNotMatch(read('src/dashboard/LigaDetailSheet.jsx'), />W-L</);

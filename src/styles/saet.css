@@ -1,0 +1,35 @@
+/* 2v2 sæt for sæt (ejeren 25. dec. 2026): gemte sæt med flueben, det næste sæt med sin egen
+   "Gem"-knap, og "Afslut kampen" nederst. Kortene er de samme som i score-h.css. */
+.pm-saet {
+  background: var(--pm-surface); border: 1px solid var(--pm-border); border-radius: var(--pm-radius-lg);
+  padding: 12px 16px; margin-bottom: 10px;
+}
+.pm-saet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.pm-saet-head h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.pm-saet-ok { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 7px; border-radius: var(--pm-radius-pill); background: var(--pm-green-bg); color: var(--pm-green); font-size: 13px; font-weight: 700; line-height: 1.38; }
+.pm-saet-ok svg { flex-shrink: 0; }
+.pm-saet-ret { margin-left: auto; padding: 4px 2px; border: 0; background: none; color: var(--pm-accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pm-saet-ret:disabled { color: var(--pm-text-light); cursor: default; }
+.pm-saet-row { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--pm-text-mid); }
+.pm-saet-row > span { flex: 1; min-width: 0; padding: 3px 0; overflow-wrap: anywhere; }
+.pm-saet-row > b { position: relative; min-width: 24px; text-align: center; font-family: var(--pm-font-brand); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.pm-saet-row > b sup { position: absolute; top: -2px; left: calc(50% + 9px); font-family: var(--pm-font); font-size: 12px; letter-spacing: 0; line-height: 1; }
+.pm-saet-row--won { color: var(--pm-text); font-weight: 700; }
+.pm-saet-row--won > b { font-weight: 800; }
+
+.pm-saet-gem { width: 100%; margin: 12px 0 4px; }
+.pm-saet-gem[aria-disabled="true"] { opacity: 0.5; }
+.pm-saet-under { display: flex; justify-content: center; gap: 8px; }
+.pm-saet-under .pm-knap { min-height: 44px; font-size: 15px; }
+.pm-knap.pm-saet-slet { color: var(--pm-red); }
+.pm-saet-fejl { margin: 0 0 12px; }
+.pm-saet-afslut { width: 100%; margin-top: 4px; }
+.pm-saet-uden { width: 100%; margin-top: 6px; }
+/* Fri af vinduets luk-kryds. */
+.pm-saet-slut .pm-tavle { margin-top: 10px; }
+.pm-saet-top { margin-top: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pm-saet { animation: pm-saet-ind 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  @keyframes pm-saet-ind { from { opacity: 0; transform: translateY(-6px); } }
+}

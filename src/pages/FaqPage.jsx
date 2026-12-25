@@ -101,9 +101,20 @@ export function FaqPage() {
           </p>
         </Q>
 
+        <Q title="Hvordan skriver vi stillingen ind, mens vi spiller?">
+          <p>
+            Åbn kampen, og tryk <strong>Skriv sæt 1</strong>, når det første sæt er slut. Tryk <strong>Gem sæt 1</strong>. Så
+            får sættet et flueben, og det næste sæt kommer frem. Alle fire kan gøre det, og alle fire kan se stillingen.
+          </p>
+          <p>
+            Er I færdige, så tryk <strong>Afslut kampen</strong>. Her ser du, hvem der har vundet, før du sender resultatet.
+            Skal kampen ikke tælle, fx fordi en blev skadet, så vælg <strong>Luk kampen uden resultat</strong>.
+          </p>
+        </Q>
+
         <Q title="Hvordan bekræftes et kampresultat?">
           <p>
-            Når resultatet er indtastet, skal modstanderholdet bekræfte det, før ELO opdateres. Det holder ranglisten fair og
+            Når resultatet er sendt, skal modstanderholdet bekræfte det, før ELO opdateres. Det holder ranglisten fair og
             fanger tastefejl.
           </p>
         </Q>

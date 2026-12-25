@@ -159,8 +159,8 @@ test('kampsiden siger, hvad der skal ske nu', () => {
   assert.match(note({}, '10:00'), /"Start kamp" kommer her en time før/);
   assert.match(note({}, '17:30'), /Tryk, når I går i gang/);
   // Tiden er gået, men de kan sagtens spille videre (ejeren 25. dec. 2026).
-  assert.equal(note({}, '20:00'), 'Spiller I stadig? Tast resultatet, når I er færdige.');
-  assert.equal(note({ status: 'in_progress' }, '21:00'), 'Spiller I stadig? Tast resultatet, når I er færdige.');
+  assert.equal(note({}, '20:00'), 'Spiller I stadig? Afslut kampen, når I er færdige.');
+  assert.equal(note({ status: 'in_progress' }, '21:00'), 'Spiller I stadig? Afslut kampen, når I er færdige.');
   assert.match(note({ status: 'in_progress' }, '22:00'), /^Hvem vandt\? Nåede I ikke at spille færdig/);
   assert.equal(note({ joined: false }, '10:00'), '');
 });
@@ -179,7 +179,7 @@ test('appen: alle fire kan starte og lukke kampen, og resultatet starter en glem
   const tab = read('src/dashboard/KampeTab.jsx');
   assert.match(tab, /label: "Start kamp",\s+onClick: \(\) => void startMyMatch\(m\.id\)/);
   assert.match(tab, /\["open", "full"\]\.includes\(getStatus\(match\)\)\) await rpcStartMatch\(matchId\);/);
-  assert.match(read('src/components/kampe/MatchDetailActionCard.jsx'), /Kampen blev ikke spillet/);
+  assert.match(read('src/components/kampe/MatchDetailActionCard.jsx'), /Luk kampen uden resultat/);
 });
 
 test('databasen: ingen kamp går i gang af sig selv, og en fuld kamp aflyses ikke for tidligt', () => {

@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { isDecided, liveSetsOf } from './liveSets.js';
 
 const ZONE = 'Europe/Copenhagen';
 const MINUTE = 60_000;
@@ -54,9 +55,9 @@ function isWaitingStatus(status) {
  * Hvad kan en spiller gøre ved kampen lige nu? (ejeren 22. dec. 2026)
  *
  *  - start: "Start kamp", for alle fire, fra en time før og til kampen er slut
- *  - result: "Indtast resultat", når kampen er startet, eller når den er slut, også selvom
+ *  - result: gem sæt og afslut kampen, når den er startet, eller når den er slut, også selvom
  *    ingen huskede at starte den
- *  - notPlayed: "Kampen blev ikke spillet", fra starttidspunktet og til der er et resultat
+ *  - notPlayed: "Luk kampen uden resultat", fra starttidspunktet og til der er et resultat
  */
 export function matchPlayerActions({ match, status, joined, isFull, hasResult = false }, now = Date.now()) {
   const none = { start: false, result: false, notPlayed: false };
@@ -84,12 +85,15 @@ export function matchNextStepNote({ match, status, joined, left, isFull, hasResu
       : `I mangler ${spillere}. Del linket, så I bliver fire.`;
   }
   const can = matchPlayerActions({ match, status, joined, isFull }, now);
+  const sets = liveSetsOf(match);
+  if (can.result && isDecided(sets)) return 'Kampen er afgjort. Afslut den, så resultatet bliver sendt.';
   if (can.result && isMatchOver(match, now)) {
-    return mayStillPlay(match, now)
-      ? 'Spiller I stadig? Tast resultatet, når I er færdige.'
-      : 'Hvem vandt? Nåede I ikke at spille færdig, så tast, hvor langt I kom.';
+    if (mayStillPlay(match, now)) return 'Spiller I stadig? Afslut kampen, når I er færdige.';
+    return sets.length > 0
+      ? 'Afslut kampen, så resultatet tæller med.'
+      : 'Hvem vandt? Nåede I ikke at spille færdig, så skriv, hvor langt I kom.';
   }
-  if (status === 'in_progress') return 'Kampen er i gang. Tast resultatet, når I er færdige.';
+  if (status === 'in_progress') return 'Kampen er i gang. Gem hvert sæt, når det er slut.';
   if (can.start) return 'I er fire. Tryk, når I går i gang. Alle fire kan gøre det.';
   if (isWaitingStatus(status) && isFull) {
     return 'I er fire. Knappen "Start kamp" kommer her en time før kampen.';

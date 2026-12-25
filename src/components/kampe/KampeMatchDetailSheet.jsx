@@ -8,6 +8,7 @@ import { useSheet } from '../../lib/useSheet';
 import { MatchResultStrip } from '../MatchResultStrip';
 import { MatchCompletedDetail } from './MatchCompletedDetail';
 import { MatchCourtView } from './MatchCourtView';
+import { ResultatTavle } from './ResultatTavle';
 import { EventDetailHero } from './EventDetailHero';
 import { MatchPhotosSection } from './MatchPhotosSection';
 import { teamSlotsBySide } from '../../lib/matchPlayerCourtSide';
@@ -34,6 +35,10 @@ export function KampeMatchDetailSheet({
   myTeam = null,
   description,
   primaryAction,
+  /** Knappen ved siden af hovedknappen: "Afslut kampen", mens der spilles. */
+  secondAction = null,
+  /** Stillingen, mens der spilles: { team1, team2, sets } (de sæt, der er gemt). */
+  liveScore = null,
   nextStepNote = '',
   joinRequestsPanel = null,
   managePanel = null,
@@ -96,6 +101,19 @@ export function KampeMatchDetailSheet({
   const [t2Left, t2Right] = teamSlotsBySide(teamStats?.t2).map((x) => courtPlayer(x.player));
   const courtPlayers = [t1Left, t1Right, t2Right, t2Left];
 
+  const primaryButton = primaryAction ? (
+    <button
+      type="button"
+      // Hovedhandlingen er lime med moerk tekst (H-designet); sekundaere beholder den rolige knap.
+      className={primaryAction.variant !== 'secondary' ? 'pm-kampe-v2-detail-primary pm-kd-primary' : 'pm-kampe-v2-detail-primary'}
+      style={primaryAction.variant !== 'secondary' ? undefined : btn(false, { size: 'md', fontWeight: 600 })}
+      onClick={primaryAction.onClick}
+      disabled={primaryAction.disabled}
+    >
+      {primaryAction.label}
+    </button>
+  ) : null;
+
   const detailBody = (
     <>
       <EventDetailHero
@@ -136,6 +154,13 @@ export function KampeMatchDetailSheet({
           currentUserId={currentUserId}
           profilesById={profilesById}
         />
+      ) : null}
+
+      {liveScore ? (
+        <>
+          <div className="pm-kd-section-h"><h3>Stillingen</h3></div>
+          <ResultatTavle team1={liveScore.team1} team2={liveScore.team2} sets={liveScore.sets} />
+        </>
       ) : null}
 
       <MatchCourtView
@@ -185,18 +210,14 @@ export function KampeMatchDetailSheet({
 
       {nextStepNote ? <p className="pm-kd-next-step">{nextStepNote}</p> : null}
 
-      {primaryAction ? (
-        <button
-          type="button"
-          // Hovedhandlingen er lime med moerk tekst (H-designet); sekundaere beholder den rolige knap.
-          className={primaryAction.variant !== 'secondary' ? 'pm-kampe-v2-detail-primary pm-kd-primary' : 'pm-kampe-v2-detail-primary'}
-          style={primaryAction.variant !== 'secondary' ? undefined : btn(false, { size: 'md', fontWeight: 600 })}
-          onClick={primaryAction.onClick}
-          disabled={primaryAction.disabled}
-        >
-          {primaryAction.label}
-        </button>
-      ) : null}
+      {primaryButton && secondAction ? (
+        <div className="pm-kd-answer">
+          <button type="button" className="pm-kd-second" onClick={secondAction.onClick} disabled={secondAction.disabled}>
+            {secondAction.label}
+          </button>
+          {primaryButton}
+        </div>
+      ) : primaryButton}
 
       {invitePanel}
 

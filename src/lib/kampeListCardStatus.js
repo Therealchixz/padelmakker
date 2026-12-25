@@ -1,3 +1,4 @@
+import { isDecided, liveScoreText, liveSetsOf, nextSetLabel } from './liveSets.js';
 import { isMatchOver, mayStillPlay } from './matchLifecycle.js';
 
 /** Ordet på en kamp, der er startet eller skulle være det: null = i gang, ellers spillet uden (bekræftet) resultat. */
@@ -6,6 +7,16 @@ export function startedMatchLabel({ match, hasResult = false, joined = false }, 
   if (!isMatchOver(match, now)) return null;
   if (!mayStillPlay(match, now)) return 'Mangler resultat';
   return joined ? 'Spiller I stadig?' : null;
+}
+
+/** Banneret øverst i Mine kampe, når ens kamp mangler et resultat. `when`: "i dag", "i går" … */
+export function resultBannerTitle({ match, when, team = null }, now = Date.now()) {
+  const sets = liveSetsOf(match);
+  if (isDecided(sets)) return `Afslut kampen fra ${when}`;
+  const score = liveScoreText(match, team);
+  if (!isMatchOver(match, now)) return score ? `Det står ${score}. ${nextSetLabel(match)}` : 'Kampen er i gang. Skriv sæt 1';
+  if (mayStillPlay(match, now)) return score ? `Spiller I stadig? Det står ${score}` : 'Spiller I stadig? Indtast resultatet';
+  return score ? `Afslut kampen fra ${when}` : `Indtast resultatet fra ${when}`;
 }
 
 export function getKampeDetailStatusBadge({

@@ -1114,7 +1114,7 @@
 
 /* Er du med? Begge svar følger med ned, så man ikke skal lede efter det ene. */
 .pm-kd-answer { display: flex; gap: 8px; margin-bottom: 14px; }
-.pm-kampe-v2-detail-page .pm-kd-answer > .pm-kd-primary { position: static; }
+.pm-kampe-v2-detail-page .pm-kd-answer > .pm-kd-primary { position: static; margin: 0; }
 .pm-kd-second {
   flex-shrink: 0;
   min-height: 56px;
