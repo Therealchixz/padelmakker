@@ -332,9 +332,9 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
             ) : null}
             <ul className="pm-hvem-list">
               <SpillerRaekke player={{ name: displayName, user_id: userId, avatar }} note="Dig" />
-              {form.people.map((p) => (
+              {form.people.map((p, i) => (
                 <SpillerRaekke
-                  key={p.user_id || p.name}
+                  key={p.user_id || `${p.name}-${i}`}
                   player={p}
                   onRemove={() => change({ people: form.people.filter((x) => x !== p) })}
                 />

@@ -116,6 +116,10 @@ test('to med samme fornavn kan kendes fra hinanden', () => {
   assert.deepEqual(names('Morten Krogh', 'Morten Sand', 'Emma Holm'), ['Morten K.', 'Morten S.', 'Emma']);
   assert.deepEqual(names('Morten Krogh', 'morten Kaas', 'Bo'), ['Morten Krogh', 'morten Kaas', 'Bo']);
   assert.deepEqual(names('Morten', 'Morten Sand'), ['Morten', 'Morten S.']);
+  // To, der hedder helt det samme, har et tal bagefter (tellApart).
+  assert.deepEqual(names('Sofie Krogh 1', 'Sofie Krogh 2', 'Emma Holm'), ['Sofie K. 1', 'Sofie K. 2', 'Emma']);
+  assert.deepEqual(names('Sofie Krogh 1', 'Sofie Krogh 2', 'Sofie Kaas'), ['Sofie Krogh 1', 'Sofie Krogh 2', 'Sofie Kaas']);
+  assert.deepEqual(names('Morten 1', 'Morten 2', 'Morten Sand'), ['Morten 1', 'Morten 2', 'Morten S.']);
   const [first] = matches(ids(6), 6, 0);
   const over = ids(6).filter((id) => !seats(first).includes(id));
   assert.equal(benchText(ids(6).map((id) => ({ id })), [first], (id) => id), over.join(' og '));

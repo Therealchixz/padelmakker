@@ -36,6 +36,7 @@ import {
   answerAmericanoSeat,
   isWaitingPlayer,
   playerNote,
+  tellApart,
   type NewPlayer,
 } from '../../lib/americanoPlayers.js'
 import { firstNameOrDeleted } from '../../lib/deletedPlayer.js'
@@ -1267,6 +1268,14 @@ export function AmericanoTab({
   const everyPlayedShown = showAllPlayed && !playedLoading
   const playedShown = everyPlayedShown ? completedAmericanosFiltered : completedAmericanosFiltered.slice(0, PLAYED_PREVIEW)
 
+  /** Spillerne i en turnering med det navn, vi viser. Hedder to det samme, har de et tal bagefter. */
+  const shownPlayers = (tournamentId: string): ParticipantListRow[] => tellApart(
+    (participantsByTournament[tournamentId] || []).map((p) => {
+      const snap = participantSnippets[p.user_id]
+      return { ...p, display_name: String(snap?.full_name || snap?.name || p.display_name).trim() || p.display_name }
+    }),
+  )
+
   const renderListCard = (t: AmericanoTournament) => {
     const parts = participantsByTournament[t.id] || []
     const listParticipants = parts.map((p) => {
@@ -1313,11 +1322,9 @@ export function AmericanoTab({
     manageToolsOpen: boolean,
     canManageTournament: boolean
   ): AmericanoDetailPlayer[] => {
-    const parts = participantsByTournament[t.id] || []
     const cache = completedDetailCache[t.id]
-    return parts.map((p) => {
+    return shownPlayers(t.id).map((p) => {
       const snap = participantSnippets[p.user_id]
-      const name = String(snap?.full_name || snap?.name || p.display_name).trim() || p.display_name
       const isMe = String(p.user_id) === String(profileId)
       const note = playerNote(p)
       // Dem, man selv har skrevet på, kan altid tages af igen.
@@ -1326,7 +1333,7 @@ export function AmericanoTab({
       return {
         id: p.id,
         user_id: p.user_id,
-        name,
+        name: p.display_name,
         avatar: snap?.avatar || null,
         guest: isGuestPlayer(p),
         note,
@@ -1475,13 +1482,12 @@ export function AmericanoTab({
               ? ('playing' as const)
               : ('completed' as const)
         const detailPlayers = buildDetailPlayers(t, manageToolsOpen, canManageTournament)
-        const enrichedParts = (participantsByTournament[t.id] || []).map((p) => {
+        const enrichedParts = shownPlayers(t.id).map((p) => {
           const snap = participantSnippets[p.user_id]
           return {
             id: p.id,
             user_id: p.user_id,
-            display_name:
-              String(snap?.full_name || snap?.name || p.display_name).trim() || p.display_name,
+            display_name: p.display_name,
             avatar: snap?.avatar || null,
             full_name: snap?.full_name || null,
             is_guest: p.is_guest,

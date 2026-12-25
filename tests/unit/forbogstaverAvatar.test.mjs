@@ -35,3 +35,10 @@ test('alle steder med spillere giver navnet med, så forbogstaverne kan vises', 
     for (const u of uses) assert.match(u, /\bname=\{/, `${f}: ${u.slice(0, 80)}`);
   }
 });
+
+test('tallet efter to ens navne tæller ikke med i forbogstaverne', async () => {
+  const { nameInitials } = await import('../../src/lib/nameInitials.js');
+  assert.equal(nameInitials('Sofie Krogh 2'), 'SK');
+  assert.equal(nameInitials('Morten 2'), 'M2');
+  assert.equal(nameInitials('Sofie Krogh'), 'SK');
+});

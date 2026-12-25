@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { AvatarCircle } from '../AvatarCircle';
-import { findPlayers, sameName, typedName } from '../../lib/americanoPlayers.js';
+import { findPlayers, needsLastName, typedName } from '../../lib/americanoPlayers.js';
 import { GUEST_NAME_MAX } from '../../lib/matchGuests.js';
 import { formatPlaytomicLevel } from '../../lib/padelLevelUtils';
 import { useNearbyPlayers } from '../../lib/useNearbyPlayers';
@@ -56,9 +56,8 @@ export function SpillerFelt({ userId, players, text, onText, onAdd, busy = false
 
   const add = (player) => {
     if (busy) return;
-    const same = sameName(players, player.name);
-    if (same) {
-      setError(`${same.name} er allerede på. Skriv et efternavn med.`);
+    if (needsLastName(players, player)) {
+      setError(`${player.name} er allerede på. Skriv et efternavn med.`);
       return;
     }
     write('');
