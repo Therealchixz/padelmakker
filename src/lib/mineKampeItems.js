@@ -55,7 +55,7 @@ export function buildMineOtherItems({ tournaments = [], teams = [], leagueMatche
   const played = [];
 
   for (const t of tournaments) {
-    if (!t?.id) continue;
+    if (!t?.id || t.status === 'cancelled') continue;
     const tag = String(t.format || '').toLowerCase() === 'mexicano' ? 'Mexicano' : 'Americano';
     const date = String(t.tournament_date || '').slice(0, 10);
     const time = String(t.time_slot || '').slice(0, 5);

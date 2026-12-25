@@ -762,7 +762,9 @@ export function AdminTab({ initialSubTab = null }) {
     const ok = await ask({
       message: status === 'completed'
         ? `Slet "${name}"? Den tæller ikke længere med i spillernes ELO, og de får besked i appen. Det kan ikke fortrydes.`
-        : `Slet "${name}"? Spillerne får besked om, at den er aflyst. Det kan ikke fortrydes.`,
+        : status === 'cancelled'
+          ? `Slet "${name}"? Det kan ikke fortrydes.`
+          : `Slet "${name}"? Spillerne får besked om, at den er aflyst. Det kan ikke fortrydes.`,
       confirmLabel: 'Ja, slet',
       danger: true,
     });
@@ -1415,8 +1417,8 @@ export function AdminTab({ initialSubTab = null }) {
   ];
 
   const matchStatusPills = [
-    // Kun 2v2-kampe kan stå som aflyst.
-    ...ADMIN_MATCH_STATUS_FILTERS.filter((f) => f.id !== 'cancelled' || matchSubTab === '2v2')
+    // En liga kan ikke stå som aflyst.
+    ...ADMIN_MATCH_STATUS_FILTERS.filter((f) => f.id !== 'cancelled' || matchSubTab !== 'liga')
       .map((f) => ({ id: f.id, label: f.label })),
     ...(matchSubTab === '2v2' && pendingConfirmCount > 0
       ? [{ id: 'pending_confirm', label: `Venter (${pendingConfirmCount})` }]
@@ -1684,12 +1686,13 @@ export function AdminTab({ initialSubTab = null }) {
                 {filteredAmericano.map((t) => {
                   const done = t.status === 'completed';
                   const playing = t.status === 'playing' || t.status === 'active';
+                  const closed = t.status === 'cancelled';
                   return (
                     <AdminRow
                       key={t.id}
                       title={t.name}
                       meta={[formatEloHistoryDate(t.tournament_date || t.created_at)]}
-                      status={<Status tone={playing ? 'groen' : done ? '' : 'blaa'}>{done ? 'Afsluttet' : playing ? 'I gang' : 'Åben'}</Status>}
+                      status={<Status tone={playing ? 'groen' : done || closed ? '' : 'blaa'}>{done ? 'Afsluttet' : closed ? 'Aflyst' : playing ? 'I gang' : 'Åben'}</Status>}
                       onEdit={done ? () => setEditAmericanoTarget(t) : null}
                       editLabel="Ret resultater"
                       onDelete={() => deleteAmericano(t)}

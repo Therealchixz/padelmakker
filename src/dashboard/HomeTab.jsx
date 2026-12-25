@@ -109,7 +109,7 @@ async function fetchHomeUpcomingItems(userId) {
       .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format)')
       .eq('user_id', userId)
       .gte('americano_tournaments.tournament_date', homeFromYmd(FIRST_DAYS))
-      .neq('americano_tournaments.status', 'completed')
+      .in('americano_tournaments.status', ['registration', 'playing'])
       .limit(60),
     supabase.from('league_teams')
       .select('id, name, league_id, leagues!inner(id, name, status, current_round)')

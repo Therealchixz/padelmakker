@@ -15,8 +15,8 @@ kan efterprøves direkte mod den kørende database.
 
 | | Antal |
 |---|---|
-| Funktioner i migrations (= i drift) | 251 |
-| ...med en identisk fil i `supabase/sql/` | 210 |
+| Funktioner i migrations (= i drift) | 252 |
+| ...med en identisk fil i `supabase/sql/` | 211 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 17 |
 | ...som slet ikke findes i arkivet | 24 |
 | Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
@@ -76,7 +76,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_correct_league_match` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | 4 |
 | `admin_correct_match_result_and_recalc_elo` | `20261225220856_uafgjort_og_tid.sql` | `uafgjort_og_tid.sql` | 3 |
-| `admin_delete_americano` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
+| `admin_delete_americano` | `20261225234558_americano_uden_resultat.sql` | `americano_uden_resultat.sql` | 1 |
 | `admin_delete_league` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_delete_match` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | 1 |
 | `admin_delete_user` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 6 |
@@ -120,6 +120,7 @@ kan efterprøves direkte mod den kørende database.
 | `check_rate_limit` | `00000000000000_baseline_schema.sql` | — | 1 |
 | `claim_email_send_slot` | `20260923103039_discovery_email_cap_one_per_day.sql` | — | — |
 | `claim_push_outbox` | `20261225145714_notifikationer_sendes_af_databasen.sql` | `push_outbox.sql` | — |
+| `close_americano_without_result` | `20261225234558_americano_uden_resultat.sql` | `americano_uden_resultat.sql` | — |
 | `complete_americano_tournament` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 5 |
 | `complete_league` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | — |
 | `confirm_match_result_and_apply_elo` | `00000000000000_baseline_schema.sql` | `confirm_match_result_and_apply_elo.sql` | — |
@@ -155,7 +156,7 @@ kan efterprøves direkte mod den kørende database.
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
 | `glicko2_shadow_update_one` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
-| `guard_americano_complete_transition` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 3 |
+| `guard_americano_complete_transition` | `20261225234558_americano_uden_resultat.sql` | `americano_uden_resultat.sql` | 4 |
 | `guard_americano_participant_insert` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 2 |
 | `guard_league_matches_client_update` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | — |
 | `guard_league_team_signup` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | — |
@@ -204,7 +205,7 @@ kan efterprøves direkte mod den kørende database.
 | `match_watcher_region` | `20260924112052_match_notify_uses_filter_region.sql` | `match_notify_uses_filter_region.sql` | — |
 | `messages_enforce_dm_block` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `messages_guard_client_update` | `20260924215817_security_audit_sep2026.sql` | `security_audit_sep2026.sql` | — |
-| `my_group_chats` | `20261224000525_kampchat_i_beskeder_og_faerre_mails.sql` | `kampchat_i_beskeder_og_faerre_mails.sql` | — |
+| `my_group_chats` | `20261225234558_americano_uden_resultat.sql` | `americano_uden_resultat.sql` | 1 |
 | `notifications_dispatch_match_proposal` | `00000000000000_baseline_schema.sql` | — | — |
 | `notifications_reset_emailed_at` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `notify_auto_confirmed_match_result` | `20261222163559_gaest_paa_kamp.sql` | — | — |
@@ -231,7 +232,7 @@ kan efterprøves direkte mod den kørende database.
 | `push_outbox_kick` | `20261225145714_notifikationer_sendes_af_databasen.sql` | `push_outbox.sql` | — |
 | `push_outbox_tick` | `20261225145714_notifikationer_sendes_af_databasen.sql` | `push_outbox.sql` | — |
 | `recalc_americano_elo_from_history` | `00000000000000_baseline_schema.sql` | `_p3b.sql`<br>`admin_correct_americano_and_recalc_elo.sql`<br>`admin_security_phase3_deploy.sql` | — |
-| `recalc_americano_profile_stats` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 3 |
+| `recalc_americano_profile_stats` | `20261225234558_americano_uden_resultat.sql` | `americano_uden_resultat.sql` | 4 |
 | `recalc_profile_stats_from_elo_history` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` | `elo_fast_startvaerdi_og_dansk_dato.sql` | 5 |
 | `record_consent_from_metadata` | `20260923112121_consent_log_records_signup_acceptance.sql` | — | — |
 | `release_email_send_slot` | `20260922224600_release_email_send_slot.sql` | — | — |
@@ -333,7 +334,7 @@ Listen staar tilbage som optegnelse over hvad der manglede.
 | `public_platform_stats` | `00000000000000_baseline_schema.sql` |
 | `public_upcoming_americano_events` | `00000000000000_baseline_schema.sql` |
 | `recalc_americano_elo_from_history` | `00000000000000_baseline_schema.sql` |
-| `recalc_americano_profile_stats` | `20261224134055_americano_gaar_ikke_i_staa.sql` |
+| `recalc_americano_profile_stats` | `20261225234558_americano_uden_resultat.sql` |
 | `recalc_profile_stats_from_elo_history` | `20261222205236_elo_fast_startvaerdi_og_dansk_dato.sql` |
 | `submit_result_error_report` | `00000000000000_baseline_schema.sql` |
 | `trg_americano_match_recalc_stats` | `20261224134055_americano_gaar_ikke_i_staa.sql` |

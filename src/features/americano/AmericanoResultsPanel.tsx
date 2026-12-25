@@ -167,6 +167,7 @@ export function AmericanoResultsPanel({
         // En anden nåede det først, eller kampene er lagt om: vis, hvordan det ser ud nu.
         setEditing(null)
         showToast(message, 'error')
+        if (code === 'tournament_not_playing') onSaved()
       }
     } finally {
       setSaving(false)

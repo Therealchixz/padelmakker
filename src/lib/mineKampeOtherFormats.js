@@ -14,6 +14,7 @@ export async function fetchMineOtherItems(userId) {
     supabase.from('americano_participants')
       .select('accepted, americano_tournaments!inner(id, name, tournament_date, time_slot, status, format, completed_at)')
       .eq('user_id', userId)
+      .neq('americano_tournaments.status', 'cancelled')
       .limit(60),
     supabase.from('league_teams')
       .select('id, name, league_id, leagues!inner(id, name, status, current_round)')

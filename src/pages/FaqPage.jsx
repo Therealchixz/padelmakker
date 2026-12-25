@@ -160,6 +160,10 @@ export function FaqPage() {
             </li>
           </ul>
           <p>PadelMakker laver rundeplanen og holder stillingen for jer.</p>
+          <p>
+            Må I stoppe, før alle runder er spillet, kan den, der har oprettet turneringen, trykke{' '}
+            <strong>Tiden er gået: slut nu</strong>. Skal den slet ikke tælle, så vælg <strong>Luk turneringen uden resultat</strong>.
+          </p>
         </Q>
 
         <Q title="Tæller turneringer med i min almindelige ELO?">

@@ -443,6 +443,8 @@ export function AmericanoTab({
   const hasListRef = useRef(isScreenLoaded(cacheKey))
   const [loadError, setLoadError] = useState(false)
   const [detailFetchStatus, setDetailFetchStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle')
+  /** Turneringer, der er lukket uden resultat. Dem viser vi ikke, men står man på siden, får man det at vide. */
+  const [closedIds, setClosedIds] = useState<Set<string>>(() => new Set())
   const [detailHydrateNonce, setDetailHydrateNonce] = useState(0)
   /** Runden i den turnering, der er åben, som kampene på siden viser den. */
   const [openedRound, setOpenedRound] = useState<{ id: string; round: number } | null>(null)
@@ -579,8 +581,9 @@ export function AmericanoTab({
           [...new Set(extraIds)],
         )
         for (const t of extraRows as AmericanoTournament[]) {
-          if (t?.id) byId.set(String(t.id), t)
+          if (t?.id && t.status !== 'cancelled') byId.set(String(t.id), t)
         }
+        setClosedIds(new Set((extraRows as AmericanoTournament[]).filter((t) => t.status === 'cancelled').map((t) => String(t.id))))
       }
 
       const tournamentList = sortAmericanoTournaments([...byId.values()])
@@ -688,7 +691,9 @@ export function AmericanoTab({
           .maybeSingle()
         if (cancelled) return
         if (tErr) throw tErr
-        if (!tournament) {
+        if (!tournament || tournament.status === 'cancelled') {
+          setRows((prev) => prev.filter((x) => String(x.id) !== String(embedDetailId)))
+          if (tournament) setClosedIds((prev) => new Set(prev).add(String(tournament.id)))
           setDetailFetchStatus('missing')
           return
         }
@@ -965,6 +970,14 @@ export function AmericanoTab({
   /** Det, vi lige har gemt, står der med det samme, og resten hentes bagefter. */
   const patchTournament = (id: string, now: Partial<AmericanoTournament>) => {
     setRows((prev) => prev.map((x) => (x.id === id ? { ...x, ...now } : x)))
+    void load()
+  }
+
+  /** Noget er gemt på siden for en turnering, der er i gang. Er den lukket, er der ikke mere at se. */
+  const afterSave = (id: string, now: Partial<AmericanoTournament> = {}) => {
+    if (now.status !== 'cancelled') return patchTournament(id, now)
+    if (embedInKampe) leaveAmericanoDetail()
+    else setDetailTournamentId(null)
     void load()
   }
 
@@ -1293,7 +1306,7 @@ export function AmericanoTab({
         courtName={courtName}
         distance={t.status === 'completed' ? '' : venueDistanceLabel(courtName, me)}
         participants={listParticipants}
-        status={t.status}
+        status={t.status === 'cancelled' ? 'completed' : t.status}
         joined={joinedIds.has(t.id)}
         asked={parts.some((p) => String(p.user_id) === String(profileId) && isWaitingPlayer(p))}
         tournamentFull={parts.length === Number(t.player_slots)}
@@ -1459,7 +1472,9 @@ export function AmericanoTab({
           status={detailFetchStatus}
           onBack={closeAmericanoDetail}
           onRetry={() => setDetailHydrateNonce((n) => n + 1)}
-          missing={{ title: 'Turneringen blev ikke fundet', copy: 'Den kan være slettet, eller du har ikke adgang til den længere.' }}
+          missing={closedIds.has(String(embedDetailId))
+            ? { title: 'Turneringen er lukket', copy: 'Den blev lukket uden resultat og tæller ikke med nogen steder.' }
+            : { title: 'Turneringen blev ikke fundet', copy: 'Den kan være slettet, eller du har ikke adgang til den længere.' }}
           errorTitle="Kunne ikke hente turneringen"
         />
       ) : null}
@@ -1647,7 +1662,7 @@ export function AmericanoTab({
             people={enrichedParts}
             currentUserId={profileId}
             isHost={isCreator || isAdmin}
-            onSaved={(now) => patchTournament(t.id, now ?? {})}
+            onSaved={(now) => afterSave(t.id, now)}
             showToast={showToast}
             onProfileStatsRefresh={refreshProfileQuiet}
             onPlayer={openParticipantProfile}

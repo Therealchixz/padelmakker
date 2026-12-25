@@ -20,36 +20,19 @@
 .pm-ar-seg.pm-kampe-seg { margin-bottom: 10px; }
 .pm-ar-wait { margin-top: 0 !important; }
 
-/* Holdet, man trykker point ind for, har blå kant. Vinderens tal er lime. */
-.pm-ar-score { display: grid; gap: 8px; }
-.pm-ar-score-side {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; box-sizing: border-box;
-  padding: 6px 8px 6px 16px; border: 1.5px solid var(--pm-border); border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface); font: inherit; text-align: left; cursor: pointer;
-}
-.pm-ar-score-side[aria-pressed="true"] { border-color: var(--pm-accent-solid); box-shadow: 0 0 0 1px var(--pm-accent-solid); }
-.pm-ar-score-side[aria-pressed="true"] .pm-ar-score-team { color: var(--pm-text); }
-.pm-ar-score-team { -webkit-line-clamp: 3; font-size: 16px; line-height: 1.25; }
-.pm-ar-score-side b {
-  flex-shrink: 0; min-width: 60px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--pm-radius-pill); color: var(--pm-text);
-  font-family: var(--pm-font-display); font-size: 28px; font-weight: 800; letter-spacing: -0.02em;
-}
-.pm-ar-score-side.is-won b { background: var(--pm-lime); color: var(--pm-on-lime); }
-
-.pm-ar-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 14px; }
-.pm-ar-pad button {
-  height: 42px; padding: 0; border: 0; border-radius: var(--pm-radius-sm); background: var(--pm-bg); color: var(--pm-text);
-  font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent; transition: transform 0.12s ease;
-}
-.pm-ar-pad button:active { transform: scale(0.94); }
-.pm-ar-pad button[aria-pressed="true"] { background: var(--pm-text); color: var(--pm-surface); }
-.pm-ar-score-actions { margin-top: 16px; }
-@media (max-height: 640px) {
-  .pm-ar-pad { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
-  .pm-ar-pad button { height: 38px; }
-}
+/* Point med plus og minus: samme kort som et sæt i 2v2 (score-h.css), med plads til to cifre. */
+.pm-ar-score { margin-top: 6px; margin-bottom: 0; }
+.pm-ar-score .pm-score-row { min-height: 64px; }
+.pm-ar-score .pm-score-num { min-width: 60px; height: 44px; font-size: 28px; }
+/* Tallene på midten er bare et sted at starte. */
+.pm-ar-score.is-new .pm-score-num { color: var(--pm-text-light); }
+/* Alle felter er ellers 16px på telefonen (variables.css), derfor !important og den lange sti. */
+.pm-score .pm-ar-score .pm-score-row input.pm-score-num--felt { font-size: 28px !important; }
+.pm-ar-score .pm-score-num--felt { width: 60px; font-family: var(--pm-font-display); box-sizing: border-box; padding: 0; border: 0; text-align: center; line-height: 1; -webkit-appearance: none; appearance: none; }
+.pm-ar-score .pm-score-row:not(.pm-score-row--won) .pm-score-num { background: var(--pm-bg); }
+.pm-ar-score .pm-score-num--felt::placeholder { color: var(--pm-text-light); opacity: 1; }
+.pm-ar-score .pm-score-num--felt:focus { outline: 2px solid var(--pm-accent-solid); outline-offset: 0; }
+.pm-ar-gem { width: 100%; margin: 12px 0 4px; }
 
 /* ── Før start ── */
 .pm-kd-btn-ghost.pm-ar-share { width: 100%; min-height: 50px; margin-top: 10px; color: var(--pm-text); font-size: 16px; font-weight: 700; }
@@ -60,6 +43,7 @@
 .pm-ar-tools .pm-kd-btn-ghost { min-height: 50px; color: var(--pm-text); font-size: 16px; font-weight: 700; transition: transform 120ms ease-out; }
 .pm-ar-tools .pm-kd-btn-ghost:active { transform: scale(0.98); }
 .pm-ar-tools .pm-kd-btn-ghost:disabled { opacity: 0.6; cursor: default; }
+.pm-ar-luk { width: 100%; color: var(--pm-red); }
 .pm-ar-pick { margin: 0; padding: 0; list-style: none; }
 .pm-ar-pick li + li { border-top: 1px solid var(--pm-border); }
 .pm-ar-pick button {
