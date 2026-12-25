@@ -243,7 +243,7 @@ export function MereTab({
       {/* "Rediger profil" er knappen "Rediger" øverst. Notifikationerne selv er klokken i
           toplinjen; her åbner indstillingerne direkte. */}
       <MereGroup title="Konto">
-        <MereRow icon={<Bell size={18} />} label="Indstillinger for notifikationer" onClick={() => setTab('notifikationer', { state: { openSettings: true } })} />
+        <MereRow icon={<Bell size={18} />} label="Indstillinger for notifikationer" onClick={() => setTab('notifikationer/indstillinger')} />
       </MereGroup>
 
       <MereGroup title="PadelMakker">

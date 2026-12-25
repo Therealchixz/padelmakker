@@ -38,8 +38,6 @@ import { calculateAndApplyElo } from '../lib/applyEloMatch';
 import {
   createNotification,
   createNotificationsForUsers,
-  sendMatchNoticePushes,
-  sendPushNotificationsForUsers,
 } from '../lib/notifications';
 import { activateSeekingPlayer, deactivateSeekingPlayer } from '../lib/seekingPlayerUtils';
 import { createMatch } from '../lib/matchCreate';
@@ -139,7 +137,7 @@ import { fetchOpenEvents } from '../lib/openEventsFetch';
 import { whenKey } from '../lib/kampeDayGroups';
 import { venueDistanceLabel } from '../lib/venueCoords';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
-import { joinAnswerNotice, joinAskNotice, matchJoinPushContent } from '../lib/matchJoinNotice';
+import { joinAnswerNotice, joinAskNotice } from '../lib/matchJoinNotice';
 import { getMatchVenueOptions } from '../lib/matchVenueOptions';
 import { countLabel } from '../lib/danishCount';
 
@@ -963,20 +961,17 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       const isFull = result?.is_full === true;
 
       /* Underret opretter via RPC (læser creator_id server-side — RLS kan skjule creator for B) */
+      let creatorKnows = false;
       if (!result?.already_joined) {
-        const fallbackBody = `${myDisplayName} har tilmeldt sig Hold ${joinedTeam} i din kamp.`;
-        const { data: joinNotice, error: nErr } = await supabase.rpc("notify_match_creator_on_join", {
+        const { error: nErr } = await supabase.rpc("notify_match_creator_on_join", {
           p_match_id: matchId,
           p_title: "Ny spiller tilmeldt!",
-          p_body: fallbackBody,
+          p_body: `${myDisplayName} har tilmeldt sig Hold ${joinedTeam} i din kamp.`,
         });
         if (nErr) {
           console.warn("notify_match_creator_on_join:", nErr.message || nErr);
-        } else if (match?.creator_id && String(match.creator_id) !== String(user.id)) {
-          const push = matchJoinPushContent(joinNotice, fallbackBody);
-          if (push) {
-            void sendPushNotificationsForUsers([match.creator_id], 'match_join', push.title, push.body, matchId);
-          }
+        } else {
+          creatorKnows = true;
         }
       }
 
@@ -987,6 +982,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           .eq("match_id", matchId);
         const fullNotifyIds = (playerRows || [])
           .filter((p) => p.user_id && p.user_id !== user.id)
+          // Opretteren har lige fået "kampen er fuld" i sin egen besked.
+          .filter((p) => !creatorKnows || String(p.user_id) !== String(match?.creator_id))
           .map((p) => p.user_id);
         void createNotificationsForUsers(
           fullNotifyIds,
@@ -1154,8 +1151,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId);
     try {
       const leaveResult = await rpcLeaveMatch(matchId);
-      // Databasen har skrevet beskederne; her sendes de samme til telefonen.
-      void sendMatchNoticePushes(leaveResult?.notices, matchId);
       if (leaveResult?.cancelled) {
         showToast("Kampen er slettet.");
       } else if (leaveResult?.creator_transferred) {
@@ -1289,7 +1284,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId + '-kick-' + targetUserId);
     try {
       const result = await rpcKickPlayer(matchId, targetUserId);
-      void sendMatchNoticePushes(result?.notices, matchId);
       showToast(result?.cancelled ? "Spiller fjernet — kampen er annulleret." : "Spiller fjernet.");
       await loadData();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); }
@@ -1417,11 +1411,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         if (!data?.ok) {
           throw new Error(data?.error || "Kunne ikke slette kampen som admin");
         }
-        void sendMatchNoticePushes(data.notices);
       } else {
-        const cancelled = await rpcCancelMatch(matchId);
-        // Databasen har skrevet beskederne; her sendes de samme til telefonen.
-        void sendMatchNoticePushes(cancelled.notices, matchId);
+        await rpcCancelMatch(matchId);
       }
 
       if (String(detailMatchId) === String(matchId)) close2v2Detail();

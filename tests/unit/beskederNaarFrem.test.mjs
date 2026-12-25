@@ -68,7 +68,7 @@ test('telefonen spørges med det samme efter trykket', () => {
 
 test('vejledningen til hjemmeskærmen er ens og passer til nye iPhones', () => {
   assert.match(IOS_HOME_SCREEN_STEPS, /tre prikker/);
-  for (const f of ['src/components/PushNudge.jsx', 'src/components/NotificationPushControls.jsx', 'src/dashboard/DashboardPage.jsx']) {
+  for (const f of ['src/components/PushNudge.jsx', 'src/dashboard/DashboardPage.jsx']) {
     assert.match(read(f), /IOS_HOME_SCREEN_STEPS/, f);
     assert.doesNotMatch(read(f), /nederst i Safari|ikonet\s+nederst/, f);
   }

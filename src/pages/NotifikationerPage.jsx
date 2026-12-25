@@ -1,44 +1,38 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Settings } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
-import { theme, font } from '../lib/platformTheme';
-import { notificationKampeTarget } from '../lib/kampeFocusNavigation';
-import { notificationCtaLabel } from '../lib/notificationCta';
-import { SwipeToDelete } from '../components/SwipeToDelete';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, ErrorState } from '../components/ScreenState';
 import { SkeletonRows } from '../components/ScreenSkeleton';
-import { formatMatchDateHeadlineDa, matchTimeLabel } from '../lib/matchDisplayUtils';
 import {
   deleteNotificationsForUser,
   emitNotificationsSync,
   loadDismissedIds,
   NOTIFICATIONS_SYNC_EVENT,
 } from '../lib/notificationDismissStorage';
-import { NotificationPushControls } from '../components/NotificationPushControls';
-import { NotificationSettingsDisclosure } from '../components/NotificationSettingsPanel';
-import { resolveNotificationClickTarget } from '../lib/notificationClickTarget';
+import { NotificationList } from '../components/NotificationList';
+import { PushOffer } from '../components/PushOffer';
+import { notificationIds } from '../lib/notificationLook';
 import { saveNotificationsRead } from '../lib/notificationNews';
 import { useSeenNews } from '../lib/useSeenNews';
-import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifications } from '../lib/notificationAge';
+import { settleExpiredNotifications } from '../lib/notificationAge';
+
+const SETTINGS_PATH = '/dashboard/notifikationer/indstillinger';
 
 export function NotifikationerPage() {
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  // Fra Profil ("Indstillinger for notifikationer") eller tilbage fra Kampfilter (?indstillinger=1).
-  const openSettings = Boolean(location.state?.openSettings)
-    || new URLSearchParams(location.search).get('indstillinger') === '1';
   const userId = authUser?.id;
   const cacheKey = `notifikationer:${userId || ''}`;
   const [notifs, setNotifs] = useScreenState(`${cacheKey}:rows`, []);
   const [unreadTotal, setUnreadTotal] = useScreenState(`${cacheKey}:unread`, 0);
   const [loading, setLoading] = useState(() => !isScreenLoaded(cacheKey));
   const [loadError, setLoadError] = useState('');
-  const [markingAll, setMarkingAll] = useState(false);
   const [matchMetaById, setMatchMetaById] = useScreenState(`${cacheKey}:meta`, {});
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -111,31 +105,8 @@ export function NotifikationerPage() {
     return () => window.removeEventListener(NOTIFICATIONS_SYNC_EVENT, onSync);
   }, [load]);
 
-  const displayNotifs = useMemo(() => {
-    const rows = [];
-    const groupedByMatchId = new Map();
-    for (const n of notifs) {
-      const isMatchChat = n?.type === 'match_chat' && n?.match_id != null;
-      if (!isMatchChat) { rows.push(n); continue; }
-      const key = String(n.match_id);
-      const existing = groupedByMatchId.get(key);
-      if (!existing) {
-        const group = { id: `match_chat:${key}`, type: 'match_chat_group', match_id: key, created_at: n.created_at, notifIds: [n.id], totalCount: 1, unreadCount: n.read ? 0 : 1, read: Boolean(n.read) };
-        groupedByMatchId.set(key, group);
-        rows.push(group);
-      } else {
-        existing.notifIds.push(n.id);
-        existing.totalCount += 1;
-        if (!n.read) existing.unreadCount += 1;
-        existing.read = existing.unreadCount === 0;
-      }
-    }
-    return rows;
-  }, [notifs]);
-
   const markAllRead = async () => {
-    if (!userId || unreadTotal === 0 || markingAll) return;
-    setMarkingAll(true);
+    if (!userId || unreadTotal === 0) return;
     try {
       const { error } = await supabase
         .from('notifications')
@@ -149,13 +120,11 @@ export function NotifikationerPage() {
     } catch (err) {
       console.warn('notifications markAllRead:', err?.message || err);
       void load();
-    } finally {
-      setMarkingAll(false);
     }
   };
 
   const deleteNotif = async (n) => {
-    const ids = Array.isArray(n?.notifIds) ? n.notifIds : [n?.id].filter(Boolean);
+    const ids = notificationIds(n);
     if (!ids.length || !userId) return;
     const idSet = new Set(ids);
     const prevNotifs = notifs;
@@ -195,124 +164,56 @@ export function NotifikationerPage() {
   const seenNow = useSeenNews({ userId, open: !loading, rows: notifs, onSeen: setReadLocally });
 
   const markNotifRead = async (n) => {
-    const ids = Array.isArray(n?.notifIds) ? n.notifIds : [n?.id].filter(Boolean);
+    const ids = notificationIds(n);
     if (!ids.length || !userId || n.read) return;
     if (!(await saveNotificationsRead(supabase, userId, ids))) return;
     setReadLocally(ids);
     emitNotificationsSync();
   };
 
-  const openNotif = async (n) => {
+  const openNotif = async (n, target) => {
     if (!userId) return;
-    const target = resolveNotificationClickTarget(n, { isAdmin: profile?.role === 'admin' });
     await markNotifRead(n);
-    if (target) navigate(target.path);
+    navigate(target.path);
   };
 
-  const matchLabel = (matchId) => {
-    const m = matchMetaById[String(matchId)];
-    if (!m) return 'Din kamp';
-    const court = m.court_name?.trim() || 'Ukendt bane';
-    // Samme datoform som resten af appen ("torsdag 17. dec."), og tidsrummet holdes på én linje.
-    const datePart = m.date ? formatMatchDateHeadlineDa(m.date).replace(/^./, (c) => c.toLowerCase()) : '';
-    const timePart = matchTimeLabel(m).replace(/–/g, '–\u2060');
-    if (datePart && timePart && timePart !== '—') return `${court} · ${datePart} kl. ${timePart}`;
-    return datePart ? `${court} · ${datePart}` : court;
-  };
+  // Adressen fra før 25. dec. 2026, da indstillingerne lå øverst på denne side.
+  if (new URLSearchParams(location.search).get('indstillinger') === '1') return <Navigate to={SETTINGS_PATH} replace />;
 
   return (
-    <div className="pm-notifikationer-page" style={{ background: theme.bg, fontFamily: font }}>
+    <div className="pm-notifikationer-page">
       <div className="pm-subpage-head">
         <BackButton />
         <h1 className="pm-subpage-head-title">Notifikationer</h1>
-        {unreadTotal > 0 ? (
-          <button
-            type="button"
-            className="pm-subpage-head-action"
-            onClick={() => void markAllRead()}
-            disabled={markingAll}
-            aria-label="Markér alle notifikationer som læst"
-          >
-            {markingAll ? 'Markerer…' : 'Læs alle'}
-          </button>
-        ) : null}
+        <button type="button" className="pm-header-icon-btn" onClick={() => navigate(SETTINGS_PATH)} aria-label="Indstillinger for notifikationer">
+          <Settings size={20} strokeWidth={2} aria-hidden />
+        </button>
       </div>
 
-      <NotificationPushControls
-        userId={userId}
-        notificationPrefs={profile?.notification_prefs}
-        variant="page"
-        onAfterTest={() => void load()}
-      />
-
-      {/* På telefonen findes indstillingerne kun her (klokken åbner denne side). */}
-      <NotificationSettingsDisclosure variant="page" defaultOpen={openSettings} />
-
-      {/* Samme rolige rækker som i klokken (ejeren 16. dec. 2026): prik for ulæst, titel,
-          tekst, en lille blå "Se kampen →" og tid. Svip til venstre for at slette; før stod
-          der en skraldespand og "Tryk for at …" på hver. */}
-      <div className="pm-notifikationer-list pm-notif-v4 pm-notif-v4--page">
+      <div className="pm-notifikationer-list">
+        <PushOffer userId={userId} />
         {loading ? (
           <SkeletonRows label="Henter notifikationer" rows={5} low />
         ) : loadError ? (
           <ErrorState title="Kunne ikke hente notifikationerne" onRetry={() => void load()} />
-        ) : displayNotifs.length === 0 ? (
+        ) : notifs.length === 0 ? (
           <EmptyState
             title="Ingen notifikationer endnu"
             copy="Her får du besked, når nogen skriver til dig, melder sig til din kamp eller inviterer dig med."
           />
         ) : (
-          <>
-            <div className="pm-notif-v4-list">
-              {displayNotifs.map((n) => {
-                const isMatchChatGroup = n.type === 'match_chat_group';
-                const count = n.unreadCount > 0 ? n.unreadCount : n.totalCount;
-                const title = isMatchChatGroup
-                  ? (n.unreadCount > 0 ? 'Nye beskeder i kamp-chat' : 'Beskeder i kamp-chat')
-                  : n.title;
-                const body = isMatchChatGroup
-                  ? `${matchLabel(n.match_id)} · ${count} ${count === 1 ? 'besked' : 'beskeder'}`
-                  : n.body;
-                const clickTarget = resolveNotificationClickTarget(n, { isAdmin: profile?.role === 'admin' });
-                const kampeTarget = notificationKampeTarget(n);
-                const isExpired = isExpiredActionNotification(n);
-                const isNew = !n.read || seenNow.has(n.id);
-                const content = (
-                  <>
-                    <span className={'pm-notif-v4-dot' + (isNew ? ' is-unread' : '')} aria-hidden />
-                    <span className="pm-notif-v4-main">
-                      <span className="pm-notif-v4-t">{isNew ? <span className="pm-sr-only">Ny: </span> : null}{title}</span>
-                      {body ? <span className="pm-notif-v4-b">{body}</span> : null}
-                      {isExpired ? (
-                        <span className="pm-notif-v4-cta is-muted">Udløbet</span>
-                      ) : clickTarget ? (
-                        <span className="pm-notif-v4-cta">{notificationCtaLabel(n, clickTarget, kampeTarget)}</span>
-                      ) : null}
-                    </span>
-                    <span className="pm-notif-v4-time">{formatNotificationAge(n.created_at)}</span>
-                  </>
-                );
-                return (
-                  <SwipeToDelete key={n.id} onDelete={() => void deleteNotif(n)} label={`Slet notifikation: ${title}`}>
-                    {clickTarget ? (
-                      <button type="button" className="pm-notif-v4-item" onClick={() => void openNotif(n)}>{content}</button>
-                    ) : !n.read ? (
-                      // Uden noget at åbne markerer et tryk den som læst (stod før som tekst på kortet).
-                      <button type="button" className="pm-notif-v4-item" onClick={() => void markNotifRead(n)} aria-label={`${title}. Markér som læst`}>{content}</button>
-                    ) : (
-                      <div className="pm-notif-v4-item">{content}</div>
-                    )}
-                  </SwipeToDelete>
-                );
-              })}
-            </div>
-            <div className="pm-notif-v4-foot">
-              <span className="pm-notif-v4-hint">Svip til venstre for at slette</span>
-              <button type="button" className="pm-notif-v4-link pm-notif-v4-link--muted" onClick={() => setConfirmClear(true)}>
-                Ryd alle
-              </button>
-            </div>
-          </>
+          <NotificationList
+            notifs={notifs}
+            unread={unreadTotal}
+            matchMeta={matchMetaById}
+            seenNow={seenNow}
+            isAdmin={profile?.role === 'admin'}
+            onOpen={(n, target) => void openNotif(n, target)}
+            onRead={(n) => void markNotifRead(n)}
+            onReadAll={() => void markAllRead()}
+            onDelete={(n) => void deleteNotif(n)}
+            onClear={() => setConfirmClear(true)}
+          />
         )}
       </div>
       {confirmClear ? (

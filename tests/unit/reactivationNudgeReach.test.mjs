@@ -147,7 +147,8 @@ test('samtykket respekteres', () => {
 
 test('mail bruges kun naar der ikke er push', () => {
   // Ellers ville folk med push faa bade en notifikation og en mail om det samme.
-  const blok = fn.slice(fn.indexOf('if (!subs || subs.length === 0)'));
+  const blok = fn.slice(fn.indexOf('if (!devices)'));
+  assert.ok(fn.includes('if (!devices)'));
   assert.match(blok.slice(0, 500), /sendReactivationEmail\(/, 'mail hoerer til gren uden push');
 });
 
@@ -155,7 +156,7 @@ test('svaret viser, hvor mange mails der gik ud', () => {
   // Uden et tal i svaret er en tavs nul-afsendelse umulig at opdage - og det
   // var praecis den fejl, der holdt denne funktion doed i maanedsvis.
   assert.match(fn, /let mailed = 0;/, 'der skal taelles');
-  assert.match(fn, /notified, pushed, mailed/, 'og tallet skal med i svaret');
+  assert.match(fn, /notified, mailed \}/, 'og tallet skal med i svaret');
 });
 
 test('en fejlet mail bliver ikke talt som sendt', () => {

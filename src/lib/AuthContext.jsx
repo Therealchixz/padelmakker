@@ -12,6 +12,7 @@ import { clearScreenCache } from './screenCache'
 import { clearScrollMemory } from './scrollMemory'
 import { BanNoticeModal } from '../components/BanNoticeModal'
 import { startPresence, stopPresence } from './presence'
+import { releasePushBeforeSignOut } from './pushNotifications'
 import { PROFILE_SAFE_SELECT } from './profileQueries'
 import { logPendingVisitSource } from './visitSourceLog'
 import {
@@ -520,6 +521,8 @@ export function AuthProvider({ children }) {
   const signOut = async () => {
     profileReqId.current += 1
     signingOutRef.current = false
+    // Skal ske, mens man endnu er logget ind: telefonen må ikke få ens beskeder bagefter.
+    await releasePushBeforeSignOut(user?.id)
     try {
       await supabase.rpc('admin_clear_pin_session')
     } catch {

@@ -741,29 +741,6 @@ button,
   padding: 0;
 }
 
-.pm-subpage-head-action {
-  flex-shrink: 0;
-  position: relative;
-  z-index: 2;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--pm-accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 8px 4px;
-  white-space: nowrap;
-  min-height: 44px;
-}
-
-.pm-push-controls--page {
-  flex-shrink: 0;
-  margin: 0 clamp(12px, 3vw, 16px) 8px;
-  overflow: hidden;
-  border-radius: var(--pm-radius-lg);
-  background: var(--pm-surface);
-}
-
 .pm-profile-header {
   display: flex;
   gap: 16px;
@@ -874,9 +851,6 @@ button,
     padding-top: max(clamp(20px, 5vw, 28px), calc(env(safe-area-inset-top, 0px) + 16px));
   }
 
-  .pm-notifikationer-list {
-    padding-bottom: calc(12px + 72px + env(safe-area-inset-bottom));
-  }
 
   /* Mobil chat: samtalen ligger oven på indbakken i hele skærmen. Toplinje, beskeder og
      skrivefelt står under hinanden i den synlige del (--vvh følger tastaturet), så feltet

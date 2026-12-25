@@ -4,7 +4,7 @@
  */
 
 import { supabase } from './supabase';
-import { sendPushNotificationsForUsers, sendDiscoveryEmailsForUsers } from './notifications';
+import { sendDiscoveryEmailsForUsers } from './notifications';
 
 /**
  * @param {string} matchId
@@ -32,13 +32,6 @@ export async function notifyMatchWatchersForMatch(matchId) {
     : [];
 
   if (recipientIds.length > 0 && result.notify_title && result.notify_body) {
-    void sendPushNotificationsForUsers(
-      recipientIds,
-      'match_watch_match',
-      result.notify_title,
-      result.notify_body,
-      matchId,
-    );
     void sendDiscoveryEmailsForUsers(
       recipientIds,
       'match_watch_match',

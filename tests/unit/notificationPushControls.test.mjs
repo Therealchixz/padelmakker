@@ -8,16 +8,21 @@ import { shouldExplainIosPushRequiresHomeScreen } from '../../src/lib/iosInstall
 const dir = dirname(fileURLToPath(import.meta.url));
 const read = (rel) => readFileSync(join(dir, rel), 'utf8');
 
-test('Aktiver og Slå fra ligger på notifikationssiden (mobil)', () => {
-  const page = read('../../src/pages/NotifikationerPage.jsx');
-  const controls = read('../../src/components/NotificationPushControls.jsx');
-  const bell = read('../../src/components/NotificationBell.jsx');
-  assert.match(page, /NotificationPushControls/);
-  assert.match(page, /variant="page"/);
-  assert.match(bell, /NotificationPushControls/);
-  assert.match(controls, /Slå fra/);
-  assert.match(controls, /Aktiver/);
-  assert.match(controls, /shouldExplainIosPushRequiresHomeScreen/);
+test('slået fra: ét roligt tilbud øverst. Slået til: ingenting at vise', () => {
+  const offer = read('../../src/components/PushOffer.jsx');
+  assert.match(offer, /state !== 'off' && state !== 'denied' && state !== 'install'\)\) return null;/);
+  assert.match(offer, /'Slå til' : 'Sådan gør du'/);
+  const hook = read('../../src/lib/usePushDevice.js');
+  assert.match(hook, /shouldExplainIosPushRequiresHomeScreen\(\)\) return 'install'/);
+  // Kommer man tilbage fra telefonens indstillinger, opdager siden det selv.
+  assert.match(hook, /addEventListener\('visibilitychange', again\)/);
+});
+
+test('Android får en lille, gennemsigtig figur i stedet for en hvid firkant', () => {
+  assert.match(read('../../public/sw.js'), /badge: '\/badge-96\.png'/);
+  const png = readFileSync(join(dir, '../../public/badge-96.png'));
+  assert.equal(png.readUInt32BE(16), 96);
+  assert.equal(png[25], 6, 'farve med gennemsigtighed');
 });
 
 test('iOS-Safari uden hjemmeskærm skal stadig få forklaring', () => {

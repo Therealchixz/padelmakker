@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { resolveNotificationPushPolicy } from '../../src/lib/notificationPolicy.js';
+import { pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
 import { notificationKampeTarget } from '../../src/lib/kampeFocusNavigation.js';
 import {
   KAMPE_ENTITY_NOTIFICATION_TYPES,
@@ -16,28 +16,28 @@ function readSrc(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
-test('notification policy covers invite and admin push types', () => {
-  for (const type of [
-    'match_invite',
-    'americano_invite',
-    'seeking_player',
-    'result_error_report',
-    'user_report',
-    'team_invite',
-    'team_invite_accepted',
-    'team_invite_declined',
-  ]) {
-    const policy = resolveNotificationPushPolicy(type);
-    assert.equal(policy.type, type, `missing policy for ${type}`);
-    assert.equal(typeof policy.sendPush, 'boolean');
-    assert.equal(typeof policy.cooldownSeconds, 'number');
+test('invitationer og beskeder til admin har deres egen regel og ringer', () => {
+  for (const [type, channel] of Object.entries({
+    match_invite: 'invitation',
+    americano_invite: 'invitation',
+    team_invite: 'liga',
+    team_invite_accepted: 'liga',
+    team_invite_declined: 'liga',
+    result_error_report: 'admin',
+    user_report: 'admin',
+    system_flag: 'admin',
+  })) {
+    const policy = pushPolicy(type);
+    assert.equal(policy.channel, channel, type);
+    assert.equal(policy.sendPush, true, type);
+    assert.equal(policy.silent, false, type);
   }
 });
 
 test('americano_invite is a Kampe entity notification with push enabled', () => {
   assert.ok(KAMPE_ENTITY_NOTIFICATION_TYPES.includes('americano_invite'));
   assert.ok(KAMPE_NOTIFICATION_TYPES.includes('americano_invite'));
-  const policy = resolveNotificationPushPolicy('americano_invite');
+  const policy = pushPolicy('americano_invite');
   assert.equal(policy.channel, 'invitation');
   assert.equal(policy.sendPush, true);
 });
@@ -50,12 +50,6 @@ test('americano_invite notifications deep-link to Americano in Kampe', () => {
     match_id: null,
   });
   assert.deepEqual(target, { format: 'americano', focusId: 'tour-uuid-1' });
-});
-
-test('notifications.js exports invalidateNotificationPrefsCache', () => {
-  const src = readSrc('src/lib/notifications.js');
-  assert.match(src, /export function invalidateNotificationPrefsCache/);
-  assert.match(src, /prefsCache\.delete/);
 });
 
 test('InviteToMatchModal uses americano_invite with entity context', () => {
@@ -78,38 +72,17 @@ test('InviteToMatchModal still uses match_invite for 2v2 matches', () => {
   assert.match(readSrc('src/lib/matchInvite.js'), /createNotification\(inviteeId, 'match_invite', title, body, match\.id\)/);
 });
 
-test('resultErrorReports passes entity context for americano and league', () => {
-  const src = readSrc('src/lib/resultErrorReports.js');
-  assert.match(src, /sourceType === 'americano'/);
-  assert.match(src, /entityType.*entityId/s);
-  assert.match(src, /result_error_report/);
+test('indberetninger og hold-invitationer skrives i klokken af databasen, og så ringer den selv', () => {
+  // Appen kalder kun funktionen. Den skriver til modtagerne, og push_outbox.sql lægger rækkerne i køen.
+  assert.match(readSrc('src/lib/resultErrorReports.js'), /rpc\('submit_result_error_report'/);
+  assert.match(readSrc('src/lib/userModeration.js'), /report_user/);
+  const liga = readSrc('src/dashboard/LigaTab.jsx');
+  for (const fn of ['notify_league_invite', 'notify_league_invite_accepted', 'notify_league_invite_declined']) assert.ok(liga.includes(`'${fn}'`), fn);
 });
 
-test('userModeration sends push to admins after report_user', () => {
-  const src = readSrc('src/lib/userModeration.js');
-  assert.match(src, /sendPushNotificationsForUsers/);
-  assert.match(src, /result\.admin_ids/);
-  assert.match(src, /user_report/);
-});
-
-test('LigaTab sends push for team invite flows', () => {
-  const src = readSrc('src/dashboard/LigaTab.jsx');
-  assert.match(src, /sendPushNotificationsForUsers/);
-  assert.match(src, /team_invite/);
-  assert.match(src, /team_invite_accepted/);
-  assert.match(src, /team_invite_declined/);
-  assert.match(src, /entityType:\s*['"]league['"]/);
-});
-
-test('NotificationBell invalidates prefs cache and rolls back on error', () => {
+test('klokken henter selv igen, og en række er først glemt, når den er slettet', () => {
   const src = readSrc('src/components/NotificationBell.jsx');
-  // Indstillingerne bor i NotificationSettingsPanel, som både klokken og
-  // notifikationssiden (telefon) bruger.
-  const settings = readSrc('src/components/NotificationSettingsPanel.jsx');
   const dismiss = readSrc('src/lib/notificationDismissStorage.js');
-  assert.match(src, /<NotificationSettingsDisclosure \/>/);
-  assert.match(settings, /invalidateNotificationPrefsCache/);
-  assert.match(settings, /setNotifPrefs\(prevPrefs\)/);
   assert.match(src, /\.eq\("user_id", userId\)/);
   assert.match(src, /loadSeqRef/);
   assert.match(src, /realtimeInstanceRef/);
@@ -137,27 +110,21 @@ test('AuthContext profile load retries and exposes profileLoadError', () => {
   assert.match(platform, /refreshProfile/);
 });
 
-test('pushNotifications surfaces db_error on upsert failure', () => {
+test('kan telefonen ikke gemmes, siger appen det i stedet for at vise "til"', () => {
   const src = readSrc('src/lib/pushNotifications.js');
-  assert.match(src, /upsertError/);
-  assert.match(src, /return 'db_error'/);
+  assert.match(src, /rpc\('save_push_subscription'/);
+  assert.match(src, /saveSubscription\(subscription, userId\)\) \? 'granted' : 'db_error'/);
+  assert.match(readSrc('src/lib/usePushDevice.js'), /return result === 'granted' \? '' : FAILED\[result\] \|\| 'Det lykkedes ikke\. Prøv igen\.'/);
 });
 
-test('send-push edge function implements invite and admin legitimacy rules', () => {
-  const src = readSrc('supabase/functions/send-push/index.ts');
-  assert.match(src, /americano_invite/);
-  assert.match(src, /verifyAdminTargetPushLegitimacy/);
-  assert.match(src, /result_error_reports/);
-  assert.match(src, /user_reports/);
-  assert.match(src, /seeking_player.*match_invite|match_invite.*seeking_player/s);
-  assert.match(src, /match_watch_match/);
-  assert.match(src, /makker_suggestion/);
-  assert.match(src, /match_proposal_members/);
-  assert.match(src, /type === "match_proposal"/);
-  assert.match(src, /web_push:\s*8030/);
-  assert.match(src, /entityType.*entityId/s);
-  assert.match(src, /callerCanAccessMatch/);
-  assert.match(src, /silent: false/);
+test('ingen kan få serveren til at sende en besked til en anden telefon', () => {
+  // Før kunne appen bede send-push om at ringe til andre, og serveren skulle gætte, om det var i orden.
+  // Nu kan kun databasen, og beskeden er altid den, der står i klokken.
+  const old = readSrc('supabase/functions/send-push/index.ts');
+  assert.doesNotMatch(old, /sendNotification|createClient/);
+  const sql = readSrc('supabase/sql/push_outbox.sql');
+  assert.match(sql, /REVOKE ALL ON public\.push_outbox FROM PUBLIC, anon, authenticated;/);
+  assert.match(sql, /FUNCTION public\.send_test_push\(\)[\s\S]*?auth\.uid\(\)/);
 });
 
 test('migration drops duplicate notification RPC overloads', () => {
@@ -172,32 +139,6 @@ test('migration SQL allows external match and americano invites', () => {
   assert.match(sql, /p_type = 'americano_invite'/);
   assert.match(sql, /admin_ids/);
   assert.match(sql, /notify_title/);
-});
-
-test('client and server push policies share core notification types', () => {
-  const clientSrc = readSrc('src/lib/notificationPolicy.js');
-  const serverSrc = readSrc('supabase/functions/send-push/index.ts');
-
-  const clientTypes = [...clientSrc.matchAll(/^\s+([a-z_]+):\s*\{/gm)].map((m) => m[1]);
-  const serverTypes = [...serverSrc.matchAll(/^\s+([a-z_]+):\s*\{/gm)]
-    .map((m) => m[1])
-    .filter((t) => !['channel', 'level', 'sendPush', 'silent', 'urgency'].includes(t));
-
-  const critical = [
-    'match_invite',
-    'americano_invite',
-    'americano_cancelled',
-    'seeking_player',
-    'result_error_report',
-    'user_report',
-    'team_invite',
-    'system_flag',
-  ];
-
-  for (const type of critical) {
-    assert.ok(clientTypes.includes(type), `client missing ${type}`);
-    assert.ok(serverTypes.includes(type), `server missing ${type}`);
-  }
 });
 
 test('admin reports badge uses open queue only, not unread bell duplicates', () => {

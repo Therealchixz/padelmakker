@@ -1,20 +1,16 @@
 // Supabase Edge Function: send-reminders
 // Cron-driven. Finds due match/tournament reminders (+ result nudges and
-// unanswered pool proposals) via the public.get_due_reminders() SQL function,
-// writes an in-app notification, and sends Web Push — reusing the same VAPID
-// setup as send-push.
+// unanswered pool proposals) via the public.get_due_reminders() SQL function
+// and writes an in-app notification. Databasen lægger den selv i køen til
+// telefonen (push_outbox), og dispatch-push sender den.
 //
 // Auth: caller MUST present the shared secret (x-cron-secret header) that is
 // stored server-side in public.app_config — so only the scheduled job can
 // trigger mass sends. verify_jwt is disabled because this custom check is used.
 //
 // Body (optional): { "dryRun": true } → returns what WOULD be sent, no writes.
-//
-// Secrets required (already set for send-push): VAPID_PUBLIC_KEY,
-// VAPID_PRIVATE_KEY, VAPID_SUBJECT, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import webpush from "npm:web-push@3";
 
 type DueRow = {
   kind:
@@ -37,11 +33,12 @@ type DueRow = {
 
 function hhmmCph(iso: string): string {
   try {
+    // Dansk format giver "19.30". Resten af appen skriver "19:30".
     return new Intl.DateTimeFormat("da-DK", {
       timeZone: "Europe/Copenhagen",
       hour: "2-digit",
       minute: "2-digit",
-    }).format(new Date(iso));
+    }).format(new Date(iso)).replace(".", ":");
   } catch {
     return "";
   }
@@ -82,7 +79,7 @@ function buildContent(row: DueRow): { title: string; body: string } {
   if (row.kind === "result_nudge_late") {
     return {
       title: "Hvem vandt? Tast resultatet",
-      body: `Resultatet fra jeres kamp${onCourt} mangler stadig. I morgen kan det ikke tastes mere.`,
+      body: `Resultatet fra jeres kamp${onCourt} mangler stadig. Tast det i dag, så kampen når at tælle med.`,
     };
   }
   if (row.kind === "result_nudge") {
@@ -123,32 +120,6 @@ function targetFor(row: DueRow): {
     return { matchId: null, entityType: "match_proposal", entityId: row.entity_id };
   }
   return { matchId: row.match_id, entityType: null, entityId: null };
-}
-
-function siteOrigin() {
-  return (Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
-}
-
-/** Siden, telefonen åbner, når man trykker på beskeden. Samme adresser som send-push. */
-function navigateFor(row: DueRow): string {
-  const origin = siteOrigin();
-  if (row.entity_type === "match_proposal") {
-    return `${origin}/dashboard/hjem?forslag=${encodeURIComponent(row.entity_id)}`;
-  }
-  if (row.entity_type === "americano") {
-    return `${origin}/dashboard/kampe/americano/${encodeURIComponent(row.entity_id)}`;
-  }
-  return row.match_id
-    ? `${origin}/dashboard/kampe/2v2/${encodeURIComponent(row.match_id)}`
-    : `${origin}/dashboard/kampe`;
-}
-
-/**
- * Et forslag udløber, hvis ingen svarer, så påmindelsen skal have samme vægt
- * som selve invitationen — ikke ligge stille i 'kampe'-kanalen.
- */
-function channelFor(row: DueRow): string {
-  return row.kind === "proposal_deadline" ? "invitation" : "kampe";
 }
 
 function jsonResponse(obj: unknown, status = 200) {
@@ -227,14 +198,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ sent: 0, notified: 0, due: 0 });
   }
 
-  webpush.setVapidDetails(
-    Deno.env.get("VAPID_SUBJECT") || "mailto:hej@padelmakker.dk",
-    Deno.env.get("VAPID_PUBLIC_KEY")!,
-    Deno.env.get("VAPID_PRIVATE_KEY")!,
-  );
-
   let notified = 0;
-  let pushed = 0;
 
   for (const row of rows) {
     // Atomic claim — first writer wins, prevents double-send across overlapping runs.
@@ -252,8 +216,6 @@ Deno.serve(async (req: Request) => {
 
     const { title, body } = buildContent(row);
     const { matchId, entityType, entityId } = targetFor(row);
-    const channel = channelFor(row);
-    const urgent = row.kind === "proposal_deadline";
 
     // In-app notification (service role bypasses RLS).
     const { error: notifErr } = await admin.from("notifications").insert({
@@ -271,99 +233,7 @@ Deno.serve(async (req: Request) => {
     } else {
       notified++;
     }
-
-    // Respect the user's push prefs for the notification's channel.
-    const { data: prof } = await admin
-      .from("profiles")
-      .select("notification_prefs")
-      .eq("id", row.user_id)
-      .maybeSingle();
-    const prefs = (prof?.notification_prefs ?? null) as Record<string, unknown> | null;
-    // Master push level: 'off' suppresses push (in-app only). Reminders count as
-    // "important", so 'important' still pushes them.
-    const pushLevel = typeof prefs?.pushLevel === "string" ? prefs.pushLevel : "all";
-    if (pushLevel === "off") {
-      continue; // in-app only
-    }
-    const pushBucket =
-      prefs && typeof prefs === "object" && prefs.push && typeof prefs.push === "object"
-        ? (prefs.push as Record<string, boolean>)
-        : null;
-    if (pushBucket && pushBucket[channel] === false) {
-      continue; // in-app only
-    }
-
-    const { data: subs } = await admin
-      .from("push_subscriptions")
-      .select("endpoint, p256dh, auth")
-      .eq("user_id", row.user_id);
-    if (!subs || subs.length === 0) continue;
-
-    let unreadCount: number | null = null;
-    try {
-      const { count } = await admin
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", row.user_id)
-        .eq("read", false);
-      if (typeof count === "number") unreadCount = count;
-    } catch { /* ignore */ }
-
-    const tag = `pm:reminder:${row.entity_id}:${row.kind}`;
-    const notification: Record<string, unknown> = {
-      title,
-      lang: "da-DK",
-      dir: "ltr",
-      body,
-      navigate: navigateFor(row),
-      silent: false,
-      renotify: urgent,
-      tag,
-      icon: `${siteOrigin()}/icon-192-v2.png`,
-    };
-    if (typeof unreadCount === "number" && unreadCount > 0) {
-      notification.app_badge = unreadCount;
-    }
-    // web_push: 8030 = Declarative Web Push. iPhone kan vise beskeden selv, hvis
-    // appens baggrundsprogram er lukket ned (samme som send-push og dispatch-push).
-    const payload = JSON.stringify({
-      web_push: 8030,
-      notification,
-      title,
-      body,
-      matchId,
-      entityType,
-      entityId,
-      type: notifTypeFor(row),
-      channel,
-      level: urgent ? "critical" : "normal",
-      silent: false,
-      renotify: urgent,
-      tag,
-      unreadCount,
-    });
-
-    const expired: string[] = [];
-    await Promise.all(
-      subs.map(async (sub) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            payload,
-            { TTL: 1800, urgency: urgent ? "high" : "normal" },
-          );
-          pushed++;
-        } catch (err: unknown) {
-          const status = (err as { statusCode?: number }).statusCode;
-          if (status === 404 || status === 410) expired.push(sub.endpoint);
-          else console.warn("push failed:", err);
-        }
-      }),
-    );
-    if (expired.length) {
-      await admin.from("push_subscriptions").delete().in("endpoint", expired);
-    }
   }
 
-  return jsonResponse({ due: rows.length, notified, pushed });
+  return jsonResponse({ due: rows.length, notified });
 });

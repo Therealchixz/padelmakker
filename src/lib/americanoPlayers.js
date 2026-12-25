@@ -98,7 +98,7 @@ async function call(client, name, args) {
 }
 
 /**
- * Beskederne til spillerne ligger i appen, når svaret kommer. `notices` er til telefonen (sendMatchNoticePushes).
+ * Databasen har givet spillerne besked, når svaret kommer.
  * @param {{ rpc: Function }} client @param {string} tournamentId @param {NewPlayer[]} players
  */
 export const addAmericanoPlayers = (client, tournamentId, players) => call(client, 'add_americano_players', {

@@ -7,8 +7,7 @@
  */
 
 import { supabase } from './supabase';
-import { sendPushNotificationsForUsers } from './notifications';
-import { dayLabel, isoDateOffset, normalizePendingProposals } from './playIntentUtils';
+import { isoDateOffset, normalizePendingProposals } from './playIntentUtils';
 
 export {
   PLAY_TIME_BANDS,
@@ -63,22 +62,6 @@ export async function createPlayIntent({ playDate, startTime, endTime, viewerId:
   if (!data?.ok) return { ok: false, error: data?.error || 'Kunne ikke melde dig klar' };
 
   const proposal = data.proposal || {};
-  if (proposal.formed) {
-    // Alle fire — også den der lige meldte sig. De tre andre er typisk
-    // slet ikke i appen, og send-push kræver at kalderen er medlem.
-    const members = (proposal.member_ids || []).filter(Boolean);
-    if (members.length) {
-      void sendPushNotificationsForUsers(
-        members,
-        'match_proposal',
-        'I er 4 — bekræft jeres kamp',
-        `${dayLabel(proposal.play_date)} kl. ${proposal.start_time}-${proposal.end_time}`,
-        null,
-        { entityType: 'match_proposal', entityId: proposal.proposal_id },
-      );
-    }
-  }
-
   return {
     ok: true,
     intentId: data.intent_id,

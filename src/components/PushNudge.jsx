@@ -46,7 +46,7 @@ export function PushNudge({ userId, title }) {
   useEffect(() => {
     if (!mayBeSubscribed()) return undefined;
     let cancelled = false;
-    void isPushSubscribed().then((subscribed) => {
+    void isPushSubscribed(userId).then((subscribed) => {
       if (!cancelled) setMode(modeNow(subscribed));
     });
     return () => { cancelled = true; };

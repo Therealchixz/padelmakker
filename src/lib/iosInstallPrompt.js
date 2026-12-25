@@ -9,8 +9,6 @@
  * iPhone-brugere forstår hvad de skal gøre for at kunne slå notifikationer til.
  */
 
-const DISMISS_KEY = 'pm-ios-install-hint-dismissed';
-
 /**
  * Sådan kommer appen på hjemmeskærmen. Ét sted, så vejledningen er ens overalt.
  * Fra iOS 26 ligger Del-knappen bag de tre prikker i Safaris standardvisning.
@@ -37,37 +35,7 @@ export function isInStandalone() {
   }
 }
 
-/** Har brugeren allerede afvist beskeden? */
-export function isIosInstallHintDismissed() {
-  try {
-    return localStorage.getItem(DISMISS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-/** Husk at brugeren afviste beskeden (vises ikke igen). */
-export function dismissIosInstallHint() {
-  try {
-    localStorage.setItem(DISMISS_KEY, '1');
-  } catch {
-    /* ignorer quota-fejl */
-  }
-}
-
-/**
- * Vis "installér for notifikationer"-beskeden når:
- *   iOS-enhed + IKKE installeret som PWA + ikke allerede afvist.
- * (På en installeret PWA bliver PushManager tilgængelig, så beskeden er overflødig.)
- */
-export function shouldShowIosInstallHint() {
-  return isIosDevice() && !isInStandalone() && !isIosInstallHintDismissed();
-}
-
-/**
- * På notifikationssiden vises hjemmeskærms-guiden altid, også hvis brugeren
- * tidligere lukkede banneret. Ellers forsvinder både Aktiver og Slå fra.
- */
+/** iPhone i Safari: appen skal først ligge på hjemmeskærmen, før den kan sende notifikationer. */
 export function shouldExplainIosPushRequiresHomeScreen() {
   return isIosDevice() && !isInStandalone();
 }

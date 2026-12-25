@@ -43,12 +43,3 @@ export function notificationKampeTarget(notif) {
   }
   return null;
 }
-
-export function kampeFocusFooterLabel(format, notifType) {
-  const type = String(notifType || '').toLowerCase();
-  // Et tryk åbner selve turneringen eller ligaen, så teksten siger netop det.
-  if (format === KAMPE_FORMAT_AMERICANO) return 'Tryk for at åbne turneringen →';
-  if (format === KAMPE_FORMAT_LIGA) return 'Tryk for at åbne ligaen →';
-  if (kampeFocusOpensChat(type)) return 'Tryk for at åbne chatten →';
-  return 'Tryk for at gå til kampen →';
-}

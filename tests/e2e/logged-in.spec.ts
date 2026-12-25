@@ -107,8 +107,12 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(page.getByRole('navigation', { name: 'Genveje' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Rediger profil' })).toHaveCount(0)
     await page.getByRole('button', { name: /Indstillinger for notifikationer/ }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Notifikationer' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByRole('button', { name: 'Indstillinger for notifikationer' })).toHaveAttribute('aria-expanded', 'true')
+    // De er deres egen side med ens egne svar (ejeren 25. dec. 2026), og tilbage fører til Profil igen.
+    await expect(page).toHaveURL(/\/dashboard\/notifikationer\/indstillinger$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Indstillinger' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('switch', { name: 'Dine kampe og beskeder' })).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Tilbage' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible({ timeout: 20_000 })
     // Baner åbnes fra Kampe.
     await page.goto('/dashboard/kampe')
     await page.getByRole('button', { name: 'Baner', exact: true }).click()
@@ -241,6 +245,7 @@ test.describe('Logged-in dashboard flows', () => {
       '/dashboard/ranking',
       '/dashboard/beskeder',
       '/dashboard/notifikationer',
+      '/dashboard/notifikationer/indstillinger',
       '/dashboard/profil',
       '/dashboard/mere',
       '/dashboard/kamp-filter',

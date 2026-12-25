@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseMatchiScheduleHtml } from '../../padelmakker-server/matchiSchedule.js';
 import { copenhagenTodayYmd } from '../../src/lib/matchDisplayUtils.js';
 import { mapUserFacingError } from '../../src/lib/userFacingErrors.js';
-import { isImportantPushType } from '../../src/lib/notificationPolicy.js';
+import { blockedByPrefs, isImportantPush } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -67,12 +67,13 @@ test('en gæst på kampen stopper ikke beskeden til de andre', () => {
 });
 
 test('push på serveren følger brugerens hovedvalg', () => {
-  const push = read('supabase/functions/send-push/index.ts');
-  const types = [...push.match(/const ALWAYS_IMPORTANT_TYPES = new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-  assert.ok(types.length > 0);
-  for (const type of types) assert.equal(isImportantPushType(type), true, type);
-  assert.match(push, /pushLevelAllows\(pushPrefs, normalizedType, policy\.level\)/);
-  assert.match(read('supabase/functions/dispatch-push/index.ts'), /skipReasonFromPrefs/);
+  for (const type of ['match_invite', 'match_cancelled', 'match_updated', 'result_submitted', 'match_reminder', 'match_proposal']) {
+    assert.equal(isImportantPush(type), true, type);
+    assert.equal(blockedByPrefs({ pushLevel: 'important' }, type), null, type);
+    assert.equal(blockedByPrefs({ pushLevel: 'off' }, type), 'push_level', type);
+  }
+  assert.equal(blockedByPrefs({ pushLevel: 'important' }, 'match_watch_match'), 'push_level');
+  assert.match(read('supabase/functions/dispatch-push/index.ts'), /decidePush\(/);
 });
 
 test('mailens tekst kommer fra databasen, ikke fra den, der kalder', () => {

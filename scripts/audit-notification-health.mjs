@@ -7,6 +7,8 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PUSH_POLICIES } from '../supabase/functions/dispatch-push/pushRules.js';
+import { KAMPE_NOTIFICATION_TYPES } from '../src/lib/kampeNotificationTypes.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const issues = [];
@@ -137,36 +139,19 @@ if (!notifJs.includes('p_entity_type: entityType')) {
   });
 }
 
-// 4) Policy parity client vs send-push
-function policyKeys(src, blockName) {
-  const start = src.indexOf(blockName);
-  if (start < 0) return [];
-  const slice = src.slice(start, start + 12000);
-  return [...slice.matchAll(/^\s+([a-z_]+):\s*\{/gm)].map((m) => m[1]);
-}
-
-const clientKeys = new Set(policyKeys(read('src/lib/notificationPolicy.js'), 'const TYPE_POLICIES'));
-const serverKeys = new Set(policyKeys(read('supabase/functions/send-push/index.ts'), 'PUSH_POLICY_BY_TYPE'));
+// 4) Every type the app writes has a rule for the phone (dispatch-push/pushRules.js)
+const ruleTypes = new Set(Object.keys(PUSH_POLICIES));
 const critical = [
-  'match_invite', 'americano_invite', 'seeking_player', 'result_error_report', 'user_report', 'system_flag',
+  'direct_message', 'match_invite', 'americano_invite', 'seeking_player', 'result_error_report', 'user_report', 'system_flag',
 ];
-for (const t of critical) {
-  if (!clientKeys.has(t)) {
-    issues.push({ severity: 'medium', code: 'POLICY_CLIENT', message: `Client policy missing type: ${t}` });
-  }
-  if (!serverKeys.has(t)) {
-    issues.push({ severity: 'medium', code: 'POLICY_SERVER', message: `send-push policy missing type: ${t}` });
+for (const t of new Set([...critical, ...KAMPE_NOTIFICATION_TYPES])) {
+  if (!ruleTypes.has(t)) {
+    issues.push({ severity: 'medium', code: 'PUSH_RULE_MISSING', message: `pushRules.js has no rule for type: ${t}` });
   }
 }
-for (const k of clientKeys) {
-  if (!serverKeys.has(k)) {
-    issues.push({ severity: 'low', code: 'POLICY_DRIFT', message: `Type only in client policy: ${k}` });
-  }
-}
-for (const k of serverKeys) {
-  if (!clientKeys.has(k)) {
-    issues.push({ severity: 'low', code: 'POLICY_DRIFT', message: `Type only in send-push policy: ${k}` });
-  }
+// The database queues every message itself. An app that sends too would ring twice.
+if (/functions\/v1\/send-push/.test(notifJs)) {
+  issues.push({ severity: 'high', code: 'CLIENT_PUSH', message: 'notifications.js sends push itself (the database already does)' });
 }
 
 // 5) KampeTab known footguns

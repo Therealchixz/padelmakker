@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
@@ -30,13 +31,11 @@ test('opretteren kan slette under tilmelding, admin altid; holdene får besked f
   assert.match(fn, /danger: true/);
 });
 
-test('league_cancelled er registreret i både app og push', () => {
-  for (const f of ['src/lib/notificationPolicy.js', 'supabase/functions/send-push/index.ts']) {
-    const src = read(f);
-    const block = src.slice(src.indexOf('league_cancelled: {'), src.indexOf('league_cancelled: {') + 200);
-    assert.match(block, /channel: "liga"/, f);
-    assert.match(block, /sendPush: true/, f);
-  }
+test('en aflyst liga kommer på telefonen og hører til kontakten "Liga & hold"', () => {
+  const policy = pushPolicy('league_cancelled');
+  assert.equal(policy.channel, 'liga');
+  assert.equal(policy.sendPush, true);
+  assert.equal(policy.silent, false);
   assert.match(read('src/lib/kampeNotificationTypes.js'), /'league_cancelled'/);
 });
 

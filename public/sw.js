@@ -1,7 +1,7 @@
 /**
  * Service worker: ryd gamle caches + håndter browser push-notifikationer.
  */
-const VERSION = 'padelmakker-sw-v67-selv-opdatering';
+const VERSION = 'padelmakker-sw-v68-rigtig-side';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -58,12 +58,13 @@ self.addEventListener('push', (event) => {
       self.registration.showNotification(data.title, {
         body: data.body,
         icon: '/icon-192-v2.png',
-        badge: '/icon-192-v2.png',
+        // Android tegner kun figuren og lader resten være gennemsigtigt. Det almindelige ikon blev til en hvid firkant.
+        badge: '/badge-96.png',
         tag: notificationTag,
         renotify: shouldRenotify,
         silent: shouldBeSilent,
         timestamp: Date.now(),
-        data: { matchId: data.matchId, entityType: data.entityType, entityId: data.entityId, channel: data.channel, level: data.level },
+        data: { path: data.path },
       }),
 
       (async () => {
@@ -103,39 +104,22 @@ self.addEventListener('push', (event) => {
 /* ── Bruger trykker på en push-notifikation ── */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const d = event.notification.data || {};
-  const matchId = d.matchId;
-  const entityType = d.entityType;
-  const entityId = d.entityId;
-  const type = d.type;
-  let url = '/dashboard';
-  if (entityType === 'americano' && entityId) {
-    url = '/dashboard/kampe/americano/' + encodeURIComponent(String(entityId));
-  } else if (entityType === 'league' && entityId) {
-    url = '/dashboard/kampe/liga/' + encodeURIComponent(String(entityId));
-  } else if (entityType === 'match_proposal' || type === 'match_proposal' || type === 'match_proposal_reminder') {
-    url = entityId
-      ? '/dashboard/hjem?forslag=' + encodeURIComponent(String(entityId))
-      : '/dashboard/hjem?forslag=open';
-  } else if (matchId) {
-    url = '/dashboard/kampe/2v2/' + encodeURIComponent(String(matchId));
-  }
+  // Serveren siger selv, hvilken side beskeden handler om (pushPath i dispatch-push/pushRules.js).
+  const path = event.notification.data?.path;
+  const url = typeof path === 'string' && /^\/dashboard(?:[/?]|$)/.test(path) ? path : '/dashboard';
 
+  // Tallet på ikonet retter appen selv, når den åbner (src/lib/appBadge.js).
   event.waitUntil(
-    Promise.all([
-      // Ryd badge når brugeren klikker notifikationen
-      self.navigator?.clearAppBadge?.().catch?.(() => {}),
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-        for (const client of clients) {
-          if (client.url.includes('/dashboard') && 'focus' in client) {
-            // Så starter appen ikke forfra imens (src/lib/autoUpdate.js).
-            client.postMessage({ type: 'pm-skifter-side' });
-            client.navigate(url);
-            return client.focus();
-          }
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.includes('/dashboard') && 'focus' in client) {
+          // Så starter appen ikke forfra imens (src/lib/autoUpdate.js).
+          client.postMessage({ type: 'pm-skifter-side' });
+          client.navigate(url);
+          return client.focus();
         }
-        if (self.clients.openWindow) return self.clients.openWindow(url);
-      }),
-    ])
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })
   );
 });

@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { countLabel, kampeCount } from '../../src/lib/danishCount.js';
 import { clockDa } from '../../src/lib/clockDa.js';
 import { formatMatchPricePerPerson, relativeDayLabelDa } from '../../src/lib/matchDisplayUtils.js';
-import { kampeFocusFooterLabel } from '../../src/lib/kampeFocusNavigation.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -43,12 +42,6 @@ test('prisen fra opretteren vises på 2v2-kampen', () => {
   assert.equal(formatMatchPricePerPerson(null), null);
   const sheet = read('src/components/kampe/KampeMatchDetailSheet.jsx');
   assert.match(sheet, /formatMatchPricePerPerson\(match\)/);
-});
-
-test('notifikationer siger, hvad et tryk åbner', () => {
-  assert.equal(kampeFocusFooterLabel('americano', 'americano_started'), 'Tryk for at åbne turneringen →');
-  assert.equal(kampeFocusFooterLabel('liga', 'league_started'), 'Tryk for at åbne ligaen →');
-  assert.equal(kampeFocusFooterLabel('padel', 'match_join'), 'Tryk for at gå til kampen →');
 });
 
 test('danske ord i stedet for engelske og blandede', () => {

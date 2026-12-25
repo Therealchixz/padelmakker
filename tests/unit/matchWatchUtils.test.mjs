@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -18,9 +19,8 @@ test('match watch RPC and client helper exist', () => {
   assert.match(client, /match_watch_match/);
 });
 
-test('notification policy uses opdagelse channel for match watch', () => {
-  const policy = readFileSync(join(root, 'src/lib/notificationPolicy.js'), 'utf8');
-  assert.match(policy, /match_watch_match[\s\S]*channel:\s*["']opdagelse["']/);
+test('nye kampe hører til kontakten "Nye kampe & makkere"', () => {
+  assert.equal(pushPolicy('match_watch_match').channel, 'opdagelse');
   const prefs = readFileSync(join(root, 'src/lib/notificationPreferences.js'), 'utf8');
   assert.match(prefs, /opdagelse/);
 });

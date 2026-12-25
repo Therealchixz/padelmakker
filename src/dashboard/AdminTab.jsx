@@ -6,7 +6,6 @@ import { Search, User, Swords, Trash2, ShieldCheck, ChevronUp, ChevronDown, Aler
 import {
   dismissAdminUserReportNotificationsIfQueueEmpty,
   fetchAdminSubTabBadges,
-  notifyAdminsNewConsoleFlags,
   reportReasonLabel,
 } from '../lib/userModeration';
 import {
@@ -22,7 +21,6 @@ import { AppModal } from '../components/AppModal';
 import { AdminReportDmViewer } from '../components/AdminReportDmViewer';
 import { AdminMatchResultEditor } from '../components/AdminMatchResultEditor';
 import { DELETED_PLAYER_NAME, hasDeletedPlayer } from '../lib/deletedPlayer';
-import { sendMatchNoticePushes } from '../lib/notifications';
 import { AdminAmericanoResultEditor } from '../components/AdminAmericanoResultEditor';
 import { AdminLeagueResultEditor } from '../components/AdminLeagueResultEditor';
 import { AdminPinField } from '../components/AdminPinField';
@@ -311,29 +309,17 @@ export function AdminTab({ initialSubTab = null }) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const prevSubTabBadgesRef = useRef(null);
-  const badgesSyncedRef = useRef(false);
   const consoleFetchedAtRef = useRef(0);
 
   const refreshSubTabBadges = useCallback(async () => {
     try {
-      let next = await fetchAdminSubTabBadges(user?.id);
+      const next = await fetchAdminSubTabBadges(user?.id);
       if (next.reports === 0) {
         await dismissAdminUserReportNotificationsIfQueueEmpty(user?.id);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('pm-notifications-sync'));
         }
       }
-      const prev = prevSubTabBadgesRef.current;
-      if (
-        badgesSyncedRef.current
-        && prev
-        && next.console > prev.console
-      ) {
-        void notifyAdminsNewConsoleFlags(next.console - prev.console);
-      }
-      prevSubTabBadgesRef.current = next;
-      badgesSyncedRef.current = true;
       setSubTabBadges(next);
     } catch (e) {
       console.warn('admin sub-tab badges:', e);
@@ -761,7 +747,7 @@ export function AdminTab({ initialSubTab = null }) {
     }
   };
 
-  /** Databasen sletter og skriver til spillerne i appen. Her kommer beskeden også på telefonen. */
+  /** Databasen sletter og skriver til spillerne. */
   const deleteAndNotify = async (rpc, args, reload) => {
     const { data, error } = await supabase.rpc(rpc, args);
     if (error || !data?.ok) {
@@ -769,7 +755,6 @@ export function AdminTab({ initialSubTab = null }) {
       await ask({ title: 'Der er ikke slettet noget', message: data?.error || 'Prøv igen om lidt.', notice: true });
       return;
     }
-    void sendMatchNoticePushes(data.notices);
     reload();
   };
 
@@ -1135,8 +1120,6 @@ export function AdminTab({ initialSubTab = null }) {
         return;
       }
 
-      // De andre har fået beskeden i appen. Her kommer den også på telefonen.
-      void sendMatchNoticePushes(data?.notices);
 
       const displayName = adminDisplayName(deleteTargetUser);
       if (editingUser?.id === deleteTargetUser.id) closeUserEditor();

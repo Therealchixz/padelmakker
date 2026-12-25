@@ -1,7 +1,8 @@
 // Supabase Edge Function: send-reactivation
 // Ugentlig cron. Finder sovende brugere (0 kampe) med noget at komme tilbage
-// til naer deres by via get_due_reactivation_nudges(), og sender in-app besked
-// plus Web Push ELLER e-mail.
+// til naer deres by via get_due_reactivation_nudges(), og skriver en besked i
+// appen. Har man en telefon tilmeldt, sender databasen og dispatch-push den
+// dertil. Ellers faar man en e-mail.
 //
 // Hvorfor e-mail: funktionen har koert hver dag i maanedsvis og naaet NUL
 // mennesker. Den kraevede en push-abonnering, og push kraever at appen er
@@ -12,7 +13,6 @@
 // Body (optional): { "dryRun": true }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import webpush from "npm:web-push@3";
 
 type DueRow = {
   user_id: string;
@@ -247,17 +247,10 @@ Deno.serve(async (req: Request) => {
   }
 
   if (rows.length === 0) {
-    return jsonResponse({ sent: 0, notified: 0, pushed: 0, due: 0 });
+    return jsonResponse({ notified: 0, mailed: 0, due: 0 });
   }
 
-  webpush.setVapidDetails(
-    Deno.env.get("VAPID_SUBJECT") || "mailto:hej@padelmakker.dk",
-    Deno.env.get("VAPID_PUBLIC_KEY")!,
-    Deno.env.get("VAPID_PRIVATE_KEY")!,
-  );
-
   let notified = 0;
-  let pushed = 0;
   let mailed = 0;
 
   for (const row of rows) {
@@ -279,7 +272,8 @@ Deno.serve(async (req: Request) => {
       title,
       body,
       match_id: null,
-      entity_type: null,
+      // Er der ingen åbne kampe, handler teksten om makkere, og så skal trykket også føre dertil.
+      entity_type: Number(row.open_count) > 0 ? null : "makkere",
       entity_id: null,
       read: false,
     });
@@ -302,67 +296,20 @@ Deno.serve(async (req: Request) => {
       typeof prefs?.reactivationOpenMatches === "string" ? prefs.reactivationOpenMatches : "weekly";
     if (reactivationFreq === "off") continue;
 
-    const { data: subs } = await admin
+    const { count: devices } = await admin
       .from("push_subscriptions")
-      .select("endpoint, p256dh, auth")
+      .select("id", { count: "exact", head: true })
       .eq("user_id", row.user_id);
 
     // Uden push: send mail i stedet. Det er hele pointen med denne aendring -
     // 96 af 98 brugere har ikke push, og for dem fandtes paamindelsen ikke.
-    if (!subs || subs.length === 0) {
+    if (!devices) {
       const emailPrefs = (prefs?.email ?? null) as Record<string, unknown> | null;
       if (emailPrefs?.opdagelse !== true) continue;
       const outcome = await sendReactivationEmail(row.user_id, title, body);
       if (outcome === "sent") mailed++;
-      continue;
-    }
-
-    let unreadCount: number | null = null;
-    try {
-      const { count } = await admin
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", row.user_id)
-        .eq("read", false);
-      if (typeof count === "number") unreadCount = count;
-    } catch { /* ignore */ }
-
-    const payload = JSON.stringify({
-      title,
-      body,
-      matchId: null,
-      entityType: null,
-      entityId: null,
-      type: NOTIF_TYPE,
-      channel: "opdagelse",
-      level: "normal",
-      silent: true,
-      renotify: false,
-      tag: `pm:reactivation:${row.week_start}`,
-      unreadCount,
-    });
-
-    const expired: string[] = [];
-    await Promise.all(
-      subs.map(async (sub) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            payload,
-            { TTL: 86400, urgency: "low" },
-          );
-          pushed++;
-        } catch (err: unknown) {
-          const status = (err as { statusCode?: number }).statusCode;
-          if (status === 404 || status === 410) expired.push(sub.endpoint);
-          else console.warn("push failed:", err);
-        }
-      }),
-    );
-    if (expired.length) {
-      await admin.from("push_subscriptions").delete().in("endpoint", expired);
     }
   }
 
-  return jsonResponse({ due: rows.length, notified, pushed, mailed });
+  return jsonResponse({ due: rows.length, notified, mailed });
 });

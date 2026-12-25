@@ -35,6 +35,7 @@ import {
   uniqueOverlappingMatches,
   overlappingMatchToast,
 } from '../../src/lib/playIntentUtils.js';
+import { PUSH_POLICIES, buildPush, pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const POOL_SQL = readFileSync('supabase/sql/play_intent_pool.sql', 'utf8');
 
@@ -271,55 +272,24 @@ test('oprydningen er sat på skema hvert 15. minut', () => {
   assert.match(POOL_SQL, /cron\.unschedule\('expire-play-intents'\)/);
 });
 
-test('notifikationspolitik dækker de nye forslags-typer', () => {
-  const policy = readFileSync('src/lib/notificationPolicy.js', 'utf8');
-  for (const type of [
-    'match_proposal',
-    'match_proposal_reminder',
-    'match_proposal_confirmed',
-    'match_proposal_declined',
-  ]) {
-    assert.ok(policy.includes(`${type}:`), `${type} mangler i notificationPolicy`);
+test('forslagene har alle en regel for telefonen', () => {
+  for (const type of ['match_proposal', 'match_proposal_reminder', 'match_proposal_confirmed', 'match_proposal_declined']) {
+    assert.ok(PUSH_POLICIES[type], `${type} mangler i pushRules`);
+    assert.equal(pushPolicy(type).silent, false, type);
   }
 });
 
-test('når fire matcher, pusher klienten til alle medlemmer — ikke kun de tre andre', () => {
-  const src = readFileSync('src/lib/playIntents.js', 'utf8');
-  assert.match(src, /proposal\.member_ids/);
-  assert.match(src, /sendPushNotificationsForUsers/);
-  assert.match(src, /entityType:\s*'match_proposal'/);
-  assert.doesNotMatch(src, /id !== viewerId/);
-});
-
-test('send-push tillader kamp-forslag når kalderen selv er med i forslaget', () => {
-  const src = readFileSync('supabase/functions/send-push/index.ts', 'utf8');
-  assert.match(src, /type === "match_proposal"/);
-  assert.match(src, /match_proposal_members/);
-  assert.match(src, /normalizedEntityType === "match_proposal"/);
-});
-
 test('dispatch-push bruger Declarative Web Push så iOS kan vise låseskærm uden service worker', () => {
-  const src = readFileSync('supabase/functions/dispatch-push/index.ts', 'utf8');
-  assert.match(src, /web_push:\s*8030/);
-  assert.match(src, /navigateForType/);
-  assert.match(src, /dashboard\/hjem\?forslag=/);
+  const { payload } = buildPush({ id: 'n', type: 'match_proposal', title: 'T', body: 'B', entity_type: 'match_proposal', entity_id: 'f1' }, { origin: 'https://x.dk' });
+  assert.equal(payload.web_push, 8030);
+  assert.equal(payload.notification.navigate, 'https://x.dk/dashboard/hjem?forslag=f1', 'forslaget, ikke bare Hjem');
 });
 
-test('tryk på kamp-push åbner forslagspopuppen, ikke bare Hjem', () => {
-  const sw = readFileSync('public/sw.js', 'utf8');
-  const sendPush = readFileSync('supabase/functions/send-push/index.ts', 'utf8');
-  assert.match(sw, /hjem\?forslag=/);
-  assert.match(sendPush, /hjem\?forslag=/);
-});
-
-test('når fire matcher, ringer SQL telefonen via dispatch-push — ikke kun klokken', () => {
-  const helper = readFileSync('supabase/sql/dispatch_push_to_user.sql', 'utf8');
-  const trigger = readFileSync('supabase/sql/dispatch_push_on_match_proposal.sql', 'utf8');
-  assert.match(helper, /CREATE OR REPLACE FUNCTION public\.dispatch_push_to_user/);
-  assert.match(helper, /functions\/v1\/dispatch-push/);
-  assert.match(trigger, /notifications_dispatch_match_proposal/);
-  assert.match(trigger, /NEW\.type = 'match_proposal'/);
-  assert.doesNotMatch(trigger, /match_proposal_reminder/);
+test('når fire matcher, ringer databasen til alle fire', () => {
+  const src = readFileSync('src/lib/playIntents.js', 'utf8');
+  assert.doesNotMatch(src, /send-push|sendPush/, 'appen sender ikke selv');
+  // Alle fire får en række i klokken, og hver ny række ringer.
+  assert.match(readFileSync('supabase/sql/push_outbox.sql', 'utf8'), /AFTER INSERT ON public\.notifications\s+REFERENCING NEW TABLE AS new_rows/);
 });
 
 const REMINDER_SQL = readFileSync('supabase/sql/match_proposal_reminders.sql', 'utf8');
@@ -382,17 +352,14 @@ test('startede kampe uden resultat udløber, så de ikke ligger I gang evigt', (
 });
 
 test('påmindelsen sendes som invitation, ikke som stille kamp-besked', () => {
-  assert.match(REMINDER_FN, /proposal_deadline"\s*\?\s*"invitation"/);
   assert.match(REMINDER_FN, /if \(row\.kind === "proposal_deadline"\) return "match_proposal_reminder";/);
-  assert.match(REMINDER_FN, /urgency: urgent \? "high" : "normal"/);
+  const policy = pushPolicy('match_proposal_reminder');
+  assert.equal(policy.channel, 'invitation');
+  assert.equal(policy.silent, false);
 });
 
 test('påmindelsen peger på forslaget, så trykket fører det rigtige sted hen', () => {
   assert.match(REMINDER_FN, /entityType: "match_proposal", entityId: row\.entity_id/);
-});
-
-test('push-kanalen følger beskeden i stedet for altid at være kampe', () => {
-  assert.match(REMINDER_FN, /pushBucket\[channel\] === false/);
 });
 
 test('forslags-beskeder genkendes, men ikke bekræftelsen der peger på kampen', () => {
@@ -408,7 +375,7 @@ test('forslags-beskeder genkendes, men ikke bekræftelsen der peger på kampen',
 test('et tryk på en forslags-besked åbner ja/nej-popuppen på Hjem', () => {
   for (const file of ['src/components/NotificationBell.jsx', 'src/pages/NotifikationerPage.jsx']) {
     const src = readFileSync(file, 'utf8');
-    assert.match(src, /resolveNotificationClickTarget/, `${file} bruger ikke fælles klik-routing`);
+    assert.match(src, /<NotificationList\s/, `${file} bruger ikke den fælles liste`);
   }
   const panel = readFileSync('src/components/PlayIntentPanel.jsx', 'utf8');
   assert.match(panel, /parseProposalFocusId/);

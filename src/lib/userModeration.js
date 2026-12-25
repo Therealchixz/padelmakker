@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { sendPushNotificationsForUsers } from './notifications';
 import { fetchAdminOpenResultErrorReportsCount } from './resultErrorReports';
 
 export const REPORT_REASONS = [
@@ -65,18 +64,6 @@ export async function reportUser({ reportedId, reason, details, context = 'dm' }
   if (error) throw error;
   const result = data || {};
   if (!result.ok) throw new Error(result.error || 'Kunne ikke sende anmeldelsen');
-
-  const adminIds = Array.isArray(result.admin_ids) ? result.admin_ids : [];
-  if (adminIds.length > 0 && result.notify_title && result.notify_body) {
-    void sendPushNotificationsForUsers(
-      adminIds,
-      'user_report',
-      result.notify_title,
-      result.notify_body,
-      null,
-    );
-  }
-
   return result;
 }
 
@@ -155,27 +142,6 @@ export function adminAttentionFocusSubTab(badges) {
   if (badges.console > 0) return 'console';
   if (badges.matches > 0) return 'matches';
   return null;
-}
-
-/** Push til alle admins ved nye konsol-flags (når en admin har appen åben). */
-export async function notifyAdminsNewConsoleFlags(newFlagCount = 1) {
-  const { data, error } = await supabase.rpc('admin_list_admin_ids');
-  if (error) {
-    console.warn('notifyAdminsNewConsoleFlags:', error.message || error);
-    return;
-  }
-  const ids = Array.isArray(data) ? data : [];
-  if (ids.length === 0) return;
-  const n = Math.max(1, Number(newFlagCount) || 1);
-  await sendPushNotificationsForUsers(
-    ids,
-    'system_flag',
-    'Ny advarsel i admin',
-    n === 1
-      ? 'Der er en ny ELO-advarsel. Gå til Admin → Konsol.'
-      : `Der er ${n} nye ELO-advarsler. Gå til Admin → Konsol.`,
-    null,
-  );
 }
 
 /** Admin (PIN): hent DM-tråd mellem anmelder og anmeldt til gennemgang. */

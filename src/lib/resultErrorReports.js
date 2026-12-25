@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { sendPushNotificationsForUsers } from './notifications';
 
 /** Tid efter afslutning hvor opretter kan indberette fejl. */
 export const RESULT_ERROR_REPORT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -141,21 +140,6 @@ export async function submitResultErrorReport({ sourceType, entityId, reason, de
   if (error) throw error;
   const result = data || {};
   if (!result.ok) throw new Error(result.error || 'Kunne ikke sende indberetningen');
-
-  const adminIds = Array.isArray(result.admin_ids) ? result.admin_ids : [];
-  if (adminIds.length > 0 && result.notify_title && result.notify_body) {
-    const entityType =
-      sourceType === 'americano' ? 'americano' : sourceType === 'league' ? 'league' : null;
-    void sendPushNotificationsForUsers(
-      adminIds,
-      'result_error_report',
-      result.notify_title,
-      result.notify_body,
-      sourceType === 'match_2v2' ? entityId : null,
-      entityType ? { entityType, entityId } : {},
-    );
-  }
-
   return result;
 }
 
