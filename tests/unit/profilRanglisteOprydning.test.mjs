@@ -32,7 +32,7 @@ test('Ranglisten: "Dig"-kortet kun når du ikke står i listen', async () => {
 
 test('Valgte knapper er den faste blå, ikke mørkeblå eller lyseblå', async () => {
   // Profilens knapper er de samme som ved oprettelsen (ejeren 24. dec. 2026).
-  assert.match(await src('src/dashboard/ProfileEditPage.jsx'), /<ChipGroup label="Tider"/);
+  assert.match(await src('src/components/WhenSheet.jsx'), /<ChipGroup label="Tider"/);
   const chips = await src('src/components/ChipGroup.jsx');
   assert.match(chips, /style=\{chipStyle\(active,/);
   assert.match(chips, /aria-pressed=\{active\}/);

@@ -98,6 +98,9 @@ if (typeof window !== 'undefined') {
   void START_TAB_PRELOAD[parseDashboardTab(window.location.pathname)]?.();
 }
 
+/** Rediger profil deler adresse med Min statistik, men har sin egen toplinje. */
+const EDIT_PROFILE_SKELETON = { title: 'Rediger profil', back: true, showMessages: false, showBell: false };
+
 /** Toplinjen, der vises, mens en side hentes første gang (samme titel som siden selv). */
 const SKELETON_BY_TAB = {
   kampe: { title: 'Kampe' },
@@ -1591,7 +1594,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
             for at den gamle side bliver stående, som om trykket ikke virkede. */}
         <Suspense
           key={tab}
-          fallback={<ScreenSkeleton {...(SKELETON_BY_TAB[tab] || {})} />}
+          fallback={<ScreenSkeleton {...(tab === 'profil' && location.state?.edit ? EDIT_PROFILE_SKELETON : SKELETON_BY_TAB[tab] || {})} />}
         >
           {tab === "hjem" && <HomeTabLazy user={user} setTab={setTab} showToast={showToast} tourForceNotificationOpen={tourOnNotificationStep} deferOnboardingPrompt={onboardingThisVisit || welcomeOpen || tourOpen} />}
             {tab === "makkere"  && <MakkereTabLazy user={user} showToast={showToast} />}

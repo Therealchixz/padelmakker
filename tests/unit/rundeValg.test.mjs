@@ -21,7 +21,7 @@ test('"Besked om …" er den samme liste med svar som Rediger profil (ejeren 24.
     assert.match(page, /from '\.\.\/components\/AnswerList'/, p);
     assert.match(page, /<AnswerRow /, p);
     assert.match(page, /<ChoiceSheet/, p);
-    assert.match(page, /<ChipGroup/, p);
+    assert.match(p === 'ProfileEditPage' ? read('src/components/WhenSheet.jsx') : page, /<ChipGroup/, p);
     assert.doesNotMatch(page, /<PillTabs|<Btn\b/, p);
   }
 });

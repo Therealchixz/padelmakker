@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { inputStyle } from '../lib/platformTheme';
 import { APP_REGIONS } from '../lib/appRegions';
-import { PLAY_STYLES, COURT_SIDES, AVAILABILITY, DAYS_OF_WEEK, availabilityLabel, intentDisplayLabel } from '../lib/platformConstants';
+import { PLAY_STYLES, COURT_SIDES, intentDisplayLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { buildRegionPatch, buildSharedAvailabilityPatch, daysLabel, timesLabel } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
@@ -21,10 +21,10 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { AppModal } from '../components/AppModal';
-import { AnswerGroup, AnswerRow, AnswerSheet, AnswerWindow, SAVE_FAILED, toggled } from '../components/AnswerList';
+import { AnswerGroup, AnswerRow, AnswerWindow, SAVE_FAILED } from '../components/AnswerList';
 import { ChoiceSheet } from '../components/ChoiceSheet';
-import { ChipGroup } from '../components/ChipGroup';
 import { BottomSheet } from '../components/BottomSheet';
+import { WhenSheet } from '../components/WhenSheet';
 import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { PlaytomicLevelPicker } from '../components/PlaytomicLevelPicker';
 import { DeleteAccountDialog } from '../components/DeleteAccountDialog';
@@ -33,8 +33,6 @@ import { birthDateLabel, profileFormState } from './profileTabHelpers';
 const MONTHS = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
 
 const asOptions = (list) => list.map((v) => ({ value: v, label: v }));
-const TIME_OPTIONS = AVAILABILITY.map((a) => ({ value: a, label: availabilityLabel(a) }));
-const DAY_OPTIONS = DAYS_OF_WEEK.map((d) => ({ value: d.key, label: d.label }));
 
 /** Samme ord i listen som på det, man valgte ("Hyggekampe"). Ældre svar har deres eget navn. */
 const intentLabel = (value) => (value ? SIGNUP_INTENTS.find((i) => i.value === value)?.label || intentDisplayLabel(value) : '');
@@ -175,23 +173,6 @@ function CityWindow({ onPick, onClose }) {
 }
 
 /** "Hvornår kan du spille?": tider og dage sammen, og man kan vælge flere. */
-function WhenSheet({ form, save, onClose }) {
-  const [times, setTimes] = useState(form.availability);
-  const [days, setDays] = useState(form.available_days);
-  const changed = timesLabel(times) !== timesLabel(form.availability) || daysLabel(days) !== daysLabel(form.available_days);
-  const submit = async () => {
-    await save(times, days);
-    return '';
-  };
-
-  return (
-    <AnswerSheet title="Hvornår kan du spille?" changed={changed} submit={submit} onClose={onClose}>
-      <ChipGroup label="Tider" options={TIME_OPTIONS} selected={times} onPick={(v) => setTimes((t) => toggled(t, v))} />
-      <ChipGroup label="Dage" oneRow options={DAY_OPTIONS} selected={days} onPick={(v) => setDays((d) => toggled(d, v))} />
-    </AnswerSheet>
-  );
-}
-
 function AvatarSheet({ avatar, name, userId, save, onClose }) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
@@ -274,14 +255,11 @@ function BlockedSheet({ blocked, onUnblock, onClose }) {
  *
  * Vælger man fra en liste, kommer der et ark op fra bunden. Skriver man, er det et vindue, så
  * telefonens tastatur ikke dækker feltet.
- *
- * `state.open` i adressen åbner et svar direkte ("Besked om nye makkere": tider og dage).
  */
 export function ProfileEditPage({ user, showToast }) {
   const { updateProfile, signOut, user: authUser } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [open, setOpen] = useState(() => location.state?.open || '');
+  const [open, setOpen] = useState('');
   const close = () => setOpen('');
 
   // Svar, der er ved at blive gemt, vises med det samme. Går det galt, kommer det gamle tilbage.
@@ -446,7 +424,7 @@ export function ProfileEditPage({ user, showToast }) {
         onPick={(v) => pick({ intent_now: v }, { intent_now: v })}
         onClose={close}
       />
-      {open === 'tider' ? <WhenSheet form={form} save={saveWhen} onClose={close} /> : null}
+      {open === 'tider' ? <WhenSheet availability={form.availability} days={form.available_days} save={saveWhen} onClose={close} /> : null}
       {open === 'bio' ? <BioWindow form={form} save={save} onClose={close} /> : null}
       {open === 'rankedin' ? <RankedinWindow form={form} save={save} onClose={close} /> : null}
       {open === 'blokerede' ? <BlockedSheet blocked={blocked} onUnblock={handleUnblock} onClose={close} /> : null}

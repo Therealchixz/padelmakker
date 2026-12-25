@@ -20,6 +20,8 @@ import { SkeletonRows } from '../components/ScreenSkeleton';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { ProfileEditPage } from './ProfileEditPage';
 import { isValidProfileRegion } from '../lib/profileUtils';
+import { APP_REGIONS } from '../lib/appRegions';
+import { buildRegionPatch } from '../lib/sharedAvailability';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { hasPendingAvatar, applyPendingAvatar } from '../lib/avatarUpload';
 import { mapUserFacingError } from '../lib/userFacingErrors';
@@ -27,6 +29,7 @@ import { CityPlaceSearchField } from '../components/CityPlaceSearchField';
 import { isValidCityPlace, hasIncompleteCityProfile, resolveCityPlaceFromName } from '../lib/dawaPlaceSearch';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { PlayerProfileModal } from './PlayerProfileModal';
+import { ChoiceSheet } from '../components/ChoiceSheet';
 import { PillTabs } from '../components/PillTabs';
 import { ProfileBadgeGallery } from '../components/ProfileBadgeGallery';
 import { getProfileBadges } from '../lib/profileBadges';
@@ -121,7 +124,7 @@ export function ProfilTab({ user, showToast }) {
   const displayName = resolveDisplayName(user, authUser);
   // "Rediger profil" er en side for sig (ogsaa i historikken): tilbage foerer derhen, man kom fra.
   const editing = useLocation().state?.edit === true;
-  const openEdit = (answer = '') => navigate('/dashboard/profil', { state: { edit: true, open: answer } });
+  const openEdit = () => navigate('/dashboard/profil', { state: { edit: true } });
   const eloSyncKey = `${user.elo_rating}|${user.games_played}|${user.games_won}`;
   const { bundleLoading, profileFresh, ratedRows } = useProfileEloBundle(user.id, eloSyncKey);
   const pStats = profileFresh || user;
@@ -170,6 +173,7 @@ export function ProfilTab({ user, showToast }) {
   const { ligaRelationStats, ligaRelationLoading } = useLigaPartnerOpponentStats(user?.id, !!user?.id);
 
   const [rankedinOpen, setRankedinOpen] = useState(false);
+  const [regionOpen, setRegionOpen] = useState(false);
   const [quickCityPlace, setQuickCityPlace] = useState(() => (
     isValidCityPlace(user) ? {
       city: user.city,
@@ -216,6 +220,15 @@ export function ProfilTab({ user, showToast }) {
       showToast(mapUserFacingError(e, 'Byen kunne ikke gemmes. Prøv igen.'), 'error');
     } finally {
       setQuickCitySaving(false);
+    }
+  };
+
+  const handlePickRegion = async (area) => {
+    try {
+      await updateProfile(buildRegionPatch(user, area));
+      showToast('Gemt', 'success');
+    } catch (e) {
+      showToast(mapUserFacingError(e, 'Regionen kunne ikke gemmes. Prøv igen.'), 'error');
     }
   };
 
@@ -582,7 +595,7 @@ export function ProfilTab({ user, showToast }) {
           {/* Edit button floating in top-right corner */}
           <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 1 }}>
             <button
-              onClick={() => openEdit()}
+              onClick={openEdit}
               style={{ ...btn(false), padding: "5px 10px", fontSize: "12px", color: theme.textMid, background: theme.surfaceAlt, borderColor: theme.border }}
             >
               <Settings size={12} /> Rediger
@@ -646,13 +659,21 @@ export function ProfilTab({ user, showToast }) {
               </p>
               <button
                 type="button"
-                onClick={() => openEdit('region')}
+                onClick={() => setRegionOpen(true)}
                 style={{ ...btn(true), padding: '8px 14px', fontSize: '12px' }}
               >
                 Vælg region
               </button>
             </div>
           ) : null}
+          <ChoiceSheet
+            open={regionOpen}
+            title="Vælg region"
+            options={APP_REGIONS.map((r) => ({ value: r, label: r }))}
+            value=""
+            onPick={handlePickRegion}
+            onClose={() => setRegionOpen(false)}
+          />
 
           {!editing && isValidProfileRegion(user.area) && !isValidCityPlace(user) ? (
             <div style={profilePromptCardStyle}>
