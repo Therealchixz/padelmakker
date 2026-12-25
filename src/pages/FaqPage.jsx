@@ -114,8 +114,8 @@ export function FaqPage() {
             uafgjort. Så mister favoritterne lidt ELO, og det andet hold får lidt.
           </p>
           <p>
-            Det gør ikke noget, at I spiller længere, end I havde skrevet. Kampen bliver stående, til resultatet er
-            skrevet ind.
+            Det gør ikke noget, at I spiller længere, end I havde skrevet. Kampen bliver stående i to uger, så I kan nå at
+            skrive resultatet ind.
           </p>
         </Q>
 
