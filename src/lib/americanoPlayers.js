@@ -1,7 +1,7 @@
 /**
  * Spillerne i en Americano/Mexicano, før den starter (forslag A, ejeren 24. dec. 2026).
  *
- * Opretteren kan sætte venner uden appen på (kun et navn) og spillere fra appen. Spillere fra appen
+ * Opretteren kan sætte makkere uden appen på (kun et navn) og spillere fra appen. Spillere fra appen
  * får besked og skal selv sige ja, og turneringen kan ikke starte, før alle har svaret.
  */
 import { firstNameOrDeleted, isDeletedPlayerName } from './deletedPlayer.js';
@@ -9,9 +9,11 @@ import { cleanGuestName, isGuestPlayer } from './matchGuests.js';
 import { toPersonNameCase } from './personNameCase.js';
 
 /**
- * En, opretteren sætter på. Uden user_id er det en ven uden appen.
+ * En, opretteren sætter på. Uden user_id er det en makker uden appen.
  * @typedef {{ name: string, user_id?: string | null, avatar?: string | null, note?: string }} NewPlayer
  */
+
+const plainName = (name) => String(name || '').trim().toLocaleLowerCase('da');
 
 /** Som kortet på Kampe viser dem. @param {NewPlayer[]} players */
 export const asParticipants = (players) => players.map((p) => ({
@@ -33,27 +35,55 @@ export function namesText(names) {
 }
 
 /**
+ * To kan hedde præcis det samme ("Kan jeg ikke tilføje andre som har samme navn som mig selv?", ejeren
+ * 25. dec. 2026). Så får de et tal efter navnet, "Sofie Krogh 1" og "Sofie Krogh 2", så ingen skriver
+ * point på den forkerte. Alle ser de samme tal, når spillerne står i den rækkefølge, de kom på.
+ * @template {{ display_name: string }} P
+ * @param {P[]} people @returns {P[]}
+ */
+export function tellApart(people) {
+  const names = people.map((p) => plainName(p.display_name));
+  const taken = new Set(names);
+  return people.map((p, i) => {
+    if (names.indexOf(names[i]) === names.lastIndexOf(names[i]) || isDeletedPlayerName(p.display_name)) return p;
+    let n = 1;
+    while (taken.has(`${names[i]} ${n}`)) n += 1;
+    taken.add(`${names[i]} ${n}`);
+    return { ...p, display_name: `${String(p.display_name).trim()} ${n}` };
+  });
+}
+
+/**
  * Korte navne, der ikke kan forveksles: "Emma", men "Morten K." og "Morten S.", når der er to.
+ * Hedder de helt det samme, har de et tal fra tellApart: "Morten K. 1" og "Morten K. 2".
  * @param {{ id: string, display_name: string }[]} people @returns {Map<string, string>}
  */
 export function shortNames(people) {
   const key = (name) => name.toLocaleLowerCase('da');
-  const first = people.map((p) => firstNameOrDeleted(p.display_name));
-  const isTwin = (names, name) => names.filter((other) => key(other) === key(name)).length > 1;
-  const withLetter = people.map((p, i) => {
-    const last = String(p.display_name || '').trim().split(/\s+/).slice(1).pop();
-    return isTwin(first, first[i]) && last && !isDeletedPlayerName(p.display_name) ? `${first[i]} ${last[0].toLocaleUpperCase('da')}.` : first[i];
+  const names = people.map((p) => {
+    const words = String(p.display_name || '').trim().split(/\s+/);
+    const number = words.length > 1 && /^\d+$/.test(words[words.length - 1]) ? ` ${words.pop()}` : '';
+    const last = isDeletedPlayerName(p.display_name) ? '' : words.slice(1).pop();
+    const first = firstNameOrDeleted(p.display_name);
+    return { first, number, whole: words.join(' '), letter: last ? `${first} ${last[0].toLocaleUpperCase('da')}.` : first };
   });
-  return new Map(people.map((p, i) => [
-    p.id,
-    isTwin(withLetter, withLetter[i]) ? String(p.display_name || '').trim() || first[i] : withLetter[i],
-  ]));
+  return new Map(people.map((p, i) => {
+    const me = names[i];
+    const twins = names.filter((other, j) => j !== i && key(other.first) === key(me.first));
+    if (twins.length === 0) return [p.id, me.first];
+    const mixed = twins.some((other) => key(other.letter) === key(me.letter) && key(other.whole) !== key(me.whole));
+    return [p.id, `${mixed ? me.whole : me.letter}${me.number}`];
+  }));
 }
 
-/** Den, der allerede hedder det. To med samme navn kan ikke kendes fra hinanden i stillingen. @param {NewPlayer[]} players @param {string} name */
-export function sameName(players, name) {
-  const plain = (n) => String(n || '').trim().toLocaleLowerCase('da');
-  return players.find((p) => plain(p.name) === plain(name)) ?? null;
+/**
+ * Er der skrevet et fornavn, som en anden også har, spørges der efter efternavnet. To med samme for- og
+ * efternavn må gerne være med, og det må spillere fra appen altid: de er to forskellige.
+ * @param {NewPlayer[]} players @param {NewPlayer} player
+ */
+export function needsLastName(players, player) {
+  if (player.user_id || /\s/.test(player.name.trim())) return false;
+  return players.some((p) => plainName(p.name) === plainName(player.name));
 }
 
 /** Et navn, der er skrevet i hånden: "morten  b" bliver til "Morten B", men "McCoy" får lov at være. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  addAmericanoPlayers, answerAmericanoSeat, asParticipants, findPlayers, namesText, playerNote, sameName, typedName,
+  addAmericanoPlayers, answerAmericanoSeat, asParticipants, findPlayers, namesText, needsLastName, playerNote, tellApart, typedName,
 } from '../../src/lib/americanoPlayers.js'
 
 const app = [
@@ -23,11 +23,24 @@ test('man finder spillere på PadelMakker med begyndelsen af for- eller efternav
   assert.deepEqual(found('mma'), [])
 })
 
-test('to med samme navn kan ikke kendes fra hinanden i stillingen', () => {
-  const players = [{ name: 'Morten' }, { name: 'Åse B' }]
-  assert.equal(sameName(players, ' morten ')?.name, 'Morten')
-  assert.equal(sameName(players, 'åse b')?.name, 'Åse B')
-  assert.equal(sameName(players, 'Morten K'), null)
+test('to med samme navn kan godt være med (ejeren 25. dec. 2026)', () => {
+  const players = [{ name: 'Sofie Krogh', user_id: '1' }, { name: 'Morten' }, { name: 'Åse B' }]
+  // Spillere fra appen er altid to forskellige, også når de hedder det samme som én selv.
+  assert.equal(needsLastName(players, { name: 'Sofie Krogh', user_id: '2' }), false)
+  assert.equal(needsLastName(players, { name: 'Morten', user_id: '3' }), false)
+  // Har man skrevet både for- og efternavn, er der ikke mere at spørge om.
+  assert.equal(needsLastName(players, { name: 'sofie krogh' }), false)
+  // Kun et fornavn, en anden også har: så hjælper det at skrive efternavnet med.
+  assert.equal(needsLastName(players, { name: ' morten ' }), true)
+  assert.equal(needsLastName(players, { name: 'Emma' }), false)
+})
+
+test('hedder to helt det samme, får de et tal, så man kan kende dem fra hinanden', () => {
+  const names = (...list) => tellApart(list.map((display_name, i) => ({ id: String(i), display_name }))).map((p) => p.display_name)
+  assert.deepEqual(names('Sofie Krogh', 'Mads Holm', 'sofie krogh'), ['Sofie Krogh 1', 'Mads Holm', 'sofie krogh 2'])
+  assert.deepEqual(names('Morten', 'Morten 2', 'Morten'), ['Morten 1', 'Morten 2', 'Morten 3'])
+  assert.deepEqual(names('Slettet spiller', 'Slettet spiller'), ['Slettet spiller', 'Slettet spiller'])
+  assert.deepEqual(names('Mads Holm', 'Mads Kjær'), ['Mads Holm', 'Mads Kjær'])
 })
 
 test('et navn med små bogstaver får store, men ellers bliver det, som man skrev det', () => {

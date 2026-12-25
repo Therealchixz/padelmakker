@@ -3,6 +3,7 @@ import { AppModal } from './AppModal';
 import { EmptyState, ErrorState } from './ScreenState';
 import { supabase } from '../lib/supabase';
 import { adminCorrectAmericanoTournament } from '../lib/adminCorrectAmericano';
+import { tellApart } from '../lib/americanoPlayers.js';
 import { complementAmericanoScore, isValidAmericanoScore } from '../lib/americanoScore';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
 import '../styles/score-h.css';
@@ -29,7 +30,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
     setLoadError(false);
     try {
       const [pRes, mRes] = await Promise.all([
-        supabase.from('americano_participants').select('*').eq('tournament_id', tournament.id),
+        supabase.from('americano_participants').select('*').eq('tournament_id', tournament.id).order('joined_at').order('id'),
         supabase
           .from('americano_matches')
           .select('*')
@@ -41,7 +42,7 @@ export function AdminAmericanoResultEditor({ tournament, onClose, onSaved }) {
       if (mRes.error) throw mRes.error;
       const plist = pRes.data || [];
       const mlist = mRes.data || [];
-      setParticipants(plist);
+      setParticipants(tellApart(plist));
       setMatches(mlist);
       const sc = {};
       mlist.forEach((m) => {
