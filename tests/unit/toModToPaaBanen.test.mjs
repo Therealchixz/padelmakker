@@ -63,7 +63,7 @@ test('et afvist resultat giver to nye døgn til at skrive det rigtige ind', () =
 });
 
 test('man bytter ikke sin makkers side væk ved at melde sig til', () => {
-  const join2 = kampe.slice(kampe.indexOf('const joinMatchWithTeam'), kampe.indexOf('const patchMatchPlayerTeamLocally'));
+  const join2 = kampe.slice(kampe.indexOf('const joinMatchWithTeam'), kampe.indexOf('const applyMatchPlayerTeam'));
   assert.doesNotMatch(join2, /set_match_player_court_side/);
   assert.match(join2, /result\?\.court_side \|\| courtSide/);
 });

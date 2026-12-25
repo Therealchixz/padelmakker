@@ -3,7 +3,7 @@
  *
  * Laa i KampeTab. Ren logik uden React eller komponenttilstand.
  */
-import { sortPlayersByCourtSide } from './matchPlayerCourtSide.js';
+import { oppositeCourtSide, sortPlayersByCourtSide, teamSlotsBySide } from './matchPlayerCourtSide.js';
 
 export function matchPlayerTeam(p) {
   return Number(p?.team);
@@ -36,6 +36,40 @@ export function teamFirstNames(players, fallback = '') {
     .map((p) => String(p?.user_name || '').trim().split(/\s+/)[0])
     .filter(Boolean)
     .join(' & ') || fallback;
+}
+
+const isRowOf = (userId) => (p) => p?.user_id != null && String(p.user_id) === String(userId);
+
+/** Pladsen, som skaermen viser spilleren paa: hold og side (ogsaa naar siden ikke er gemt). */
+export function shownSeat(players, userId) {
+  const { t1, t2 } = splitPlayersByTeam(players);
+  for (const [team, list] of [[1, t1], [2, t2]]) {
+    const slot = teamSlotsBySide(list).find((x) => isRowOf(userId)(x.player));
+    if (slot) return { team, side: slot.side };
+  }
+  return null;
+}
+
+/**
+ * Siden, man faar, naar man flytter til et andet hold: den samme som foer, hvis den er ledig,
+ * ellers den anden. Null, naar holdet er fuldt.
+ */
+export function sideOnOtherTeam(players, userId, team) {
+  const { t1, t2 } = splitPlayersByTeam(players);
+  const free = teamSlotsBySide(Number(team) === 1 ? t1 : t2).filter((x) => !x.player).map((x) => x.side);
+  const mine = shownSeat(players, userId)?.side;
+  return free.includes(mine) ? mine : free[0] || null;
+}
+
+/** Spillerne, som de staar efter flytningen. Sidder makkeren der allerede, bytter de to side. */
+export function movePlayerToSeat(players, userId, { team, side }) {
+  const list = players || [];
+  const { t1, t2 } = splitPlayersByTeam(list);
+  const partner = teamSlotsBySide(Number(team) === 1 ? t1 : t2).find((x) => x.side === side)?.player;
+  return list.map((p) => {
+    if (isRowOf(userId)(p)) return { ...p, team: Number(team), court_side: side };
+    return p === partner ? { ...p, court_side: oppositeCourtSide(side) } : p;
+  });
 }
 
 /** Oversaetter fejlkoder fra set_match_player_team til dansk. */

@@ -10,7 +10,9 @@ import { fetchProfilesByIdMap, MATCH_PLAYERS_SAFE_SELECT } from '../lib/profileQ
 import { supabase } from '../lib/supabase';
 import { readKampeSessionPrefs, mergeKampeSessionPrefs } from '../lib/kampeSessionPrefs';
 import { calendarWindowForMatch, buildIcsEvent } from '../lib/matchIcsEvent';
-import { matchPlayerTeam, splitPlayersByTeam, teamFirstNames, teamMoveErrorMessage } from '../lib/matchTeams';
+import {
+  matchPlayerTeam, movePlayerToSeat, shownSeat, sideOnOtherTeam, splitPlayersByTeam, teamFirstNames, teamMoveErrorMessage,
+} from '../lib/matchTeams';
 import { PADEL_RULES } from '../lib/padelRules';
 const AmericanoTab = preloadable(() => import('../features/americano/AmericanoTab'), (m) => m.AmericanoTab);
 const LigaTabLazyEmbed = preloadable(() => import('./LigaTab'), (m) => m.LigaTab);
@@ -61,6 +63,7 @@ import { openPlayerChat } from '../lib/playerChat';
 import {
   courtSideErrorMessage,
   courtSideLabel,
+  playerFirstName,
 } from '../lib/matchPlayerCourtSide';
 import { submitPadelMatchResult } from '../lib/submitPadelMatchResult';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
@@ -304,9 +307,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     return Math.round(Number(user.elo_rating) || 1000);
   }, [kampeRatedRows, kampeProfileFresh, myUidStr, eloByUserId, user.elo_rating]);
 
+  // Mens en spiller flyttes, kender databasen kun halvdelen (hold, men ikke side). Det, der hentes
+  // imens, må ikke vises, og et tryk mere gør ingenting. Knapperne bliver stående, så siden ikke blinker.
+  const movingSeatRef = useRef(false);
+
   const loadData = useCallback(async () => {
     const reqId = ++loadDataReqIdRef.current;
-    const isStale = () => reqId !== loadDataReqIdRef.current;
+    const isStale = () => reqId !== loadDataReqIdRef.current || movingSeatRef.current;
     if (!hasMatchListRef.current) setLoadingMatches(true);
     setLoadError(false);
     try {
@@ -1004,42 +1011,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     finally { setBusyId(null); }
   };
 
-  const patchMatchPlayerTeamLocally = useCallback((matchId, targetUserId, newTeam, courtSide = undefined) => {
-    const key = String(matchId);
-    setMatchPlayers((prev) => {
-      const rows = prev[key];
-      if (!rows?.length) return prev;
-      return {
-        ...prev,
-        [key]: rows.map((p) => (
-          String(p.user_id) === String(targetUserId)
-            ? { ...p, team: newTeam, ...(courtSide ? { court_side: courtSide } : {}) }
-            : p
-        )),
-      };
-    });
-  }, [setMatchPlayers]);
-
-  const patchMatchPlayerCourtSideLocally = useCallback((matchId, targetUserId, newSide, swappedUserId = null) => {
-    const key = String(matchId);
-    setMatchPlayers((prev) => {
-      const rows = prev[key];
-      if (!rows?.length) return prev;
-      const target = rows.find((p) => String(p.user_id) === String(targetUserId));
-      const previous = target?.court_side;
-      return {
-        ...prev,
-        [key]: rows.map((p) => {
-          if (String(p.user_id) === String(targetUserId)) return { ...p, court_side: newSide };
-          if (swappedUserId && String(p.user_id) === String(swappedUserId)) {
-            return { ...p, court_side: previous === 'left' ? 'right' : previous === 'right' ? 'left' : previous };
-          }
-          return p;
-        }),
-      };
-    });
-  }, [setMatchPlayers]);
-
   const applyMatchPlayerTeam = useCallback(async (matchId, targetUserId, newTeam) => {
     const { data, error } = await supabase.rpc("set_match_player_team", {
       p_match_id: matchId,
@@ -1064,89 +1035,45 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     return data;
   }, []);
 
-  const switchTeam = async (matchId, newTeam, courtSide = null) => {
-    const myCurrent = (matchPlayers[String(matchId)] || []).find((p) => String(p.user_id) === String(user.id));
-    if (myCurrent && matchPlayerTeam(myCurrent) === Number(newTeam) && !courtSide) return;
-    setBusyId(matchId + (courtSide ? '-side' : '-switch'));
+  /**
+   * Flytter en spiller til et hold og en side. Skærmen viser den nye plads med det samme, og kun
+   * den: databasen vælger selv side efter profilen, når holdet skiftes, så før hoppede man to
+   * gange (ejeren 25. dec. 2026).
+   */
+  const moveToSeat = async (matchId, targetUserId, newTeam, side) => {
+    const key = String(matchId);
+    const before = matchPlayers[key] || [];
+    const from = shownSeat(before, targetUserId);
+    const team = Number(newTeam);
+    if (!from || !side || movingSeatRef.current) return;
+    if (from.team === team && from.side === side) return;
+    movingSeatRef.current = true;
+    let teamSaved = false;
+    setMatchPlayers((prev) => ({ ...prev, [key]: movePlayerToSeat(prev[key], targetUserId, { team, side }) }));
     try {
-      if (!myCurrent || matchPlayerTeam(myCurrent) !== Number(newTeam)) {
-        const data = await applyMatchPlayerTeam(matchId, user.id, newTeam);
-        if (!data?.unchanged) {
-          patchMatchPlayerTeamLocally(matchId, user.id, newTeam);
-        }
+      if (from.team !== team) {
+        await applyMatchPlayerTeam(matchId, targetUserId, team);
+        teamSaved = true;
       }
-      if (courtSide) {
-        const sideData = await applyMatchPlayerCourtSide(matchId, user.id, courtSide);
-        if (!sideData?.unchanged) {
-          patchMatchPlayerCourtSideLocally(matchId, user.id, courtSide, sideData?.swapped_user_id);
-        }
-        showToast(`Skiftet til Hold ${newTeam} · ${courtSideLabel(courtSide)}`);
-      } else {
-        showToast(`Skiftet til Hold ${newTeam}! ⚔️`);
-      }
-      await loadData();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
-  };
-
-  const claimCourtSide = async (matchId, teamNum, side) => {
-    const myCurrent = (matchPlayers[String(matchId)] || []).find((p) => String(p.user_id) === String(user.id));
-    if (!myCurrent) return;
-    if (matchPlayerTeam(myCurrent) !== Number(teamNum)) {
-      await switchTeam(matchId, teamNum, side);
-      return;
-    }
-    setBusyId(matchId + '-side');
-    try {
-      const data = await applyMatchPlayerCourtSide(matchId, user.id, side);
-      if (!data?.unchanged) {
-        patchMatchPlayerCourtSideLocally(matchId, user.id, side, data?.swapped_user_id);
-        showToast(`${courtSideLabel(side)} side`);
-      }
-      await loadData();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
-  };
-
-  const setPlayerCourtSide = async (matchId, targetUserId, side) => {
-    setBusyId(matchId + '-side');
-    try {
-      const data = await applyMatchPlayerCourtSide(matchId, targetUserId, side);
-      if (!data?.unchanged) {
-        patchMatchPlayerCourtSideLocally(matchId, targetUserId, side, data?.swapped_user_id);
-        showToast('Placering opdateret');
-      }
-      await loadData();
-    } catch (e) { showToast(mapUserFacingError(e), 'error'); }
-    finally { setBusyId(null); }
-  };
-
-  const switchPlayerTeam = async (matchId, targetUserId, newTeam) => {
-    const match = matches.find((m) => String(m.id) === String(matchId));
-    const isCreator = match && String(match.creator_id) === String(user.id);
-    if (!isCreator && !adminCanAct) return;
-
-    const mp = matchPlayers[String(matchId)] || [];
-    const target = mp.find((p) => String(p.user_id) === String(targetUserId));
-    if (!target) return;
-    if (matchPlayerTeam(target) === Number(newTeam)) return;
-
-    setBusyId(matchId + "-switch-player-" + targetUserId);
-    try {
-      const data = await applyMatchPlayerTeam(matchId, targetUserId, newTeam);
-      if (!data?.unchanged) {
-        patchMatchPlayerTeamLocally(matchId, targetUserId, newTeam);
-        const name = (target.user_name || "Spiller").split(" ")[0];
-        const isSelf = String(targetUserId) === String(user.id);
-        showToast(isSelf ? `Skiftet til Hold ${newTeam}! ⚔️` : `${name} er flyttet til Hold ${newTeam}! ⚔️`);
-      }
-      await loadData();
+      await applyMatchPlayerCourtSide(matchId, targetUserId, side);
+      const who = String(targetUserId) === String(user.id)
+        ? 'Du'
+        : playerFirstName(before.find((p) => String(p.user_id) === String(targetUserId)));
+      const where = `i ${courtSideLabel(side).toLowerCase()} side`;
+      showToast(from.team === team ? `${who} spiller nu ${where}` : `${who} er nu på Hold ${team} ${where}`);
     } catch (e) {
+      if (!teamSaved) setMatchPlayers((prev) => ({ ...prev, [key]: before }));
       showToast(mapUserFacingError(e), 'error');
     } finally {
-      setBusyId(null);
+      movingSeatRef.current = false;
     }
+    await loadData();
   };
+
+  // Knappen med pilene: til det andet hold, og på samme side, hvis den er ledig.
+  const switchPlayerTeam = (matchId, targetUserId, newTeam) => (
+    moveToSeat(matchId, targetUserId, newTeam, sideOnOtherTeam(matchPlayers[String(matchId)], targetUserId, newTeam))
+  );
 
   // Gæst: en ven uden konto fylder den sidste plads, så kampen kan spilles.
   const addGuest = async (matchId, name, team) => {
@@ -3291,10 +3218,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           isCreator={detailBundle.cardState.isCreator}
           isAdmin={adminCanAct}
           currentUserId={user.id}
-          onSwitchTeam={switchTeam}
-          onSwitchPlayerTeam={switchPlayerTeam}
-          onClaimCourtSide={claimCourtSide}
-          onSetCourtSide={setPlayerCourtSide}
+          onSwitchPlayerTeam={(...args) => { void switchPlayerTeam(...args); }}
+          onMoveToSeat={(...args) => { void moveToSeat(...args); }}
           onKickPlayer={kickPlayer}
           onProfileClick={(prof) => setViewPlayer(prof)}
           onJoin={
