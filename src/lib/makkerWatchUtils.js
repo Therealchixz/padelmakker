@@ -4,7 +4,7 @@
  */
 
 import { supabase } from './supabase';
-import { sendPushNotificationsForUsers, sendDiscoveryEmailsForUsers } from './notifications';
+import { sendDiscoveryEmailsForUsers } from './notifications';
 
 export function makkerMatchToast(matches) {
   const list = Array.isArray(matches) ? matches.filter((m) => m?.id) : [];
@@ -50,14 +50,6 @@ export async function notifyMakkerWatchersForProfile(subjectUserId) {
   const opts = { entityType: 'profile', entityId: subjectUserId };
 
   if (matchRecipientIds.length > 0 && result.match_title && result.notify_body) {
-    void sendPushNotificationsForUsers(
-      matchRecipientIds,
-      'makker_suggestion',
-      result.match_title,
-      result.notify_body,
-      null,
-      opts,
-    );
     void sendDiscoveryEmailsForUsers(
       matchRecipientIds,
       'makker_suggestion',
@@ -66,27 +58,9 @@ export async function notifyMakkerWatchersForProfile(subjectUserId) {
       null,
       opts,
     );
-    const subjectBody = makkerMatchToast(matches) || result.notify_body;
-    const firstMatchId = matches.find((m) => m?.id)?.id || null;
-    void sendPushNotificationsForUsers(
-      [subjectUserId],
-      'makker_suggestion',
-      result.match_title,
-      subjectBody,
-      null,
-      { entityType: 'profile', entityId: firstMatchId },
-    );
   }
 
   if (watcherIds.length > 0 && result.notify_title && result.notify_body) {
-    void sendPushNotificationsForUsers(
-      watcherIds,
-      'makker_suggestion',
-      result.notify_title,
-      result.notify_body,
-      null,
-      opts,
-    );
     void sendDiscoveryEmailsForUsers(
       watcherIds,
       'makker_suggestion',

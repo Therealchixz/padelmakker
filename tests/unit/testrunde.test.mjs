@@ -83,9 +83,9 @@ test('opretteren kan selv være med i en lukket kamp', () => {
   assert.match(join || sql, /creator_id\s*(<>|IS DISTINCT FROM)\s*v_caller/);
 });
 
-test('telefonen får kun en besked, der lige er skrevet til den, der får den', () => {
-  const push = read('supabase/functions/send-push/index.ts');
-  const fresh = push.slice(push.indexOf('async function isFreshDatabaseNotice'), push.indexOf('async function authorizeCrossUserPush'));
-  for (const column of ['user_id', 'match_id', 'type', 'title', 'body']) assert.match(fresh, new RegExp(`\\.eq\\("${column}"`));
-  assert.match(fresh, /\.gte\("created_at"/);
+test('telefonen får præcis den besked, der står i klokken', () => {
+  // Køen peger på rækken i klokken, og teksten hentes derfra, lige før den sendes.
+  const sql = read('supabase/sql/push_outbox.sql');
+  const claim = sql.slice(sql.indexOf('FUNCTION public.claim_push_outbox'));
+  assert.match(claim, /JOIN public\.notifications n ON n\.id = \w+\.notification_id/);
 });

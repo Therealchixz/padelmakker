@@ -18,7 +18,7 @@ import { EditAmericanoModal } from './EditAmericanoModal'
 import { canEditTournament, tournamentEditChatMessage, tournamentEditNotificationBody } from '../../lib/americanoEdit.js'
 import { getMatchVenueOptions } from '../../lib/matchVenueOptions'
 import { sendAmericanoMessage } from '../../lib/americanoChatUtils'
-import { createNotificationsForUsers, sendMatchNoticePushes } from '../../lib/notifications'
+import { createNotificationsForUsers } from '../../lib/notifications'
 import { AmericanoFinalResults } from './AmericanoFinalResults'
 import { AmericanoResultsPanel } from './AmericanoResultsPanel'
 import { AmericanoListCard } from './AmericanoListCard'
@@ -1084,8 +1084,7 @@ export function AmericanoTab({
   const answerSeat = async (t: AmericanoTournament, yes: boolean) => {
     setBusyId(t.id)
     try {
-      const answer = await answerAmericanoSeat(supabase, t.id, yes)
-      void sendMatchNoticePushes(answer.notices)
+      await answerAmericanoSeat(supabase, t.id, yes)
       showToast(yes ? 'Du er med!' : 'Du er meldt fra.', yes ? 'success' : 'info')
     } catch (e: unknown) {
       showToast(mapUserFacingError(e, 'Dit svar blev ikke gemt. Prøv igen.'), 'error')
@@ -1100,7 +1099,6 @@ export function AmericanoTab({
     setBusyId(t.id + '-add')
     try {
       const added = await addAmericanoPlayers(supabase, t.id, [player])
-      void sendMatchNoticePushes(added.notices)
       if (player.user_id) showToast(`${firstNameOrDeleted(player.name)} har fået besked og skal selv sige ja.`, 'success')
       if (added.is_full) setAddPlayersTo(null)
       return true

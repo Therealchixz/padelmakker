@@ -10,7 +10,10 @@ import { carryScroll, clearScrollMemory, pickUpScroll, scrollTopFor } from '../.
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const page = (n) => `<script type="module" src="/assets/index-${n}.js"></script><link rel="stylesheet" href="/assets/index-${n}.css">`;
-const settle = () => new Promise((r) => { setTimeout(r, 5); });
+/** Flere korte ventetider i stedet for én på 5 ms: på en travl maskine kunne den ene nå at gå først. */
+const settle = async () => {
+  for (let i = 0; i < 6; i += 1) await new Promise((r) => { setTimeout(r, 1); });
+};
 
 /** En lille efterligning af telefonen: appen lægges væk, og man vender tilbage. */
 function phone({ live = page('ny'), path = '/dashboard/hjem', fields = [], dialog = null, clear = true, answerMs = 0, store = new Map() } = {}) {

@@ -2,8 +2,8 @@ import { supabase } from './supabase';
 import { buildMatchInvitePayload } from './chatMessageUtils';
 import { rpcJoinOpenMatch } from './matchJoinUtils';
 import { listShareableCourts } from './chatVenueShareUtils';
-import { createNotificationsForUsers, sendPushNotificationsForUsers } from './notifications';
-import { joinAskNotice, matchJoinPushContent } from './matchJoinNotice';
+import { createNotificationsForUsers } from './notifications';
+import { joinAskNotice } from './matchJoinNotice';
 import { copenhagenTodayYmd } from './matchDisplayUtils';
 
 export { mapBanerVenueToShareableCourt } from './chatVenueShareUtils';
@@ -115,20 +115,16 @@ export async function joinMatchFromChatInvite({
   const teamNum = result?.team;
   const isFull = result?.is_full === true;
 
+  // Opretteren får "kampen er fuld" i sin egen besked, så de skal ikke have den to gange.
+  let creatorKnows = false;
   if (!alreadyJoined) {
-    const fallbackBody = `${userName || 'En spiller'} har tilmeldt sig Hold ${teamNum} i din kamp.`;
-    const { data: joinNotice, error: nErr } = await supabase.rpc('notify_match_creator_on_join', {
+    const { error: nErr } = await supabase.rpc('notify_match_creator_on_join', {
       p_match_id: matchId,
       p_title: 'Ny spiller tilmeldt!',
-      p_body: fallbackBody,
+      p_body: `${userName || 'En spiller'} har tilmeldt sig Hold ${teamNum} i din kamp.`,
     });
     if (nErr) console.warn('notify_match_creator_on_join (chat invite):', nErr.message || nErr);
-    else if (matchRow.creator_id && userId && String(matchRow.creator_id) !== String(userId)) {
-      const push = matchJoinPushContent(joinNotice, fallbackBody);
-      if (push) {
-        void sendPushNotificationsForUsers([matchRow.creator_id], 'match_join', push.title, push.body, matchId);
-      }
-    }
+    else creatorKnows = true;
   }
 
   if (isFull && userId) {
@@ -138,6 +134,7 @@ export async function joinMatchFromChatInvite({
       .eq('match_id', matchId);
     const fullNotifyIds = (playerRows || [])
       .filter((p) => p.user_id && String(p.user_id) !== String(userId))
+      .filter((p) => !creatorKnows || String(p.user_id) !== String(matchRow.creator_id))
       .map((p) => p.user_id);
     if (fullNotifyIds.length) {
       void createNotificationsForUsers(

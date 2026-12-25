@@ -15,7 +15,7 @@ test('Kampe beholder listen under genindlæsning i stedet for at flikke', () => 
 
 test('afmelding og anmodnings-svar er ikke kamp-aflyst eller invitation', () => {
   // Afbud skrives i databasen (leave_match), for den, der er gået, må ikke selv skrive til kampen.
-  assert.match(kampe, /sendMatchNoticePushes\(leaveResult\?\.notices/);
+  assert.match(kampe, /await rpcLeaveMatch\(matchId\)/);
   assert.equal(kampe.match(/createNotification\(reqUserId, "match_join", answer\.title/g)?.length, 2);
   assert.doesNotMatch(kampe, /'match_cancelled',\s*'Spiller afmeldt/);
 });

@@ -35,7 +35,8 @@ import {
   adminAttentionTotal,
   fetchAdminSubTabBadges,
 } from '../lib/userModeration';
-import { subscribeToPush, isPushSupported } from '../lib/pushNotifications';
+import { subscribeToPush, isPushSupported, syncPushSubscription } from '../lib/pushNotifications';
+import { setAppBadgePart } from '../lib/appBadge';
 import { IOS_HOME_SCREEN_STEPS, shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { BADGE_POLL_VISIBLE_MS, usePageVisible } from '../lib/pageVisibility';
@@ -62,6 +63,7 @@ const MakkerSearchFilterPageLazy = preloadable(() => import('./MakkerSearchFilte
 const AdminTabLazy = preloadable(() => import('./AdminTab'), (m) => m.AdminTab);
 const BeskedTabLazy = preloadable(() => import('./BeskedTab'), (m) => m.BeskedTab);
 const NotifikationerPageLazy = preloadable(() => import('../pages/NotifikationerPage'), (m) => m.NotifikationerPage);
+const NotificationSettingsPageLazy = preloadable(() => import('../pages/NotificationSettingsPage'), (m) => m.NotificationSettingsPage);
 
 /* Hentes på forhånd, i denne rækkefølge og én ad gangen, så snart Hjem er vist. De to
    første er dem i bundmenuen; resten kommer kun på et almindeligt net. */
@@ -78,6 +80,7 @@ const OTHER_TAB_PRELOADS = [
   () => loadKampeTab().then((m) => m.preloadKampeFormats()),
   BeskedTabLazy.preload,
   NotifikationerPageLazy.preload,
+  NotificationSettingsPageLazy.preload,
   ProfilTabLazy.preload,
   RankingTabLazy.preload,
   BanerTabLazy.preload,
@@ -100,6 +103,8 @@ if (typeof window !== 'undefined') {
 
 /** Rediger profil deler adresse med Min statistik, men har sin egen toplinje. */
 const EDIT_PROFILE_SKELETON = { title: 'Rediger profil', back: true, showMessages: false, showBell: false };
+/** Indstillingerne har adresse under Notifikationer (/dashboard/notifikationer/indstillinger). */
+const NOTIFICATION_SETTINGS_SKELETON = { title: 'Indstillinger', back: true, showMessages: false, showBell: false };
 
 /** Toplinjen, der vises, mens en side hentes første gang (samme titel som siden selv). */
 const SKELETON_BY_TAB = {
@@ -685,6 +690,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const { adminPinVerified } = useAdminPinSession(isAdmin);
   const adminCanConfirmResults = isAdmin && adminPinVerified;
   const unreadMessages = useUnreadMessageCount(user?.id);
+  useEffect(() => { setAppBadgePart('messages', user?.id ? unreadMessages : 0); }, [unreadMessages, user?.id]);
+  useEffect(() => { void syncPushSubscription(user?.id); }, [user?.id]);
   const pendingLigaInvites = usePendingLigaInvites(user?.id);
   const pendingKampe = usePendingKampeBadge(user?.id, adminCanConfirmResults);
   const adminAttentionCount = useAdminAttentionBadge(user?.id, isAdmin);
@@ -695,6 +702,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const kampeTabBadge =
     pendingKampe + pendingLigaInvites > 0 ? pendingKampe + pendingLigaInvites : null;
   const pathTab = parseDashboardTab(location.pathname);
+  const onNotificationSettings = /^\/dashboard\/notifikationer\/./.test(location.pathname);
   const tab = VALID_TABS.includes(pathTab) ? pathTab : "hjem";
   const setTab = useCallback((tabId, opts = {}) => {
     const raw = opts.search != null ? String(opts.search) : "";
@@ -799,12 +807,12 @@ export function DashboardPage({ user, onLogout, showToast }) {
         id: 'notification-bell',
         selector: isMobileView ? '[data-tour="notification-panel"]' : '[data-tour="notification-bell"]',
         interactive: isMobileView,
-        title: 'Notifikationer & push-indstillinger',
+        title: 'Dine notifikationer',
         description: isMobileView
           ? iosNeedsHomeScreen
             ? 'Klokken er åben. Her samles alt om dine kampe og beskeder. Notifikationer på telefonen kan slås til her, når appen ligger på hjemmeskærmen.'
-            : 'Klokken er åben. Tryk Aktiver i panelet (browseren kan bede om tilladelse). Du kan altid finde notifikationer i klokken bagefter.'
-          : 'Klokken øverst til højre samler alle dine notifikationer. Der kan du også slå notifikationer på telefonen til og fra.',
+            : 'Klokken er åben. Her samles alt om dine kampe og beskeder. Tandhjulet viser, hvad du får besked om.'
+          : 'Klokken øverst til højre samler alle dine notifikationer. Med tandhjulet vælger du, hvad du får besked om.',
       },
       {
         id: 'home',
@@ -1100,13 +1108,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [tourOpen, tourStepIndex, tourSteps, tab, setTab]);
-
-  useEffect(() => {
-    if (!user?.id || !isPushSupported()) return undefined;
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return undefined;
-    subscribeToPush(user.id).catch(() => {});
-    return undefined;
-  }, [user?.id]);
 
   useEffect(() => {
     if (tab === "admin") return;
@@ -1592,13 +1593,19 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       </div>
 
-      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" ? " pm-dash-main--notifikationer" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
+      <div role="main" className={`pm-dash-main${wideLayout ? " pm-dash-main--wide" : ""}${tab === "hjem" ? " pm-dash-main--home" : ""}${tab === "notifikationer" && !onNotificationSettings ? " pm-dash-main--notifikationer" : ""}${hideMobileBottomNavForKampeDetail ? " pm-dash-main--kampe-detail" : ""}${hideMobileBottomNavForKampeCreate ? " pm-dash-main--kampe-create" : ""}`}>
         <MessagesShortcutContext.Provider value={messagesShortcut}>
         {/* `key` pr. fane: er siden ikke hentet endnu, vises dens pladsholder straks, i stedet
             for at den gamle side bliver stående, som om trykket ikke virkede. */}
         <Suspense
-          key={tab}
-          fallback={<ScreenSkeleton {...(tab === 'profil' && location.state?.edit ? EDIT_PROFILE_SKELETON : SKELETON_BY_TAB[tab] || {})} />}
+          key={onNotificationSettings ? 'notifikationer/indstillinger' : tab}
+          fallback={(
+            <ScreenSkeleton
+              {...(tab === 'profil' && location.state?.edit ? EDIT_PROFILE_SKELETON
+                : onNotificationSettings ? NOTIFICATION_SETTINGS_SKELETON
+                  : SKELETON_BY_TAB[tab] || {})}
+            />
+          )}
         >
           {tab === "hjem" && <HomeTabLazy user={user} setTab={setTab} showToast={showToast} tourForceNotificationOpen={tourOnNotificationStep} deferOnboardingPrompt={onboardingThisVisit || welcomeOpen || tourOpen} />}
             {tab === "makkere"  && <MakkereTabLazy user={user} showToast={showToast} />}
@@ -1649,9 +1656,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 Admin-adgang er låst. Indtast din 6-cifrede kode for at fortsætte.
               </div>
             )}
-            {tab === "notifikationer" && (
-              <NotifikationerPageLazy />
-            )}
+            {tab === "notifikationer" && (onNotificationSettings
+              ? <NotificationSettingsPageLazy user={user} showToast={showToast} />
+              : <NotifikationerPageLazy />)}
           </Suspense>
         </MessagesShortcutContext.Provider>
       </div>

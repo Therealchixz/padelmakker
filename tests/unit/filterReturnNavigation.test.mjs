@@ -22,10 +22,11 @@ test('filterReturnFromState accepterer kendte faner', () => {
 });
 
 test('Kampfilter kan vende tilbage til Indstillinger for notifikationer', () => {
-  assert.equal(FILTER_RETURN_BESKEDER, '/dashboard/notifikationer?indstillinger=1');
+  assert.equal(FILTER_RETURN_BESKEDER, '/dashboard/notifikationer/indstillinger');
   assert.equal(filterReturnFromState({ filterReturnTo: FILTER_RETURN_BESKEDER }), FILTER_RETURN_BESKEDER);
   const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/pages/NotifikationerPage.jsx'), 'utf8');
-  assert.match(page, /new URLSearchParams\(location\.search\)\.get\('indstillinger'\) === '1'/);
+  // Adressen fra før 25. dec. 2026 står i gamle mails og gemte faner.
+  assert.match(page, /get\('indstillinger'\) === '1'\) return <Navigate to=\{SETTINGS_PATH\} replace \/>/);
 });
 
 test('adminSub deep link values', () => {
@@ -42,10 +43,11 @@ test('"Besked om nye makkere" åbnes fra "Synlig som makker" og fra indstillinge
   assert.match(makkere, /<ActiveSeekingPanel[\s\S]*?filterReturnTo=\{FILTER_RETURN_MAKKERE\}/);
   assert.doesNotMatch(makkere, /navigate\('\/dashboard\/makker-filter'/);
   const settings = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '../../src/components/NotificationSettingsPanel.jsx'),
+    join(dirname(fileURLToPath(import.meta.url)), '../../src/pages/NotificationSettingsPage.jsx'),
     'utf8',
   );
-  assert.match(settings, /navigate\('\/dashboard\/makker-filter', \{ state: \{ filterReturnTo: FILTER_RETURN_BESKEDER \} \}\)/);
+  assert.match(settings, /navigate\(page, \{ state: \{ filterReturnTo: FILTER_RETURN_BESKEDER \} \}\)/);
+  assert.match(settings, /goTo\('\/dashboard\/makker-filter'\)/);
 });
 
 test('AmericanoResultsPanel undgår DB-migration i bruger-toast', () => {

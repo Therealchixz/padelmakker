@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -15,12 +16,12 @@ test('makker filter SQL adds prefs and notify_makker_watchers', () => {
   assert.match(sql, /entity_type = 'profile'/);
 });
 
-test('dispatch-push can send audible makker-match to lock screen without a user JWT', () => {
-  const src = readFileSync(join(root, 'supabase/functions/dispatch-push/index.ts'), 'utf8');
-  assert.match(src, /reminder_cron_secret/);
-  assert.match(src, /silent: false/);
-  assert.match(src, /urgency: "high"/);
-  assert.match(src, /makker_suggestion/);
+test('en ny makker ringer på låseskærmen og hører til "Nye kampe & makkere"', () => {
+  const policy = pushPolicy('makker_suggestion');
+  assert.equal(policy.channel, 'opdagelse');
+  assert.equal(policy.sendPush, true);
+  assert.equal(policy.silent, false);
+  assert.match(readFileSync(join(root, 'supabase/functions/dispatch-push/index.ts'), 'utf8'), /reminder_cron_secret/);
 });
 
 test('makkerWatchUtils calls RPC and push type', () => {
@@ -45,11 +46,6 @@ test('makker filter v2 SQL helpers and notify', () => {
   assert.match(sql, /makker_filter_level_bounds/);
 });
 
-test('notification policy routes makker_suggestion to opdagelse', () => {
-  const policy = readFileSync(join(root, 'src/lib/notificationPolicy.js'), 'utf8');
-  assert.match(policy, /makker_suggestion[\s\S]*channel:\s*["']opdagelse["']/);
-});
-
 test('makkere-søg rangerer alle spillere og skjuler ikke pga. synlig-som-makker', () => {
   const core = readFileSync(join(root, 'src/lib/makkerSearchFilterCore.js'), 'utf8');
   const tab = readFileSync(join(root, 'src/dashboard/MakkereTab.jsx'), 'utf8');
@@ -71,5 +67,4 @@ test('to der begge søger makker får besked begge veje', () => {
   const client = readFileSync(join(root, 'src/lib/makkerWatchUtils.js'), 'utf8');
   assert.match(client, /makkerMatchToast/);
   assert.match(client, /match_recipient_ids/);
-  assert.match(client, /sendPushNotificationsForUsers\(\s*\[subjectUserId\]/s);
 });

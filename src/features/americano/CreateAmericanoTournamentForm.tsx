@@ -10,7 +10,6 @@ import { benchCountPerRound, recommendedCourtsPerRound } from '../../lib/america
 import { countLabel } from '../../lib/danishCount'
 import { chosenVenue, myLevelRange, timeError, venueError } from '../../lib/matchCreateRow'
 import { getMatchVenueOptions } from '../../lib/matchVenueOptions'
-import { sendMatchNoticePushes } from '../../lib/notifications'
 import { priceNumber, priceWithPayment } from '../../lib/opretPris'
 import { nextStart, spanText, suggestedName } from '../../lib/opretTid'
 import { levelRangeText, PLAYTOMIC_LEVEL_MAX, PLAYTOMIC_LEVEL_MIN } from '../../lib/padelLevelUtils'
@@ -182,7 +181,6 @@ export function CreateAmericanoTournamentForm({ userId, displayName, avatar, lev
       if (form.people.length > 0) {
         try {
           const added = await addAmericanoPlayers(supabase, data.id, form.people)
-          void sendMatchNoticePushes(added.notices)
           failed = added.skipped > 0
         } catch (err: unknown) {
           console.error('opret americano/mexicano, spillerne:', err)

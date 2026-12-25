@@ -116,7 +116,7 @@ test('siderne hentes på forhånd også på telefonen', async () => {
   const effect = s.slice(from, s.indexOf('}, [isAdmin]);', from));
   assert.ok(effect.length > 0);
   assert.doesNotMatch(effect, /isMobileView/);
-  assert.match(s, /<Suspense\s+key=\{tab\}/);
+  assert.match(s, /<Suspense\s+key=\{onNotificationSettings \? 'notifikationer\/indstillinger' : tab\}/);
 });
 
 test('en stille hentning, der fejler, får ikke appen til at genindlæse sig selv', async () => {

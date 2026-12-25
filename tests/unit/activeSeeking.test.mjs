@@ -70,10 +70,9 @@ test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for no
   // "Besked om nye kampe" er flyttet fra Kampe til Indstillinger for notifikationer (ejeren 16. dec. 2026).
   assert.doesNotMatch(kampe, /ActiveSeekingPanel/);
   assert.doesNotMatch(kampe, /channel="kamp"/);
-  const settings = readFileSync(join(root, 'src/components/NotificationSettingsPanel.jsx'), 'utf8');
-  assert.match(settings, /title="Besked om nye kampe"/);
-  assert.match(settings, /await updateProfile\(buildMatchNotifyPatch\(profile, on\)\);/);
-  assert.match(settings, /navigate\('\/dashboard\/kamp-filter', \{ state: \{ filterReturnTo: FILTER_RETURN_BESKEDER \} \}\)/);
+  const settings = readFileSync(join(root, 'src/pages/NotificationSettingsPage.jsx'), 'utf8');
+  assert.match(settings, /label="Nye kampe" value=\{isMatchNotifyOn\(user\) \? 'Til' : 'Fra'\}/);
+  assert.match(settings, /goTo\('\/dashboard\/kamp-filter'\)/);
 });
 
 test('filter-sider uden Kanaler-sektion; KampeFilterSheet uden søger-toggle', () => {

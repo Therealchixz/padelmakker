@@ -64,14 +64,11 @@ test('beskeden overlever, at kampen slettes, og der sendes kun mail, når det ha
   const kampe = read('src/dashboard/KampeTab.jsx');
   // Databasen skriver til spillerne, både når admin og når opretteren sletter.
   assert.doesNotMatch(kampe, /"match_cancelled",/);
-  assert.match(kampe, /void sendMatchNoticePushes\(data\.notices\);/);
 });
 
-test('send-push godtager kun præcis den besked, databasen lige har skrevet', () => {
-  const fn = read('supabase/functions/send-push/index.ts');
-  assert.match(fn, /DATABASE_WRITTEN_TYPES = new Set\(\["match_updated", \.\.\.CANCELLED_TYPES\]\)/);
-  assert.match(fn, /matchId \? mine\.eq\("match_id", matchId\) : mine\.is\("match_id", null\)/);
-  assert.match(fn, /\.eq\("title", title\)\s+\.eq\("body", body\)/);
+test('en aflysning ringer af sig selv, fordi databasen skriver den i klokken', () => {
+  assert.match(read('supabase/sql/push_outbox.sql'), /AFTER INSERT ON public\.notifications/);
+  assert.doesNotMatch(read('src/dashboard/KampeTab.jsx') + tab, /send-push|sendMatchNoticePushes/);
 });
 
 test('admin sletter og henter gennem funktionerne og siger det, hvis intet blev slettet', () => {

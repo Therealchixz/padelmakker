@@ -4,8 +4,8 @@ export const FILTER_RETURN_PROFIL = '/dashboard/profil';
 export const FILTER_RETURN_HJEM = '/dashboard/hjem';
 export const FILTER_RETURN_MAKKERE = '/dashboard/makkere';
 export const FILTER_RETURN_KAMPE = '/dashboard/kampe';
-/** "Indstillinger for notifikationer" (åbner indstillingerne igen, når man kommer tilbage). */
-export const FILTER_RETURN_BESKEDER = '/dashboard/notifikationer?indstillinger=1';
+/** Indstillinger for notifikationer. */
+export const FILTER_RETURN_BESKEDER = '/dashboard/notifikationer/indstillinger';
 
 const ALLOWED = new Set([
   FILTER_RETURN_PROFIL,

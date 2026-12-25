@@ -12,19 +12,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDigestEmail, copenhagenHour, digestSubject, MAX_ITEMS_PER_SECTION } from '../../supabase/functions/send-discovery-digest/content.ts';
-import {
-  normalizeNotificationPrefs,
-  mergeQuietHours,
-  mergeNotificationPushLevel,
-  mergeNotificationEmailToggle,
-  isWithinQuietHours,
-} from '../../src/lib/notificationPreferences.js';
+import { normalizeNotificationPrefs } from '../../src/lib/notificationPreferences.js';
+import { decidePush, quietUntil } from '../../supabase/functions/dispatch-push/pushRules.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 const digestFn = read('supabase/functions/send-discovery-digest/index.ts');
 const discoveryFn = read('supabase/functions/send-discovery-email/index.ts');
-const pushFn = read('supabase/functions/send-push/index.ts');
 const migration = (() => {
   const dir = join(root, 'supabase/migrations');
   const f = readdirSync(dir).filter((x) => x.endsWith('_discovery_daily_digest.sql')).pop();
@@ -187,43 +181,40 @@ test('stille om natten er slået til som standard, kl. 22-07', () => {
 });
 
 test('tidsrummet må gå over midnat', () => {
-  assert.equal(isWithinQuietHours(23, 22, 7), true);
-  assert.equal(isWithinQuietHours(3, 22, 7), true);
-  assert.equal(isWithinQuietHours(7, 22, 7), false);
-  assert.equal(isWithinQuietHours(12, 22, 7), false);
-  assert.equal(isWithinQuietHours(13, 12, 14), true);
-  assert.equal(isWithinQuietHours(10, 10, 10), false);
+  const quiet = (start, end, utc) => Boolean(quietUntil({ quietHours: { enabled: true, start, end } }, Date.parse(`2026-12-20T${utc}:00:00Z`)));
+  // Om vinteren er klokken i Danmark én time foran.
+  assert.equal(quiet(22, 7, '22'), true, 'kl. 23');
+  assert.equal(quiet(22, 7, '02'), true, 'kl. 3');
+  assert.equal(quiet(22, 7, '06'), false, 'kl. 7');
+  assert.equal(quiet(22, 7, '11'), false, 'kl. 12');
+  assert.equal(quiet(12, 14, '12'), true, 'kl. 13');
+  assert.equal(quiet(10, 10, '09'), false);
 });
 
 test('andre indstillinger mister ikke valget', () => {
-  const p = mergeQuietHours(null, { enabled: true, start: 23, end: 6 });
-  assert.deepEqual(mergeNotificationPushLevel(p, 'important').quietHours, { enabled: true, start: 23, end: 6 });
-  assert.deepEqual(mergeNotificationEmailToggle(p, 'opdagelse', false).quietHours, { enabled: true, start: 23, end: 6 });
+  // Siden gemmer altid hele sættet, så et nyt valg lægges oven i de andre.
+  const before = normalizeNotificationPrefs({ quietHours: { enabled: true, start: 23, end: 6 } });
+  const after = normalizeNotificationPrefs({ ...before, pushLevel: 'important', email: { ...before.email, opdagelse: false } });
+  assert.deepEqual(after.quietHours, { enabled: true, start: 23, end: 6 });
+  assert.match(read('src/lib/useSavedChoices.js'), /\{ \.\.\./);
 });
 
-test('send-push holder tæt om natten, undtagen for det vigtige', () => {
-  assert.match(pushFn, /const QUIET_DEFAULT = \{ enabled: true, start: 22, end: 7 \}/);
-  assert.match(pushFn, /policy\.level !== "critical" &&\s*quiet\.enabled &&\s*isWithinQuietHours\(copenhagenHour\(\), quiet\.start, quiet\.end\)/);
-  assert.match(pushFn, /skipped: "quiet_hours"/);
+test('om natten venter det, der ikke haster, til om morgenen', () => {
+  const night = Date.parse('2026-12-20T23:00:00Z');
+  const verdict = decidePush({ id: 'n', type: 'match_watch_match', match_id: 'm' }, night);
+  assert.equal(verdict.action, 'wait');
+  assert.equal(verdict.reason, 'quiet_hours');
+  assert.equal(new Date(verdict.until).toISOString(), '2026-12-21T06:00:00.000Z');
 });
 
-test('indstillingen kan findes både på telefon og computer', () => {
-  const panel = read('src/components/NotificationSettingsPanel.jsx');
-  assert.match(panel, /Stille om natten/);
-  assert.match(panel, /mergeQuietHours\(notifPrefs, \{ enabled: on \}\)/);
-  // Samme knapper som resten af appen, ikke telefonens små flueben.
-  assert.match(panel, /<ToggleSwitch /);
-  assert.match(panel, /<PillTabs/);
-  assert.doesNotMatch(panel, /type="checkbox"/);
-  assert.doesNotMatch(panel, /<select/);
-  assert.match(read('src/lib/notificationPreferences.js'), /samles i én mail kl\. 17/);
-  assert.match(panel, /hint=\{ch\.hint\}/);
-  // Klokken åbner en side på telefonen; indstillingerne skal også være dér.
-  assert.match(read('src/components/NotificationBell.jsx'), /<NotificationSettingsDisclosure \/>/);
-  assert.match(read('src/pages/NotifikationerPage.jsx'), /<NotificationSettingsDisclosure variant="page" defaultOpen=\{openSettings\} \/>/);
-  // Sammenfoldet som standard, så beskederne ikke skubbes ud af syne. Kun "Indstillinger for
-  // beskeder" på Profil åbner dem direkte (ejeren 16. dec. 2026).
-  assert.match(panel, /export function NotificationSettingsDisclosure\(\{ variant = 'menu', defaultOpen = false \} = \{\}\)/);
-  assert.match(panel, /const \[open, setOpen\] = useState\(defaultOpen\);/);
-  assert.match(read('src/dashboard/MereTab.jsx'), /label="Indstillinger for notifikationer" onClick=\{\(\) => setTab\('notifikationer', \{ state: \{ openSettings: true \} \}\)\}/);
+test('indstillingerne kan findes både på telefon og computer', () => {
+  const page = read('src/pages/NotificationSettingsPage.jsx');
+  // En liste med ens egne svar (ejeren 24. dec. 2026): ingen side med alle valg fremme på én gang.
+  assert.match(page, /<AnswerRow label="Stille om natten" value=\{quietHoursLabel\(prefs\.quietHours\)\}/);
+  assert.match(page, /<AnswerRow label="Hvad du får"/);
+  assert.doesNotMatch(page, /type="checkbox"|<select|hint=/);
+  const path = '/dashboard/notifikationer/indstillinger';
+  assert.ok(read('src/components/NotificationBell.jsx').includes(path));
+  assert.ok(read('src/pages/NotifikationerPage.jsx').includes(path));
+  assert.match(read('src/dashboard/MereTab.jsx'), /label="Indstillinger for notifikationer" onClick=\{\(\) => setTab\('notifikationer\/indstillinger'\)\}/);
 });

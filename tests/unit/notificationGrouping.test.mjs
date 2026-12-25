@@ -9,7 +9,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { formatNotificationAge, isExpiredActionNotification, settleExpiredNotifications } from '../../src/lib/notificationAge.js';
-import { matchJoinPushContent } from '../../src/lib/matchJoinNotice.js';
 import { resolveNotificationClickTarget } from '../../src/lib/notificationClickTarget.js';
 
 const NOW = Date.parse('2026-09-23T12:00:00Z');
@@ -48,13 +47,11 @@ test('udløbne kampforslag: ingen knap og markeres læst', () => {
   assert.equal(rows[2].read, false);
 });
 
-test('push ved tilmelding bruger serverens samlede tekst', () => {
-  assert.deepEqual(
-    matchJoinPushContent({ notify: true, title: '2 spillere har tilmeldt sig din kamp', body: 'Mike og Anna · 1 plads tilbage' }, 'x'),
-    { title: '2 spillere har tilmeldt sig din kamp', body: 'Mike og Anna · 1 plads tilbage' },
-  );
-  assert.equal(matchJoinPushContent({ notify: false }, 'x'), null, 'uændret besked → ingen ny push');
-  assert.deepEqual(matchJoinPushContent(null, 'Mike har tilmeldt sig'), { title: 'Ny spiller tilmeldt!', body: 'Mike har tilmeldt sig' });
+test('en fornyet tilmelding ringer igen med den samlede tekst', async () => {
+  // Rækken i klokken skrives om ("2 spillere har tilmeldt sig din kamp"), og den nye tid lægger den i køen.
+  const sql = await readFile(new URL('../../supabase/sql/push_outbox.sql', import.meta.url), 'utf8');
+  assert.match(sql, /CREATE TRIGGER trg_push_outbox_notification_renewed\s+AFTER UPDATE ON public\.notifications/);
+  assert.match(sql, /WHERE n\.created_at > o\.created_at/);
 });
 
 test('databasen samler tilmeldinger til én besked pr. kamp', async () => {

@@ -8,7 +8,7 @@ import {
 import { buildKampeListPath } from './kampeDetailRoutes.js';
 import { isExpiredActionNotification } from './notificationAge.js';
 
-/** Det, beskeden handler om, er væk. Samme liste som i send-push. */
+/** Det, beskeden handler om, er væk. Samme steder som pushPath i supabase/functions/dispatch-push/pushRules.js. */
 const CANCELLED_LIST_FORMAT = { match_cancelled: 'padel', americano_cancelled: 'americano', league_cancelled: 'liga' };
 
 /**
@@ -41,7 +41,10 @@ export function resolveNotificationClickTarget(n, { isAdmin = false, now = Date.
     return { kind: 'messages', path: '/dashboard/beskeder' };
   }
   if (type === 'open_matches_weekly') {
-    return { kind: 'kampe-list', path: '/dashboard/kampe' };
+    // "4 søger makker nær dig": der er ingen kampe at vise, så listen med makkere er det rigtige sted.
+    return String(n.entity_type || '') === 'makkere'
+      ? { kind: 'makker', path: '/dashboard/makkere' }
+      : { kind: 'kampe-list', path: '/dashboard/kampe' };
   }
   if (isActionableProposalNotification(type)) {
     // Fristen er udløbet: der er intet at bekræfte længere.

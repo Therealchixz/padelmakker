@@ -51,12 +51,10 @@ test('admins tjek er de samme som før, og loggen skrives, før profilen er væk
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_delete_user\(uuid, text\) FROM PUBLIC, anon;/);
 });
 
-test('appen: ét vindue, der siger, hvad der sker, og besked til telefonen', () => {
+test('appen: ét vindue, der siger, hvad der sker', () => {
   const tab = read('src/dashboard/AdminTab.jsx');
-  assert.match(tab, /void sendMatchNoticePushes\(data\?\.notices\);/);
   assert.match(tab, /Spillede kampe bliver stående hos de andre med navnet/);
   assert.doesNotMatch(tab, /tilknyttede kampdata/);
-  assert.match(read('src/lib/notifications.js'), /n\.match_id \|\| matchId/);
   assert.match(read('src/components/DeleteAccountDialog.jsx'), /I andres kampe bliver din plads ledig\./);
 });
 

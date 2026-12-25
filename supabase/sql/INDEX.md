@@ -16,10 +16,10 @@ kan efterprøves direkte mod den kørende database.
 | | Antal |
 |---|---|
 | Funktioner i migrations (= i drift) | 236 |
-| ...med en identisk fil i `supabase/sql/` | 192 |
+| ...med en identisk fil i `supabase/sql/` | 191 |
 | ...hvor ingen arkivfil matcher (alle er forældede) | 21 |
-| ...som slet ikke findes i arkivet | 23 |
-| Funktioner kun i arkivet (aldrig deployet herfra) | 0 |
+| ...som slet ikke findes i arkivet | 24 |
+| Funktioner kun i arkivet (aldrig deployet herfra) | 13 |
 
 ## Funktioner i drift
 
@@ -126,7 +126,7 @@ kan efterprøves direkte mod den kørende database.
 | `delete_my_account` | `20261224094844_slettet_spiller_admin_og_ledig_plads.sql` | `slettet_spiller_admin_og_ledig_plads.sql` | 2 |
 | `detect_and_flag_suspicious_2v2_match` | `00000000000000_baseline_schema.sql` | `elo_guardrails_admin_flags.sql` | — |
 | `discovery_notifications_today_count` | `00000000000000_baseline_schema.sql` | `discovery_notification_limits.sql` | 1 |
-| `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 2 |
+| `dispatch_push_to_user` | `20260921074448_raise_pg_net_timeout_for_push_and_reminders.sql` | — | 1 |
 | `dm_message_preview` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | — |
 | `dm_users_blocked` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `elo_to_playtomic_level` | `20260924085756_match_notify_follows_level.sql` | `match_notify_follows_level.sql` | — |
@@ -138,7 +138,7 @@ kan efterprøves direkte mod den kørende database.
 | `expected_americano_match_count` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expected_americano_match_count_legacy` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expire_abandoned_in_progress_matches` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | 2 |
-| `expire_stale_play_intents` | `00000000000000_baseline_schema.sql` | — | 1 |
+| `expire_stale_play_intents` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `expire_unstarted_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `expire_unstarted_matches_notify` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |
 | `fetch_match_message_counts` | `00000000000000_baseline_schema.sql` | `fetch_match_message_counts_participants_only.sql`<br>`fetch_match_message_counts_rpc.sql` | — |
@@ -146,7 +146,7 @@ kan efterprøves direkte mod den kørende database.
 | `get_discovery_digest_candidates` | `20260923213710_discovery_daily_digest.sql` | `discovery_daily_digest.sql` | — |
 | `get_due_match_emails` | `20261222224521_mail_ved_invitation.sql` | `mail_ved_invitation.sql` | 2 |
 | `get_due_reactivation_nudges` | `20260924173215_reactivation_only_when_new.sql` | `reactivation_only_when_new.sql` | 1 |
-| `get_due_reminders` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 2 |
+| `get_due_reminders` | `20261224112018_americano_gaester_og_runder.sql` | `americano_gaester_og_runder.sql` | 3 |
 | `get_growth_campaign_public` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_my_growth_campaign_status` | `00000000000000_baseline_schema.sql` | `growth_campaign_admin_draw.sql` | 1 |
 | `get_winback_candidates` | `20260924171252_winback_candidates.sql` | `winback_candidates.sql` | — |
@@ -201,7 +201,7 @@ kan efterprøves direkte mod den kørende database.
 | `messages_enforce_dm_block` | `00000000000000_baseline_schema.sql` | `user_blocks_and_reports.sql` | — |
 | `messages_guard_client_update` | `20260924215817_security_audit_sep2026.sql` | `security_audit_sep2026.sql` | — |
 | `my_group_chats` | `20261224000525_kampchat_i_beskeder_og_faerre_mails.sql` | `kampchat_i_beskeder_og_faerre_mails.sql` | — |
-| `notifications_dispatch_match_proposal` | `00000000000000_baseline_schema.sql` | `dispatch_push_on_match_proposal.sql` | — |
+| `notifications_dispatch_match_proposal` | `00000000000000_baseline_schema.sql` | — | — |
 | `notifications_reset_emailed_at` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `notify_auto_confirmed_match_result` | `20261222163559_gaest_paa_kamp.sql` | — | — |
 | `notify_creator_join_request` | `00000000000000_baseline_schema.sql` | — | 1 |
@@ -233,7 +233,7 @@ kan efterprøves direkte mod den kørende database.
 | `report_americano_match_score` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 1 |
 | `report_league_match` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | — |
 | `report_user` | `00000000000000_baseline_schema.sql` | — | 3 |
-| `respond_to_match_proposal` | `00000000000000_baseline_schema.sql` | — | 1 |
+| `respond_to_match_proposal` | `00000000000000_baseline_schema.sql` | — | 2 |
 | `set_dm_message_reaction` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | — |
 | `set_league_team_message_reaction` | `00000000000000_baseline_schema.sql` | `dm_chat_enhancements.sql` | — |
 | `set_match_player_court_side` | `20261222163559_gaest_paa_kamp.sql` | — | 2 |
@@ -261,6 +261,27 @@ kan efterprøves direkte mod den kørende database.
 | `update_match_details` | `20260925093306_update_match_details.sql` | `update_match_details.sql` | — |
 | `user_is_phone_verification_exempt` | `00000000000000_baseline_schema.sql` | `user_phone_verification_exempt_rpc.sql` | — |
 | `withdraw_league_team` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | — |
+
+## Kun i arkivet
+
+Disse defineres i `supabase/sql/` men af ingen migration. Enten historiske,
+eller kørt manuelt uden migrationsfil — i så fald er de ikke dækket af deploy.
+
+| Funktion | Filer |
+|---|---|
+| `_remind_day_after` | `push_outbox.sql` |
+| `_remind_day_before` | `push_outbox.sql` |
+| `claim_push_outbox` | `push_outbox.sql` |
+| `push_outbox_kick` | `push_outbox.sql` |
+| `push_outbox_tick` | `push_outbox.sql` |
+| `save_push_subscription` | `push_outbox.sql` |
+| `send_test_push` | `push_outbox.sql` |
+| `tidy_old_notifications` | `push_outbox.sql` |
+| `trg_notify_americano_player_removed` | `push_outbox.sql` |
+| `trg_notify_league_team_removed` | `push_outbox.sql` |
+| `trg_push_outbox_message_added` | `push_outbox.sql` |
+| `trg_push_outbox_notification_added` | `push_outbox.sql` |
+| `trg_push_outbox_notification_renewed` | `push_outbox.sql` |
 
 ## I databasen, men i ingen migration
 

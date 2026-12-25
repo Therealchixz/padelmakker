@@ -169,6 +169,14 @@ Telefonens tilbage, et træk mod højre, browserens pil og sidens egen pil skal 
 - Vandrette træk, der betyder noget andet (grafer): `data-no-swipe-back`. Et kort, man kan trække i, er undtaget af sig selv.
 - Undersider glider ind fra højre og ud igen på telefonen (`src/lib/pageSlide.js`, `src/components/AppRouter.jsx`, `src/styles/sideskift.css`). Fanerne skifter med det samme. En ny underside glider af sig selv, når `parentPath` i `backStack.js` kender den. Har en side sin egen bevægelse (samtaler), må adressen ikke skifte imens, ellers ses den to gange.
 
+### Notifikationer (dec. 2026)
+
+- En række i `notifications` eller `messages` er nok. Databasen lægger den selv i køen `push_outbox`, og `dispatch-push` sender den til telefonen. **Appen og de andre funktioner sender aldrig selv.** `send-push` er pensioneret og svarer kun gamle, åbne apps.
+- Reglerne for telefonen (ringer eller stille, nattetid, hvor længe den gælder, hvilken side den åbner) står ét sted: `supabase/functions/dispatch-push/pushRules.js`. En ny type skal stå dér, i `resolveNotificationClickTarget` (klokken skal føre samme sted hen) og i `src/lib/notificationLook.js` (ikonet). `tests/unit/pushRules.test.mjs` fejler, hvis en af dem mangler.
+- Kom en besked ikke frem, så se `push_outbox`: `state` (waiting, sending, sent, skipped, failed) og `reason` (fx `quiet_hours`, `user_prefs`, `no_device`). Rækkerne ryddes op af sig selv.
+- Listen er `NotificationList` både i klokken og på siden. Kun det, der venter på et svar, har en knap. Indstillingerne er en side med ens egne svar på `/dashboard/notifikationer/indstillinger`.
+- En telefon hører til den, der er logget ind (`src/lib/pushDevice.js`). Slå aldrig notifikationer til af sig selv ved start; `syncPushSubscription` holder kun styr på en telefon, der allerede er slået til.
+
 ### Key directories
 
 - `src/padelmakker-platform.jsx` — App shell: auth loading, toast, routes

@@ -216,6 +216,7 @@ export function parentPath(pathname) {
   if (team) return team[1];
   if (/^\/dashboard\/kampe\/.+/.test(path) || path === '/dashboard/baner') return '/dashboard/kampe';
   if (/^\/dashboard\/(ranking|profil|admin)$/.test(path)) return '/dashboard/mere';
+  if (path.startsWith('/dashboard/notifikationer/')) return '/dashboard/notifikationer';
   return '/dashboard/hjem';
 }
 

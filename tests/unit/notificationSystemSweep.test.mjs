@@ -4,10 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import {
-  listNotificationPolicyTypes,
-  resolveNotificationPushPolicy,
-} from '../../src/lib/notificationPolicy.js';
+import { PUSH_POLICIES, pushPath, pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js';
+import { notificationKind } from '../../src/lib/notificationLook.js';
 import { resolveNotificationClickTarget } from '../../src/lib/notificationClickTarget.js';
 import { KAMPE_NOTIFICATION_TYPES } from '../../src/lib/kampeNotificationTypes.js';
 import { isProposalNotification } from '../../src/lib/playIntentUtils.js';
@@ -15,7 +13,8 @@ import { isProposalNotification } from '../../src/lib/playIntentUtils.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
-const POLICY_TYPES = listNotificationPolicyTypes();
+/** direct_message og push_test står ikke i klokken: de har Beskeder og knappen "Send en test". */
+const POLICY_TYPES = Object.keys(PUSH_POLICIES).filter((type) => type !== 'direct_message' && type !== 'push_test');
 
 /** Typer brugeren forventer at kunne åbne. */
 const MUST_OPEN = {
@@ -125,31 +124,33 @@ test('alle policy-typer har en klik-destination (eller er bevidst in-app-only)',
 
 test('låseskærm-typer er hørbare (silent:false, sendPush:true)', () => {
   for (const type of MUST_BE_AUDIBLE) {
-    const policy = resolveNotificationPushPolicy(type);
+    const policy = pushPolicy(type);
     assert.equal(policy.sendPush, true, `${type} sendPush`);
     assert.equal(policy.silent, false, `${type} silent`);
   }
 });
 
 test('ukendte typer forbliver stille som default — ikke et nyt lock-screen-hul', () => {
-  const policy = resolveNotificationPushPolicy('brand_new_type');
+  const policy = pushPolicy('brand_new_type');
   assert.equal(policy.silent, true);
   assert.equal(policy.sendPush, true);
 });
 
-test('klokke og notifikationsside bruger den fælles klik-resolver', () => {
-  for (const file of ['src/components/NotificationBell.jsx', 'src/pages/NotifikationerPage.jsx']) {
-    const src = read(file);
-    assert.match(src, /resolveNotificationClickTarget/, `${file} bruger ikke fælles klik-routing`);
-  }
+test('klokken og siden viser den samme liste, og hver type har sit eget ikon', () => {
+  for (const file of ['src/components/NotificationBell.jsx', 'src/pages/NotifikationerPage.jsx']) assert.match(read(file), /<NotificationList\s/, file);
+  assert.match(read('src/components/NotificationList.jsx'), /resolveNotificationClickTarget\(n, \{ isAdmin \}\)/);
+  const plain = POLICY_TYPES.filter((type) => notificationKind(type) === 'other');
+  assert.deepEqual(plain.filter((type) => type !== 'welcome'), [], 'typer uden ikon');
 });
 
-test('mobil-siden har Aktiver/Slå fra', () => {
-  const page = read('src/pages/NotifikationerPage.jsx');
-  const controls = read('src/components/NotificationPushControls.jsx');
-  assert.match(page, /NotificationPushControls/);
-  assert.match(controls, /Slå fra/);
-  assert.match(controls, /Aktiver/);
+test('man kan slå notifikationer til fra klokken og siden og fra igen under indstillinger', () => {
+  for (const file of ['src/components/NotificationBell.jsx', 'src/pages/NotifikationerPage.jsx']) {
+    assert.match(read(file), /<PushOffer /, file);
+    assert.match(read(file), /\/dashboard\/notifikationer\/indstillinger/, file);
+  }
+  const settings = read('src/pages/NotificationSettingsPage.jsx');
+  assert.match(settings, /device\.turnOn\(\)/);
+  assert.match(settings, /device\.turnOff\(\)/);
 });
 
 test('kamp-forslag åbner popup, ikke kun Hjem', () => {
@@ -173,48 +174,26 @@ test('makker-besked åbner profilen', () => {
   assert.equal(resolveNotificationClickTarget({ type: 'makker_suggestion' }), null);
 });
 
-test('send-push og klient-policy dækker de samme typer', () => {
-  const sendPush = read('supabase/functions/send-push/index.ts');
-  const start = sendPush.indexOf('PUSH_POLICY_BY_TYPE');
-  const slice = sendPush.slice(start, start + 14000);
-  const serverKeys = [...slice.matchAll(/^\s+([a-z_]+):\s*\{/gm)].map((m) => m[1]);
-  const missingOnServer = POLICY_TYPES.filter((t) => !serverKeys.includes(t));
-  const extraOnServer = serverKeys.filter((t) => !POLICY_TYPES.includes(t));
-  assert.deepEqual(missingOnServer, [], `send-push mangler: ${missingOnServer.join(', ')}`);
-  assert.deepEqual(extraOnServer, [], `send-push har ekstra: ${extraOnServer.join(', ')}`);
-});
-
-test('send-push tillader makker- og kamp-push på tværs af brugere', () => {
-  const src = read('supabase/functions/send-push/index.ts');
-  assert.match(src, /type === "makker_suggestion"/);
-  assert.match(src, /normalizedEntityType === "profile"/);
-  assert.match(src, /type === "match_proposal"/);
-  assert.match(src, /match_proposal_members/);
-});
-
-test('SQL ringer telefonen på kamp-forslag når ingen sidder i appen', () => {
-  const trigger = read('supabase/sql/dispatch_push_on_match_proposal.sql');
+test('SQL ringer telefonen, også når ingen sidder i appen', () => {
+  const sql = read('supabase/sql/push_outbox.sql');
   const reminders = read('supabase/functions/send-reminders/index.ts');
-  assert.match(trigger, /notifications_dispatch_match_proposal/);
-  assert.match(trigger, /NEW\.type = 'match_proposal'/);
-  assert.doesNotMatch(trigger, /match_proposal_reminder/);
+  assert.match(sql, /CREATE TRIGGER trg_push_outbox_notification_added/);
+  assert.match(sql, /functions\/v1\/dispatch-push/);
   assert.match(reminders, /match_proposal_reminder/);
-  assert.match(trigger, /dispatch_push_to_user/);
+  assert.match(reminders, /\.from\("notifications"\)/, 'påmindelsen skrives i klokken, og så ringer databasen');
 });
 
-test('lock-screen-klik og declarative navigate peger på forslagspopup og makker', () => {
-  const sw = read('public/sw.js');
-  const dispatch = read('supabase/functions/dispatch-push/index.ts');
-  const sendPush = read('supabase/functions/send-push/index.ts');
-  assert.match(sw, /hjem\?forslag=/);
-  assert.match(dispatch, /hjem\?forslag=/);
-  assert.match(dispatch, /dashboard\/makkere/);
-  assert.match(sendPush, /hjem\?forslag=/);
+test('et tryk på låseskærmen åbner forslaget og makkeren', () => {
+  assert.equal(pushPath({ type: 'match_proposal', entity_type: 'match_proposal', entity_id: 'f1' }), '/dashboard/hjem?forslag=f1');
+  assert.equal(pushPath({ type: 'makker_suggestion', entity_type: 'profile', entity_id: 'p1' }), '/dashboard/makkere?profile=p1');
+  // iPhone åbner siden fra selve beskeden, Android fra appens hjælper i baggrunden.
+  assert.match(read('public/sw.js'), /data: \{ path: data\.path \}/);
+  assert.match(read('supabase/functions/dispatch-push/index.ts'), /buildPush\(/);
 });
 
 test('Kampe-typer ligger i policy, så de ikke falder tilbage til stille default', () => {
   for (const type of KAMPE_NOTIFICATION_TYPES) {
-    assert.ok(POLICY_TYPES.includes(type), `${type} mangler i notificationPolicy`);
+    assert.ok(POLICY_TYPES.includes(type), `${type} mangler i pushRules`);
   }
 });
 

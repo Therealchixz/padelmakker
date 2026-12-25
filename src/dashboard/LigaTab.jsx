@@ -30,7 +30,6 @@ import { notifyLeagueFull } from '../lib/notifyKampeEntityFull';
 import { fetchProfilesByIdMap } from '../lib/profileQueries';
 import { fetchRowsInChunks } from '../lib/supabaseChunkFetch';
 import { useLiveRefetch } from '../lib/useLiveRefetch';
-import { sendMatchNoticePushes, sendPushNotificationsForUsers } from '../lib/notifications';
 import { CreateLeagueForm } from './CreateLeagueForm';
 import { CreatedLeagueReceipt } from './CreatedLeagueReceipt';
 import { profileAreaMatchesKampeRegionFilter } from '../lib/kampeListFilterCore';
@@ -482,14 +481,6 @@ export function LigaTab({
         p_title: inviteTitle,
         p_body: inviteBody,
       });
-      void sendPushNotificationsForUsers(
-        [selectedPartner.id],
-        'team_invite',
-        inviteTitle,
-        inviteBody,
-        null,
-        { entityType: 'league', entityId: leagueId },
-      );
       showToast('Hold tilmeldt — invitation sendt til ' + (selectedPartner.full_name || selectedPartner.name) + '!');
       setTeamFormLeagueId(null);
       setTeamName('');
@@ -518,16 +509,6 @@ export function LigaTab({
       }).then(({ error: nErr }) => {
         if (nErr) console.warn('notify_league_invite_accepted:', nErr.message || nErr);
       });
-      if (team.player1_id && team.league_id) {
-        void sendPushNotificationsForUsers(
-          [team.player1_id],
-          'team_invite_accepted',
-          acceptTitle,
-          acceptBody,
-          null,
-          { entityType: 'league', entityId: team.league_id },
-        );
-      }
       showToast('Du har accepteret invitationen! 🎾');
       await load();
     } catch (e) { showToast(mapUserFacingError(e), 'error'); void load(); }
@@ -550,16 +531,6 @@ export function LigaTab({
         p_title: declineTitle,
         p_body: declineBody,
       });
-      if (team.player1_id && team.league_id) {
-        void sendPushNotificationsForUsers(
-          [team.player1_id],
-          'team_invite_declined',
-          declineTitle,
-          declineBody,
-          null,
-          { entityType: 'league', entityId: team.league_id },
-        );
-      }
       const { error } = await supabase.from('league_teams').delete().eq('id', team.id);
       if (error) throw error;
       showToast('Invitation afvist.', 'success');
@@ -621,12 +592,11 @@ export function LigaTab({
     if (msg) showToast(msg);
   };
 
-  /** Databasen gør arbejdet og skriver beskederne. Her sendes de til telefonerne, og siden hentes igen. */
+  /** Databasen gør arbejdet og skriver beskederne. Her hentes siden igen. */
   const runLeagueStep = async (busyKey, request, doneText) => {
     setBusyId(busyKey);
     try {
       const done = await request();
-      void sendMatchNoticePushes(done.notices);
       showToast(doneText(done), 'success');
       await load();
       return true;

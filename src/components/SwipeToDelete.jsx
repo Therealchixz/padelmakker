@@ -20,6 +20,8 @@ export function SwipeToDelete({ children, onDelete, label = 'Slet' }) {
     if (!el) return;
     el.style.transition = animate ? '' : 'none';
     el.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
+    // Slet ses kun, når rækken er trukket til side. Ellers titter den frem i kortets runde hjørner.
+    rowRef.current?.classList.toggle('is-aaben', x !== 0);
   };
 
   const remove = () => {

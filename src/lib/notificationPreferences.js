@@ -1,10 +1,10 @@
-/** Push-kanaler (matcher notificationPolicy.channel). */
+/** Hvad man kan slå til og fra på telefonen. Reglerne står i supabase/functions/dispatch-push/pushRules.js. */
 export const NOTIFICATION_PUSH_CHANNELS = Object.freeze([
   { id: 'kampe', label: 'Kampe & Americano/Mexicano' },
-  { id: 'opdagelse', label: 'Nye kampe der passer' },
+  { id: 'opdagelse', label: 'Nye kampe & makkere' },
   { id: 'resultat', label: 'Resultater & bekræftelser' },
   { id: 'liga', label: 'Liga & hold' },
-  { id: 'chat', label: 'Kamp-chat' },
+  { id: 'chat', label: 'Beskeder & chat' },
   { id: 'invitation', label: 'Invitationer' },
   { id: 'system', label: 'Vigtige beskeder (drift)' },
 ]);
@@ -14,49 +14,26 @@ export const NOTIFICATION_PUSH_CHANNELS = Object.freeze([
  * push kraever, at appen er installeret som PWA, og det har 2 ud af 98 gjort.
  */
 export const NOTIFICATION_EMAIL_CHANNELS = Object.freeze([
-  {
-    id: 'kampe',
-    label: 'Dine kampe, invitationer og beskeder',
-    hint: 'Når en kamp bliver aflyst eller ændret, dagen før du skal spille, når en spiller inviterer dig til en kamp, og første gang en spiller skriver til dig. Invitationer og beskeder sender vi kun mellem kl. 8 og 22.',
-  },
-  {
-    id: 'opdagelse',
-    label: 'Nye kampe og makkere der passer',
-    hint: 'Nye kampe og makkere samles i én mail kl. 17, højst én om dagen. Kampe i dag eller i morgen får du med det samme.',
-  },
+  // Aflyst eller ændret kamp, dagen før man spiller, invitation til en kamp og første besked fra en spiller.
+  { id: 'kampe', label: 'Dine kampe og beskeder' },
+  // Samles i én mail kl. 17, højst én om dagen. Kampe i dag og i morgen kommer med det samme.
+  { id: 'opdagelse', label: 'Nye kampe og makkere' },
 ]);
 
-/** Overordnet niveau for push til telefonen (master over kanal-til/fra). */
-export const NOTIFICATION_PUSH_LEVELS = Object.freeze([
-  { id: 'all', label: 'Alle' },
-  { id: 'important', label: 'Kun det vigtige' },
-  { id: 'off', label: 'Fra' },
-]);
+/** Hvor meget der sendes til telefonen. Under 'all' gælder kontakterne ovenfor hver for sig. */
 const VALID_PUSH_LEVELS = new Set(['all', 'important', 'off']);
 const VALID_REACTIVATION_OPEN_MATCHES = new Set(['off', 'weekly', 'daily']);
 
 /** Tips om åbne kampe nær brugerens by (genaktivering for 0 kampe). */
 export const REACTIVATION_OPEN_MATCHES_OPTIONS = Object.freeze([
-  {
-    id: 'weekly',
-    label: 'Ugentligt',
-    description: 'Højst én gang om ugen, når der er åbne kampe i nærheden.',
-  },
-  {
-    id: 'daily',
-    label: 'Dagligt',
-    description: 'Højst én gang om dagen, når der er åbne kampe i nærheden.',
-  },
-  {
-    id: 'off',
-    label: 'Fra',
-    description: 'Ingen tips.',
-  },
+  { id: 'weekly', label: 'Hver uge' },
+  { id: 'daily', label: 'Hver dag' },
+  { id: 'off', label: 'Fra' },
 ]);
 
 /**
- * "Stille om natten": ingen push til telefonen i tidsrummet, undtagen vigtige
- * beskeder. Samme standard som send-push (QUIET_DEFAULT).
+ * "Stille om natten": det, der ikke haster, kommer først på telefonen om morgenen.
+ * Samme standard som quietUntil i dispatch-push/pushRules.js.
  */
 export const QUIET_HOURS_DEFAULT = Object.freeze({ enabled: true, start: 22, end: 7 });
 
@@ -68,12 +45,6 @@ function normalizeQuietHours(raw) {
     start: hour(q.start, QUIET_HOURS_DEFAULT.start),
     end: hour(q.end, QUIET_HOURS_DEFAULT.end),
   };
-}
-
-/** Er klokken (0-23) inden for det stille tidsrum? Tidsrummet må gå over midnat. */
-export function isWithinQuietHours(hour, start, end) {
-  if (start === end) return false;
-  return start > end ? hour >= start || hour < end : hour >= start && hour < end;
 }
 
 const DEFAULT_PREFS = Object.freeze({
@@ -139,96 +110,26 @@ export function normalizeNotificationPrefs(raw) {
   return base;
 }
 
-/** Admin-kanal mappes til system-toggle for almindelige brugere. */
-export function isPushChannelEnabled(prefs, channel) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  const key = channel === 'admin' ? 'system' : String(channel || 'system');
-  if (!(key in normalized.push)) return true;
-  return normalized.push[key] !== false;
-}
-
-export function isEmailChannelEnabled(prefs, channel) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  const key = String(channel || '');
-  if (!(key in normalized.email)) return false;
-  return normalized.email[key] === true;
-}
-
-export function mergeNotificationPrefToggle(prefs, channelId, enabled) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  return {
-    pushLevel: normalized.pushLevel,
-    reactivationOpenMatches: normalized.reactivationOpenMatches,
-    push: {
-      ...normalized.push,
-      [channelId]: Boolean(enabled),
-    },
-    email: { ...normalized.email },
-    quietHours: { ...normalized.quietHours },
-  };
-}
-
-export function mergeNotificationEmailToggle(prefs, channelId, enabled) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  return {
-    pushLevel: normalized.pushLevel,
-    reactivationOpenMatches: normalized.reactivationOpenMatches,
-    push: { ...normalized.push },
-    email: {
-      ...normalized.email,
-      [channelId]: Boolean(enabled),
-    },
-    quietHours: { ...normalized.quietHours },
-  };
-}
-
-export function mergeNotificationPushLevel(prefs, level) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  return {
-    pushLevel: VALID_PUSH_LEVELS.has(level) ? level : 'all',
-    reactivationOpenMatches: normalized.reactivationOpenMatches,
-    push: { ...normalized.push },
-    email: { ...normalized.email },
-    quietHours: { ...normalized.quietHours },
-  };
-}
-
-export function getReactivationOpenMatches(prefs) {
-  return normalizeNotificationPrefs(prefs).reactivationOpenMatches;
-}
-
-export function mergeReactivationOpenMatches(prefs, value) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  const next = VALID_REACTIVATION_OPEN_MATCHES.has(value) ? value : 'weekly';
-  return {
-    pushLevel: normalized.pushLevel,
-    reactivationOpenMatches: next,
-    push: { ...normalized.push },
-    email: { ...normalized.email },
-    quietHours: { ...normalized.quietHours },
-  };
-}
-
-/** @param {{ enabled?: boolean, start?: number, end?: number }} patch */
-export function mergeQuietHours(prefs, patch) {
-  const normalized = normalizeNotificationPrefs(prefs);
-  return {
-    ...normalized,
-    quietHours: normalizeQuietHours({ ...normalized.quietHours, ...(patch || {}) }),
-  };
-}
-
-export function getNotificationPushLevel(prefs) {
-  return normalizeNotificationPrefs(prefs).pushLevel;
-}
+/** Alle kontakterne slået til. */
+export const allPush = () => ({ ...DEFAULT_PREFS.push });
 
 /**
- * Master-gate: må denne notifikation pushe til telefonen givet brugerens niveau?
- * 'off' → aldrig; 'important' → kun vigtige; 'all' → alt (kanal-til/fra afgør resten).
+ * Det, man har valgt på telefonen: alt, kun det vigtige, eller hver slags for sig.
+ * @param {{ pushLevel: string, push: Record<string, boolean> }} prefs
+ * @param {readonly { id: string }[]} kinds de kontakter, man kan se
+ * @returns {'all' | 'important' | 'own'}
  */
-export function pushLevelAllows(prefs, isImportant) {
-  const level = getNotificationPushLevel(prefs);
-  if (level === 'off') return false;
-  if (level === 'important') return Boolean(isImportant);
-  return true;
+export function pushChoice(prefs, kinds) {
+  if (kinds.some(({ id }) => prefs.push[id] === false)) return 'own';
+  return prefs.pushLevel === 'important' ? 'important' : 'all';
 }
+
+export function pushChoiceLabel(prefs, kinds) {
+  const choice = pushChoice(prefs, kinds);
+  if (choice === 'all') return 'Alt';
+  if (choice === 'important') return 'Kun det vigtige';
+  return `${kinds.filter(({ id }) => prefs.push[id] !== false).length} af ${kinds.length} slags`;
+}
+
+/** @param {{ enabled: boolean, start: number, end: number }} quiet */
+export const quietHoursLabel = (quiet) => (quiet.enabled ? `Kl. ${quiet.start}–${quiet.end}` : 'Fra');
