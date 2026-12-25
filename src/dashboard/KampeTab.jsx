@@ -55,7 +55,7 @@ import { AddGuestModal } from '../components/kampe/AddGuestModal';
 import { canEditMatch, matchEditChatMessage, matchEditNotificationBody } from '../lib/matchEdit.js';
 import { matchJoinRequestView } from '../lib/matchJoinRequest.js';
 import { matchLevelWarning } from '../lib/matchLevelWarning.js';
-import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed, rpcUndoMatchStart, rpcCancelMatch } from '../lib/matchJoinUtils';
+import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed, rpcUndoMatchStart, rpcCancelMatch, rpcSaveMatchSet } from '../lib/matchJoinUtils';
 import { useLiveRefetch } from '../lib/useLiveRefetch';
 import { openPlayerChat } from '../lib/playerChat';
 import {
@@ -69,7 +69,9 @@ import { KAMPE_NON_CHAT_NOTIFICATION_TYPES as KAMPE_NON_CHAT_NOTIF_TYPES } from 
 import { groupUnreadNotificationsByMatchId, groupRelevantUnreadNotificationsByMatchId, removeUnreadForMatch, shouldRefreshKampeUnreadForNotificationType } from '../lib/kampeNotificationBadges';
 import { AdminPinGate } from '../components/AdminPinGate';
 import { buildMatchCardState } from '../lib/matchCardState';
-import { matchNextStepNote, matchPlayerActions, matchStartMs, mayStillPlay } from '../lib/matchLifecycle';
+import { isMatchOver, matchNextStepNote, matchPlayerActions, matchStartMs, mayStillPlay } from '../lib/matchLifecycle';
+import { isDecided, liveScoreboard, liveSetsOf, nextSetLabel } from '../lib/liveSets';
+import { resultBannerTitle } from '../lib/kampeListCardStatus';
 import { addMatchGuest, canAddGuest, hasGuest, playersWithAccount, removeMatchGuest } from '../lib/matchGuests';
 import { hasDeletedPlayer } from '../lib/deletedPlayer';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
@@ -106,6 +108,7 @@ import '../styles/kampe-v4.css';
 import { sharePadelMatch, shareResultToastMessage } from '../lib/shareUtils';
 import { TeamSelectModal } from './TeamSelectModal';
 import { ResultModal } from './ResultModal';
+import { KampSaetModal } from './KampSaetModal';
 import { ConfirmResultModal } from './ConfirmResultModal';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { AvatarCircle } from '../components/AvatarCircle';
@@ -228,7 +231,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const [eloByUserId, setEloByUserId] = useScreenState(`${cacheKey}:elo`, {});
   const [teamSelectMatch, setTeamSelectMatch] = useState(null);
   const [guestMatchId, setGuestMatchId] = useState(null);
-  const [resultMatch, setResultMatch] = useState(null);
+  // Vinduet med sæt og resultat: 'saet' (gem sæt for sæt), 'slut' (Afslut kampen) eller 'form' (alt
+  // på én gang: ret sit eget resultat, eller en admin). Huskes, så kvitteringen bliver stående.
+  const [resultWindow, setResultWindow] = useState(null);
+  const resultMatch = resultWindow?.id ?? null;
+  const setResultMatch = useCallback((id, mode = 'form') => setResultWindow(id ? { id, mode } : null), []);
   const [confirmModalMatchId, setConfirmModalMatchId] = useState(null);
   const [viewPlayer, setViewPlayer]   = useState(null);
   const [expandedAdminActions, setExpandedAdminActions] = useState({});
@@ -1349,8 +1356,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
   const markNotPlayed = async (matchId) => {
     const ok = await ask({
-      title: 'Blev kampen ikke spillet?',
-      description: 'Så lukker vi den, og de andre spillere får besked. Den tæller ikke med i statistik eller ELO. Du kan ikke åbne den igen.',
+      title: 'Luk kampen uden resultat?',
+      description: 'Fx hvis en blev skadet eller måtte gå. Kampen tæller ikke med i ELO, og de andre får besked. Den kan ikke åbnes igen.',
       confirmLabel: 'Ja, luk kampen',
       cancelLabel: 'Fortryd',
       danger: true,
@@ -1359,6 +1366,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     setBusyId(matchId);
     try {
       await rpcMarkMatchNotPlayed(matchId);
+      setResultMatch(null);
       if (String(detailMatchId) === String(matchId)) close2v2Detail();
       showToast("Kampen er lukket.", "success");
       await loadData();
@@ -1769,11 +1777,28 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
   };
 
-  // Skriver en anden resultatet ind, mens man selv er i gang, er der ikke mere at skrive.
+  /** Ét sæt, mens der spilles. De andre tre ser det på kampens side. */
+  const saveMatchSet = async (matchId, setNumber, set, replace) => {
+    try {
+      const data = await rpcSaveMatchSet(matchId, setNumber, set, replace);
+      setMatches((prev) => prev.map((m) => (String(m.id) === String(matchId) ? { ...m, live_sets: data.sets, status: "in_progress" } : m)));
+      // Kaster også det, der var ved at blive hentet: det kender ikke sættet.
+      void loadData();
+      return { ok: true, already: Boolean(data.already), sets: data.sets };
+    } catch (e) {
+      if (e?.refused) void loadData();
+      return { ok: false, reason: mapUserFacingError(e, "Sættet blev ikke gemt. Prøv igen.") };
+    }
+  };
+
+  // Skriver en anden resultatet ind, eller lukker de kampen, mens man selv er i gang, er der ikke
+  // mere at skrive.
   const openResult = resultMatch ? matchResults[resultMatch] : null;
+  const openResultClosed = Boolean(resultMatch)
+    && String(matches.find((m) => m.id === resultMatch)?.status || "").toLowerCase() === "cancelled";
   useEffect(() => {
-    if (openResult && String(openResult.submitted_by) !== String(user.id)) setResultMatch(null);
-  }, [openResult, user.id]);
+    if (openResultClosed || (openResult && String(openResult.submitted_by) !== String(user.id))) setResultMatch(null);
+  }, [openResult, openResultClosed, setResultMatch, user.id]);
 
   const confirmResult = async (matchId) => {
     setBusyId(matchId);
@@ -2283,9 +2308,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       };
     }
     if (can.result) {
+      // Dagen efter skriver man et resultat; mens der spilles, skriver man et sæt ad gangen.
+      const late = isMatchOver(m) && !mayStillPlay(m) && liveSetsOf(m).length === 0;
       return {
-        label: "Indtast resultat",
-        onClick: () => setResultMatch(m.id),
+        label: late ? "Indtast resultat" : nextSetLabel(m),
+        onClick: () => setResultMatch(m.id, isDecided(liveSetsOf(m)) ? "slut" : "saet"),
         disabled: busy,
       };
     }
@@ -2306,7 +2333,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   // gengaeld ville en overset afhaengighed give praecis den slags forAeldede
   // vaerdier som rettelsen ovenfor (adminCanAct) fjernede. Hoerer til opdelingen
   // af denne fil, ikke til en lap her.
-  }, [busyId, cancelJoinRequest, adminCanAct, requestJoin, shareMatch, startJoin, startMyMatch, user.id]);
+  }, [busyId, cancelJoinRequest, adminCanAct, requestJoin, setResultMatch, shareMatch, startJoin, startMyMatch, user.id]);
 
   const renderJoinRequestsPanel = (m, bundle) => {
     const { isCreator, pendingRequests, isClosed, left } = bundle.cardState;
@@ -2548,10 +2575,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           showShare={showShareLink && !(joined && status === "open" && !bundle.cardState.isFull)}
           onShare={() => void shareMatch(m)}
           onAddToCalendar={() => addMatchToCalendar(m)}
-          // Er kampen begyndt, melder man ikke fra; man siger, at den ikke blev spillet.
+          // Er kampen begyndt, melder man ikke fra; man lukker den. Er den startet, gør man det fra
+          // "Afslut kampen", så der kun er ét sted.
           showLeave={joined && (status === "open" || status === "full") && !playerCan.notPlayed}
-          onUndoStart={isPlayerInMatch && status === "in_progress" && !mr ? () => { void undoMyStart(m.id); } : null}
-          onNotPlayed={playerCan.notPlayed ? () => { void markNotPlayed(m.id); } : null}
+          onUndoStart={isPlayerInMatch && status === "in_progress" && !mr && liveSetsOf(m).length === 0 ? () => { void undoMyStart(m.id); } : null}
+          onNotPlayed={playerCan.notPlayed && !playerCan.result ? () => { void markNotPlayed(m.id); } : null}
           onLeave={() => leaveMatch(m.id)}
           leaveLabel={isCreator ? "Forlad / overdrag" : "Afmeld mig"}
           leaveBusy={busy}
@@ -2808,7 +2836,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           id: m.id,
           kind,
           title: kind === 'enter'
-            ? (mayStillPlay(m) ? 'Spiller I stadig? Indtast resultatet' : `Indtast resultatet fra ${when}`)
+            ? resultBannerTitle({ match: m, when, team: me?.team })
             : kind === 'confirm'
               ? `Bekræft resultatet fra ${when}`
               : 'Resultatet venter på modstanderne',
@@ -3088,6 +3116,20 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         request: detailBundle.cardState.myRequest,
       })
     : null;
+  // Mens der spilles: stillingen, og "Afslut kampen" ved siden af "Skriv sæt 2".
+  const detailLiveSets = detailBundle?.status === "in_progress" && !detailBundle.mr ? liveScoreboard(detailMatch) : null;
+  const detailLiveScore = detailLiveSets ? {
+    team1: teamFirstNames(detailBundle.mp.filter((p) => matchPlayerTeam(p) === 1), "Hold 1", detailBundle.mp, user.id),
+    team2: teamFirstNames(detailBundle.mp.filter((p) => matchPlayerTeam(p) === 2), "Hold 2", detailBundle.mp, user.id),
+    sets: detailLiveSets,
+  } : null;
+  const detailCanEnd = Boolean(detailBundle) && !isDecided(liveSetsOf(detailMatch)) && matchPlayerActions({
+    match: detailMatch,
+    status: detailBundle.status,
+    joined: detailBundle.cardState.isPlayerInMatch,
+    isFull: detailBundle.cardState.isFull,
+    hasResult: Boolean(detailBundle.mr),
+  }).result;
   const detailCanAddGuest = detailBundle
     ? canAddGuest({
         status: detailBundle.status,
@@ -3193,6 +3235,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           }
           myTeam={detailBundle.cardState.myTeam}
           description={detailMatch.description}
+          secondAction={detailCanEnd ? { label: "Afslut kampen", onClick: () => setResultMatch(detailMatch.id, "slut"), disabled: busyId === detailMatch.id } : null}
+          liveScore={detailLiveScore}
           primaryAction={buildMatchPrimaryAction(detailMatch, detailBundle)
             || (ownPendingResult(detailBundle.mr, user.id)
               ? { label: "Ret resultatet", onClick: () => setResultMatch(detailMatch.id), disabled: busyId === detailMatch.id, variant: "secondary" }
@@ -3410,6 +3454,22 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         const t2 = mp.filter(p => matchPlayerTeam(p) === 2);
         const t1Names = teamFirstNames(t1, 'Hold 1', mp, user.id);
         const t2Names = teamFirstNames(t2, 'Hold 2', mp, user.id);
+        if (resultWindow.mode !== "form") {
+          return (
+            <KampSaetModal
+              key={resultMatch}
+              team1Names={t1Names}
+              team2Names={t2Names}
+              match={matchObj}
+              guestMatch={hasGuest(mp)}
+              startAtEnd={resultWindow.mode === "slut"}
+              onSaveSet={(number, set, replace) => saveMatchSet(resultMatch, number, set, replace)}
+              onSend={(result) => submitResult(resultMatch, result)}
+              onCloseWithoutResult={() => { void markNotPlayed(resultMatch); }}
+              onClose={() => setResultMatch(null)}
+            />
+          );
+        }
         return (
           <ResultModal
             team1Names={t1Names}

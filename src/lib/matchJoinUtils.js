@@ -41,13 +41,17 @@ const START_ERRORS = {
   too_early: 'Det er for tidligt endnu.',
   has_result: 'Der er allerede tastet et resultat.',
   not_creator: 'Kun kampens opretter kan gøre det.',
+  bad_set: 'Sættet er ikke spillet færdigt.',
+  set_order: 'Sættene har ændret sig. Se stillingen, og prøv igen.',
+  decided: 'Kampen er allerede afgjort.',
   match_started: 'Kampen er i gang, så den kan ikke slettes. Tryk Fortryd start først.',
 };
 
-async function rpcMatchStep(fn, matchId) {
-  const { data, error } = await supabase.rpc(fn, { p_match_id: matchId });
+async function rpcMatchStep(fn, matchId, more = {}) {
+  const { data, error } = await supabase.rpc(fn, { p_match_id: matchId, ...more });
   if (error) throw error;
-  if (!data?.success) throw new Error(START_ERRORS[data?.error] || 'Det lykkedes ikke. Prøv igen.');
+  // `refused`: serveren svarede nej, så det, man ser, er måske gammelt. Ellers er det nettet.
+  if (!data?.success) throw Object.assign(new Error(START_ERRORS[data?.error] || 'Det lykkedes ikke. Prøv igen.'), { refused: true });
   return data;
 }
 
@@ -66,9 +70,26 @@ export function rpcCancelMatch(matchId) {
   return rpcMatchStep('cancel_open_match', matchId);
 }
 
-/** "Kampen blev ikke spillet": lukker kampen og giver de andre besked. */
+/** "Luk kampen uden resultat": den tæller ikke med, og de andre får besked. */
 export function rpcMarkMatchNotPlayed(matchId) {
   return rpcMatchStep('mark_match_not_played', matchId);
+}
+
+/**
+ * Gem ét sæt, mens kampen spilles. `set` = null sletter det. Uden `replace` skriver man ikke oven i
+ * et sæt, en af de andre har gemt imens: så er `already` sand, og `sets` er deres.
+ * @param {string} matchId @param {number} setNumber
+ * @param {import('./padelSetRules.js').PadelSet | null} set
+ */
+export function rpcSaveMatchSet(matchId, setNumber, set, replace = false) {
+  return rpcMatchStep('save_match_set', matchId, {
+    p_set: setNumber,
+    p_team1: set?.gamesTeam1 ?? null,
+    p_team2: set?.gamesTeam2 ?? null,
+    p_tb1: set?.tiebreakTeam1 ?? null,
+    p_tb2: set?.tiebreakTeam2 ?? null,
+    p_replace: replace,
+  });
 }
 
 export async function rpcKickPlayer(matchId, targetUserId) {

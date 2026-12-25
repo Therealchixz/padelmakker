@@ -138,7 +138,7 @@ export function MatchDetailActionCard({
           disabled={leaveBusy}
         >
           <CalendarX size={16} aria-hidden />
-          Kampen blev ikke spillet
+          Luk kampen uden resultat
         </button>
       ) : null}
     </div>

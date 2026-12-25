@@ -76,6 +76,12 @@ function buildContent(row: DueRow): { title: string; body: string } {
       body: `I blev ikke fire til kampen${onCourt} kl. ${hhmm}, så den er aflyst. Opret en ny, og del linket med det samme.`,
     };
   }
+  // De har gemt sæt undervejs (fmt = hvor mange), så de mangler kun at afslutte kampen.
+  if ((row.kind === "result_nudge" || row.kind === "result_nudge_late") && Number(row.fmt) > 0) {
+    return row.kind === "result_nudge"
+      ? { title: "Spiller I stadig? 🎾", body: `Tryk på "Afslut kampen" ved jeres kamp${onCourt}, når I er færdige. Så tæller resultatet med.` }
+      : { title: "Husk at afslutte kampen", body: `I har gemt sæt fra jeres kamp${onCourt}, men resultatet er ikke sendt endnu.` };
+  }
   if (row.kind === "result_nudge_late") {
     return {
       title: "Hvem vandt? Tast resultatet",
