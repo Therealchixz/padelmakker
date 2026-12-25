@@ -66,7 +66,7 @@ test('kampdetalje viser side uden at ændre slot-layoutet', () => {
   const view = readFileSync('src/components/kampe/MatchCourtView.jsx', 'utf8');
   assert.match(view, /pm-kd-slot/);
   assert.match(view, /courtSideLabel/);
-  assert.match(view, /onSetCourtSide/);
+  assert.match(view, /onMoveToSeat\(matchId, player\.user_id, teamNum, oppositeCourtSide\(side\)\)/);
   assert.doesNotMatch(view, /pm-kd-side-row/);
   assert.doesNotMatch(view, /pm-court--detail/);
   assert.doesNotMatch(view, /Byt side/);

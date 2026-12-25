@@ -44,10 +44,8 @@ export function KampeMatchDetailSheet({
   isCreator = false,
   isAdmin = false,
   currentUserId = null,
-  onSwitchTeam,
   onSwitchPlayerTeam,
-  onClaimCourtSide,
-  onSetCourtSide,
+  onMoveToSeat,
   onKickPlayer,
   onAddGuest = null,
   onRemoveGuest = null,
@@ -151,10 +149,8 @@ export function KampeMatchDetailSheet({
         isCreator={isCreator}
         isAdmin={isAdmin}
         currentUserId={currentUserId}
-        onSwitchTeam={onSwitchTeam}
         onSwitchPlayerTeam={onSwitchPlayerTeam}
-        onClaimCourtSide={onClaimCourtSide}
-        onSetCourtSide={onSetCourtSide}
+        onMoveToSeat={onMoveToSeat}
         onKickPlayer={onKickPlayer}
         onAddGuest={onAddGuest}
         onRemoveGuest={onRemoveGuest}

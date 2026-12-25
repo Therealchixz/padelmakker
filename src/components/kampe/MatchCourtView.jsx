@@ -32,10 +32,8 @@ export function MatchCourtView({
   currentUserId = null,
   onProfileClick,
   onKickPlayer,
-  onSwitchTeam,
   onSwitchPlayerTeam,
-  onClaimCourtSide,
-  onSetCourtSide,
+  onMoveToSeat,
   onAddGuest = null,
   onRemoveGuest = null,
   onJoin = null,
@@ -117,13 +115,11 @@ export function MatchCourtView({
       Boolean(onSwitchPlayerTeam) &&
       (isCreator || isAdmin) &&
       (status === 'open' || status === 'full') &&
-      otherTeamPlayerCount < SLOTS_PER_TEAM &&
-      !String(busyId || '').startsWith(String(matchId) + '-switch-player-' + player.user_id);
+      otherTeamPlayerCount < SLOTS_PER_TEAM;
     const canChangeSide =
       sidesEditable &&
-      Boolean(onSetCourtSide) &&
-      (isCreator || isAdmin || String(player.user_id) === String(currentUserId)) &&
-      busyId !== matchId + '-side';
+      Boolean(onMoveToSeat) &&
+      (isCreator || isAdmin || String(player.user_id) === String(currentUserId));
 
     const delta = playerEloChange(player);
     const newElo = delta != null ? Math.round(playerElo(player) + delta) : null;
@@ -171,7 +167,7 @@ export function MatchCourtView({
               <button
                 type="button"
                 className="pm-kd-slot-side pm-kd-slot-side--btn"
-                onClick={() => onSetCourtSide(matchId, player.user_id, oppositeCourtSide(side))}
+                onClick={() => onMoveToSeat(matchId, player.user_id, teamNum, oppositeCourtSide(side))}
                 aria-label={`Skift til ${courtSideLabel(oppositeCourtSide(side)).toLowerCase()} side`}
               >
                 {sideText}
@@ -220,24 +216,14 @@ export function MatchCourtView({
 
   const renderEmptySlot = (teamNum, side) => {
     const otherTeam = teamNum === 1 ? 2 : 1;
-    const canSwitchTeam =
-      sidesEditable &&
-      joined &&
-      myTeam === otherTeam &&
-      (status === 'open' || status === 'full') &&
-      busyId !== matchId + '-switch';
-    const canClaimSide =
-      sidesEditable &&
-      joined &&
-      myTeam === teamNum &&
-      Boolean(onClaimCourtSide) &&
-      busyId !== matchId + '-side';
+    const canMove = sidesEditable && joined && Boolean(onMoveToSeat);
+    const canSwitchTeam = canMove && myTeam === otherTeam && (status === 'open' || status === 'full');
+    const canClaimSide = canMove && myTeam === teamNum;
     // Er man ikke med endnu, er en ledig plads også en vej ind (før skete der ingenting).
     const canJoinHere = !readOnly && !joined && Boolean(onJoin);
     const clickable = canSwitchTeam || canClaimSide || canJoinHere;
     const onClick = () => {
-      if (canClaimSide) onClaimCourtSide(matchId, teamNum, side);
-      else if (canSwitchTeam && onSwitchTeam) onSwitchTeam(matchId, teamNum, side);
+      if (canClaimSide || canSwitchTeam) onMoveToSeat(matchId, currentUserId, teamNum, side);
       else if (canJoinHere) onJoin({ team: teamNum, side });
     };
 
@@ -252,7 +238,7 @@ export function MatchCourtView({
           canClaimSide
             ? `Skift til ${courtSideLabel(side).toLowerCase()} side`
             : canSwitchTeam
-              ? `Skift til Hold ${teamNum}`
+              ? `Skift til Hold ${teamNum}, ${courtSideLabel(side).toLowerCase()} side`
               : canJoinHere
                 ? `Tilmeld dig: ledig plads på Hold ${teamNum}, ${courtSideLabel(side).toLowerCase()} side`
                 : `Ledig plads på Hold ${teamNum}`
