@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { isNyt, nytLine, nytWhen, NYT_MAX_DAYS } from '../../src/lib/homeNyt.js';
+import { nytLine, nytWhen, NYT_MAX_DAYS, NYT_MIN, pickNyt } from '../../src/lib/homeNyt.js';
 import { pickHomeMakkere, seekerLine, SOEGER_CARDS } from '../../src/lib/homeMakkere.js';
 import { levelRangeText } from '../../src/lib/padelLevelUtils.js';
 
@@ -53,23 +53,52 @@ test('turneringer og ligaer: navnet siges én gang, og ELO vises kun, når det f
   assert.deepEqual(line({ type: 'elo_milestone', userId: 'u1', name: 'Mads Holm', milestone: 1100, created_at: ago(1) }).target, { kind: 'player', id: 'u1' });
 });
 
-test('dine egne kampe, fulde kampe og dem, der allerede vises på Hjem, er ikke nyt', () => {
+test('dine egne kampe, fulde kampe og dem, der allerede vises på Hjem, er ikke med', () => {
   const kamp = { type: 'open_match', matchId: 7, creatorId: 'anden', playerCount: 2, players: [{ userId: 'anden' }], created_at: ago(40) };
-  const opts = { userId: 'mig', now: NOW };
-  assert.equal(isNyt(kamp, opts), true);
-  assert.equal(isNyt({ ...kamp, creatorId: 'mig' }, opts), false);
-  assert.equal(isNyt({ ...kamp, players: [{ userId: 'mig' }] }, opts), false);
-  assert.equal(isNyt({ ...kamp, playerCount: 4 }, opts), false);
-  assert.equal(isNyt(kamp, { ...opts, shownMatchIds: new Set(['7']) }), false);
+  const med = (row, opts = {}) => pickNyt([row], { userId: 'mig', now: NOW, ...opts }).length === 1;
+  assert.equal(med(kamp), true);
+  assert.equal(med({ ...kamp, creatorId: 'mig' }), false);
+  assert.equal(med({ ...kamp, players: [{ userId: 'mig' }] }), false);
+  assert.equal(med({ ...kamp, playerCount: 4 }), false);
+  assert.equal(med(kamp, { shownMatchIds: new Set(['7']) }), false);
+  assert.equal(med({ type: 'new_player', userId: 'mig', created_at: ago(1) }), false);
 });
 
-test('gamle sejre er ikke nyt, men åbne tilmeldinger er', () => {
-  const opts = { userId: 'mig', now: NOW };
-  assert.equal(isNyt({ type: 'americano_winner', created_at: ago(NYT_MAX_DAYS) }, opts), true);
-  assert.equal(isNyt({ type: 'americano_winner', created_at: ago(NYT_MAX_DAYS + 1) }, opts), false);
-  assert.equal(isNyt({ type: 'liga_completed', created_at: ago(250) }, opts), false);
-  assert.equal(isNyt({ type: 'league_new', status: 'registration', created_at: ago(60) }, opts), true);
-  assert.equal(isNyt({ type: 'league_new', status: 'active', created_at: ago(60) }, opts), false);
+// Ejeren 25. dec. 2026: "bare så det ser lidt mere levende ud på appen? Så mindst de sidste 5-7 ting?"
+const nySpiller = (i) => ({ type: 'new_player', userId: `n${i}`, name: `Spiller ${i}`, created_at: ago(i) });
+const resultat = (id, days) => ({ type: 'match_group', match_id: id, players: [], created_at: ago(days) });
+const pick = (rows) => pickNyt(rows, { userId: 'mig', now: NOW });
+const key = (r) => r.match_id || r.userId || r.type;
+
+test('der står altid mindst seks ting: nye spillere fylder op, nyeste først', () => {
+  assert.equal(NYT_MIN, 6);
+  const nye = [1, 3, 5, 7, 9, 11, 13].map(nySpiller);
+  assert.deepEqual(pick([...nye, resultat('ny', 2), resultat('gammel', 222)]).map(key), ['n1', 'ny', 'n3', 'n5', 'n7', 'n9']);
+  // Kun nye spillere: stadig seks.
+  assert.equal(pick(nye).length, 6);
+});
+
+test('ældre ting kommer kun med, når der ellers ville stå for lidt', () => {
+  const rows = [nySpiller(2), nySpiller(NYT_MAX_DAYS + 10), resultat('graense', NYT_MAX_DAYS), resultat('gammel', NYT_MAX_DAYS + 1), resultat('aeldst', 222)];
+  assert.deepEqual(pick(rows).map(key), ['n2', 'graense', 'gammel', 'n40', 'aeldst']);
+  const fyldt = [...rows, ...[3, 4, 5, 6].map(nySpiller)];
+  assert.ok(!pick(fyldt).some((r) => ['gammel', 'aeldst', 'n40'].includes(key(r))));
+  assert.deepEqual(pick([]), []);
+});
+
+test('sker der meget på banerne, er alt det med, og ingen nye spillere', () => {
+  const rows = [...Array.from({ length: 9 }, (_, i) => resultat(`m${i}`, i)), nySpiller(1), { type: 'league_new', status: 'registration', created_at: ago(60) }, { type: 'league_new', status: 'active', created_at: ago(60) }];
+  const out = pick(rows);
+  assert.equal(out.length, 10);
+  assert.ok(!out.some((r) => r.type === 'new_player' || r.status === 'active'));
+});
+
+test('ny spiller: niveau, by og hvornår', () => {
+  const row = { type: 'new_player', userId: 'u1', name: 'Sofie Krogh', level: 3, city: 'Aalborg', area: 'Region Nordjylland', created_at: ago(1) };
+  assert.equal(line(row).all, 'Sofie Krogh er ny spiller | Niveau 3,0 · Aalborg · i går');
+  assert.equal(line({ ...row, city: '', level: null }).all, 'Sofie Krogh er ny spiller | Nordjylland · i går');
+  assert.equal(line({ ...row, city: null, area: null, level: '' }).all, 'Sofie Krogh er ny spiller | i går');
+  assert.deepEqual(line(row).target, { kind: 'player', id: 'u1' });
 });
 
 const mig = { id: 'mig', level: 3, latitude: 57.05, longitude: 9.92, area: 'Region Nordjylland', elo_rating: 1000 };
