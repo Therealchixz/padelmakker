@@ -32,9 +32,9 @@ test('telefon allerede bekræftet → ikke telefonskift', () => {
   assert.equal(resolvePhoneVerifyMode({ phone_confirmed_at: '2026-11-03T12:00:00Z', user_metadata: {} }), 'signup');
 });
 
-test('siden vælger telefonskift før den bruger nummeret fra onboarding', () => {
+test('siden vælger telefonskift, før den behandler nummeret som en ny oprettelse', () => {
   const effect = page.slice(page.indexOf('useEffect(() => {\n    const metaPhone'));
-  assert.ok(effect.indexOf('shouldUseLegacyPhoneChangeFlow(user)') < effect.indexOf('if (phoneFromState) {'));
+  assert.ok(effect.indexOf('shouldUseLegacyPhoneChangeFlow(user)') < effect.indexOf('if (stored) {'));
 });
 
 test('auto-tjek ved 6. ciffer bruger den indtastede kode, ikke den gamle', () => {

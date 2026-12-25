@@ -95,4 +95,4 @@ export async function checkPasswordBreached(password, opts = {}) {
 
 /** Fælles besked, så signup og nulstilling siger det samme. */
 export const BREACHED_PASSWORD_MESSAGE =
-  'Den adgangskode er fundet i kendte datalæk. Vælg en anden — gerne en du ikke bruger andre steder.';
+  'Den adgangskode er fundet i kendte datalæk. Vælg en anden, gerne en du ikke bruger andre steder.';

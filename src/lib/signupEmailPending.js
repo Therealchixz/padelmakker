@@ -3,6 +3,7 @@
  */
 
 const SIGNUP_EMAIL_PENDING_KEY = 'pm_signup_email_pending';
+const SIGNUP_EMAIL_TAKEN_KEY = 'pm_signup_email_taken';
 
 /**
  * @returns {{ email: string, phone?: string } | null}
@@ -44,6 +45,31 @@ export function clearPendingSignupEmail() {
   try {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.removeItem(SIGNUP_EMAIL_PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** E-mailen fra oprettelsen hører til en anden profil. "Færdiggør din profil" siger det. */
+export function markSignupEmailTaken(email) {
+  try {
+    sessionStorage.setItem(SIGNUP_EMAIL_TAKEN_KEY, email);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function signupEmailTaken() {
+  try {
+    return sessionStorage.getItem(SIGNUP_EMAIL_TAKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function clearSignupEmailTaken() {
+  try {
+    sessionStorage.removeItem(SIGNUP_EMAIL_TAKEN_KEY);
   } catch {
     /* ignore */
   }

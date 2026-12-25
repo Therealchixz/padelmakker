@@ -1,26 +1,25 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { displayFont, theme } from '../lib/platformTheme'
 import { btnNavy, obInput, obLabel } from '../lib/onboardingStyles'
 import { AuthShell } from '../components/AuthShell'
-import { normalizePhoneToE164 } from '../lib/validationHelpers'
-import { mapPhoneAuthErrorMessage } from '../lib/authErrorMessages'
+import { normalizePhoneToE164, normalizeSignupPhone, PHONE_HELP } from '../lib/validationHelpers'
+import { isWrongCode, mapPhoneAuthErrorMessage } from '../lib/authErrorMessages'
 import { TurnstileWidget } from '../components/TurnstileWidget'
 import { getTurnstileSiteKey, isTurnstileEnabled } from '../lib/turnstileConfig'
-import { writePendingSignupEmail } from '../lib/signupEmailPending'
+import { clearPendingSignupEmail, clearSignupEmailTaken, markSignupEmailTaken, writePendingSignupEmail } from '../lib/signupEmailPending'
+import { clearPendingPhoneSignup, clearSignupDraft, readPendingPhoneSignup, rememberedPassword, writePendingPhoneSignup } from '../lib/signupDraft'
 import { readPrefillPhone, clearPrefillPhone } from '../lib/profileCompleteness'
 import { tryAutoEnrollGrowthCampaign } from '../lib/growthCampaign'
 import { scrollToFieldById } from '../lib/formValidationScroll'
 import { shouldUseLegacyPhoneChangeFlow } from '../lib/phoneVerifyMode'
 
-const PHONE_SIGNUP_PENDING_KEY = 'pm_phone_signup_pending_v1'
-
-function maskPhone(phone) {
-  const p = String(phone || '')
-  if (p.length <= 6) return p
-  return `${p.slice(0, 5)}***${p.slice(-2)}`
+/** Hele nummeret, så man kan se, om det er skrevet rigtigt. Før stod der +4520***33. */
+function showPhone(phone) {
+  const danish = /^\+45(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(phone)
+  return danish ? danish.slice(1).join(' ') : phone
 }
 
 function cleanOtp(raw) {
@@ -73,7 +72,7 @@ function OtpBoxes({ value, onChange, onComplete, disabled, invalid, focusFirstNo
   }
 
   return (
-    <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 10, width: '100%' }} role="group" aria-label="6-cifret SMS-kode">
+    <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 16, width: '100%' }} role="group" aria-label="6-cifret SMS-kode">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -111,38 +110,42 @@ function OtpBoxes({ value, onChange, onComplete, disabled, invalid, focusFirstNo
   )
 }
 
-function readPendingSignup() {
-  try {
-    const raw = sessionStorage.getItem(PHONE_SIGNUP_PENDING_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    const phone = normalizePhoneToE164(parsed?.phone)
-    const email = String(parsed?.email || '').trim()
-    if (!phone) return null
-    return { phone, email }
-  } catch {
-    return null
-  }
-}
+/** Vent et minut før "Send kode igen", så en ny kode ikke erstatter den, der er på vej. */
+const nextCodeAt = (pending) => (pending ? pending.sentAt + 60_000 : 0)
 
-function writePendingSignup(pending) {
-  try {
-    sessionStorage.setItem(PHONE_SIGNUP_PENDING_KEY, JSON.stringify(pending))
-  } catch {
-    /* ignore */
+/** Gemmer det sidste, når koden er rigtig. Fejler noget her, er telefonen stadig bekræftet, og man er inde. */
+async function finishSignup({ user, phone, email, answers }) {
+  const auth = supabase.auth
+  const verified = {
+    signup_phone: phone,
+    phone_verification_required: false,
+    phone_verified_at: new Date().toISOString(),
+    phone_first_signup: true,
   }
-}
-
-function clearPendingSignup() {
-  try {
-    sessionStorage.removeItem(PHONE_SIGNUP_PENDING_KEY)
-  } catch {
-    /* ignore */
+  // Var nummeret begyndt på en oprettelse før, gælder den adgangskode og de svar, man lige har skrevet.
+  if (answers) {
+    const { error } = await auth.updateUser({ password: rememberedPassword(), data: answers })
+    if (error?.code === 'same_password') await auth.updateUser({ data: answers })
+    else if (error) console.warn('ny adgangskode efter SMS-kode:', error.message)
   }
+  const { error } = await auth.updateUser({ email, data: { ...verified, pending_email: email } })
+  if (!error) {
+    clearSignupEmailTaken()
+    await supabase.from('profiles').update({ email }).eq('id', user.id)
+    return
+  }
+  console.warn('e-mail efter SMS-kode:', error.message)
+  // Hører e-mailen til en anden profil (eller kan den ikke bruges), står det på "Færdiggør din profil".
+  // Før stod der bare et tomt e-mail-felt uden forklaring.
+  const taken = error.code === 'email_exists'
+  const unusable = taken || error.code === 'email_address_invalid' || error.code === 'validation_failed'
+  if (taken) markSignupEmailTaken(email)
+  if (unusable) clearPendingSignupEmail()
+  await auth.updateUser({ data: { ...verified, pending_email: unusable ? null : email } })
 }
 
 export function PhoneVerificationPage() {
-  const { user, signOut } = useAuth()
+  const { user, profile, profileLoading, signOut } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const turnstileSiteKey = getTurnstileSiteKey()
@@ -151,7 +154,6 @@ export function PhoneVerificationPage() {
   const [mode, setMode] = useState('signup')
   const [phoneInput, setPhoneInput] = useState('')
   const [pendingPhone, setPendingPhone] = useState('')
-  const [pendingEmail, setPendingEmail] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaResetNonce, setCaptchaResetNonce] = useState(0)
   const [otpCode, setOtpCode] = useState('')
@@ -163,64 +165,61 @@ export function PhoneVerificationPage() {
   const [nowMs, setNowMs] = useState(Date.now())
   const [codeInvalid, setCodeInvalid] = useState(false)
   const [focusFirstNonce, setFocusFirstNonce] = useState(0)
-  /** Google-brugere (telefonskift) kan rette nummeret her; ved almindelig oprettelse starter man forfra. */
+  /** Google-brugere (telefonskift) kan rette nummeret her. Ved almindelig oprettelse rettes det på /opret. */
   const [editPhone, setEditPhone] = useState(false)
+  const leavingRef = useRef(false)
 
-  const phoneFromState = useMemo(
-    () => normalizePhoneToE164(location.state?.phone),
-    [location.state?.phone]
-  )
   const prefillPhone = useMemo(
     () => normalizePhoneToE164(location.state?.prefillPhone || readPrefillPhone()),
     [location.state?.prefillPhone]
   )
-  const emailFromState = useMemo(
-    () => String(location.state?.email || '').trim(),
-    [location.state?.email]
-  )
-
   useEffect(() => {
     const metaPhone = normalizePhoneToE164(user?.user_metadata?.signup_phone || user?.phone || '')
+    const stored = readPendingPhoneSignup()
     // Google-brugere: onboarding har allerede sendt koden som telefonskift.
-    // Skal tjekkes før phoneFromState, ellers bliver koden afvist ("User not found").
+    // Skal tjekkes før en almindelig oprettelse, ellers bliver koden afvist ("User not found").
     if (shouldUseLegacyPhoneChangeFlow(user)) {
       setMode('phone_change')
-      const phone = phoneFromState || prefillPhone || metaPhone || ''
+      // new_phone: nummeret, der venter på koden. Så huskes det også, hvis siden hentes forfra.
+      const waiting = stored?.phone || normalizePhoneToE164(user?.new_phone)
+      const phone = waiting || prefillPhone || metaPhone || ''
       setPhoneInput((prev) => prev || phone)
       setPendingPhone((prev) => prev || phone)
-      setPendingEmail(String(user?.email || '').trim())
-      if (phoneFromState) {
-        setOtpSent(true)
-        setResendAtMs(Date.now() + 60_000)
-      }
-      return
-    }
-
-    if (phoneFromState) {
-      const next = { phone: phoneFromState, email: emailFromState }
-      writePendingSignup(next)
-      setMode('signup')
-      setPhoneInput(phoneFromState)
-      setPendingPhone(phoneFromState)
-      setPendingEmail(emailFromState)
-      setOtpSent(true)
-      // Koden er lige sendt: vent 60 s før "Send kode igen", så en ny kode ikke erstatter den første.
-      setResendAtMs(Date.now() + 60_000)
-      return
-    }
-
-    const stored = readPendingSignup()
-    if (stored?.phone) {
-      setMode('signup')
-      setPhoneInput(stored.phone)
-      setPendingPhone(stored.phone)
-      setPendingEmail(stored.email || '')
-      setOtpSent(true)
+      if (waiting) setOtpSent(true)
+      setResendAtMs(nextCodeAt(stored))
       return
     }
 
     setMode('signup')
-  }, [emailFromState, phoneFromState, prefillPhone, user])
+    if (stored) {
+      // Nummeret var begyndt på en oprettelse før, og adgangskoden er glemt, fordi siden er hentet
+      // forfra: så skal den skrives igen, ellers kom den gamle til at gælde.
+      if (stored.answers && !rememberedPassword() && !user) {
+        navigate('/opret', { replace: true })
+        return
+      }
+      setPendingPhone(stored.phone)
+      setOtpSent(true)
+      setResendAtMs(nextCodeAt(stored))
+      return
+    }
+    // Rigtig adgangskode på log ind, men nummeret mangler sin SMS-kode.
+    if (prefillPhone && !user) {
+      setPendingPhone(prefillPhone)
+      return
+    }
+    if (!user && !leavingRef.current) navigate('/opret', { replace: true })
+  }, [prefillPhone, user, navigate])
+
+  // Mens man venter på SMS'en: hent appen og Velkommen, så de står klar, når koden er skrevet.
+  useEffect(() => {
+    void Promise.all([import('../dashboard/DashboardPage'), import('../components/WelcomeScreen')]).catch(() => {})
+  }, [])
+
+  // Telefonen er bekræftet, men profilen mangler noget: så hører man til på /opret.
+  useEffect(() => {
+    if (user?.phone_confirmed_at && profile && !profileLoading) navigate('/opret', { replace: true })
+  }, [user?.phone_confirmed_at, profile, profileLoading, navigate])
 
   useEffect(() => {
     if (resendAtMs <= Date.now()) return undefined
@@ -230,12 +229,12 @@ export function PhoneVerificationPage() {
 
   const resendSeconds = Math.max(0, Math.ceil((resendAtMs - nowMs) / 1000))
   const canResend = resendSeconds <= 0
-  const normalizedDraftPhone = normalizePhoneToE164(phoneInput)
 
   const sendCode = async () => {
-    const normalizedPhone = normalizePhoneToE164(phoneInput)
+    // Ved en ny oprettelse kan nummeret ikke rettes her: koden hører til det nummer, man begyndte med.
+    const normalizedPhone = mode === 'signup' ? pendingPhone : normalizeSignupPhone(phoneInput)
     if (!normalizedPhone) {
-      setErr('Indtast et gyldigt telefonnummer (fx 20112233 eller +4520112233).')
+      setErr(PHONE_HELP)
       scrollToFieldById('verify-phone')
       return
     }
@@ -263,9 +262,7 @@ export function PhoneVerificationPage() {
         if (error) throw error
       }
 
-      if (mode === 'signup') {
-        writePendingSignup({ phone: normalizedPhone, email: pendingEmail })
-      }
+      writePendingPhoneSignup({ ...readPendingPhoneSignup(), phone: normalizedPhone })
       setPendingPhone(normalizedPhone)
       setOtpSent(true)
       setOtpCode('')
@@ -274,7 +271,7 @@ export function PhoneVerificationPage() {
       setEditPhone(false)
       setCodeInvalid(false)
       setFocusFirstNonce((n) => n + 1)
-      setInfo(`Ny kode sendt til ${maskPhone(normalizedPhone)}.`)
+      setInfo(`Koden er sendt til ${showPhone(normalizedPhone)}.`)
       clearPrefillPhone()
       if (turnstileEnabled) {
         setCaptchaToken('')
@@ -313,102 +310,79 @@ export function PhoneVerificationPage() {
     setSubmitting(true)
     setErr('')
     setInfo('')
+    const pending = readPendingPhoneSignup()
+    // Husk e-mailen i fanen, før koden bekræftes: ellers blinkede "Færdiggør din profil" frem,
+    // før Supabase havde opdateret brugeren.
+    if (mode === 'signup' && pending?.email) writePendingSignupEmail({ email: pending.email, phone: pendingPhone })
     try {
-      const verifyType = mode === 'phone_change' ? 'phone_change' : 'sms'
       const { data, error } = await supabase.auth.verifyOtp({
         phone: pendingPhone,
         token,
-        type: verifyType,
+        type: mode === 'phone_change' ? 'phone_change' : 'sms',
       })
       if (error) throw error
 
-      const effectiveEmail = String(
-        pendingEmail || data?.user?.user_metadata?.pending_email || data?.user?.email || ''
-      ).trim()
-
+      // Herfra er man inde, og appen skifter selv side: til den kamp, man kom fra, eller til Hjem.
       if (mode === 'phone_change') {
-        await supabase.auth.updateUser({
+        const { error: metaErr } = await supabase.auth.updateUser({
           data: {
             phone_verification_required: false,
             signup_phone: pendingPhone,
             phone_verified_at: new Date().toISOString(),
           },
         })
-        void tryAutoEnrollGrowthCampaign()
-        setInfo('Telefonnummer bekræftet. Du bliver sendt videre...')
-        navigate('/dashboard', { replace: true })
-        return
+        if (metaErr) console.warn('telefon bekræftet, metadata:', metaErr.message)
+      } else {
+        const email = String(pending?.email || data?.user?.user_metadata?.pending_email || '').trim()
+        if (email) await finishSignup({ user: data.user, phone: pendingPhone, email, answers: pending?.answers })
       }
-
-      if (!effectiveEmail) {
-        throw new Error('Mangler email til sidste trin. Gå tilbage og opret igen.')
-      }
-
-      const { error: emailErr } = await supabase.auth.updateUser({
-        email: effectiveEmail,
-        data: {
-          pending_email: effectiveEmail,
-          signup_phone: pendingPhone,
-          phone_verification_required: false,
-          phone_verified_at: new Date().toISOString(),
-          phone_first_signup: true,
-        },
-      })
-      if (emailErr) throw emailErr
-
-      const uid = data?.user?.id || user?.id
-      if (uid) {
-        try {
-          await supabase.from('profiles').update({ email: effectiveEmail }).eq('id', uid)
-        } catch {
-          /* ignore */
-        }
-      }
-
-      clearPendingSignup()
-      // Husk e-mailen i fanen, så profil-tjekket ikke tror, den mangler, før Supabase har opdateret brugeren.
-      writePendingSignupEmail({ email: effectiveEmail, phone: pendingPhone || undefined })
-      // Ingen tvungen log ud længere: telefonen er bekræftet, så brugeren kommer ind med det samme.
-      // E-mailen bekræftes senere via linket (påmindelse på Hjem/Profil, EmailConfirmReminder).
+      clearPendingPhoneSignup()
+      clearSignupDraft()
+      clearPrefillPhone()
       void tryAutoEnrollGrowthCampaign()
-      setInfo('Telefonnummer bekræftet. Velkommen til PadelMakker!')
-      navigate('/dashboard', { replace: true })
     } catch (e) {
+      if (mode === 'signup') clearPendingSignupEmail()
       setErr(mapPhoneAuthErrorMessage(e?.message))
-      // Forkert kode: ryd felterne og sæt markøren i første felt, så man kan prøve igen med det samme.
-      setCodeInvalid(true)
-      setOtpCode('')
-      setFocusFirstNonce((n) => n + 1)
+      if (isWrongCode(e)) {
+        // Forkert kode: ryd felterne og sæt markøren i første felt, så man kan prøve igen med det samme.
+        setCodeInvalid(true)
+        setOtpCode('')
+        setFocusFirstNonce((n) => n + 1)
+      }
     } finally {
       verifyingRef.current = false
       setSubmitting(false)
     }
   }
 
-  const noPendingSignup = mode === 'signup' && !pendingPhone && !normalizedDraftPhone
   const showPhoneForm = !otpSent || editPhone
-  const startOver = async () => {
-    clearPendingSignup()
-    try { await signOut() } catch { /* ignore */ }
-    navigate('/opret', { replace: true })
+  const waitForNext = otpSent && !canResend
+  /** Inde med den forkerte Google-konto, eller nummeret hører til en anden profil. */
+  const logOut = async () => {
+    leavingRef.current = true
+    clearPendingPhoneSignup()
+    clearSignupDraft()
+    try { await signOut() } catch { /* siden skifter alligevel */ }
+    navigate('/login', { replace: true })
+  }
+
+  /** Tilbage til oprettelsen med alt, man har udfyldt, og markøren i telefonnummeret. */
+  const wrongPhone = () => {
+    clearPendingPhoneSignup()
+    clearPrefillPhone()
+    navigate('/opret', { replace: true, state: { wrongPhone: true } })
   }
   return (
     <AuthShell
       title={otpSent && !editPhone ? 'Skriv koden fra SMS’en' : 'Bekræft dit telefonnummer'}
       text={otpSent && !editPhone ? (
-        <>Vi har sendt en kode på 6 tal til <strong style={{ color: theme.text }}>{maskPhone(pendingPhone)}</strong>.</>
+        <>Vi har sendt en kode på 6 tal til <strong style={{ color: theme.text, whiteSpace: 'nowrap' }}>{showPhone(pendingPhone)}</strong>.</>
       ) : mode === 'phone_change' ? (
         'Skriv dit telefonnummer, så sender vi en kode på 6 tal på SMS.'
-      ) : (
-        'Vi sender en kode på 6 tal på SMS. Den bekræfter, at du er en rigtig spiller.'
-      )}
+      ) : pendingPhone ? (
+        <>Dit nummer <strong style={{ color: theme.text, whiteSpace: 'nowrap' }}>{showPhone(pendingPhone)}</strong> er ikke bekræftet endnu. Vi sender dig en kode på 6 tal på SMS.</>
+      ) : null}
     >
-      {noPendingSignup && (
-        <p className="pm-auth-note">
-          Vi kunne ikke finde en aktiv oprettelse. Start forfra på <Link to="/opret">opret profil</Link>.
-        </p>
-      )}
-
       {otpSent && !editPhone && (
         <form
           onSubmit={(e) => {
@@ -467,8 +441,8 @@ export function PhoneVerificationPage() {
                 Forkert nummer?
               </button>
             ) : (
-              <button type="button" onClick={() => { void startOver() }} className="pm-auth-link">
-                Forkert nummer? Start forfra
+              <button type="button" onClick={wrongPhone} className="pm-auth-link">
+                Forkert nummer? Ret det
               </button>
             )}
           </div>
@@ -482,31 +456,24 @@ export function PhoneVerificationPage() {
             void sendCode()
           }}
         >
-          <label htmlFor="verify-phone" style={obLabel}>Telefonnummer</label>
-          <input
-            id="verify-phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            value={phoneInput}
-            onChange={(e) => {
-              setPhoneInput(e.target.value)
-              setErr('')
-            }}
-            placeholder="Fx 20112233 eller +4520112233"
-            aria-invalid={(!normalizedDraftPhone && phoneInput.trim().length > 0) || undefined}
-            aria-describedby="verify-phone-error"
-            style={{
-              ...obInput,
-              marginBottom: normalizedDraftPhone || phoneInput.trim().length === 0 ? '16px' : '6px',
-              border: '1.5px solid ' + (normalizedDraftPhone || phoneInput.trim().length === 0 ? theme.border : theme.red),
-            }}
-          />
-          {!normalizedDraftPhone && phoneInput.trim().length > 0 && (
-            <p id="verify-phone-error" style={{ color: theme.red, fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
-              Ugyldigt nummer. Brug fx 20112233 eller +4520112233.
-            </p>
-          )}
+          {mode === 'phone_change' ? (
+            <>
+              <label htmlFor="verify-phone" style={obLabel}>Telefonnummer</label>
+              <input
+                id="verify-phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                value={phoneInput}
+                onChange={(e) => {
+                  setPhoneInput(e.target.value)
+                  setErr('')
+                }}
+                placeholder="20112233"
+                style={{ ...obInput, marginBottom: '16px' }}
+              />
+            </>
+          ) : null}
 
           {mode === 'signup' && turnstileEnabled && (
             <div id="verify-captcha" style={{ marginBottom: '14px' }}>
@@ -522,10 +489,10 @@ export function PhoneVerificationPage() {
           </div>
           <button
             type="submit"
-            disabled={submitting || (!canResend && otpSent)}
-            style={{ ...btnNavy, opacity: submitting || (!canResend && otpSent) ? 0.55 : 1 }}
+            disabled={submitting || waitForNext}
+            style={{ ...btnNavy, opacity: submitting || waitForNext ? 0.55 : 1 }}
           >
-            {!otpSent || canResend ? 'Send SMS-kode' : `Send igen om ${resendSeconds} s`}
+            {submitting ? 'Sender…' : waitForNext ? `Send igen om ${resendSeconds} s` : 'Send SMS-kode'}
           </button>
           {editPhone && (
             <button type="button" onClick={() => setEditPhone(false)} className="pm-auth-link">
@@ -535,11 +502,9 @@ export function PhoneVerificationPage() {
         </form>
       )}
 
-      {mode === 'signup' && otpSent && !editPhone && (
-        <p className="pm-auth-note">
-          Når koden er bekræftet, er du inde. Vi har også sendt et link til din e-mail. Det kan du klikke på senere.
-        </p>
-      )}
+      {mode === 'phone_change' ? (
+        <button type="button" onClick={() => { void logOut() }} className="pm-auth-link" style={{ display: 'flex', margin: '8px auto 0' }}>Log ud</button>
+      ) : null}
     </AuthShell>
   )
 }

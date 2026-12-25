@@ -12,14 +12,16 @@ export function mapAuthErrorMessage(message, context = 'login') {
     return 'Forkert e-mail/telefonnummer eller adgangskode.';
   }
   if (m.includes('email not confirmed')) {
-    return 'Bekræft din email før du logger ind — tjek din indbakke.';
+    return 'Bekræft din e-mail, før du logger ind. Tjek din indbakke.';
   }
+  const wait = /only request this (?:once every|after) (\d+) second/.exec(m);
+  if (wait) return `Vent ${wait[1]} sekunder, og prøv igen.`;
   if (m.includes('too many requests') || m.includes('rate limit')) {
     return 'For mange forsøg. Vent et øjeblik og prøv igen.';
   }
   if (m.includes('user not found')) {
     return context === 'forgot'
-      ? 'Hvis email findes, sender vi et link. Tjek din indbakke.'
+      ? 'Findes e-mailen, sender vi et link. Tjek din indbakke.'
       : 'Forkert e-mail/telefonnummer eller adgangskode.';
   }
   if (m.includes('password') && m.includes('least')) {
@@ -40,12 +42,17 @@ export function mapAuthErrorMessage(message, context = 'login') {
   if (
     (m.includes('already') && (m.includes('registered') || m.includes('exists') || m.includes('in use')))
     || m.includes('email_exists')
-    || m.includes('user already registered')
+    || m.includes('phone_exists')
   ) {
+    if (m.includes('phone')) {
+      return context === 'signup'
+        ? 'Der findes allerede en profil med det telefonnummer. Er den din, så log ind i stedet.'
+        : 'Telefonnummeret er allerede i brug på en anden profil.';
+    }
     if (context === 'signup') {
       return 'Der findes allerede en profil med det telefonnummer eller den e-mail. Log ind i stedet, eller brug "Glemt adgangskode".';
     }
-    return 'Den e-mail er allerede i brug på en anden konto.';
+    return 'E-mailen er allerede i brug på en anden profil.';
   }
 
   const raw = String(message || '').trim();
@@ -53,7 +60,7 @@ export function mapAuthErrorMessage(message, context = 'login') {
     if (context === 'forgot') return 'Kunne ikke sende nulstillingsmail. Prøv igen.';
     if (context === 'signup') return 'Oprettelsen fejlede. Prøv igen om lidt — eller skriv til kontakt@padelmakker.dk.';
     if (context === 'reset') return 'Kunne ikke gemme den nye adgangskode. Prøv igen, eller bed om et nyt link.';
-    return 'Login fejlede. Tjek email og adgangskode.';
+    return 'Du blev ikke logget ind. Prøv igen om lidt.';
   }
   return raw;
 }
@@ -69,6 +76,16 @@ export function authErrorSuggestsLogin(message) {
   );
 }
 
+/** Telefonen er ikke bekræftet med en SMS-kode endnu, så man kan ikke logge ind. */
+export function isPhoneNotConfirmed(error) {
+  return error?.code === 'phone_not_confirmed' || /phone not confirmed/i.test(String(error?.message || ''));
+}
+
+/** Var det koden, der var forkert eller for gammel (og ikke fx forbindelsen)? */
+export function isWrongCode(error) {
+  return error?.code === 'otp_expired' || /(token|otp|code)\b.*(expired|invalid)|invalid (token|otp|code)/i.test(String(error?.message || ''));
+}
+
 /** SMS / OTP under oprettelse og telefonbekræftelse */
 export function mapPhoneAuthErrorMessage(message, context = 'signup') {
   const twilioMapped = mapTwilioSmsErrorMessage(message);
@@ -78,13 +95,10 @@ export function mapPhoneAuthErrorMessage(message, context = 'signup') {
 
   // Supabase bruger samme besked ("Token has expired or is invalid") for en forkert og en udløbet kode.
   if ((m.includes('expired') || m.includes('expire')) && (m.includes('otp') || m.includes('token') || m.includes('sms'))) {
-    return 'Koden passer ikke eller er udløbet. Tjek de 6 cifre — eller send en ny kode.';
+    return 'Koden passer ikke eller er udløbet. Tjek de 6 cifre, eller send en ny kode.';
   }
   if (m.includes('invalid') && (m.includes('otp') || m.includes('token') || m.includes('code'))) {
     return 'Forkert kode. Tjek de 6 cifre fra SMS’en og prøv igen.';
-  }
-  if (m.includes('phone') && m.includes('already')) {
-    return 'Telefonnummeret er allerede knyttet til en konto.';
   }
   if (m.includes('sms') && (m.includes('send') || m.includes('deliver'))) {
     return 'Kunne ikke sende SMS lige nu. Prøv igen om et øjeblik.';

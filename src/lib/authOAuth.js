@@ -19,10 +19,10 @@ export function getAuthRedirectTo(path = '/login') {
 export function mapOAuthError(message) {
   const m = String(message || '').toLowerCase()
   if (m.includes('provider is not enabled')) {
-    return 'Google-login er ikke slået til i Supabase endnu. Kontakt support.'
+    return 'Du kan ikke bruge Google lige nu. Skriv til kontakt@padelmakker.dk, eller brug telefonnummer og adgangskode.'
   }
   if (m.includes('redirect') && m.includes('url')) {
-    return 'Login-return URL mangler i Supabase (Authentication → URL configuration).'
+    return 'Google kunne ikke sende dig tilbage til appen. Skriv til kontakt@padelmakker.dk.'
   }
   return message || 'Kunne ikke starte login med Google.'
 }

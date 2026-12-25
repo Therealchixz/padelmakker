@@ -18,6 +18,9 @@
 /* Alene under en knap: midt på siden. */
 form > .pm-auth-link,
 form + .pm-auth-link { display: flex; margin: 8px auto 0; }
+/* Øjet i adgangskode-feltet: vis og skjul */
+.pm-auth-vis { position: absolute; inset: 0 0 0 auto; display: flex; align-items: center; justify-content: center; width: 48px; padding: 0; border: 0; border-radius: var(--pm-radius-sm); background: none; color: var(--pm-text-mid); cursor: pointer; }
+.pm-auth-vis:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -4px; }
 .pm-auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0 -4px; }
 .pm-auth-list { margin: 0 0 24px; padding: 14px 16px 14px 34px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); font-size: 15px; line-height: 1.5; list-style: disc; }
 .pm-auth-list li + li { margin-top: 8px; }

@@ -87,14 +87,14 @@ export function TurnstileWidget({ siteKey, onTokenChange, resetNonce = 0 }) {
           'error-callback': () => {
             if (!active) return;
             onTokenChange('');
-            setLoadError('Captcha kunne ikke valideres. Prøv igen.');
+            setLoadError('Tjekket virkede ikke. Prøv igen, eller hent siden igen.');
           },
         });
       })
       .catch(() => {
         if (!active) return;
         onTokenChange('');
-        setLoadError('Captcha kunne ikke indlæses. Genindlæs siden og prøv igen.');
+        setLoadError('Tjekket kunne ikke hentes. Tjek din forbindelse, og hent siden igen.');
       });
 
     return () => {
@@ -118,7 +118,7 @@ export function TurnstileWidget({ siteKey, onTokenChange, resetNonce = 0 }) {
     <div>
       <div ref={mountRef} />
       {loadError && (
-        <p style={{ marginTop: '8px', fontSize: '12px', color: theme.red, fontFamily: font }}>
+        <p role="alert" style={{ margin: '8px 0 0', fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: theme.red, fontFamily: font }}>
           {loadError}
         </p>
       )}

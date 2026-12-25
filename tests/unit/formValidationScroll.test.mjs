@@ -7,7 +7,7 @@ import {
 } from '../../src/lib/formValidationScroll.js';
 
 test('resolveOnboardingFieldIdFromMissing maps first missing label', () => {
-  assert.equal(resolveOnboardingFieldIdFromMissing(['gyldig email', 'fødselsdato']), 'onb-email');
+  assert.equal(resolveOnboardingFieldIdFromMissing(['gyldig e-mail', 'gyldig fødselsdato']), 'onb-email');
   assert.equal(resolveOnboardingFieldIdFromMissing([]), null);
   assert.equal(resolveOnboardingFieldIdFromMissing(null), null);
 });

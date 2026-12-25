@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { useDarkMode } from '../lib/useDarkMode';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
 import { font, theme } from '../lib/platformTheme';
 import { obInput, obLabel, btnNavy, circleBtn, screenHeading, screenSub } from '../lib/onboardingStyles';
-import { mapAuthErrorMessage } from '../lib/authErrorMessages';
+import { isPhoneNotConfirmed, mapAuthErrorMessage } from '../lib/authErrorMessages';
+import { loginCredentialsFromIdentifier } from '../lib/loginIdentifier';
 import { PublicLegalFooter } from '../components/PublicLegalFooter';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { OAuthButtons, AuthDivider } from '../components/OAuthButtons';
@@ -36,6 +37,7 @@ export function LoginPage() {
   const [captchaResetNonce, setCaptchaResetNonce] = useState(0);
   const [err, setErr]             = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const closeForgot = () => { setForgotMode(false); setForgotSent(false); setErr(""); };
@@ -56,6 +58,15 @@ export function LoginPage() {
     try {
       await signIn(email.trim(), password, turnstileEnabled ? captchaToken : "");
     } catch (e) {
+      // Oprettelsen blev afbrudt før SMS-koden: send dem videre til at få en ny. Før stod der
+      // "Phone not confirmed", og så kunne man ikke komme ind.
+      if (isPhoneNotConfirmed(e)) {
+        const phone = loginCredentialsFromIdentifier(email, password)?.phone;
+        if (phone) {
+          navigate('/opret/bekraeft-telefon', { state: { prefillPhone: phone } });
+          return;
+        }
+      }
       setErr(mapAuthErrorMessage(e?.message, 'login'));
       if (turnstileEnabled) setCaptchaResetNonce((n) => n + 1);
     } finally {
@@ -115,7 +126,7 @@ export function LoginPage() {
             >
               <p style={{ ...screenSub, marginTop: 0, marginBottom: "24px" }}>Skriv din e-mail, så sender vi et link, hvor du kan vælge en ny adgangskode.</p>
               <label htmlFor="forgot-email" style={obLabel}>E-mail</label>
-              <input id="forgot-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setErr(""); }} placeholder="din@email.dk" style={{ ...obInput, marginBottom: "16px" }} />
+              <input id="forgot-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setErr(""); }} placeholder="navn@mail.dk" style={{ ...obInput, marginBottom: "16px" }} />
               {turnstileEnabled && (
                 <div id="forgot-captcha" style={{ marginBottom: "14px" }}>
                   <TurnstileWidget
@@ -158,9 +169,14 @@ export function LoginPage() {
           }}
         >
           <label htmlFor="login-email" style={obLabel}>E-mail eller telefonnummer</label>
-          <input id="login-email" autoComplete="username" value={email} onChange={e => { setEmail(e.target.value); setErr(""); }} placeholder="din@email.dk eller 20112233" style={{ ...obInput, marginBottom: "16px" }} />
+          <input id="login-email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={e => { setEmail(e.target.value); setErr(""); }} placeholder="navn@mail.dk eller 20112233" style={{ ...obInput, marginBottom: "16px" }} />
           <label htmlFor="login-password" style={obLabel}>Adgangskode</label>
-          <input id="login-password" autoComplete="current-password" value={password} onChange={e => { setPassword(e.target.value); setErr(""); }} placeholder="Din adgangskode" type="password" style={{ ...obInput, marginBottom: "6px" }} />
+          <div style={{ position: "relative", marginBottom: "6px" }}>
+            <input id="login-password" autoComplete="current-password" autoCapitalize="none" value={password} onChange={e => { setPassword(e.target.value); setErr(""); }} placeholder="Din adgangskode" type={showPassword ? "text" : "password"} style={{ ...obInput, paddingRight: "52px" }} />
+            <button type="button" className="pm-auth-vis" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Skjul adgangskode" : "Vis adgangskode"} aria-pressed={showPassword}>
+              {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            </button>
+          </div>
           <div style={{ textAlign: "right", marginBottom: "16px" }}>
             <button type="button" onClick={() => setForgotMode(true)} style={{ background: "none", border: "none", padding: "11px 6px", margin: "-11px -6px", color: theme.accent, fontSize: "14px", fontWeight: 600, cursor: "pointer", fontFamily: font, minHeight: "44px" }}>
               Glemt adgangskode?
@@ -177,7 +193,7 @@ export function LoginPage() {
           )}
           <div role="alert">{err && <p style={{ color: theme.red, fontSize: "14px", fontWeight: 600, marginBottom: "14px", lineHeight: 1.45 }}>{err}</p>}</div>
           <button type="submit" disabled={submitting} style={{ ...btnNavy, opacity: submitting ? 0.55 : 1 }}>
-            {submitting ? "Logger ind..." : "Log ind"}
+            {submitting ? "Logger ind…" : "Log ind"}
           </button>
         </form>
         <AuthDivider />

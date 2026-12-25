@@ -112,3 +112,33 @@ test('attachResolvedCityCoords slår by op når lat/lng mangler', async () => {
   assert.ok(Math.abs(filled.longitude - 10.2) < 0.05);
   assert.equal(empty.latitude, null);
 });
+
+test('postnumre ligger ved deres naboer og ikke ved en anden by med samme navn', async () => {
+  // 18 postbyer var havnet det forkerte sted (fx "8260 Viby J" på Sjælland), så afstandene blev forkerte.
+  const { DK_POSTAL } = await import('../../src/lib/dkPlacesData.js');
+  const { haversineKm } = await import('../../src/lib/geoDistance.js');
+  const spots = [];
+  for (const [nr, name, lat, lon] of DK_POSTAL) {
+    const last = spots.at(-1);
+    if (Number(nr) >= 2000 && (last?.lat !== lat || last?.lon !== lon)) spots.push({ nr, name, lat, lon });
+  }
+  spots.forEach((spot, i) => {
+    const neighbours = spots.slice(Math.max(0, i - 4), i + 5).filter((other) => other !== spot);
+    const km = Math.min(...neighbours.map((other) => haversineKm(spot.lat, spot.lon, other.lat, other.lon)));
+    assert.ok(km < (spot.name === 'Anholt' ? 60 : 40), `${spot.nr} ${spot.name} ligger ${Math.round(km)} km fra sine naboer`);
+  });
+});
+
+test('landsdelen findes ud fra byen', async () => {
+  const { regionForPlace } = await import('../../src/lib/dawaPlaceSearch.js');
+  const cities = {
+    København: 'Hovedstaden', Greve: 'Sjælland', Roskilde: 'Sjælland', Odense: 'Fyn', Aarhus: 'Østjylland',
+    Horsens: 'Østjylland', Vejle: 'Sydjylland', Herning: 'Vestjylland', Viborg: 'Vestjylland', Aalborg: 'Nordjylland',
+    Thisted: 'Nordjylland', Rønne: 'Bornholm',
+  };
+  for (const [city, region] of Object.entries(cities)) {
+    assert.equal(await regionForPlace(await resolveCityPlaceFromName(city)), region, city);
+  }
+  assert.equal(await regionForPlace(null), '');
+  assert.equal(await regionForPlace({ city: 'Uden placering' }), '');
+});

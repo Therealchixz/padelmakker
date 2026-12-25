@@ -40,6 +40,22 @@ export function normalizePhoneToE164(raw) {
   return normalized
 }
 
+/** Vist, når nummeret ikke kan bruges. */
+export const PHONE_HELP = 'Skriv de 8 cifre, fx 20112233. Er nummeret udenlandsk, så start med + og landekoden.'
+
+/**
+ * Nummeret til en SMS-kode, ellers ''. Strengere end login: et dansk nummer skal have præcis 8 cifre,
+ * og et udenlandsk skal starte med + eller 00. Før blev "201122334" (ét ciffer for meget) til et
+ * nummer i et andet land, og så ventede man på en SMS, der aldrig kom.
+ */
+export function normalizeSignupPhone(raw) {
+  const compact = String(raw || '').trim().replace(/[\s().\-/]/g, '')
+  const danish = /^(?:(?:\+|00)?45)?([2-9]\d{7})$/.exec(compact)
+  if (danish) return `+45${danish[1]}`
+  if (!/^(?:\+|00)\d+$/.test(compact) || /^(?:\+|00)45/.test(compact)) return ''
+  return normalizePhoneToE164(compact)
+}
+
 export function isValidSignupPhone(raw) {
-  return normalizePhoneToE164(raw) !== ''
+  return normalizeSignupPhone(raw) !== ''
 }

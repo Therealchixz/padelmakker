@@ -11,10 +11,10 @@ import {
   hasIncompleteCityProfile,
   resolveCityPlaceFromName,
 } from '../lib/dawaPlaceSearch';
-import { isValidSignupEmail, isValidSignupPhone, normalizePhoneToE164 } from '../lib/validationHelpers';
+import { isValidSignupEmail, isValidSignupPhone, normalizeSignupPhone, PHONE_HELP } from '../lib/validationHelpers';
 import { mapAuthErrorMessage } from '../lib/authErrorMessages';
 import { mapUserFacingError } from '../lib/userFacingErrors';
-import { writePendingSignupEmail } from '../lib/signupEmailPending';
+import { clearSignupEmailTaken, signupEmailTaken, writePendingSignupEmail } from '../lib/signupEmailPending';
 import {
   getLoginCompletenessGaps,
   writePrefillPhone,
@@ -32,7 +32,7 @@ export function CompleteProfilePage() {
   );
 
   const [email, setEmail] = useState('');
-  const [emailConfirm, setEmailConfirm] = useState('');
+  const takenEmail = signupEmailTaken();
   const [phone, setPhone] = useState('');
   const [place, setPlace] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +40,7 @@ export function CompleteProfilePage() {
 
   const incompleteCity = hasIncompleteCityProfile(profile);
   const cityReady = isValidCityPlace(place);
-  const emailReady = isValidSignupEmail(email) && email.trim().toLowerCase() === emailConfirm.trim().toLowerCase();
+  const emailReady = isValidSignupEmail(email);
   const phoneReady = isValidSignupPhone(phone);
   const canSubmit =
     (!gaps.email || emailReady)
@@ -49,17 +49,12 @@ export function CompleteProfilePage() {
 
   const handleSubmit = async () => {
     if (gaps.email && !isValidSignupEmail(email)) {
-      setErr('Indtast en gyldig e-mail.');
+      setErr('Tjek din e-mail. Den skal ligne navn@mail.dk.');
       scrollToFieldById('complete-email');
       return;
     }
-    if (gaps.email && email.trim().toLowerCase() !== emailConfirm.trim().toLowerCase()) {
-      setErr('E-mailene skal være ens.');
-      scrollToFieldById('complete-email-confirm');
-      return;
-    }
     if (gaps.phone && !isValidSignupPhone(phone)) {
-      setErr('Indtast et gyldigt telefonnummer (fx 20112233).');
+      setErr(PHONE_HELP);
       scrollToFieldById('complete-phone');
       return;
     }
@@ -90,13 +85,14 @@ export function CompleteProfilePage() {
         });
       }
 
-      const normalizedPhone = gaps.phone ? normalizePhoneToE164(phone) : '';
+      const normalizedPhone = gaps.phone ? normalizeSignupPhone(phone) : '';
       if (normalizedPhone) writePrefillPhone(normalizedPhone);
 
       if (gaps.email) {
         const normalizedEmail = email.trim().toLowerCase();
         const { error } = await supabase.auth.updateUser({ email: normalizedEmail });
         if (error) throw error;
+        clearSignupEmailTaken();
         writePendingSignupEmail({
           email: normalizedEmail,
           phone: normalizedPhone || user?.phone || undefined,
@@ -106,10 +102,13 @@ export function CompleteProfilePage() {
         } catch {
           /* email-kolonnen er skjult for API — ignorér */
         }
-        navigate('/opret/bekraeft-email', {
-          replace: true,
-          state: { email: normalizedEmail, phone: normalizedPhone || '' },
-        });
+        // Er telefonen bekræftet, er man inde, og e-mailen bekræftes senere (som ved oprettelsen).
+        if (!user.phone_confirmed_at) {
+          navigate('/opret/bekraeft-email', {
+            replace: true,
+            state: { email: normalizedEmail, phone: normalizedPhone || '' },
+          });
+        }
         return;
       }
 
@@ -134,8 +133,9 @@ export function CompleteProfilePage() {
   };
 
   return (
-    <AuthShell title="Færdiggør din profil" text="Vi mangler lige lidt, før du kan fortsætte. Det tager kun et øjeblik.">
+    <AuthShell title="Færdiggør din profil" text="Vi mangler lige lidt, før du er inde.">
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void handleSubmit();
@@ -143,24 +143,22 @@ export function CompleteProfilePage() {
       >
         {gaps.email ? (
           <>
+            {takenEmail ? (
+              <p role="status" className="pm-auth-note" style={{ margin: '0 0 16px' }}>
+                <strong style={{ color: theme.text, overflowWrap: 'anywhere' }}>{takenEmail}</strong> bruges allerede på en anden profil.
+                Er den din, så log ud nederst på siden, og log ind på den. Ellers skriv en anden e-mail her.
+              </p>
+            ) : null}
             <label htmlFor="complete-email" style={obLabel}>E-mail</label>
             <input
               id="complete-email"
+              type="email"
+              autoCapitalize="none"
               autoComplete="email"
               inputMode="email"
               value={email}
               onChange={(e) => { setEmail(e.target.value); setErr(''); }}
-              placeholder="din@email.dk"
-              style={{ ...obInput, marginBottom: 16 }}
-            />
-            <label htmlFor="complete-email-confirm" style={obLabel}>Bekræft e-mail</label>
-            <input
-              id="complete-email-confirm"
-              autoComplete="email"
-              inputMode="email"
-              value={emailConfirm}
-              onChange={(e) => { setEmailConfirm(e.target.value); setErr(''); }}
-              placeholder="din@email.dk"
+              placeholder="navn@mail.dk"
               style={{ ...obInput, marginBottom: 16 }}
             />
           </>
@@ -176,11 +174,11 @@ export function CompleteProfilePage() {
               inputMode="tel"
               value={phone}
               onChange={(e) => { setPhone(e.target.value); setErr(''); }}
-              placeholder="Fx 20112233"
+              placeholder="20112233"
               style={{ ...obInput, marginBottom: 6 }}
             />
             <p style={{ ...fieldHint, margin: '0 0 16px' }}>
-              Vi sender en SMS-kode på næste side, så nummeret er bekræftet.
+              Du får en kode på SMS bagefter.
             </p>
           </>
         ) : null}
@@ -192,8 +190,8 @@ export function CompleteProfilePage() {
             </label>
             <p style={{ ...fieldHint, margin: '0 0 8px' }}>
               {incompleteCity
-                ? `Du har angivet "${profile.city}", men vi mangler præcis placering. Bekræft byen eller vælg den fra listen.`
-                : 'Så kan andre se, cirka hvor langt væk du er. Vi følger dig ikke med GPS.'}
+                ? `Du har skrevet "${profile.city}". Vælg byen på listen, så vi ved, hvor den ligger.`
+                : 'Så finder vi spillere, kampe og baner i nærheden. Vi bruger ikke GPS.'}
             </p>
             <CityPlaceSearchField
               id="complete-city-input"
@@ -225,6 +223,7 @@ export function CompleteProfilePage() {
         type="button"
         className="pm-auth-link"
         onClick={async () => {
+          clearSignupEmailTaken();
           try { await signOut(); } catch { /* ignore */ }
           navigate('/login', { replace: true });
         }}

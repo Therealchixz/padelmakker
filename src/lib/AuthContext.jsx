@@ -2,9 +2,9 @@ import { createContext, useContext, useState, useEffect, useRef, useCallback } f
 import { loginCredentialsFromIdentifier } from './loginIdentifier.js'
 import { supabase, isSupabaseConfigured } from './supabase'
 import { signInWithOAuthProvider } from './authOAuth'
-import { normalizeProfileRow, buildOnboardingProfileRowPatch, canonicalRegionForForm, toPersonNameCase } from './profileUtils'
+import { normalizeProfileRow, buildOnboardingProfileRowPatch, toPersonNameCase } from './profileUtils'
 import { applyPendingAvatar } from './avatarUpload'
-import { DEFAULT_REGION } from './platformConstants'
+import { signupAnswers } from './signupDraft'
 import { isSeekingActiveProfile } from './seekingFeedTtl'
 import { fetchPhoneVerificationExemptFromServer } from './phoneVerification'
 import { clearAllChatCaches } from './chatCacheUtils'
@@ -93,28 +93,39 @@ async function applyPendingAvatarToProfile(userRow, currentProfile) {
   return row
 }
 
-/** Navne-sync + onboarding-merge — køres i baggrunden efter UI er klar. */
-async function syncProfileMaintenance(userRow, profileRow) {
-  if (!userRow?.id || !profileRow) return profileRow
-  let p = await syncProfileNameFromAuthIfNeeded(profileRow, userRow)
-  const obPatch = buildOnboardingProfileRowPatch(userRow.user_metadata || {}, p)
-  if (!obPatch) return p
-  const { data: merged, error: obErr } = await supabase
+/** Brugere, hvis svar fra oprettelsen er lagt i profilen, siden appen blev åbnet. */
+const signupMerged = new Set()
+
+/**
+ * Svarene fra oprettelsen lægges i profilen, første gang man er inde. Det sker, før appen vises:
+ * ellers så den en tom profil og bad om det, man lige havde udfyldt.
+ */
+async function mergeSignupAnswers(userRow, profileRow, answers = signupAnswers(userRow)) {
+  if (!userRow?.id || !profileRow || signupMerged.has(userRow.id)) return profileRow
+  const patch = buildOnboardingProfileRowPatch(answers, profileRow)
+  if (!patch) return profileRow
+  const { data, error } = await supabase
     .from('profiles')
-    .update(obPatch)
+    .update(patch)
     .eq('id', userRow.id)
     .select(PROFILE_SAFE_SELECT)
     .single()
-  if (!obErr && merged) {
-    p = normalizeProfileRow(merged)
-    const { error: metaErr } = await supabase.auth.updateUser({
-      data: { onboarding_applied_to_profile: true },
-    })
-    if (metaErr) console.warn('auth metadata onboarding flag:', metaErr.message)
-  } else if (obErr) {
-    console.warn('onboarding → profiles merge:', obErr.message)
+  if (error || !data) {
+    console.warn('onboarding → profiles merge:', error?.message)
+    return profileRow
   }
-  return p
+  signupMerged.add(userRow.id)
+  void supabase.auth.updateUser({ data: { onboarding_applied_to_profile: true } }).then(({ error: metaErr }) => {
+    if (metaErr) console.warn('auth metadata onboarding flag:', metaErr.message)
+  })
+  return normalizeProfileRow(data)
+}
+
+/** Navne-sync + onboarding-merge — køres i baggrunden efter UI er klar. */
+async function syncProfileMaintenance(userRow, profileRow) {
+  if (!userRow?.id || !profileRow) return profileRow
+  const p = await syncProfileNameFromAuthIfNeeded(profileRow, userRow)
+  return mergeSignupAnswers(userRow, p)
 }
 
 function withTimeout(promise, ms) {
@@ -276,6 +287,7 @@ export function AuthProvider({ children }) {
     setProfileLoading(true)
     setProfileLoadError(false)
     loadingUidRef.current = uid
+    const answers = signupAnswers(userRow)
 
     void fetchPhoneVerificationExemptFromServer(supabase).then((exempt) => {
       // Kun bruger-tjek: en stille opdatering imens må ikke kaste svaret væk.
@@ -305,11 +317,15 @@ export function AuthProvider({ children }) {
           return
         }
 
-        const profileRow = result.profile
-        if (profileRow.is_banned) {
-          void enforceBanLogout(profileRow.ban_reason || '')
+        if (result.profile.is_banned) {
+          void enforceBanLogout(result.profile.ban_reason || '')
           return
         }
+        const profileRow = await withTimeout(
+          mergeSignupAnswers(userRow, result.profile, answers),
+          PROFILE_TIMEOUT_MS,
+        ).catch(() => result.profile)
+        if (profileReqId.current !== id) return
 
         profileIdRef.current = uid
         profileLoadedAtRef.current = Date.now()
@@ -441,59 +457,6 @@ export function AuthProvider({ children }) {
     activeUserIdRef.current = user?.id != null ? String(user.id) : ''
   }, [user?.id])
 
-  const signUp = async (email, password, metadata = {}, captchaToken = '') => {
-    if (!isSupabaseConfigured) throw new Error('Supabase er ikke konfigureret')
-    const token = typeof captchaToken === 'string' ? captchaToken.trim() : ''
-    const options = { data: metadata }
-    if (token) options.captchaToken = token
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options,
-    })
-    if (error) throw error
-    if (data.user) {
-      const displayName =
-        toPersonNameCase(
-          (metadata.full_name && String(metadata.full_name).trim()) ||
-          (metadata.name && String(metadata.name).trim()) ||
-          '',
-        ) ||
-        email.trim().split('@')[0] ||
-        'Spiller'
-      const region =
-        canonicalRegionForForm(metadata.region || metadata.area || '') || DEFAULT_REGION
-      const { error: upErr } = await supabase.from('profiles').upsert({
-        id: data.user.id,
-        email: email,
-        name: displayName,
-        full_name: displayName,
-        level: metadata.level || 3, // standard 3.0 – 5.0 er Elite på DPF-skalaen
-        play_style: metadata.play_style || 'Ved ikke endnu',
-        area: region,
-        city: metadata.city || null,
-        availability: metadata.availability || [],
-        bio: metadata.bio || '',
-        avatar: metadata.avatar || '🎾',
-        birth_year: metadata.birth_year ?? null,
-        birth_month: metadata.birth_month ?? null,
-        birth_day: metadata.birth_day ?? null,
-        court_side: metadata.court_side ?? null,
-        intent_now: metadata.intent_now || null,
-        preferred_partner_level: metadata.preferred_partner_level || null,
-        seeking_match: metadata.seeking_match === true,
-        travel_willing: metadata.travel_willing === true,
-      })
-      if (upErr) console.warn('profiles upsert:', upErr.message)
-      if (data.session) {
-        setSession(data.session)
-        setUser(data.user)
-        loadProfile(data.user)
-      }
-    }
-    return data
-  }
-
   const signUpWithPhone = async (phone, password, email, metadata = {}, captchaToken = '') => {
     if (!isSupabaseConfigured) throw new Error('Supabase er ikke konfigureret')
     const normalizedPhone = String(phone || '').trim()
@@ -517,46 +480,19 @@ export function AuthProvider({ children }) {
     })
     if (error) throw error
 
-    if (data.user) {
-      const displayName =
-        toPersonNameCase(
-          (metadata.full_name && String(metadata.full_name).trim()) ||
-          (metadata.name && String(metadata.name).trim()) ||
-          '',
-        ) ||
-        normalizedEmail.split('@')[0] ||
-        'Spiller'
-      const region =
-        canonicalRegionForForm(metadata.region || metadata.area || '') || DEFAULT_REGION
-      const { error: upErr } = await supabase.from('profiles').upsert({
-        id: data.user.id,
-        email: normalizedEmail,
-        name: displayName,
-        full_name: displayName,
-        level: metadata.level || 3, // standard 3.0 – 5.0 er Elite på DPF-skalaen
-        play_style: metadata.play_style || 'Ved ikke endnu',
-        area: region,
-        city: metadata.city || null,
-        availability: metadata.availability || [],
-        bio: metadata.bio || '',
-        avatar: metadata.avatar || '🎾',
-        birth_year: metadata.birth_year ?? null,
-        birth_month: metadata.birth_month ?? null,
-        birth_day: metadata.birth_day ?? null,
-        court_side: metadata.court_side ?? null,
-        intent_now: metadata.intent_now || null,
-        preferred_partner_level: metadata.preferred_partner_level || null,
-        seeking_match: metadata.seeking_match === true,
-        travel_willing: metadata.travel_willing === true,
-      })
-      if (upErr) console.warn('profiles upsert (phone signup):', upErr.message)
-      if (data.session) {
-        setSession(data.session)
-        setUser(data.user)
-        loadProfile(data.user)
-      }
+    // Nummeret har allerede en profil: Supabase svarer "ok" uden at sende en SMS. Før ventede man
+    // på en kode, der aldrig kom (gennemgang 25. dec. 2026).
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('phone_exists')
     }
-    return data
+    if (data.session) {
+      setSession(data.session)
+      setUser(data.user)
+      loadProfile(data.user)
+    }
+    // Er nummeret begyndt på en oprettelse før, beholder Supabase den gamle adgangskode og de gamle svar.
+    const startedBefore = Boolean(data.user) && data.user.user_metadata?.terms_accepted_at !== mergedMeta.terms_accepted_at
+    return { ...data, answersToSave: startedBefore ? mergedMeta : null }
   }
 
   const signInWithOAuth = async (provider, redirectPath = '/login') => {
@@ -652,7 +588,6 @@ export function AuthProvider({ children }) {
         loading,
         profileLoading,
         profileLoadError,
-        signUp,
         signUpWithPhone,
         signIn,
         signInWithOAuth,

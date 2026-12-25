@@ -138,7 +138,7 @@ test.describe('Public smoke flows', () => {
     await expect(page.getByRole('heading', { name: /Opret profil/i })).toBeVisible()
     await expect(page.getByPlaceholder('Fornavn')).toBeVisible()
     await expect(page.getByPlaceholder('Efternavn')).toBeVisible()
-    await expect(page.getByPlaceholder('din@email.dk')).toBeVisible()
+    await expect(page.getByPlaceholder('navn@mail.dk')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Vis adgangskode' })).toBeVisible()
   })
 
