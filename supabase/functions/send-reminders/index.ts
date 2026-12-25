@@ -79,13 +79,14 @@ function buildContent(row: DueRow): { title: string; body: string } {
   if (row.kind === "result_nudge_late") {
     return {
       title: "Hvem vandt? Tast resultatet",
-      body: `Resultatet fra jeres kamp${onCourt} mangler stadig. Tast det i dag, så kampen når at tælle med.`,
+      body: `Resultatet fra jeres kamp${onCourt} mangler stadig. Nåede I ikke at spille færdig, så tast, hvor langt I kom.`,
     };
   }
   if (row.kind === "result_nudge") {
     return {
-      title: "Husk at indtaste resultat 🎾",
-      body: `Indtast resultatet fra din kamp${onCourt}. Blev den ikke spillet, så luk den på kampens side.`,
+      // Den aftalte tid er gået, men de kan sagtens spille videre (ejeren 25. dec. 2026).
+      title: "Spiller I stadig? 🎾",
+      body: `Tast resultatet fra jeres kamp${onCourt}, når I er færdige. Blev den ikke spillet, så luk den på kampens side.`,
     };
   }
   if (row.entity_type === "americano") {

@@ -17,6 +17,7 @@
   cursor: pointer;
 }
 .pm-mine-banner-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-mine-banner svg { flex-shrink: 0; }
 .pm-mine-banner b { font-size: 16px; font-weight: 800; }
 .pm-mine-banner small { font-size: 13px; }
 .pm-mine-played {

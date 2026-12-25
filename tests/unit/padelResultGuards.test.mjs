@@ -59,7 +59,7 @@ test('validateSubmittedPadelResult rejects invalid padel set scores', () => {
   const result = validateSubmittedPadelResult({
     winner: 'team1',
     completed: true,
-    sets: [{ setNumber: 1, gamesTeam1: 6, gamesTeam2: 5 }],
+    sets: [{ setNumber: 1, gamesTeam1: 7, gamesTeam2: 4 }],
   });
 
   assert.equal(result.ok, false);

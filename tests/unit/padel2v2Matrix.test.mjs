@@ -186,8 +186,9 @@ test('validateSubmittedPadelResult: gyldige 1-/2-/3-sæt former', () => {
 
 test('validateSubmittedPadelResult: afviser ugyldige set/TB/ufærdige', () => {
   const bad = [
-    { winner: 'team1', completed: true, sets: [{ gamesTeam1: 6, gamesTeam2: 5 }] },
-    { winner: 'team1', completed: true, sets: [{ gamesTeam1: 6, gamesTeam2: 6 }] }, // mangler TB
+    { winner: 'team1', completed: true, sets: [{ gamesTeam1: 6, gamesTeam2: 6 }] }, // står lige
+    { winner: 'team1', completed: true, sets: [{ gamesTeam1: 7, gamesTeam2: 4 }] },
+    { winner: 'team1', completed: true, sets: [{ gamesTeam1: 2, gamesTeam2: 1 }, { gamesTeam1: 6, gamesTeam2: 4 }] }, // kun det sidste
     {
       winner: 'team1',
       completed: true,
@@ -204,7 +205,7 @@ test('validateSubmittedPadelResult: afviser ugyldige set/TB/ufærdige', () => {
       sets: [
         { gamesTeam1: 6, gamesTeam2: 3 },
         { gamesTeam1: 3, gamesTeam2: 6 },
-      ], // 1-1 uden 3. sæt
+      ], // 1-1 er uafgjort, ikke en sejr
     },
     { winner: 'team1', completed: false, sets: [{ gamesTeam1: 6, gamesTeam2: 2 }] },
     { winner: 'team2', completed: true, sets: [{ gamesTeam1: 6, gamesTeam2: 2 }] }, // forkert vinder

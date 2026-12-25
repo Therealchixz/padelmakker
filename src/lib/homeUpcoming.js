@@ -1,20 +1,28 @@
 /**
  * "Dine kommende" på Hjem: hvad skal der stå om en 2v2-kamp lige nu? Ren funktion, så den kan testes.
  *
- * En kamp, der er spillet, bliver stående, til resultatet er skrevet (højst to dage), også efter
- * midnat. En kamp, hvor tiden gik, uden at I blev fire, er ikke "din næste kamp".
+ * At tiden er gået, gør ikke en kamp ugyldig (ejeren 25. dec. 2026): den bliver stående, til
+ * resultatet er skrevet (højst to uger). De første to dage står den øverst, derefter efter de
+ * kampe, der kommer. En kamp, hvor tiden gik, uden at I blev fire, er ikke "din næste kamp".
  */
-import { matchEndMs, matchPlayerActions } from './matchLifecycle.js';
+import { matchEndMs, matchPlayerActions, mayStillPlay } from './matchLifecycle.js';
 import { copenhagenTodayYmd } from './matchDisplayUtils.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Så mange dage tilbage kan man skrive resultatet. */
-export const RESULT_DAYS = 2;
+/** Så mange dage tilbage kan man skrive resultatet (expire_abandoned_in_progress_matches i databasen). */
+export const RESULT_DAYS = 14;
+/** Så mange dage står den øverst på Hjem. */
+export const FIRST_DAYS = 2;
 
-/** Den ældste dato, Hjem skal hente kampe fra. */
-export const homeFromYmd = (now = Date.now()) => copenhagenTodayYmd(new Date(now - RESULT_DAYS * DAY));
+const NEXT = 'Din næste kamp';
 
-/** @returns {{ label: string, over: boolean } | null} null = kampen skal ikke stå på Hjem. */
+/** Den ældste dato, Hjem skal hente fra. */
+export const homeFromYmd = (days = RESULT_DAYS, now = Date.now()) => copenhagenTodayYmd(new Date(now - days * DAY));
+
+/**
+ * `kicker`: ordene over kampen, når den står øverst. `late`: den står efter de kampe, der kommer.
+ * @returns {{ label: string, kicker: string, late: boolean } | null} null = kampen skal ikke stå på Hjem.
+ */
 export function homeMatchStep(match, now = Date.now()) {
   const status = String(match?.status || 'open').toLowerCase();
   const full = status === 'full' || (Number(match?.current_players) || 0) >= (Number(match?.max_players) || 4);
@@ -25,10 +33,16 @@ export function homeMatchStep(match, now = Date.now()) {
   const hasResult = [match?.match_results].flat().some(Boolean);
   if (status === 'in_progress' || full) {
     if (hasResult) return null;
-    if (over) return { label: 'Tast resultat', over: true };
-    if (status === 'in_progress') return { label: 'I gang', over: false };
+    if (over) {
+      return {
+        label: 'Tast resultat',
+        kicker: mayStillPlay(match, now) ? 'Spiller I stadig?' : 'Mangler resultat',
+        late: String(match?.date || '') < homeFromYmd(FIRST_DAYS, now),
+      };
+    }
+    if (status === 'in_progress') return { label: 'I gang', kicker: NEXT, late: false };
     const can = matchPlayerActions({ match, status, joined: true, isFull: true }, now);
-    return { label: can.start ? 'Start kamp' : 'Fuld', over: false };
+    return { label: can.start ? 'Start kamp' : 'Fuld', kicker: NEXT, late: false };
   }
-  return over ? null : { label: 'Åben', over: false };
+  return over ? null : { label: 'Åben', kicker: NEXT, late: false };
 }

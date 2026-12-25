@@ -41,7 +41,7 @@ function isRelevant(row, { userId, shownMatchIds = new Set(), shownPlayerIds = n
   // Står spilleren allerede på et kort ovenover ("Søger makker"), er én gang nok.
   if (row.type === 'new_player') return String(row.userId) !== me && !shownPlayerIds.has(String(row.userId));
   // Kendes vinderne ikke, ville der kun stå, hvem der tabte.
-  if (row.type === 'match_group') return row.players.some((p) => p.win);
+  if (row.type === 'match_group') return row.winner === 'draw' || row.players.some((p) => p.win);
   if (row.type === 'elo') return row.result === 'win';
   if (row.type !== 'open_match') return true;
   return String(row.creatorId) !== me
@@ -105,6 +105,17 @@ export function nytLine(row, now = Date.now()) {
         target: { kind: 'match', id: String(row.matchId) },
       };
     case 'match_group': {
+      if (row.winner === 'draw') {
+        const [one, two] = [1, 2].map((team) => row.players.filter((p) => p.team === team));
+        return {
+          ...line,
+          who: pair(one.length ? one : two),
+          text: one.length && two.length ? `spillede uafgjort mod ${pair(two)}` : 'spillede uafgjort',
+          sub: join(row.score !== '—' && row.score, row.court !== 'Bane' && row.court, when),
+          faces: (one.length ? one : two).slice(0, 2),
+          target: { kind: 'match', id: String(row.match_id) },
+        };
+      }
       const winners = row.players.filter((p) => p.win);
       const losers = row.players.filter((p) => !p.win);
       return {

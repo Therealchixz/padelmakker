@@ -56,8 +56,7 @@ export function matchResultRowToPadelResult(row, team1Label = 'Hold 1', team2Lab
     });
   }
 
-  const winner =
-    row.match_winner === 'team1' || row.match_winner === 'team2' ? row.match_winner : null;
+  const winner = ['team1', 'team2', 'draw'].includes(row.match_winner) ? row.match_winner : null;
 
   return {
     team1: team1Label,

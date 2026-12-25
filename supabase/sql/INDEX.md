@@ -74,7 +74,7 @@ kan efterprøves direkte mod den kørende database.
 | `admin_clear_pin_session` | `00000000000000_baseline_schema.sql` | `admin_pin_guard.sql` | — |
 | `admin_correct_americano_tournament` | `00000000000000_baseline_schema.sql` | — | 3 |
 | `admin_correct_league_match` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | 4 |
-| `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 3 |
+| `admin_correct_match_result_and_recalc_elo` | `00000000000000_baseline_schema.sql` | — | 4 |
 | `admin_delete_americano` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_delete_league` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | — |
 | `admin_delete_match` | `20261224095623_admin_ser_og_sletter_alt.sql` | `admin_ser_og_sletter_alt.sql` | 1 |
@@ -104,9 +104,9 @@ kan efterprøves direkte mod den kørende database.
 | `app_region_neighbours` | `20260922210546_app_region_neighbours_for_match_discovery.sql` | — | — |
 | `apply_americano_elo_for_tournament` | `20261224134055_americano_gaar_ikke_i_staa.sql` | `americano_gaar_ikke_i_staa.sql` | 5 |
 | `apply_elo_for_match` | `00000000000000_baseline_schema.sql` | — | 4 |
-| `apply_elo_for_match_core` | `20261222163559_gaest_paa_kamp.sql` | — | 1 |
+| `apply_elo_for_match_core` | `20261222163559_gaest_paa_kamp.sql` | — | 2 |
 | `apply_elo_for_match_system` | `00000000000000_baseline_schema.sql` | — | 1 |
-| `apply_glicko2_shadow_for_match` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | — |
+| `apply_glicko2_shadow_for_match` | `00000000000000_baseline_schema.sql` | `elo_v2_glicko2_shadow.sql` | 1 |
 | `approve_match_join_request` | `20261222195319_gennemgang_dec2026_snydesikring.sql` | `gennemgang_dec2026_snydesikring.sql` | 3 |
 | `archive_profile_before_delete` | `20261002205748_gdpr_deleted_player_minimal.sql` | `gdpr_deleted_player_minimal.sql` | — |
 | `auto_confirm_expired_match_results` | `00000000000000_baseline_schema.sql` | — | 1 |
@@ -140,7 +140,7 @@ kan efterprøves direkte mod den kørende database.
 | `ensure_email_unsub_token` | `20260922223016_email_unsubscribe_tokens.sql` | — | — |
 | `expected_americano_match_count` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
 | `expected_americano_match_count_legacy` | `00000000000000_baseline_schema.sql` | `americano_expected_match_count_v2.sql` | — |
-| `expire_abandoned_in_progress_matches` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | 2 |
+| `expire_abandoned_in_progress_matches` | `20261224161741_liga_og_2v2_gaar_ikke_i_staa.sql` | `liga_og_2v2_gaar_ikke_i_staa.sql` | 3 |
 | `expire_stale_play_intents` | `20261225145714_notifikationer_sendes_af_databasen.sql` | `push_outbox.sql` | 1 |
 | `expire_unstarted_matches` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | 1 |
 | `expire_unstarted_matches_notify` | `20261222193001_start_kamp_og_faa_mails.sql` | `start_kamp_og_faa_mails.sql` | — |

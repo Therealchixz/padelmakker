@@ -304,16 +304,18 @@ export function usePartnerOpponentStats(userId, ratedRows) {
               userId: p.user_id,
               name: p.user_name || 'Ukendt',
               emoji: p.user_emoji || '👤',
-              asPartner:  { games: 0, wins: 0 },
-              asOpponent: { games: 0, wins: 0 },
+              asPartner:  { games: 0, wins: 0, draws: 0 },
+              asOpponent: { games: 0, wins: 0, draws: 0 },
             };
           }
           if (isPartner) {
             statsMap[p.user_id].asPartner.games++;
             if (result === 'win') statsMap[p.user_id].asPartner.wins++;
+            if (result === 'draw') statsMap[p.user_id].asPartner.draws++;
           } else {
             statsMap[p.user_id].asOpponent.games++;
             if (result === 'win') statsMap[p.user_id].asOpponent.wins++;
+            if (result === 'draw') statsMap[p.user_id].asOpponent.draws++;
           }
         }
 

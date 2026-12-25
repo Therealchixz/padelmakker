@@ -21,7 +21,7 @@ export function formatSetScore(gamesTeam1, gamesTeam2, tiebreakTeam1, tiebreakTe
   const tb1 = toFiniteNumber(tiebreakTeam1);
   const tb2 = toFiniteNumber(tiebreakTeam2);
 
-  if (isSuperTiebreak(setNumber, tb1, tb2)) return `${tb1}-${tb2}`;
+  if (isSuperTiebreak(setNumber, tb1, tb2, g1, g2)) return `${tb1}-${tb2}`;
   if (tb1 != null && tb2 != null) {
     return `${base} (TB ${tb1}-${tb2})`;
   }
@@ -77,7 +77,7 @@ export function pendingResultNote({ result, players, userId, needsMyAnswer = fal
 }
 
 /** En super tiebreak vises med pointene som sættets tal: 10 og 8. */
-const shownSet = (team1, team2, tb1, tb2, setNumber) => (isSuperTiebreak(setNumber, tb1, tb2)
+const shownSet = (team1, team2, tb1, tb2, setNumber) => (isSuperTiebreak(setNumber, tb1, tb2, team1, team2)
   ? { team1: tb1, team2: tb2, tb1: null, tb2: null }
   : { team1, team2, tb1, tb2 });
 

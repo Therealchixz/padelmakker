@@ -12,7 +12,8 @@ export function getMatchCourtOutcomeClasses(teamNum, {
   const num = Number(teamNum);
   const empty = { side: '', header: '' };
 
-  if (status !== 'completed' || !winnerTeam) return empty;
+  // Uafgjort: ingen af siderne er vindere.
+  if (status !== 'completed' || (winnerTeam !== 1 && winnerTeam !== 2)) return empty;
 
   const isWinnerSide = winnerTeam === num;
   const viewerTeam = Number(myTeam);

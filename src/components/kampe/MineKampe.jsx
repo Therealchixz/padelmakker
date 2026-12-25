@@ -3,7 +3,7 @@
  * dag for dag med samme kort som listen over åbne kampe, så man genkender kampen (ejeren
  * 22. dec. 2026). Øverst et lime banner, når du skal gøre noget (starte kampen, indtaste eller
  * bekræfte resultatet), og et roligt banner, når I venter på modstanderne. De spillede kampe
- * er rækker med Vundet/Tabt, score og ELO-ændring. Data kommer fra Kampe-siden.
+ * er rækker med Vundet/Tabt/Uafgjort, score og ELO-ændring. Data kommer fra Kampe-siden.
  */
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -28,6 +28,8 @@ function OtherCard({ item, onOpen }) {
     />
   );
 }
+
+const PLAYED_LABEL = { win: 'Vundet', loss: 'Tabt', draw: 'Uafgjort' };
 
 export default function MineKampe({
   upcoming,
@@ -125,7 +127,7 @@ export default function MineKampe({
           {played.map((m) => (
             <button key={m.key || m.id} type="button" className="pm-mine-row" onClick={() => onOpen(m.id, m)}>
               <span className="pm-mine-res" data-res={m.result}>
-                {m.result === 'win' ? 'Vundet' : m.result === 'loss' ? 'Tabt' : 'Spillet'}
+                {PLAYED_LABEL[m.result] || 'Spillet'}
               </span>
               <span className="pm-mine-row-copy">
                 <b>{m.score}</b>

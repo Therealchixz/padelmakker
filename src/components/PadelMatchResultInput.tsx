@@ -3,7 +3,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { PillTabs } from "./PillTabs";
 import { scrollFormFieldIntoView, scrollToFieldById } from "../lib/formValidationScroll";
 import {
-  finishedSet, hasTiebreak, isSuperTiebreak, isValidTiebreak, padelSetError, padelSetWinner, superTiebreakSet,
+  finishedSet, hasTiebreak, isSuperTiebreak, isUnfinishedSet, isValidTiebreak, ONLY_LAST_SET,
+  padelOutcome, padelSetError, padelSetWinner, superTiebreakSet,
 } from "../lib/padelSetRules";
 import "../styles/score-h.css";
 
@@ -23,7 +24,7 @@ export interface PadelMatchResult {
   team1: string;
   team2: string;
   sets: PadelSet[];
-  winner: "team1" | "team2" | null;
+  winner: "team1" | "team2" | "draw" | null;
   completed: boolean;
 }
 
@@ -35,6 +36,8 @@ export interface PadelMatchResultInputProps {
   playersEditable?: boolean;
   /** Må kampen gemmes med ét sæt? I en liga spilles der altid bedst af 3. */
   allowOneSet?: boolean;
+  /** 2v2: det sidste sæt må være stoppet undervejs, og kampen må ende uafgjort (ejeren 25. dec. 2026). */
+  mayStopEarly?: boolean;
   /** Hvad der sker, når man sender. I en liga tæller resultatet med det samme. */
   note?: string;
   /** Tom, når vinduet selv har overskriften (AppModal med `title`). */
@@ -71,7 +74,7 @@ function padelSetToForm(raw?: PadelSet): SetForm {
 }
 
 const wasSuperTiebreak = (data?: PadelMatchResult | null) => Boolean(
-  data?.sets?.some((s) => isSuperTiebreak(s.setNumber, s.tiebreakTeam1, s.tiebreakTeam2)),
+  data?.sets?.some((s) => isSuperTiebreak(s.setNumber, s.tiebreakTeam1, s.tiebreakTeam2, s.gamesTeam1, s.gamesTeam2)),
 );
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -81,6 +84,7 @@ const wasSuperTiebreak = (data?: PadelMatchResult | null) => Boolean(
 const SET_RULES =
   "Et sæt vindes med 6 partier og mindst 2 partiers forspring (6-0 til 6-4) eller 7-5. Ved 6-6 spilles tiebreak, og sættet ender 7-6.";
 const ONE_SET_OR_THREE = "Spillede I kun ét sæt, så skriv bare det. Ellers er det bedst af 3.";
+const STOPPED_EARLY = "Nåede I ikke at blive færdige, så skriv, hvor langt I kom. Det hold, der fører i det sidste sæt, får sættet. Står det lige i sæt, er kampen uafgjort.";
 const BEST_OF_THREE = "I spiller bedst af 3. Først til 2 sæt vinder.";
 const SUPER_TIEBREAK = "Ved 1-1 kan tredje sæt også være en super tiebreak til 10 point.";
 const THIRD_SET = [
@@ -94,6 +98,7 @@ export default function PadelMatchResultInput({
   onCancel,
   playersEditable = true,
   allowOneSet = true,
+  mayStopEarly = false,
   note = "Resultatet sendes til modstanderne, som skal godkende det. Sørg for, at I er enige, før du sender.",
   title = "Indtast resultat",
   submitLabel = "Send resultat",
@@ -112,7 +117,7 @@ export default function PadelMatchResultInput({
     useRef<HTMLDivElement>(null),
   ] as const;
 
-  const { sets, empty, errors, winners, playedSets, tied } = useMemo(() => {
+  const { sets, empty, errors, winners, playedSets, tied, stopped } = useMemo(() => {
     const isSuper = (i: number) => i === 2 && superTiebreak;
     const allSets = forms.map((f, i) => formToPadelSet(i as SetIndex, f, isSuper(i)));
     const isEmpty = forms.map((f, i) => isSetEmpty(f, isSuper(i)));
@@ -123,27 +128,39 @@ export default function PadelMatchResultInput({
     });
     const wonBy = allSets.map((set, i) => (isEmpty[i] || problems[i] ? null : padelSetWinner(set) as "team1" | "team2" | null));
     const both = Boolean(wonBy[0] && wonBy[1]);
+    const lastTyped = isEmpty.lastIndexOf(false);
+    // Så mange sæt er kampen på: ét, to (2-0) eller tre.
+    const played = both && wonBy[0] === wonBy[1] ? 2
+      : mayStopEarly ? Math.max(1, lastTyped + 1)
+        : allowOneSet && wonBy[0] && isEmpty[1] && isEmpty[2] ? 1 : 3;
     return {
+      playedSets: played,
+      // Det sidste sæt, der er skrevet, når det blev stoppet undervejs. Ellers -1.
+      stopped: mayStopEarly && lastTyped >= 0 && lastTyped < played && isUnfinishedSet(allSets[lastTyped]) ? lastTyped : -1,
       sets: allSets,
       empty: isEmpty,
       errors: problems,
       winners: wonBy,
       tied: both && wonBy[0] !== wonBy[1],
-      // Så mange sæt er kampen på: ét, to (2-0) eller tre.
-      playedSets: allowOneSet && wonBy[0] && isEmpty[1] && isEmpty[2] ? 1 : both && wonBy[0] === wonBy[1] ? 2 : 3,
     };
-  }, [forms, superTiebreak, allowOneSet]);
+  }, [forms, superTiebreak, allowOneSet, mayStopEarly]);
 
   /** Det, der mangler eller er forkert i et sæt. */
   const setErrors = [0, 1, 2].map((i) => {
-    if (i >= playedSets) return null;
+    if (i >= playedSets || i === stopped) return null;
+    if (mayStopEarly && !empty[i] && i < playedSets - 1 && isUnfinishedSet(sets[i])) return ONLY_LAST_SET;
     if (!empty[i]) return i === 2 && !(winners[0] && winners[1]) ? "Skriv sæt 1 og 2 først." : errors[i];
     if (i > 0 && !winners[i - 1]) return `Skriv sæt ${i} først.`;
     return i === 2 ? "Det står 1-1, så tredje sæt skal med." : `Sæt ${i + 1} mangler.`;
   });
 
+  // Tallene, som de bliver gemt, og hvem der så har vundet.
+  const finalSets = sets.slice(0, playedSets).map((set, i) => (i === 2 && superTiebreak ? set : finishedSet(set) as PadelSet));
+  const outcome = padelOutcome(finalSets);
   const wonSets = (team: "team1" | "team2") => winners.slice(0, playedSets).filter((w) => w === team).length;
-  const setsWon = { t1: wonSets("team1"), t2: wonSets("team2") };
+  const setsWon = outcome.error === null
+    ? { t1: outcome.team1Sets, t2: outcome.team2Sets }
+    : { t1: wonSets("team1"), t2: wonSets("team2") };
 
   const team1Trim = team1.trim();
   const team2Trim = team2.trim();
@@ -162,15 +179,15 @@ export default function PadelMatchResultInput({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setTriedSubmit(true);
-    if (!formValid) {
+    if (!formValid || outcome.error !== null) {
       scrollToFirstInvalid();
       return;
     }
     onSubmit({
       team1: team1Trim,
       team2: team2Trim,
-      sets: sets.slice(0, playedSets).map((set, i) => (i === 2 && superTiebreak ? set : finishedSet(set) as PadelSet)),
-      winner: setsWon.t1 > setsWon.t2 ? "team1" : "team2",
+      sets: finalSets,
+      winner: outcome.winner,
       completed: true,
     });
   };
@@ -199,15 +216,17 @@ export default function PadelMatchResultInput({
 
   const setCard = (index: SetIndex) => {
     const n = (index + 1) as 1 | 2 | 3;
-    const disabled = index === 2 && playedSets === 2;
+    const disabled = index === 2 && playedSets === 2 && winners[0] === winners[1] && winners[0] !== null;
     const f = forms[index];
     const err = setErrors[index];
     const isSuper = index === 2 && superTiebreak;
     const t1Name = team1Trim || 'Hold 1';
     const t2Name = team2Trim || 'Hold 2';
-    const setNote = n === 3
-      ? (disabled ? 'Ikke nødvendigt' : tied ? '' : 'Kun ved 1–1 i sæt')
-      : (err ? 'Skal udfyldes' : '');
+    const setNote = index === stopped
+      ? 'Ikke spillet færdigt'
+      : n === 3
+        ? (disabled ? 'Ikke nødvendigt' : tied ? '' : 'Kun ved 1–1 i sæt')
+      : (err && empty[index] ? 'Skal udfyldes' : '');
     const winner = disabled ? null : winners[index];
     // Fejl vises foerst, naar man har roert saettet eller trykket "Send" (ikke med roedt fra start).
     const showError = Boolean(err) && (triedSubmit || !empty[index]);
@@ -277,12 +296,20 @@ export default function PadelMatchResultInput({
     );
   };
 
+  // Er kampen stoppet undervejs, eller står den lige, siger vi, hvad det bliver til, før man sender.
+  const nameOf = (team: "team1" | "team2") => (team === "team1" ? team1Trim || "Hold 1" : team2Trim || "Hold 2");
+  const outcomeText = !mayStopEarly || !formValid || outcome.error !== null
+    ? ""
+    : outcome.winner === "draw"
+      ? "Kampen ender uafgjort."
+      : outcome.unfinished ? `Vinder: ${nameOf(outcome.winner)}` : "";
+
   // Reglerne staar ellers ingen steder i appen, saa en afvist score (fx 6-6) efterlod
   // brugeren uden forklaring. Sammenklappet, saa den ikke fylder.
   const rules = (
     <details className="pm-score-rules">
       <summary>Hvordan regnes et sæt?</summary>
-      <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE} {SUPER_TIEBREAK}</p>
+      <p>{SET_RULES} {allowOneSet ? ONE_SET_OR_THREE : BEST_OF_THREE} {SUPER_TIEBREAK}{mayStopEarly ? ` ${STOPPED_EARLY}` : ''}</p>
     </details>
   );
 
@@ -319,6 +346,8 @@ export default function PadelMatchResultInput({
       {setCard(1)}
       {setCard(2)}
 
+      {/* Står der altid, så knappen ikke hopper, når teksten kommer. */}
+      {mayStopEarly ? <p className="pm-score-outcome" role="status">{outcomeText}</p> : null}
       <p className="pm-score-note">{note}</p>
 
       <div className="pm-score-actions">

@@ -182,8 +182,8 @@ export function MatchCourtView({
             <span className="pm-kd-eyebrow">Ny ELO</span>
             <span className="pm-kd-slot-new-elo">
               {newElo}
-              <small className={delta >= 0 ? 'pm-kd-delta--up' : 'pm-kd-delta--down'}>
-                ({delta >= 0 ? '+' : ''}
+              <small className={delta > 0 ? 'pm-kd-delta--up' : delta < 0 ? 'pm-kd-delta--down' : undefined}>
+                ({delta > 0 ? '+' : ''}
                 {delta})
               </small>
             </span>

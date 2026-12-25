@@ -158,7 +158,10 @@ test('kampsiden siger, hvad der skal ske nu', () => {
   assert.equal(note({ status: 'open', left: 1, isFull: false }, '10:00'), 'I mangler 1 spiller. Del linket, så I bliver fire.');
   assert.match(note({}, '10:00'), /"Start kamp" kommer her en time før/);
   assert.match(note({}, '17:30'), /Tryk, når I går i gang/);
-  assert.match(note({}, '20:00'), /Tast resultatet senest to dage efter/);
+  // Tiden er gået, men de kan sagtens spille videre (ejeren 25. dec. 2026).
+  assert.equal(note({}, '20:00'), 'Spiller I stadig? Tast resultatet, når I er færdige.');
+  assert.equal(note({ status: 'in_progress' }, '21:00'), 'Spiller I stadig? Tast resultatet, når I er færdige.');
+  assert.match(note({ status: 'in_progress' }, '22:00'), /^Hvem vandt\? Nåede I ikke at spille færdig/);
   assert.equal(note({ joined: false }, '10:00'), '');
 });
 

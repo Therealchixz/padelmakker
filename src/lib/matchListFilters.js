@@ -1,5 +1,5 @@
 import { matchPassesKampeListFilter } from './kampeListFilterCore.js';
-import { isMatchOver } from './matchLifecycle.js';
+import { isMatchOver, mayStillPlay } from './matchLifecycle.js';
 
 export function getMatchStatus(match) {
   return (match?.status ?? 'open').toString().toLowerCase();
@@ -99,6 +99,8 @@ export function buildKampeMatchLists({
     if (awaitsResult(match)) return joinedIds.has(String(match.id));
     if (getMatchStatus(match) !== 'in_progress') return false;
     if (isMine && !joinedIds.has(String(match.id))) return false;
+    // Den mangler bare et resultat. Det er kun noget for dem, der er med.
+    if (!joinedIds.has(String(match.id)) && isMatchOver(match, now) && !mayStillPlay(match, now)) return false;
     if (!isMine && !matchesSearch(match, searchIndex, searchQuery)) return false;
     if (!isMine && !matchPassesKampeListFilter(match, listFilter, { profilesById, userLevel, courtFacilitiesById })) return false;
     return true;

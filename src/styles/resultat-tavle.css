@@ -9,6 +9,7 @@
 .pm-tavle-name b { font-weight: 600; color: var(--pm-text-mid); overflow-wrap: anywhere; }
 .pm-tavle-name em { padding: 3px 10px; border-radius: var(--pm-radius-pill); background: var(--pm-lime); color: var(--pm-on-lime); font-size: 13px; font-style: normal; font-weight: 700; }
 .pm-tavle-row--won .pm-tavle-name b { font-weight: 700; color: var(--pm-text); }
+.pm-tavle-draw { margin: 0; padding: 10px 0 12px; border-top: 1px solid var(--pm-border); text-align: center; font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--pm-text); }
 .pm-tavle-set { position: relative; flex-shrink: 0; width: 34px; text-align: center; font-family: var(--pm-font-brand); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--pm-text-light); }
 .pm-tavle-set--won { font-weight: 800; color: var(--pm-text); }
 .pm-tavle-set sup { position: absolute; top: -4px; right: 0; font-family: var(--pm-font); font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1; }

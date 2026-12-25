@@ -51,7 +51,11 @@ export function EloExplainerPage() {
           <h3>Selve ændringen</h3>
           <p>
             For hver spiller: <strong>ændring ≈ K × (resultat − forventning) × sejrsmargin</strong>. Resultat er 1 ved
-            sejr og 0 ved nederlag.
+            sejr, 0,5 ved uafgjort og 0 ved nederlag.
+          </p>
+          <p>
+            Ved uafgjort er der ingen sejrsmargin, og forventningen er dit holds gennemsnit mod det andet holds. Derfor
+            mister favoritterne lidt ELO, og det andet hold får lidt. Er holdene lige stærke, sker der næsten ingenting.
           </p>
         </div>
 

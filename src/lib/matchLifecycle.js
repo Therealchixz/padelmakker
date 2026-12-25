@@ -34,6 +34,18 @@ export function isMatchOver(match, now = Date.now()) {
   return end != null && end <= now;
 }
 
+/** Så længe efter den aftalte tid regner appen med, at I kan være i gang endnu. */
+const STILL_PLAYING_MS = 2 * 60 * MINUTE;
+
+/**
+ * Tiden er gået, men I kan sagtens spille videre: så spørger appen "Spiller I stadig?" i stedet for
+ * at rykke for resultatet (ejeren 25. dec. 2026). Bagefter mangler resultatet bare.
+ */
+export function mayStillPlay(match, now = Date.now()) {
+  const end = matchEndMs(match);
+  return end != null && end <= now && now < end + STILL_PLAYING_MS;
+}
+
 function isWaitingStatus(status) {
   return status === 'open' || status === 'full';
 }
@@ -72,8 +84,12 @@ export function matchNextStepNote({ match, status, joined, left, isFull, hasResu
       : `I mangler ${spillere}. Del linket, så I bliver fire.`;
   }
   const can = matchPlayerActions({ match, status, joined, isFull }, now);
+  if (can.result && isMatchOver(match, now)) {
+    return mayStillPlay(match, now)
+      ? 'Spiller I stadig? Tast resultatet, når I er færdige.'
+      : 'Hvem vandt? Nåede I ikke at spille færdig, så tast, hvor langt I kom.';
+  }
   if (status === 'in_progress') return 'Kampen er i gang. Tast resultatet, når I er færdige.';
-  if (can.result) return 'Hvem vandt? Tast resultatet senest to dage efter kampen.';
   if (can.start) return 'I er fire. Tryk, når I går i gang. Alle fire kan gøre det.';
   if (isWaitingStatus(status) && isFull) {
     return 'I er fire. Knappen "Start kamp" kommer her en time før kampen.';

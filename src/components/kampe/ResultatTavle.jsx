@@ -9,7 +9,7 @@ import '../../styles/resultat-tavle.css';
  *   team1: string,
  *   team2: string,
  *   sets: { team1: number, team2: number, tb1?: number | null, tb2?: number | null }[],
- *   winner?: 'team1' | 'team2' | string | null,
+ *   winner?: 'team1' | 'team2' | 'draw' | string | null,
  *   meta?: string,
  * }} props
  */
@@ -39,6 +39,7 @@ export function ResultatTavle({ team1, team2, sets, winner = null, meta = '' }) 
           </div>
         );
       })}
+      {winner === 'draw' ? <p className="pm-tavle-draw">Uafgjort</p> : null}
     </div>
   );
 }

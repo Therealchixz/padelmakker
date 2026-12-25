@@ -76,6 +76,7 @@ export function AdminMatchResultEditor({ match, matchResult, players, onClose, o
         <fieldset className="pm-ld-edit-form" disabled={busy}>
           <PadelMatchResultInput
             playersEditable={false}
+            mayStopEarly
             title=""
             submitLabel={busy ? 'Gemmer…' : 'Gem'}
             note={`${match?.court_name ? `${match.court_name}. ` : ''}ELO bliver regnet om for alle fire spillere.`}
