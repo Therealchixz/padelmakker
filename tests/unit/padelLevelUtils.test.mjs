@@ -39,7 +39,7 @@ test('padelLevelUtils exports ELO and niveau range labels (tankestreg uden melle
   assert.match(src, /\$\{formatPlaytomicLevel\(min\)\}–\$\{formatPlaytomicLevel\(max\)\}/);
   assert.match(src, /\$\{lo\}–\$\{hi\} ELO/);
   assert.match(src, /export function formatMatchLevelRangeParts/);
-  assert.match(src, /Niveau \$\{formatPlaytomicLevelRange/);
+  assert.match(src, /lo === hi \? lo : formatPlaytomicLevelRange/);
 });
 
 test('SQL notify_match_watchers uses niveau in notification body', () => {

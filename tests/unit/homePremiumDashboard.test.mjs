@@ -16,7 +16,7 @@ test('home tab uses compact greeting header, open matches and shortcuts (redesig
   assert.match(homeTab, /`Klar til kamp, \$\{firstName\}\?`/)
   assert.match(homeTab, /Åbne kampe på dit niveau/)
   assert.match(homeTab, /data-tour="home-open-matches"/)
-  assert.match(homeTab, /data-tour="home-latest-activity"/)
+  assert.match(homeTab, /<HomeNyt rows=/)
   // Ejeren 16. dec. 2026: genvejene, filter-boksen og ELO-forklaringen er fjernet fra Hjem
   // (Makkere står i bundmenuen, Baner under Profil, og ELO forklares under Profil).
   assert.doesNotMatch(homeTab, /data-tour="quick-action-makkere"/)

@@ -60,7 +60,8 @@ export function formatPlaytomicLevelRange(min, max) {
 /** "Niveau 2,5–3,5", eller "Alle niveauer", når hele skalaen er med. */
 export function levelRangeText(min, max) {
   if (clampPlaytomicLevel(min) <= PLAYTOMIC_LEVEL_MIN && clampPlaytomicLevel(max) >= PLAYTOMIC_LEVEL_MAX) return 'Alle niveauer';
-  return `Niveau ${formatPlaytomicLevelRange(min, max)}`;
+  const [lo, hi] = [formatPlaytomicLevel(min), formatPlaytomicLevel(max)];
+  return `Niveau ${lo === hi ? lo : formatPlaytomicLevelRange(min, max)}`;
 }
 
 /** ELO-interval med luft omkring tankestreg, fx "1040 – 1200 ELO". */

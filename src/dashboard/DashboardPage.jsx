@@ -830,13 +830,13 @@ export function DashboardPage({ user, onLogout, showToast }) {
         description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Opret kamp", så får spillere på dit niveau besked.',
       },
       {
-        // Før pegede trinnet på "Seneste aktivitet", som er tom for de fleste nye spillere.
+        // Feltet viser "Søger makker" eller "Makkere nær dig" (src/lib/homeMakkere.js).
         id: 'home-makkere',
         tab: 'hjem',
         selector: '[data-tour="home-makkere"]',
         scrollBlock: 'center',
-        title: 'Makkere nær dig',
-        description: 'Spillere på dit niveau i nærheden. Tryk "Skriv", så er samtalen klar med et forslag til den første besked.',
+        title: 'Spillere at skrive til',
+        description: 'Her står spillere, der søger makker, og dem i nærheden. Tryk "Skriv", så er samtalen klar med et forslag til den første besked.',
       },
       {
         id: 'makkere',
