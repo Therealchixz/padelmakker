@@ -28,8 +28,8 @@ test('Din næste kamp: spillere som cirkler, "Mangler N" og Invitér (H-Hjem2)',
   assert.match(s, /: nameInitials\(p\.name\) \|\| '\?'\}/);
 });
 
-test('Hjem: Nyt fra banen viser tre ad gangen (før fem)', async () => {
-  assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = 3;/);
+test('Hjem: Nyt fra banen viser seks fra starten', async () => {
+  assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = NYT_MIN;/);
 });
 
 test('Invitér ligger over kortets trykflade og har 44px', async () => {

@@ -26,10 +26,10 @@ test('"Opret kamp" står kun som knap, når der ingen åbne kampe er', async () 
   assert.match(panel, /onClick=\{\(\) => navigate\('\/dashboard\/kampe\?create=1'\)\}/);
 });
 
-test('kortere lister: højst 2 kampe under din næste kamp, aktivitet 3 ad gangen', async () => {
+test('kortere lister: højst 2 kampe under din næste kamp, nyt fra banen 6 fra starten', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /upcomingItems\.slice\(0, 3\)\.map\(/);
-  assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = 3;/);
+  assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = NYT_MIN;/);
   assert.doesNotMatch(s, /pm-feed-filters/);
 });
 

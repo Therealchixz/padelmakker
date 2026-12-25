@@ -1,14 +1,18 @@
 import { countLabel } from './danishCount.js';
 import { firstNameOrDeleted } from './deletedPlayer.js';
-import { formatMatchLevelRangeLabel } from './padelLevelUtils.js';
+import { formatMatchLevelRangeLabel, formatPlaytomicLevel } from './padelLevelUtils.js';
+import { regionDisplayLabel } from './appRegions.js';
 import { copenhagenTodayYmd, dayAndTimeDa } from './matchDisplayUtils.js';
 
 /**
  * "Nyt fra banen" på Hjem (ejeren 25. dec. 2026, forslag "B"): kampe, resultater, turneringer og
  * ligaer i ét hvidt kort. Dem, der søger makker, står for sig selv ovenover (homeMakkere.js).
+ * Der står altid mindst seks ting, så appen ser levende ud: "mindst de sidste 5-7 ting" (ejeren
+ * samme dag). Er der for lidt fra banerne, fyldes der op med nye spillere og til sidst det ældre.
  */
+export const NYT_MIN = 6;
 
-/** Ældre resultater er ikke nyt mere. Uden grænsen stod der sejre fra april på Hjem i december. */
+/** Ældre end det kommer kun med, når der ellers ville stå for lidt. */
 export const NYT_MAX_DAYS = 30;
 const DAY_MS = 86400000;
 
@@ -29,20 +33,34 @@ export function nytWhen(iso, now = Date.now()) {
   return new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', timeZone: 'Europe/Copenhagen' });
 }
 
-/** Det, man selv er med i, står allerede øverst på Hjem. Fulde kampe og gamle ting er ikke nyt. */
-export function isNyt(row, { userId, shownMatchIds = new Set(), now = Date.now() } = {}) {
-  if (row.type === 'open_match') {
-    const me = String(userId || '');
-    return String(row.creatorId) !== me
-      && (row.playerCount || 0) < 4
-      && !(row.players || []).some((p) => String(p.userId) === me)
-      && !shownMatchIds.has(String(row.matchId));
-  }
+/** Det, man selv er med i, står allerede øverst på Hjem, og en fuld kamp er der intet at gøre ved. */
+function isRelevant(row, { userId, shownMatchIds = new Set() }) {
+  const me = String(userId || '');
+  if (row.type === 'new_player') return String(row.userId) !== me;
+  if (row.type !== 'open_match') return true;
+  return String(row.creatorId) !== me
+    && (row.playerCount || 0) < 4
+    && !(row.players || []).some((p) => String(p.userId) === me)
+    && !shownMatchIds.has(String(row.matchId));
+}
+
+function isFresh(row, now) {
   // Kan man stadig melde sig til, er den aktuel, også når den er oprettet for længe siden.
-  if (row.type === 'americano_registration') return true;
+  if (row.type === 'open_match' || row.type === 'americano_registration') return true;
   if (row.type === 'league_new' && row.status === 'registration') return true;
   const days = daysSince(row.created_at, now);
   return days != null && days <= NYT_MAX_DAYS;
+}
+
+const newestFirst = (a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0);
+
+/** Alt nyt fra banerne, og fyldt op til seks med de nyeste spillere og derefter ældre ting. */
+export function pickNyt(rows, { now = Date.now(), ...opts } = {}) {
+  const all = rows.filter((r) => isRelevant(r, opts)).sort(newestFirst);
+  const fresh = all.filter((r) => isFresh(r, now));
+  const court = fresh.filter((r) => r.type !== 'new_player');
+  const fill = [...fresh.filter((r) => r.type === 'new_player'), ...all.filter((r) => !isFresh(r, now))];
+  return [...court, ...fill.slice(0, Math.max(0, NYT_MIN - court.length))].sort(newestFirst);
 }
 
 /** Linjen må kun knække efter prikkerne, så "Niveau 3,2–3,5" og "for 3 dage siden" bliver hele. */
@@ -130,6 +148,15 @@ export function nytLine(row, now = Date.now()) {
         sub: join('Liga', row.teamCount > 0 && `${row.teamCount} hold`),
         icon: row.status === 'registration' ? 'kalender' : 'pokal',
         target: { kind: 'liga', id: String(row.leagueId) },
+      };
+    case 'new_player':
+      return {
+        ...line,
+        who: row.name,
+        text: 'er ny spiller',
+        sub: join(row.level != null && row.level !== '' && `Niveau ${formatPlaytomicLevel(row.level)}`, row.city || (row.area && regionDisplayLabel(row.area)), when),
+        faces: [{ name: row.name, avatar: row.avatar }],
+        target: player(row.userId),
       };
     case 'elo_milestone':
       return {

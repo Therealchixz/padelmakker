@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { CalendarPlus, ChevronRight, Trophy } from 'lucide-react';
 import { AvatarCircle } from './AvatarCircle';
-import { nytLine } from '../lib/homeNyt';
+import { NYT_MIN, nytLine } from '../lib/homeNyt';
 
-// Tre ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10, så 5).
-const FIRST = 3;
+// Seks fra starten, så appen ser levende ud (ejeren 25. dec. 2026: "mindst de sidste 5-7 ting").
+const FIRST = NYT_MIN;
 const MORE = 5;
 
 function NytIcon({ faces, icon }) {
