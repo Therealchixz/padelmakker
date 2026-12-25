@@ -1,7 +1,8 @@
 import { normalizeProfileRow, canonicalRegionForForm, toPersonNameCase } from './profileUtils.js';
 import { DEFAULT_REGION } from './platformConstants.js';
 import { PROFILE_SAFE_SELECT } from './profileQueries.js';
-import { shouldCreateProfileOnFetchStatus } from './profileBootstrapPolicy.js';
+import { insertWithFreeEmail, shouldCreateProfileOnFetchStatus } from './profileBootstrapPolicy.js';
+import { markSignupEmailTaken } from './signupEmailPending.js';
 
 export { shouldCreateProfileOnFetchStatus } from './profileBootstrapPolicy.js';
 
@@ -55,19 +56,22 @@ export async function createProfileForNewUser(supabase, userRow, select = PROFIL
     'Spiller';
   const regionFromMeta =
     canonicalRegionForForm(meta.region || meta.area || '') || DEFAULT_REGION;
-  const { data: row, error } = await supabase
+  const insert = (profileEmail) => supabase
     .from('profiles')
     .upsert(
       {
         id: userRow.id,
-        email: email || '',
+        email: profileEmail,
         name: displayName,
         full_name: displayName,
         level: meta.level || 3, // standard 3.0 – 5.0 er Elite på DPF-skalaen
         play_style: meta.play_style || 'Ved ikke endnu',
         area: regionFromMeta,
         city: meta.city || null,
+        latitude: meta.latitude ?? null,
+        longitude: meta.longitude ?? null,
         availability: meta.availability || [],
+        available_days: meta.available_days || [],
         bio: meta.bio || '',
         avatar: meta.avatar || '🎾',
         birth_year: meta.birth_year ?? null,
@@ -83,6 +87,8 @@ export async function createProfileForNewUser(supabase, userRow, select = PROFIL
     )
     .select(select)
     .single();
+  const { data: row, error, emailTaken } = await insertWithFreeEmail(insert, email, userRow.id);
+  if (emailTaken) markSignupEmailTaken(email);
   if (error) {
     console.warn('profiles upsert:', error.message);
     return null;

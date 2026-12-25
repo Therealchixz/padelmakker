@@ -112,8 +112,8 @@ test('fødselsdato: umulige, forkerte og for unge datoer får en klar besked', (
 test('valgt ikon vinder over Google-billedet, og et fravalgt billede glemmes', async () => {
   const onb = await src('src/pages/OnboardingPage.jsx');
   assert.match(onb, /keepsGooglePic \? googlePic : form\.avatar/);
-  assert.match(onb, /!avatarChosenRef\.current && !avatarPreviewUrl/);
-  assert.equal(onb.split('clearPendingAvatar();').length - 1, 2, 'både ved ikon og ved annuller');
+  assert.match(onb, /!form\.avatarChosen && !avatarPreviewUrl/);
+  assert.equal(onb.split('clearPendingAvatar();').length - 1, 3, 'ved ikon, ved annuller og ved "Log ind i stedet"');
 });
 
 test('annuller logger ud, så man ikke sendes tilbage til oprettelsen', async () => {
@@ -127,7 +127,10 @@ test('accepten af vilkår gemmes, før profilen og telefonen gemmes', async () =
   const consent = onb.indexOf('updateUser({ data: consentMeta })');
   assert.ok(consent > 0);
   assert.ok(consent < onb.indexOf('await updateProfile(profilePayload)'));
-  assert.ok(consent < onb.indexOf('phone: normalizedPhone,\n          data:'));
+  const phone = onb.indexOf('phone: normalizedPhone,\n            data:');
+  assert.ok(consent < phone);
+  // Er nummeret optaget, skal profilen ikke være gemt endnu: så bliver man på siden og ser hvorfor.
+  assert.ok(phone < onb.lastIndexOf('await updateProfile(profilePayload)'));
 });
 
 test('store billeder gøres mindre, før de sendes', async () => {

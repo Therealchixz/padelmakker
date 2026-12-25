@@ -1039,7 +1039,11 @@ export function DashboardPage({ user, onLogout, showToast }) {
         return undefined;
       }
       void WelcomeScreenLazy.preload();
-      const wTimer = window.setTimeout(() => setWelcomeOpen(true), 400);
+      const wTimer = window.setTimeout(() => {
+        // Kom man fra en delt kamp, er det den, man vil se. Velkommen lagde sig før oven på den.
+        if (/^\/dashboard(\/hjem)?\/?$/.test(window.location.pathname)) setWelcomeOpen(true);
+        else dismissWelcome();
+      }, 0);
       return () => window.clearTimeout(wTimer);
     }
 

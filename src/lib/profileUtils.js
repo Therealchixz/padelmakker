@@ -1,6 +1,7 @@
 import { DEFAULT_REGION } from "./platformConstants.js"
 import { canonicalAppRegion, isValidAppRegion } from "./appRegions.js"
 import { toPersonNameCase } from "./personNameCase.js"
+import { parseGeoCoords } from "./geoDistance.js"
 
 export const canonicalRegionForForm = canonicalAppRegion
 export const isValidProfileRegion = isValidAppRegion
@@ -107,6 +108,8 @@ export function buildOnboardingProfileRowPatch(meta, existingProfile = null) {
   const metaArea =
     canonicalRegionForForm(meta.area || meta.region || "") || DEFAULT_REGION
   const metaCity = meta.city != null ? String(meta.city).trim() : ""
+  const metaDays = normalizeStringArrayField(meta.available_days)
+  const metaSpot = parseGeoCoords(meta.latitude, meta.longitude)
 
   if (existingProfile && typeof existingProfile === "object") {
     const p = existingProfile
@@ -129,7 +132,13 @@ export function buildOnboardingProfileRowPatch(meta, existingProfile = null) {
         .trim()
         .toLowerCase() === displayName.toLowerCase()
     if (nameOk && availMatch && birthMatch && areaMatch) {
-      return null
+      // Resten er på plads. Mangler dagene eller byens placering, så læg kun dem ind.
+      const missing = {}
+      if (metaDays.length && !normalizeStringArrayField(p.available_days).length) missing.available_days = metaDays
+      if (metaCity && metaSpot && !parseGeoCoords(p.latitude, p.longitude) && [metaCity, ""].includes(String(p.city || "").trim())) {
+        Object.assign(missing, { city: metaCity, ...metaSpot })
+      }
+      return Object.keys(missing).length ? missing : null
     }
   }
 
@@ -145,7 +154,11 @@ export function buildOnboardingProfileRowPatch(meta, existingProfile = null) {
     play_style: String(meta.play_style || "Ved ikke endnu").trim() || "Ved ikke endnu",
     area: metaArea,
     city: metaCity || null,
+    // Dage og byens placering manglede her (gennemgang 25. dec. 2026): alle, der oprettede sig med
+    // telefonnummer, mistede deres dage og blev spurgt om deres by igen lige efter SMS-koden.
+    ...(metaCity && metaSpot ? metaSpot : {}),
     availability: metaAvail,
+    available_days: metaDays,
     bio: String(meta.bio || "").trim(),
     birth_year: birthNum != null && !Number.isNaN(Number(birthNum)) ? Number(birthNum) : null,
     birth_month: meta.birth_month != null ? Number(meta.birth_month) : null,

@@ -59,7 +59,11 @@ New signups require a **verified phone number** (SMS OTP via Supabase Auth).
 2. Configure **Twilio** in Phone settings **or** deploy `supabase/functions/send-auth-sms` and wire the **Send SMS** auth hook (see `supabase/sql/phone_sms_twilio_setup.md`).
 3. Edge function secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_PHONE_NUMBER`), `SEND_SMS_HOOK_SECRET`.
 
-Flow: `/opret` → `/opret/bekraeft-telefon` (SMS) → `/opret/bekraeft-email` → login → dashboard.
+Flow: `/opret` (fire trin) → `/opret/bekraeft-telefon` (SMS) → appen (eller den delte kamp, man kom fra). E-mailen bekræftes senere fra påmindelsen i appen (ejeren 4. nov. 2026). Mangler der noget, eller hører e-mailen til en anden profil: `/profil/fuldfoer`.
+
+- Nummeret til en SMS-kode: `normalizeSignupPhone` (strengere end login). Svarene og det ventende nummer ligger i `src/lib/signupDraft.js`, kun i fanen, og adgangskoden gemmes aldrig.
+- Supabase siger ikke fejl, når nummeret er optaget: svaret har `identities: []`, og der sendes ingen SMS. Begynder man forfra med et ubekræftet nummer, beholder Supabase den gamle adgangskode og de gamle svar (`answersToSave` i `AuthContext`).
+- Regionen udfyldes ud fra byen med `regionForPlace`. Den kan altid rettes.
 
 ### Google login (OAuth)
 

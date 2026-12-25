@@ -28,10 +28,10 @@ export function scrollToFieldById(fieldId, options) {
 /** Første onboarding-felt ud fra missingStepRequirements-labels. */
 export const ONBOARDING_MISSING_FIELD_IDS = {
   'fornavn og efternavn': 'onb-first-name',
-  'gyldig email': 'onb-email',
+  'gyldig e-mail': 'onb-email',
   'adgangskode på mindst 8 tegn': 'onb-password',
   'gyldigt telefonnummer': 'onb-phone',
-  fødselsdato: 'onb-birth-day',
+  'gyldig fødselsdato': 'onb-birth-day',
   niveau: 'onb-level-section',
   spillestil: 'onb-style',
   'side på banen': 'onb-court-side',

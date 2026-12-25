@@ -13,14 +13,14 @@ describe('mapAuthErrorMessage', () => {
   it('maps email not confirmed', () => {
     assert.equal(
       mapAuthErrorMessage('Email not confirmed'),
-      'Bekræft din email før du logger ind — tjek din indbakke.',
+      'Bekræft din e-mail, før du logger ind. Tjek din indbakke.',
     );
   });
 
   it('maps email already registered', () => {
     assert.equal(
       mapAuthErrorMessage('A user with this email address has already been registered'),
-      'Den e-mail er allerede i brug på en anden konto.',
+      'E-mailen er allerede i brug på en anden profil.',
     );
   });
 
@@ -34,7 +34,7 @@ describe('mapAuthErrorMessage', () => {
   it('maps expired OTP for phone', () => {
     assert.equal(
       mapPhoneAuthErrorMessage('Token has expired or is invalid'),
-      'Koden passer ikke eller er udløbet. Tjek de 6 cifre — eller send en ny kode.',
+      'Koden passer ikke eller er udløbet. Tjek de 6 cifre, eller send en ny kode.',
     );
   });
 

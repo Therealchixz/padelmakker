@@ -1,4 +1,5 @@
-import { parseGeoCoords } from './geoDistance.js';
+import { haversineKm, parseGeoCoords } from './geoDistance.js';
+import { regionForPostnummer } from './regionForPlace.js';
 
 /*
  * Bysøgning og bynavn → placering.
@@ -163,6 +164,22 @@ export async function searchDawaPlaces(query, { limit = 8 } = {}) {
   }
   hits.sort(byBest);
   return hits.slice(0, limit).map((h) => (h.kind === 'postal' ? postalResult(h.entry) : placeResult(h.entry)));
+}
+
+/** Den landsdel, byen ligger i (ud fra det nærmeste postnummer). Tom, hvis byen mangler en placering. */
+export async function regionForPlace(place) {
+  if (!isValidCityPlace(place)) return '';
+  const { postal } = await loadIndex();
+  let nearest = null;
+  let km = Infinity;
+  for (const z of postal) {
+    const away = haversineKm(place.latitude, place.longitude, z.lat, z.lon);
+    if (away != null && away < km) {
+      km = away;
+      nearest = z;
+    }
+  }
+  return nearest ? regionForPostnummer(nearest.nr) : '';
 }
 
 /** Er by valgt med gyldige koordinater? */

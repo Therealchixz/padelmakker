@@ -160,7 +160,7 @@ export function CityPlaceSearchField({
   const showError = Boolean(error);
   const mergedInputStyle = {
     ...inputStyle,
-    ...(showError ? fieldValidationErrorStyle : {}),
+    ...fieldValidationErrorStyle(showError),
   };
 
   return (

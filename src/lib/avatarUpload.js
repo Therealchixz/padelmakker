@@ -158,6 +158,15 @@ export function clearPendingAvatar() {
   }
 }
 
+/** Det valgte billede, hvis siden er blevet hentet forfra undervejs. */
+export function pendingAvatarPreview() {
+  try {
+    return JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null')?.dataUrl || null;
+  } catch {
+    return null;
+  }
+}
+
 export function hasPendingAvatar() {
   try {
 

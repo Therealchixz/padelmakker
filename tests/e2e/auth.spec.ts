@@ -31,11 +31,11 @@ test.describe('Auth flows', () => {
     await page.goto('/opret')
 
     // Felterne deler label "Navn"/"E-mail" — mål dem via placeholder.
-    const email = page.getByPlaceholder('din@email.dk')
+    const email = page.getByPlaceholder('navn@mail.dk')
     await email.fill('invalid-email')
-    await expect(page.getByText(/Brug en gyldig e-mail/i)).toHaveCount(0)
+    await expect(page.getByText(/Tjek din e-mail/i)).toHaveCount(0)
     await email.blur()
-    await expect(page.getByText(/Brug en gyldig e-mail/i)).toBeVisible()
+    await expect(page.getByText(/Tjek din e-mail/i)).toBeVisible()
 
     const password = page.getByPlaceholder('Mindst 8 tegn', { exact: true })
     await password.fill('1234')
