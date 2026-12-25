@@ -118,8 +118,9 @@ async function sendReactivationEmail(
   if (slotOk !== true) return "skipped";
 
   const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
-  const unsubLink = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`
-    + `?t=${encodeURIComponent(String(unsubToken))}`;
+  const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}`;
+  const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+  const oneClickLink = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe${unsubQuery}`;
   // ?kilde=paamindelse: se log_app_return - maaler om mailen faar folk tilbage.
   const link = `${siteUrl}/dashboard/makkere?kilde=paamindelse`;
   const fromEmail =
@@ -170,7 +171,7 @@ async function sendReactivationEmail(
       html: htmlBody,
       headers: {
         // RFC 8058: giver Gmail og Outlook deres egen afmeld-knap i toppen.
-        "List-Unsubscribe": `<${unsubLink}>`,
+        "List-Unsubscribe": `<${oneClickLink}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
     }),

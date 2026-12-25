@@ -122,7 +122,18 @@ Deno.serve(async (req: Request) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: fromEmail, to: [to], subject: `[PRØVE] ${mail.subject}`, text: mail.text, html: mail.html }),
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [to],
+        subject: `[PRØVE] ${mail.subject}`,
+        text: mail.text,
+        html: mail.html,
+        // Samme felter som en rigtig mail, så prøven viser, hvor de rigtige lander.
+        headers: {
+          "List-Unsubscribe": `<${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe?k=kampe>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      }),
     }).catch((err) => new Response(String(err), { status: 503 }));
     if (!res.ok) console.error("send-match-emails prøve:", res.status, (await res.text()).slice(0, 280));
     return jsonResponse({ ok: res.ok, test: kind, status: res.status });
@@ -154,7 +165,7 @@ Deno.serve(async (req: Request) => {
 
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   if (!resendApiKey) return jsonResponse({ error: "RESEND_API_KEY mangler" }, 500);
-  const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
+  const oneClickBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
 
   let sent = 0;
   let failed = 0;
@@ -168,7 +179,9 @@ Deno.serve(async (req: Request) => {
       continue;
     }
     // k=kampe: afmelder mails om kampe og beskeder, ikke den daglige mail.
-    const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}&k=kampe`;
+    const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}&k=kampe`;
+    const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+    const oneClickLink = `${oneClickBase}${unsubQuery}`;
 
     const mail = buildMatchMail(
       {
@@ -216,7 +229,7 @@ Deno.serve(async (req: Request) => {
         text: mail.text,
         html: mail.html,
         headers: {
-          "List-Unsubscribe": `<${unsubLink}>`,
+          "List-Unsubscribe": `<${oneClickLink}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       }),

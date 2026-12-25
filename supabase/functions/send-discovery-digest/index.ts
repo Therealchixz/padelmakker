@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
   const rows = (candidates || []) as Candidate[];
 
   const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
-  const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
+  const oneClickBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
 
   if (dryRun) {
     return jsonResponse({
@@ -156,7 +156,9 @@ Deno.serve(async (req: Request) => {
       console.error("send-discovery-digest: intet frameldingstoken, springer over:", tokenErr?.message || "tomt token");
       continue;
     }
-    const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+    const oneClickLink = `${oneClickBase}${unsubQuery}`;
 
     const email = buildDigestEmail(row.items || [], { siteUrl, unsubLink, cvr: CVR }, {
       recipientName: firstNameOf(userId),
@@ -193,7 +195,7 @@ Deno.serve(async (req: Request) => {
         text: email.text,
         html: email.html,
         headers: {
-          "List-Unsubscribe": `<${unsubLink}>`,
+          "List-Unsubscribe": `<${oneClickLink}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       }),

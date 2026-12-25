@@ -127,7 +127,7 @@ test('mailen kan afmeldes med ét klik og oplyser afsenderen', () => {
     assert.match(body, /privatlivspolitik/);
   }
   assert.doesNotMatch(mail.text + mail.html, /har slået e-mail til/);
-  assert.match(digestFn, /"List-Unsubscribe": `<\$\{unsubLink\}>`/);
+  assert.match(digestFn, /"List-Unsubscribe": `<\$\{oneClickLink\}>`/);
   assert.match(digestFn, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/);
   assert.match(digestFn, /const CVR = "46403193"/);
 });

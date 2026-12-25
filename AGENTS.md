@@ -176,6 +176,7 @@ Telefonens tilbage, et træk mod højre, browserens pil og sidens egen pil skal 
 - Kom en besked ikke frem, så se `push_outbox`: `state` (waiting, sending, sent, skipped, failed) og `reason` (fx `quiet_hours`, `user_prefs`, `no_device`). Rækkerne ryddes op af sig selv.
 - Listen er `NotificationList` både i klokken og på siden. Kun det, der venter på et svar, har en knap. Indstillingerne er en side med ens egne svar på `/dashboard/notifikationer/indstillinger`.
 - Mail sendes kun om det vigtigste: `get_due_match_emails` vælger (kun ulæst, kl. 8–22, aldrig tekst, som andre har skrevet), og `send-match-emails/content.ts` skriver den. Det er: egen kamp aflyst eller ændret, dagen før, kampforslag og "vil gerne være med", der venter på svar, invitation til en kamp og en ny spillers første besked. En ny mail skal også stå på oprettelsen (`ProfilTrin`), i FAQ, i privatlivspolitikken og på `/afmeld`.
+- Links i mails går altid til padelmakker.dk, også "Afmeld" (`/afmeld?t=…`). Et fremmed domæne ligner spam. Kun `List-Unsubscribe`-feltet bruger funktionen direkte.
 - Kommer man fra "I er 4" (`?forslag=`), venter "Bekræft resultat" til bagefter, så man ikke godkender det forkerte.
 - En telefon hører til den, der er logget ind (`src/lib/pushDevice.js`). Slå aldrig notifikationer til af sig selv ved start; `syncPushSubscription` holder kun styr på en telefon, der allerede er slået til.
 

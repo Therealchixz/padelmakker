@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
     .slice(0, limit);
 
   const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
-  const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
+  const oneClickBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
   const todayLabel = copenhagenDateLabel();
   const build = (t: (typeof targets)[number], unsubLink: string) =>
     buildSignupRescueEmail(t.group, t.user, t.profile, { siteUrl, unsubLink, cvr: CVR, todayLabel });
@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     for (const t of targets) {
       byGroup[t.group] = (byGroup[t.group] || 0) + 1;
       if (!previews[t.group]) {
-        const e = build(t, `${unsubBase}?t=UDKAST`);
+        const e = build(t, `${siteUrl}/afmeld?t=UDKAST`);
         previews[t.group] = { subject: e.subject, preheader: e.preheader, html: e.html };
       }
     }
@@ -158,7 +158,9 @@ Deno.serve(async (req: Request) => {
       skippedNoToken += 1;
       continue;
     }
-    const unsubLink = `${unsubBase}?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubQuery = `?t=${encodeURIComponent(String(unsubToken))}`;
+    const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
+    const oneClickLink = `${oneClickBase}${unsubQuery}`;
     const email = build(t, unsubLink);
 
     const { data: dailyOk, error: dailyErr } = await admin.rpc("claim_email_send_slot", {
@@ -186,7 +188,7 @@ Deno.serve(async (req: Request) => {
         subject: email.subject,
         text: email.text,
         html: email.html,
-        headers: { "List-Unsubscribe": `<${unsubLink}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+        headers: { "List-Unsubscribe": `<${oneClickLink}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
     if (!res.ok) {
