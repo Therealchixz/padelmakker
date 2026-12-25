@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { pickHomeMakkere, seekerLine } from '../lib/homeMakkere';
 import { nearbyPlayerLine } from '../lib/nearbyPlayers';
@@ -20,11 +20,17 @@ function WriteButton({ player, name }) {
 /**
  * Spillere at skrive til på Hjem: "Søger makker" som kort, man bladrer i til siden, eller
  * "Makkere nær dig", når få i nærheden søger, og man ingen kamp har. Aldrig begge dele.
+ * `onShown` får at vide, hvem der står her, så de ikke også står i "Nyt på PadelMakker".
  */
-export default function HomeMakkere({ user, planned = false, onOpenPlayer, onSeeAll }) {
+export default function HomeMakkere({ user, planned = false, onOpenPlayer, onSeeAll, onShown }) {
   const { players, loading } = useNearbyPlayers(user?.id);
   const show = useMemo(() => pickHomeMakkere(user, players, { planned }), [user, players, planned]);
-  if (loading && !show) return <HomeGhost blocks={[HOME_MAKKERE_HEIGHT]} />;
+  const waiting = loading && !show;
+  // Før skærmen tegnes, så listen nedenunder ikke når at vise dem og fjerne dem igen.
+  useLayoutEffect(() => {
+    if (!waiting) onShown?.(new Set((show?.players || []).map((p) => String(p.id))));
+  }, [waiting, show, onShown]);
+  if (waiting) return <HomeGhost blocks={[HOME_MAKKERE_HEIGHT]} />;
   if (!show) return null;
 
   const seekers = show.kind === 'soeger';

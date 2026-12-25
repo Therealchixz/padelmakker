@@ -5,7 +5,7 @@ import { nytLine, nytWhen, NYT_MAX_DAYS, NYT_MIN, pickNyt } from '../../src/lib/
 import { pickHomeMakkere, seekerLine, SOEGER_CARDS } from '../../src/lib/homeMakkere.js';
 import { levelRangeText } from '../../src/lib/padelLevelUtils.js';
 
-// Ejeren 25. dec. 2026, forslag "B": "Søger makker" som små kort, "Nyt fra banen" som ét hvidt kort.
+// Ejeren 25. dec. 2026, forslag "B": "Søger makker" som små kort, "Nyt på PadelMakker" som ét hvidt kort.
 const src = (p) => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
 const NOW = Date.parse('2026-12-25T12:00:00Z');
 const ago = (days) => new Date(NOW - days * 86400000).toISOString();
@@ -66,8 +66,8 @@ test('dine egne kampe, fulde kampe og dem, der allerede vises på Hjem, er ikke 
 
 // Ejeren 25. dec. 2026: "bare så det ser lidt mere levende ud på appen? Så mindst de sidste 5-7 ting?"
 const nySpiller = (i) => ({ type: 'new_player', userId: `n${i}`, name: `Spiller ${i}`, created_at: ago(i) });
-const resultat = (id, days) => ({ type: 'match_group', match_id: id, players: [], created_at: ago(days) });
-const pick = (rows) => pickNyt(rows, { userId: 'mig', now: NOW });
+const resultat = (id, days, area) => ({ type: 'match_group', match_id: id, players: [{ win: true, area }, { win: false }], created_at: ago(days) });
+const pick = (rows, opts) => pickNyt(rows, { userId: 'mig', now: NOW, ...opts });
 const key = (r) => r.match_id || r.userId || r.type;
 
 test('der står altid mindst seks ting: nye spillere fylder op, nyeste først', () => {
@@ -91,6 +91,31 @@ test('sker der meget på banerne, er alt det med, og ingen nye spillere', () => 
   const out = pick(rows);
   assert.equal(out.length, 10);
   assert.ok(!out.some((r) => r.type === 'new_player' || r.status === 'active'));
+});
+
+// Ejeren 25. dec. 2026: ja til egen region først, ingen "tabte en kamp" og ingen dobbeltvisning.
+test('ens egen region står først, så resten af landet og til sidst det ældre', () => {
+  const nord = (i) => ({ ...nySpiller(i), area: 'Nordjylland' });
+  const oest = (i) => ({ ...nySpiller(i), area: 'Østjylland' });
+  const rows = [oest(0), oest(1), nord(20), resultat('nord', 25, 'Nordjylland'), resultat('uden', 3), resultat('gammelnord', 200, 'Nordjylland'), { type: 'open_match', matchId: 1, creatorId: 'x', playerCount: 1, area: 'Fyn', created_at: ago(2) }];
+  const area = 'Region Nordjylland';
+  assert.deepEqual(pick(rows, { area }).map(key), ['n20', 'nord', 'n0', 'n1', 'open_match', 'uden']);
+  // En ny spiller i ens egen region får pladsen før en nyere langt væk.
+  const kunSpillere = [0, 1, 2, 3, 4, 5].map(oest).concat(nord(28));
+  assert.deepEqual(pick(kunSpillere, { area }).map(key), ['n28', 'n0', 'n1', 'n2', 'n3', 'n4']);
+  // Uden region i profilen: nyeste først.
+  assert.deepEqual(pick(kunSpillere).map(key), ['n0', 'n1', 'n2', 'n3', 'n4', 'n5']);
+});
+
+test('ingen vises alene med et nederlag', () => {
+  const tabt = { type: 'match_group', match_id: 't', players: [{ win: false }, { win: false }], created_at: ago(1) };
+  assert.deepEqual(pick([tabt, { type: 'elo', result: 'loss', user_id: 'u', created_at: ago(1) }]), []);
+  assert.equal(pick([{ type: 'elo', result: 'win', user_id: 'u', created_at: ago(1) }]).length, 1);
+});
+
+test('den, der står på et kort ovenover, står ikke også her, og en anden får pladsen', () => {
+  const nye = [1, 2, 3, 4, 5, 6, 7].map(nySpiller);
+  assert.deepEqual(pick(nye, { shownPlayerIds: new Set(['n1', 'n3']) }).map(key), ['n2', 'n4', 'n5', 'n6', 'n7']);
 });
 
 test('ny spiller: niveau, by og hvornår', () => {
@@ -145,4 +170,8 @@ test('Hjem: spillerne står ét sted, og "Se alle" viser dem, der søger', async
   assert.match(s, /search: 'seeking=1'/);
   assert.match(await src('src/dashboard/MakkereTab.jsx'), /seeking/);
   assert.match(await src('src/components/HomeNyt.jsx'), /if \(rows\.length === 0\) return null;/);
+  // Listen venter på, hvem der står ovenover, så den ikke skifter for øjnene af én.
+  assert.match(s, /onShown=\{setShownPlayerIds\}/);
+  assert.match(s, /const homeFeed = feedLoading \|\| !shownPlayerIds \? <HomeGhost/);
+  assert.match(await src('src/components/HomeNyt.jsx'), />Nyt på PadelMakker</);
 });

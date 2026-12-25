@@ -28,7 +28,7 @@ test('Din næste kamp: spillere som cirkler, "Mangler N" og Invitér (H-Hjem2)',
   assert.match(s, /: nameInitials\(p\.name\) \|\| '\?'\}/);
 });
 
-test('Hjem: Nyt fra banen viser seks fra starten', async () => {
+test('Hjem: Nyt på PadelMakker viser seks fra starten', async () => {
   assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = NYT_MIN;/);
 });
 

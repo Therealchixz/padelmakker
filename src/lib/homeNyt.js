@@ -1,14 +1,15 @@
 import { countLabel } from './danishCount.js';
 import { firstNameOrDeleted } from './deletedPlayer.js';
 import { formatMatchLevelRangeLabel, formatPlaytomicLevel } from './padelLevelUtils.js';
-import { regionDisplayLabel } from './appRegions.js';
+import { canonicalAppRegion, regionDisplayLabel } from './appRegions.js';
 import { copenhagenTodayYmd, dayAndTimeDa } from './matchDisplayUtils.js';
 
 /**
- * "Nyt fra banen" på Hjem (ejeren 25. dec. 2026, forslag "B"): kampe, resultater, turneringer og
+ * "Nyt på PadelMakker" på Hjem (ejeren 25. dec. 2026, forslag "B"): kampe, resultater, turneringer og
  * ligaer i ét hvidt kort. Dem, der søger makker, står for sig selv ovenover (homeMakkere.js).
  * Der står altid mindst seks ting, så appen ser levende ud: "mindst de sidste 5-7 ting" (ejeren
  * samme dag). Er der for lidt fra banerne, fyldes der op med nye spillere og til sidst det ældre.
+ * Ens egen region står først, og ingen hænges ud med et nederlag (ejeren samme dag).
  */
 export const NYT_MIN = 6;
 
@@ -34,9 +35,13 @@ export function nytWhen(iso, now = Date.now()) {
 }
 
 /** Det, man selv er med i, står allerede øverst på Hjem, og en fuld kamp er der intet at gøre ved. */
-function isRelevant(row, { userId, shownMatchIds = new Set() }) {
+function isRelevant(row, { userId, shownMatchIds = new Set(), shownPlayerIds = new Set() }) {
   const me = String(userId || '');
-  if (row.type === 'new_player') return String(row.userId) !== me;
+  // Står spilleren allerede på et kort ovenover ("Søger makker"), er én gang nok.
+  if (row.type === 'new_player') return String(row.userId) !== me && !shownPlayerIds.has(String(row.userId));
+  // Kendes vinderne ikke, ville der kun stå, hvem der tabte.
+  if (row.type === 'match_group') return row.players.some((p) => p.win);
+  if (row.type === 'elo') return row.result === 'win';
   if (row.type !== 'open_match') return true;
   return String(row.creatorId) !== me
     && (row.playerCount || 0) < 4
@@ -55,12 +60,17 @@ function isFresh(row, now) {
 const newestFirst = (a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0);
 
 /** Alt nyt fra banerne, og fyldt op til seks med de nyeste spillere og derefter ældre ting. */
-export function pickNyt(rows, { now = Date.now(), ...opts } = {}) {
-  const all = rows.filter((r) => isRelevant(r, opts)).sort(newestFirst);
+export function pickNyt(rows, { now = Date.now(), area, ...opts } = {}) {
+  const mine = canonicalAppRegion(area);
+  const isNear = (r) => Boolean(mine) && [r.area, ...(r.players || []).map((p) => p.area)].some((a) => canonicalAppRegion(a) === mine);
+  // Det nye fra ens egen region, så det nye fra resten af landet og til sidst det ældre.
+  const group = (r) => (!isFresh(r, now) ? 2 : isNear(r) ? 0 : 1);
+  const inOrder = (a, b) => group(a) - group(b) || newestFirst(a, b);
+  const all = rows.filter((r) => isRelevant(r, opts)).sort(inOrder);
   const fresh = all.filter((r) => isFresh(r, now));
   const court = fresh.filter((r) => r.type !== 'new_player');
   const fill = [...fresh.filter((r) => r.type === 'new_player'), ...all.filter((r) => !isFresh(r, now))];
-  return [...court, ...fill.slice(0, Math.max(0, NYT_MIN - court.length))].sort(newestFirst);
+  return [...court, ...fill.slice(0, Math.max(0, NYT_MIN - court.length))].sort(inOrder);
 }
 
 /** Linjen må kun knække efter prikkerne, så "Niveau 3,2–3,5" og "for 3 dage siden" bliver hele. */
@@ -73,7 +83,7 @@ const eloChange = (n) => (n == null || !Number.isFinite(Number(n)) || Number(n) 
 const formatUnlessNamed = (format, name) => (String(name || '').toLowerCase().includes(formatName(format).toLowerCase()) ? '' : formatName(format));
 
 /**
- * Én linje i "Nyt fra banen": navnet med fed, resten af sætningen og en linje under.
+ * Én linje i "Nyt på PadelMakker": navnet med fed, resten af sætningen og en linje under.
  * @returns {{ who: string, text: string, sub: string, faces: { name: string, avatar?: string | null }[],
  *   icon: 'pokal' | 'kalender' | null, target: { kind: 'match' | 'americano' | 'liga' | 'player', id: string } | null }}
  */
@@ -95,13 +105,12 @@ export function nytLine(row, now = Date.now()) {
     case 'match_group': {
       const winners = row.players.filter((p) => p.win);
       const losers = row.players.filter((p) => !p.win);
-      const shown = winners.length ? winners : losers;
       return {
         ...line,
-        who: pair(shown),
-        text: !winners.length ? 'tabte' : losers.length ? `slog ${pair(losers)}` : 'vandt',
+        who: pair(winners),
+        text: losers.length ? `slog ${pair(losers)}` : 'vandt',
         sub: join(row.score !== '—' && row.score, row.court !== 'Bane' && row.court, when),
-        faces: shown.slice(0, 2),
+        faces: winners.slice(0, 2),
         target: { kind: 'match', id: String(row.match_id) },
       };
     }
@@ -171,7 +180,7 @@ export function nytLine(row, now = Date.now()) {
       return {
         ...line,
         who: name,
-        text: row.result === 'win' ? 'vandt en kamp' : 'tabte en kamp',
+        text: 'vandt en kamp',
         sub: join(eloChange(row.change), when),
         faces: [{ name, avatar: row.profiles?.avatar }],
         target: player(row.user_id),

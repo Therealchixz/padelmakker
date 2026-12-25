@@ -313,7 +313,7 @@
 :is(.pm-soeger, .pm-nyt-ansigt, .pm-nyt-par) .pm-avatar-initials { color: #fff; }
 [data-theme="dark"] :is(.pm-soeger, .pm-nyt-ansigt, .pm-nyt-par) .pm-avatar-circle { background: var(--pm-accent-solid); }
 
-/* ── "Nyt fra banen": ét hvidt kort, samme linjer som notifikationerne ── */
+/* ── "Nyt på PadelMakker": ét hvidt kort, samme linjer som notifikationerne ── */
 .pm-nyt-kort { overflow: hidden; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
 .pm-nyt-kort > ul { margin: 0; padding: 0; list-style: none; }
 .pm-nyt-kort li + li > .pm-nyt-linje::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--pm-border); }

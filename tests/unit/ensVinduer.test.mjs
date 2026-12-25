@@ -36,7 +36,7 @@ test('bylisten fylder i vinduet, så "Gem" ikke bliver dækket', async () => {
   assert.match(await src('src/components/CityRequiredModal.jsx'), /<CityPlaceSearchField[\s\S]*?\binline\b/);
 });
 
-test('Nyt fra banen åbner den rigtige side og ikke et gammelt vindue', async () => {
+test('Nyt på PadelMakker åbner den rigtige side og ikke et gammelt vindue', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /kind === 'match'\) openMatchInKampe\(target\.id\)/);
   assert.match(s, /kind === 'americano'\) openAmericanoInKampe\(target\.id\)/);
