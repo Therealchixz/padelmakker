@@ -135,11 +135,11 @@ test.describe('Public smoke flows', () => {
   test('onboarding page shows step-one fields', async ({ page }) => {
     await page.goto('/opret')
 
-    await expect(page.getByRole('heading', { name: /Opret profil/i })).toBeVisible()
-    await expect(page.getByPlaceholder('Fornavn')).toBeVisible()
-    await expect(page.getByPlaceholder('Efternavn')).toBeVisible()
-    await expect(page.getByPlaceholder('navn@mail.dk')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Vis adgangskode' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Hvad hedder du?' })).toBeVisible()
+    await expect(page.getByLabel('Fornavn')).toBeVisible()
+    await expect(page.getByLabel('Efternavn')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fortsæt med Google' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Næste' })).toBeVisible()
   })
 
   test('events page is reachable', async ({ page }) => {

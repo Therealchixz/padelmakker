@@ -69,9 +69,9 @@ export function rememberedPassword() {
  *   gamle svar, så de nye skal gemmes, når koden er skrevet.
  */
 
-/** Koden er lige sendt til nummeret. @param {{ phone: string, email?: string, answers?: Record<string, unknown> | null }} pending */
-export function writePendingPhoneSignup({ phone, email = '', answers = null }) {
-  write(PENDING_KEY, { phone, email, answers, sentAt: Date.now() });
+/** Koden er lige sendt til nummeret. @param {{ phone: string, email?: string, answers?: Record<string, unknown> | null, sentAt?: number }} pending */
+export function writePendingPhoneSignup({ phone, email = '', answers = null, sentAt = Date.now() }) {
+  write(PENDING_KEY, { phone, email, answers, sentAt });
 }
 
 /** @returns {PendingSignup | null} */

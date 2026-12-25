@@ -223,8 +223,7 @@ fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
 
 /* Niveau: fire spørgsmål, eller træk selv i linjen */
 .pm-quiz { margin: 4px 0 12px; }
-.pm-quiz-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; color: var(--pm-text-mid); }
-.pm-quiz-top .pm-knap { margin: -8px -12px -8px 0; }
+.pm-quiz-top { font-size: 14px; font-weight: 700; color: var(--pm-text-mid); }
 .pm-quiz-streger { display: flex; gap: 6px; margin: 10px 0 16px; }
 .pm-quiz-streger i { flex: 1; height: 5px; border-radius: var(--pm-radius-pill); background: var(--pm-surface-muted); }
 .pm-quiz-streger .er-faerdig, .pm-quiz-streger .er-her { background: var(--pm-accent-solid); }

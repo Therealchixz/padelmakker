@@ -45,28 +45,6 @@ export function resolveOnboardingFieldIdFromMissing(missingLabels) {
   return ONBOARDING_MISSING_FIELD_IDS[missingLabels[0]] ?? null;
 }
 
-/** Scroll til onboarding-felt ud fra finish()-fejlbesked (step 3). */
-export function resolveOnboardingFieldIdFromErrorMessage(message) {
-  const msg = String(message || '').toLowerCase();
-  if (!msg) return null;
-  if (msg.includes('handelsbetingelser') || msg.includes('privatlivspolitik')) return 'onb-terms';
-  if (msg.includes('robot')) return 'onb-captcha';
-  if (msg.includes('telefonnummer')) return 'onb-phone';
-  if (msg.includes('region')) return 'onb-region';
-  if (msg.includes('by')) return 'onb-city';
-  if (msg.includes('adgangskode')) return 'onb-password';
-  if (msg.includes('e-mail') || msg.includes('email')) return 'onb-email';
-  if (msg.includes('navn')) return 'onb-first-name';
-  return null;
-}
-
-export function scrollOnboardingValidationError(message, missingLabels) {
-  const fieldId = resolveOnboardingFieldIdFromErrorMessage(message)
-    ?? resolveOnboardingFieldIdFromMissing(missingLabels);
-  if (fieldId) return scrollToFieldById(fieldId);
-  return undefined;
-}
-
 /** Ekstra input-styling når et felt har valideringsfejl (rød kant). */
 export function fieldValidationErrorStyle(hasError) {
   if (!hasError) return {};

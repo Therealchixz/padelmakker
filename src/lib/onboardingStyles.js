@@ -1,12 +1,9 @@
 /**
- * Delte inline-styles til onboarding/opret-flowet — matcher docs/redesign-full-app.html
- * (.field, .input, .btn-navy, .btn-ghost, .topbar, .chip, .inset-card, .step-dot m.fl.)
+ * Delte inline-styles til siderne omkring log ind (felter, knapper, overskrifter) og de runde valg (`chipStyle`).
+ * Oprettelsen har sin egen ramme: src/components/opret/ og src/styles/opret-profil.css.
  * Bruger theme-tokens fra platformTheme, så dark mode følger med.
  */
 import { font, displayFont, theme } from './platformTheme.js';
-
-/** Navy gradient-hero (mockup: linear-gradient(150deg, #0D2752, #1D4A9E)) */
-export const navyGradient = `linear-gradient(150deg, ${theme.navyDeep}, ${theme.navySoft})`;
 
 /** .input — felt-input (1.5px border, radius 10) */
 export const obInput = {
@@ -93,20 +90,6 @@ export const chipStyle = (active, extra = {}) => ({
   ...extra,
 });
 
-/** .inset-card — grå info-flade */
-export const insetCard = {
-  background: 'var(--pm-surface-muted)',
-  borderRadius: 'var(--pm-radius-sm)',
-  padding: '14px 16px',
-};
-
-/** Hvidt kort (mockup .card) */
-export const whiteCard = {
-  background: theme.surface,
-  borderRadius: 'var(--pm-radius-lg)',
-  border: `1px solid ${theme.border}`,
-};
-
 /** .circle-btn — rund tilbage-knap i topbar */
 export const circleBtn = {
   // 44x44: tilbage- og annuller-knapperne i oprettelsen er kun ikoner, og
@@ -124,40 +107,6 @@ export const circleBtn = {
   flex: 'none',
   padding: 0,
 };
-
-/** .topbar h1 — 19px/600/-0.3px (sidens eneste overskrift på øverste niveau) */
-export const topbarTitle = {
-  flex: 1,
-  fontSize: 20,
-  fontWeight: 700,
-  letterSpacing: '-0.02em',
-  color: theme.text,
-  margin: 0,
-  fontFamily: displayFont,
-};
-
-/** .ob-icon — rund ikon-cirkel øverst på bekræftelses-skærme */
-export const obIcon = {
-  width: 70,
-  height: 70,
-  borderRadius: '50%',
-  background: theme.surfaceAlt,
-  border: `1px solid ${theme.border}`,
-  color: theme.navy,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  margin: '18px auto 16px',
-};
-
-/** .step-dot — trin-indikator */
-export const stepDot = (on) => ({
-  flex: 1,
-  height: 5,
-  borderRadius: 99,
-  background: on ? 'var(--pm-accent-solid)' : theme.border,
-  transition: 'background 0.3s',
-});
 
 /** Centreret skærm-intro: overskrift 18px/600/-0.3px + undertekst */
 export const screenHeading = {

@@ -56,8 +56,7 @@ export function FaqPage() {
 
         <Q title="Hvordan opretter jeg en profil?">
           <p>
-            Du udfylder fire korte trin (dig, dit niveau, dit område og din profil) og bekræfter dit telefonnummer med en
-            SMS-kode. Så er du inde. Du kan også starte med <strong>Google</strong>, så slipper du for at vælge
+            Du svarer på fem korte spørgsmål, ét ad gangen, og skriver den kode, du får på SMS. Så er du inde. Du kan også starte med <strong>Google</strong>, så slipper du for at vælge
             en adgangskode. SMS-koden kræves stadig.
           </p>
         </Q>

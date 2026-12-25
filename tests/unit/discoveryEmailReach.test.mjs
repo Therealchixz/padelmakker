@@ -76,7 +76,7 @@ test('backfillen rammer kun dem der aldrig har taget stilling', () => {
 test('brugeren faar det at vide ved oprettelse', () => {
   // Slaar vi noget til som standard, skal det staa paa skaermen - ikke gemt i
   // en indstilling, man skal lede efter.
-  const src = readFileSync(join(root, 'src/pages/OnboardingPage.jsx'), 'utf8');
+  const src = readFileSync(join(root, 'src/components/opret/ProfilTrin.jsx'), 'utf8');
   assert.match(src, /Vi sender dig en mail/, 'teksten skal fortaelle, at vi sender mail');
   // Ugen blev til en dag 23. sep. Teksten skal foelge loftet, ikke omvendt:
   // gdprEfterlevelse.test.mjs kraever at de to tal er det samme.

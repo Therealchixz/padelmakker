@@ -3,11 +3,8 @@ import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { LEVEL_QUIZ, suggestLevelFromQuiz } from '../lib/levelQuiz.js';
 import '../styles/vindue.css';
 
-/**
- * "Ikke sikker? Svar på 4 hurtige spørgsmål" under niveau-kortene ved
- * oprettelse. Viser ét spørgsmål ad gangen og til sidst et forslag.
- */
-export function LevelQuiz({ onUse, onManual, onClose }) {
+/** "Hjælp mig med at vælge" ved oprettelsen: ét spørgsmål ad gangen og til sidst et forslag. */
+export function LevelQuiz({ onUse, onManual }) {
   const [answers, setAnswers] = useState({});
   const [index, setIndex] = useState(0);
   const suggestion = suggestLevelFromQuiz(answers);
@@ -20,11 +17,8 @@ export function LevelQuiz({ onUse, onManual, onClose }) {
   };
 
   return (
-    <div className="pm-spoerg pm-quiz" role="group" aria-label="Find dit niveau">
-      <div className="pm-quiz-top">
-        <span>{done ? 'Dit forslag' : `Spørgsmål ${index + 1} af ${LEVEL_QUIZ.length}`}</span>
-        <button type="button" className="pm-knap pm-knap--tekst pm-knap--lille" onClick={onClose}>Luk</button>
-      </div>
+    <div className="pm-spoerg pm-spoerg--vindue pm-quiz" role="group" aria-label="Find dit niveau">
+      <div className="pm-quiz-top">{done ? 'Dit forslag' : `Spørgsmål ${index + 1} af ${LEVEL_QUIZ.length}`}</div>
       <div className="pm-quiz-streger" aria-hidden>
         {LEVEL_QUIZ.map((question, i) => <i key={question.id} className={i < index || done ? 'er-faerdig' : i === index ? 'er-her' : undefined} />)}
       </div>

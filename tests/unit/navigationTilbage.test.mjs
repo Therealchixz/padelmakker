@@ -46,10 +46,8 @@ test('"vil du gå tilbage?" må ikke lytte i capture: så forsvandt det første 
 });
 
 test('trinnene i en formular er skridt, tilbage kan gå igennem', () => {
-  for (const f of ['src/pages/OnboardingPage.jsx', 'src/components/opret/OpretTrin.jsx']) {
-    assert.match(read(f), /useStepsOnBack\(/, f);
-  }
-  for (const f of ['src/components/kampe/CreateMatchForm.jsx', 'src/features/americano/CreateAmericanoTournamentForm.tsx', 'src/dashboard/CreateLeagueForm.jsx']) {
+  assert.match(read('src/components/opret/OpretTrin.jsx'), /useStepsOnBack\(/);
+  for (const f of ['src/pages/OnboardingPage.jsx', 'src/components/kampe/CreateMatchForm.jsx', 'src/features/americano/CreateAmericanoTournamentForm.tsx', 'src/dashboard/CreateLeagueForm.jsx']) {
     assert.match(read(f), /useOpretTrin\(/, f);
   }
 });

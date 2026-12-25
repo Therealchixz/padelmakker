@@ -3,6 +3,8 @@ import { LEGAL_INFO } from './legalInfo.js';
 /** Ældste fødselsår, databasen tager imod. */
 const MIN_BIRTH_YEAR = 1920;
 
+export const MONTH_NAMES = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
+
 /**
  * Tjek en fødselsdato, før den sendes til databasen.
  *

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { signupSteps } from '../../src/lib/signupSteps.js';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const read = (rel) => readFileSync(join(dir, rel), 'utf8');
@@ -39,12 +40,11 @@ test('Sprint B: BanerTab uses abort + cache TTL', () => {
 
 test('Sprint B: signup copy is honest about funnel', () => {
   const onboarding = read('../../src/pages/OnboardingPage.jsx');
-  // Efter profilen kommer en SMS-kode, og så er man inde (e-mail bekræftes senere) — det skal stå på første skærm.
-  assert.match(onboarding, /Fire korte trin og en SMS-kode/);
-  assert.doesNotMatch(onboarding, /under 2 minutter/);
+  // Efter profilen kommer en SMS-kode, og så er man inde (e-mail bekræftes senere). Det skal stå på første skærm.
   // Antallet i teksten skal passe med trin-stregerne (QA 14. okt. 2026: der stod "Tre trin" over fire streger).
-  const stepCount = onboarding.match(/const stepTitles = \[([^\]]*)\]/)[1].split(',').length;
-  assert.equal(stepCount, 4);
-  assert.match(onboarding, /Fire korte trin/);
-  assert.doesNotMatch(onboarding, /Tre trin/);
+  assert.equal(signupSteps().length, 5);
+  assert.match(onboarding, /'Fem korte spørgsmål og en SMS-kode\.'/);
+  assert.equal(signupSteps({ phoneExempt: true }).length, 4);
+  assert.match(onboarding, /phoneExempt \? 'Fire korte spørgsmål, så er du inde\.'/);
+  assert.doesNotMatch(onboarding, /under 2 minutter/);
 });
