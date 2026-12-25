@@ -119,8 +119,10 @@ test('kun de vigtigste ting giver mail', () => {
   assert.match(valg, /'Europe\/Copenhagen'\) BETWEEN 8 AND 21/, 'invitationer og beskeder venter til om morgenen');
   assert.match(valg, /REVOKE ALL ON FUNCTION public\.get_due_match_emails\(\) FROM PUBLIC, anon, authenticated;/);
   assert.match(mailMigration, /REVOKE ALL ON public\.first_message_emails FROM PUBLIC, anon, authenticated;/);
-  const fn = read('supabase/functions/send-match-emails/index.ts');
-  assert.ok(fn.indexOf('setMailed(admin, row.user_id, mail, true)') < fn.indexOf('api.resend.com'), 'markeres før afsendelsen, så samme mail ikke kan gentages');
+  // Den almindelige kørsel. Prøvemailen står før den og rører ingen notifikationer.
+  const fn = read('supabase/functions/send-match-emails/index.ts').split('admin.rpc("get_due_match_emails")')[1];
+  const [maerket, sendt] = [fn.indexOf('setMailed(admin, row.user_id, mail, true)'), fn.indexOf('api.resend.com')];
+  assert.ok(maerket > 0 && maerket < sendt, 'markeres før afsendelsen, så samme mail ikke kan gentages');
   // Påmindelsen dagen før skal kunne kendes på teksten.
   const rem = read('supabase/functions/send-reminders/index.ts');
   assert.match(rem, /title: "Kamp i morgen/);

@@ -10,7 +10,10 @@
 // mail pr. person, og først når personen ikke selv er inde i appen.
 //
 // Auth: x-cron-secret (samme som send-reminders / app_config.reminder_cron_secret).
-// Body (valgfri): { "dryRun": true } returnerer hvad der VILLE blive sendt.
+// Body (valgfri):
+//   { "dryRun": true }   returnerer hvad der VILLE blive sendt
+//   { "testTo": "x@y.dk", "testMail": "forslag" | "anmodning" }
+//                        én prøve til den adresse (opdigtet kamp); rører ikke de rigtige modtagere
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
@@ -22,6 +25,7 @@ import {
   type MatchMailItem,
   type MatchMailProposal,
 } from "./content.ts";
+import { TEST_MAILS, type TestMail, testMailInput } from "./sample.ts";
 
 const CVR = "46403193";
 // Lidt under cron-intervallet: to kørsler oven i hinanden kan ikke sende samme mail.
@@ -91,11 +95,37 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
-  let dryRun = false;
+  let body: Record<string, unknown> = {};
   try {
-    dryRun = (await req.json())?.dryRun === true;
+    body = (await req.json()) || {};
   } catch {
     /* ingen krop → almindelig kørsel */
+  }
+  const dryRun = body.dryRun === true;
+  const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
+  const fromEmail =
+    Deno.env.get("DISCOVERY_FROM_EMAIL") ||
+    Deno.env.get("FEEDBACK_FROM_EMAIL") ||
+    "PadelMakker <kontakt@padelmakker.dk>";
+
+  // En prøve ender altid her, også når noget er skrevet forkert: den må ikke blive til en rigtig kørsel.
+  if ("testTo" in body || "testMail" in body) {
+    const to = String(body.testTo || "").trim();
+    const kind = body.testMail as TestMail;
+    if (!/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(to) || !TEST_MAILS.includes(kind)) {
+      return jsonResponse({ error: "testTo eller testMail er forkert" }, 400);
+    }
+    const key = Deno.env.get("RESEND_API_KEY");
+    if (!key) return jsonResponse({ error: "RESEND_API_KEY mangler" }, 500);
+    const mail = buildMatchMail(testMailInput(kind), { siteUrl, unsubLink: `${siteUrl}/afmeld`, cvr: CVR });
+    if (!mail) return jsonResponse({ error: "Prøven er tom" }, 500);
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: fromEmail, to: [to], subject: `[PRØVE] ${mail.subject}`, text: mail.text, html: mail.html }),
+    }).catch((err) => new Response(String(err), { status: 503 }));
+    if (!res.ok) console.error("send-match-emails prøve:", res.status, (await res.text()).slice(0, 280));
+    return jsonResponse({ ok: res.ok, test: kind, status: res.status });
   }
 
   const { data, error } = await admin.rpc("get_due_match_emails");
@@ -124,11 +154,6 @@ Deno.serve(async (req: Request) => {
 
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   if (!resendApiKey) return jsonResponse({ error: "RESEND_API_KEY mangler" }, 500);
-  const fromEmail =
-    Deno.env.get("DISCOVERY_FROM_EMAIL") ||
-    Deno.env.get("FEEDBACK_FROM_EMAIL") ||
-    "PadelMakker <kontakt@padelmakker.dk>";
-  const siteUrl = String(Deno.env.get("SITE_URL") || "https://www.padelmakker.dk").replace(/\/+$/, "");
   const unsubBase = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe`;
 
   let sent = 0;
