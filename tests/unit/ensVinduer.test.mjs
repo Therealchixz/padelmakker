@@ -36,17 +36,12 @@ test('bylisten fylder i vinduet, så "Gem" ikke bliver dækket', async () => {
   assert.match(await src('src/components/CityRequiredModal.jsx'), /<CityPlaceSearchField[\s\S]*?\binline\b/);
 });
 
-test('Seneste aktivitet åbner den rigtige side og ikke et gammelt vindue', async () => {
+test('Nyt fra banen åbner den rigtige side og ikke et gammelt vindue', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
-  assert.match(s, /run: \(\) => openMatchInKampe\(row\.match_id\)/);
-  assert.match(s, /run: \(\) => openMatchInKampe\(row\.matchId\)/);
-  assert.equal(s.split('run: () => openAmericanoInKampe(row.tournamentId)').length - 1, 2);
-  assert.equal(s.split('run: () => openLigaInKampe(row.leagueId)').length - 1, 2);
+  assert.match(s, /kind === 'match'\) openMatchInKampe\(target\.id\)/);
+  assert.match(s, /kind === 'americano'\) openAmericanoInKampe\(target\.id\)/);
+  assert.match(s, /kind === 'liga'\) openLigaInKampe\(target\.id\)/);
   assert.doesNotMatch(s, /<AppModal/);
-});
-
-test('ELO-tallet ved en vundet turnering vises kun, når det findes', async () => {
-  assert.match(await src('src/dashboard/HomeTab.jsx'), /row\.winnerEloChange != null && Number\.isFinite/);
 });
 
 test('delte kampe og turneringer har samme top og bund som resten af siden', async () => {

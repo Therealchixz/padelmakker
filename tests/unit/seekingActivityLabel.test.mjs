@@ -46,10 +46,3 @@ test('makker-detaljer: ét niveau-felt, kun interval (ikke Samme niveau)', () =>
   assert.match(ttlSrc, /Intention/);
   assert.match(ttlSrc, /Tidsrum/);
 });
-
-test('aktivitetsfeed: én række pr. kanal', () => {
-  assert.match(ttlSrc, /expandProfilesToSeekingFeedRows/);
-  assert.match(ttlSrc, /seekingChannel: 'kamp'/);
-  assert.match(ttlSrc, /seekingChannel: 'makker'/);
-  assert.match(src, /seekingActivityLabelForRow/);
-});

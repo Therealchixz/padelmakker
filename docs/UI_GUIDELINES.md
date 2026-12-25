@@ -59,7 +59,7 @@ Presets: `sm` (380px), `md` (520px), `lg` (640px).
 | Niveau | Størrelse | Brug |
 |--------|-----------|------|
 | Sidetitel | `heading('clamp(20px,4.5vw,24px)')` | Faner |
-| Sektionsoverskrift | `<h2 className="pm-home-h">` (sætning, ikke versaler; se DESIGN.md) | «Seneste aktivitet» |
+| Sektionsoverskrift | `<h2 className="pm-home-h">` (sætning, ikke versaler; se DESIGN.md) | «Nyt fra banen» |
 | Brødtekst | 13–14px | `theme.textMid` |
 | Caption | 11–12px | `theme.textLight` |
 

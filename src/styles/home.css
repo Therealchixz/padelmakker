@@ -1,5 +1,5 @@
 /* ── Hjem (redesign v4) ──
-   Raekkefoelge: invitationer, dine kommende, aabne kampe paa dit niveau, genveje, aktivitet. */
+   Raekkefoelge: invitationer, dine kommende, aabne kampe paa dit niveau, spillere, tal, nyt fra banen. */
 
 .pm-home-h {
   margin: 0;
@@ -245,50 +245,124 @@
   white-space: nowrap;
 }
 
-/* Aktiviteten: en liste med streger i stedet for en stak kort */
-.pm-home-feed-list {
+/* ── "Søger makker": små kort, man bladrer i til siden (ejeren 25. dec. 2026, forslag "B") ── */
+.pm-soeger {
   display: flex;
-  flex-direction: column;
-  border-top: 1.5px solid var(--pm-text);
+  gap: 10px;
+  /* Fylder ud til skærmkanten, så det sidste kort ikke ser klippet ud. */
+  --pm-side: clamp(12px, 3vw, 16px);
+  margin: 0 calc(-1 * var(--pm-side)) -8px;
+  padding: 0 var(--pm-side) 8px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--pm-side);
+  overscroll-behavior-x: contain;
 }
-
-/* Hele raekken kan trykkes: knappen (44x44, pil eller taleboble) strakt over raekken med ::after.
-   Ingen sorte knapper i feedet; lerknapperne er det eneste, der staar frem. */
-.pm-home-feed-row { position: relative; background: transparent; }
-.pm-home-feed-row.is-tappable { cursor: pointer; transition: background-color 160ms ease; }
-.pm-home-feed-row.is-tappable:active { background: var(--pm-surface-alt); }
-.pm-home-feed-name { position: relative; z-index: 1; }
-.pm-home-feed-open {
-  display: inline-flex;
+.pm-soeger::-webkit-scrollbar { display: none; }
+.pm-soeger > li {
+  position: relative;
+  display: flex;
+  flex: 0 0 136px;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 14px 10px 10px;
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow);
+  scroll-snap-align: start;
+  transition: transform 120ms ease-out;
+}
+.pm-soeger > li:has(> .pm-soeger-open:active) { transform: scale(0.98); }
+.pm-soeger-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 44px;
-  height: 44px;
-  margin-right: 0;
-  padding: 0 6px 0 0;
+  min-width: 0;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--pm-text-light);
+  color: var(--pm-text);
+  font: inherit;
+  text-align: center;
   cursor: pointer;
-  flex-shrink: 0;
 }
-.pm-home-feed-open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+/* Hele kortet åbner profilen; "Skriv" ligger ovenpå. */
+.pm-soeger-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.pm-soeger-open:focus-visible { outline: none; }
+.pm-soeger > li:has(> .pm-soeger-open:focus-visible) { outline: 2px solid var(--pm-accent); outline-offset: -2px; }
+.pm-soeger-open b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-.pm-home-feed-open:focus-visible { outline: none; }
-.pm-home-feed-open:focus-visible::after {
-  outline: 2px solid var(--pm-accent);
-  outline-offset: -2px;
-  border-radius: 6px;
+.pm-soeger-open small { margin: 1px 0 10px; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-soeger .pm-prow-btn { position: relative; z-index: 1; min-height: 40px; padding: 0 12px; }
+.pm-soeger .pm-avatar-circle,
+.pm-nyt-ansigt .pm-avatar-circle,
+.pm-nyt-par .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
+:is(.pm-soeger, .pm-nyt-ansigt, .pm-nyt-par) .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] :is(.pm-soeger, .pm-nyt-ansigt, .pm-nyt-par) .pm-avatar-circle { background: var(--pm-accent-solid); }
+
+/* ── "Nyt fra banen": ét hvidt kort, samme linjer som notifikationerne ── */
+.pm-nyt-kort { overflow: hidden; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-nyt-kort > ul { margin: 0; padding: 0; list-style: none; }
+.pm-nyt-kort li + li > .pm-nyt-linje::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--pm-border); }
+.pm-nyt-linje {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.pm-nyt-linje:active { background: var(--pm-surface-muted); }
+.pm-nyt-linje:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+.pm-nyt-linje > svg { color: var(--pm-text-light); }
+.pm-nyt-ikon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pm-surface-muted); color: var(--pm-text-mid); }
+.pm-nyt-par { position: relative; width: 44px; height: 44px; }
+.pm-nyt-par > .pm-avatar-circle { position: absolute; top: 0; left: 0; box-shadow: 0 0 0 2px var(--pm-surface); }
+.pm-nyt-par > .pm-avatar-circle + .pm-avatar-circle { top: 16px; left: 16px; }
+.pm-nyt-tekst { display: block; min-width: 0; }
+.pm-nyt-tekst > span { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-wrap: pretty; }
+.pm-nyt-tekst > span b { font-weight: 700; }
+.pm-nyt-tekst > small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); text-wrap: pretty; }
+.pm-nyt-flere { display: flex; justify-content: center; gap: 20px; margin: 0 14px; border-top: 1px solid var(--pm-border); }
+.pm-nyt-flere > button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--pm-accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pm-nyt-flere > button:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -4px; border-radius: var(--pm-radius-pill); }
+/* Uden "Se alle" i overskriften: samme luft som de andre felter. */
+.pm-home-section-head--ro { min-height: 44px; }
+
+@media (min-width: 1024px) {
+  /* Computer: én række uden at rulle til siden. Fire kort, tre i den smalle kolonne. */
+  .pm-soeger { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .pm-soeger > li:nth-child(n + 5),
+  .pm-home-col--side .pm-soeger > li:nth-child(n + 4) { display: none; }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pm-home-up:hover { border-color: var(--pm-text-light); }
   .pm-home-open-row:hover { background: var(--pm-surface-alt); }
-  .pm-home-feed-row.is-tappable:hover { background: var(--pm-surface-alt); }
-  .pm-home-feed-row.is-tappable:hover .pm-home-feed-open { color: var(--pm-text); }
+  .pm-nyt-linje:hover { background: var(--pm-surface-alt); }
   .pm-home-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 
@@ -296,7 +370,8 @@
   .pm-home-up,
   .pm-home-invite-primary,
   .pm-home-invite-secondary,
-  .pm-home-feed-row { transition: none; }
+  .pm-soeger > li,
+  .pm-nyt-linje { transition: none; }
 }
 
 /* ── H-designet: naeste kamp som moerkt kort, og tal-striben ── */

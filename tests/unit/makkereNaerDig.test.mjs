@@ -83,10 +83,9 @@ test('forslag til den første besked bruger fornavnet og sendes ikke af sig selv
   assert.match(await src('src/dashboard/BeskedTab.jsx'), /onClick=\{\(\) => handleInputChange\(text\)\}/);
 });
 
-test('Hjem venter, til delene er klar, og gentager ikke de åbne kampe i aktiviteten', async () => {
+test('Hjem venter, til delene er klar', async () => {
   const s = await src('src/dashboard/HomeTab.jsx');
   assert.match(s, /if \(!homeReady && !feedLoading && !upcomingLoading\) setHomeReady\(true\);/);
-  assert.match(s, /!\(r\.type === 'open_match' && shown\.has\(String\(r\.matchId\)\)\)/);
   assert.match(s, /const homeUpcoming = nothingPlanned \|\| upcomingFailed \? null :/);
 });
 

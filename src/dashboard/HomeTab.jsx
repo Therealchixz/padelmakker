@@ -5,29 +5,30 @@ import { theme } from '../lib/platformTheme';
 import { resolveDisplayName } from '../lib/platformUtils';
 import { supabase } from '../lib/supabase';
 import { fetchCourtsCached } from '../lib/courtsCache';
-import { Swords, CalendarPlus, ChevronRight, TrendingUp, TrendingDown, Trophy, Zap, MessageCircle, UserPlus } from 'lucide-react';
+import { ChevronRight, UserPlus } from 'lucide-react';
 import '../styles/home.css';
 
 import { AvatarCircle } from '../components/AvatarCircle';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { HomeGhost, HOME_MAKKERE_HEIGHT } from '../components/HomeGhost';
+import { HomeNyt } from '../components/HomeNyt';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { HOME_FEED_CACHE_TTL_MS } from '../lib/platformConstants';
 import { preloadable } from '../lib/preloadable';
 import { useScreenState } from '../lib/screenCache';
-import { formatPlaytomicLevel, formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
+import { formatMatchLevelRangeLabel, profilePlaytomicLevel, eloRangeToLevelRange } from '../lib/padelLevelUtils';
 import { parseMatchLevelRange } from '../lib/matchLevelRange';
-import { matchTimeLabel, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
+import { dayAndTimeDa, relativeDayLabelDa, copenhagenTodayYmd } from '../lib/matchDisplayUtils';
+import { isNyt } from '../lib/homeNyt';
 import { matchPlayerActions } from '../lib/matchLifecycle';
 import { otherRegionLabel, regionDisplayLabel, APP_REGIONS } from '../lib/appRegions';
-import { getTournamentFormatLabel, resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
-import { seekingActivityLabelForRow } from '../lib/seekingActivityLabel';
+import { resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { createNotification } from '../lib/notifications';
 import { joinAnswerNotice } from '../lib/matchJoinNotice';
 import { playerChatSearch, playerChatState } from '../lib/playerChat';
 import { PushNudge } from '../components/PushNudge';
-import { SEEK_FEED_QUERY_TTL_MS, expandProfilesToSeekingFeedRows } from '../lib/seekingFeedTtl';
 import { ActiveSeekingOnboardingPrompt } from '../components/ActiveSeekingOnboardingPrompt';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
 import { LevelCheckCard } from '../components/LevelCheckCard';
@@ -51,24 +52,9 @@ import { ErrorState } from '../components/ScreenState';
 const HomeFreeCourtsLazy = preloadable(() => import('../components/HomeFreeCourts'), (m) => m.default);
 const HomeMakkereLazy = preloadable(() => import('../components/HomeMakkere'), (m) => m.default);
 
-/** Holder pladsen, til Hjem ved, hvad der skal stå. Før kom delene én ad gangen, og siden hoppede. */
-function HomeGhost({ blocks }) {
-  return blocks.map((height, i) => (
-    <div key={i} className="pm-home-ghost" aria-hidden="true">
-      <span className="pm-home-ghost-title" />
-      <span className="pm-home-ghost-card" style={{ height }} />
-    </div>
-  ));
-}
-
 const HOME_FEED_CACHE_BY_USER = new Map();
 
-/** Sted for turnering/kamp: bane-navn, ellers opretterens region. */
-function activityLocationLabel(courtName, creatorArea) {
-  return openMatchLocationChipLabel(courtName, creatorArea);
-}
-
-/** Chip-tekst for sted: bane-navn, eller opretterens region når bane ikke er valgt. */
+/** Sted for kampen eller turneringen: bane-navn, eller opretterens region når bane ikke er valgt. */
 function openMatchLocationChipLabel(court, creatorArea) {
   const c = String(court || '').trim();
   const unset =
@@ -77,28 +63,6 @@ function openMatchLocationChipLabel(court, creatorArea) {
   const area = String(creatorArea || '').trim();
   if (!area) return null;
   return regionDisplayLabel(area) || area;
-}
-
-/** "I dag kl. 19:30", "I morgen kl. 10:00", "Onsdag kl. 10:00" eller "Ons. 25. nov. kl. 10:00" til kortet "Din næste kamp". */
-function homeNextWhen(dateStr, timeStr) {
-  if (!dateStr) return '';
-  const d = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return '';
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  const diff = Math.round((d - today) / 86400000);
-  let day;
-  if (diff === 0) day = 'I dag';
-  else if (diff === 1) day = 'I morgen';
-  else if (diff > 1 && diff < 7) {
-    const w = d.toLocaleDateString('da-DK', { weekday: 'long' });
-    day = w.charAt(0).toUpperCase() + w.slice(1);
-  } else {
-    const w = d.toLocaleDateString('da-DK', { weekday: 'short', day: 'numeric', month: 'short' });
-    day = w.charAt(0).toUpperCase() + w.slice(1);
-  }
-  const t = String(timeStr || '').slice(0, 5);
-  return /^\d{2}:\d{2}$/.test(t) ? `${day} kl. ${t}` : day;
 }
 
 function homeDayMonBadge(ymd) {
@@ -167,7 +131,7 @@ async function fetchHomeUpcomingItems(userId) {
     const statusBg = m.status === 'in_progress' ? theme.surfaceMuted : m.status === 'full' ? theme.surfaceMuted : theme.greenBg;
     const players = (m.current_players != null && m.max_players != null) ? `${m.current_players}/${m.max_players} spillere` : '';
     items.push({
-      key: `m-${m.id}`, kind: 'match', when: homeNextWhen(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${m.date} ${m.time || ''}`,
+      key: `m-${m.id}`, kind: 'match', when: dayAndTimeDa(m.date, m.time), tone: statusTone, bg: statusBg, badge: homeDayMonBadge(m.date), sortKey: `${m.date} ${m.time || ''}`,
       title: <strong style={{ fontWeight: 700 }}>{m.court_name || 'Padelkamp'}</strong>, titleText: m.court_name || 'Padelkamp', tag: '2v2',
       statusLabel,
       subtitle: [m.time ? `Kl. ${m.time}` : null, players].filter(Boolean).join(' · '),
@@ -184,7 +148,7 @@ async function fetchHomeUpcomingItems(userId) {
     // Har opretteren sat dig på, skal du selv svare først.
     const statusLabel = t.status === 'playing' ? 'I gang' : r.accepted === false ? 'Er du med?' : 'Tilmeldt';
     items.push({
-      key: `am-${t.id}`, kind: 'americano', when: homeNextWhen(t.tournament_date, t.time_slot), tone: theme.warm, bg: theme.warmBg, badge: homeDayMonBadge(t.tournament_date), sortKey: `${t.tournament_date} ${t.time_slot || ''}`,
+      key: `am-${t.id}`, kind: 'americano', when: dayAndTimeDa(t.tournament_date, t.time_slot), tone: theme.warm, bg: theme.warmBg, badge: homeDayMonBadge(t.tournament_date), sortKey: `${t.tournament_date} ${t.time_slot || ''}`,
       title: <strong style={{ fontWeight: 700 }}>{t.name || fmt}</strong>, titleText: t.name || fmt, tag: fmt,
       statusLabel,
       subtitle: t.time_slot ? `Kl. ${t.time_slot}` : 'Planlagt',
@@ -470,7 +434,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const [openMatchFeed, setOpenMatchFeed] = useState(cachedHome?.openMatchFeed || []);
   const [americanoRegFeed, setAmericanoRegFeed] = useState(cachedHome?.americanoRegFeed || []);
   const [milestoneFeed, setMilestoneFeed] = useState(cachedHome?.milestoneFeed || []);
-  const [seekingFeed, setSeekingFeed] = useState(cachedHome?.seekingFeed || []);
   const [leagueNewFeed, setLeagueNewFeed] = useState(cachedHome?.leagueNewFeed || []);
   const [feedLoading, setFeedLoading] = useState(!cachedHome);
   const [feedLoadError, setFeedLoadError] = useState(false);
@@ -481,11 +444,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   const openAmericanoInKampe = (id) => setTab('kampe', { search: `format=americano&focus=${encodeURIComponent(String(id))}` });
   const openLigaInKampe = (id) => setTab('kampe', { search: `format=liga&focus=${encodeURIComponent(String(id))}` });
 
-  // Tre ad gangen, så Hjem ikke bliver en lang liste (ejeren 16. dec. 2026; før 10, så 5).
-  const FEED_INITIAL_COUNT = 3;
-  const FEED_PAGE_SIZE = 5;
-  // Aktiviteten viser alle typer; filter-knapperne er fjernet (ejeren 16. dec. 2026).
-  const [visibleFeedCount, setVisibleFeedCount] = useState(FEED_INITIAL_COUNT);
   const [homeReady, setHomeReady] = useState(Boolean(cachedHome));
   if (!homeReady && !feedLoading && !upcomingLoading) setHomeReady(true);
 
@@ -497,7 +455,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     setOpenMatchFeed(payload.openMatchFeed || []);
     setAmericanoRegFeed(payload.americanoRegFeed || []);
     setMilestoneFeed(payload.milestoneFeed || []);
-    setSeekingFeed(payload.seekingFeed || []);
     setLeagueNewFeed(payload.leagueNewFeed || []);
     if (Array.isArray(payload.upcomingItems)) {
       setUpcomingItems(payload.upcomingItems);
@@ -539,13 +496,12 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     });
     try {
       const today = copenhagenTodayYmd();
-      const sinceSeeking = new Date(Date.now() - SEEK_FEED_QUERY_TTL_MS).toISOString();
       const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
       // Round 1: alle primære queries i parallel
       const [
         eloRes, completedAmRes, completedLigaRes,
-        openMatchRes, regAmRes, seekingRes, newLigaRes,
+        openMatchRes, regAmRes, newLigaRes,
       ] = await Promise.allSettled([
         supabase.from('elo_history')
           .select('user_id, result, change, old_rating, new_rating, date, created_at, match_id, profiles(full_name, name, avatar)')
@@ -564,17 +520,14 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           .gte('date', today).order('created_at', { ascending: false }).limit(5),
         supabase.from('americano_tournaments')
           .select('id, name, tournament_date, time_slot, player_slots, court_id, court_name, creator_id, created_at, format').eq('status', 'registration').not('is_public', 'is', false)
+          .gte('tournament_date', today)
           .order('created_at', { ascending: false }).limit(5),
-        supabase.from('profiles')
-          .select('id, full_name, name, avatar, level, area, intent_now, seeking_match_at, match_search_prefs, makker_search_prefs')
-          .eq('seeking_match', true).gt('seeking_match_at', sinceSeeking)
-          .order('seeking_match_at', { ascending: false, nullsFirst: false }).limit(5),
         supabase.from('leagues')
           .select('id, name, status, created_at').in('status', ['registration', 'active'])
           .order('created_at', { ascending: false }).limit(5),
       ]);
       const round1Results = {
-        eloRes, completedAmRes, completedLigaRes, openMatchRes, regAmRes, seekingRes, newLigaRes,
+        eloRes, completedAmRes, completedLigaRes, openMatchRes, regAmRes, newLigaRes,
       };
       // Databasen svarer med { error } i stedet for at kaste, så begge dele tæller som fejl.
       const failed = Object.entries(round1Results)
@@ -590,7 +543,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const completedLg = completedLigaRes.value?.data || [];
       const openMatches = openMatchRes.value?.data     || [];
       const regAm       = regAmRes.value?.data         || [];
-      const seeking     = seekingRes.value?.data       || [];
       const newLiga     = newLigaRes.value?.data       || [];
 
       const matchIds       = [...new Set(eloFull.filter(r => r.match_id).map(r => r.match_id))];
@@ -725,7 +677,9 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           type: 'open_match',
           matchId: m.id,
           creatorName: p.full_name || p.name || 'En spiller',
+          creatorAvatar: p.avatar || null,
           creatorArea: p.area || '',
+          place: openMatchLocationChipLabel(court, p.area),
           creatorId: m.creator_id,
           date: m.date,
           time: m.time,
@@ -748,7 +702,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       const americanoRegFeed_ = regAm.map(t => {
         const creatorArea = pMap[t.creator_id]?.area || '';
         const courtName = resolveAmericanoCourtName(t.court_id, courtsForAm, t.court_name);
-        const location = activityLocationLabel(courtName, creatorArea);
+        const location = openMatchLocationChipLabel(courtName, creatorArea);
         return {
           type: 'americano_registration',
           format: t.format || 'americano',
@@ -778,9 +732,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         if (milestoneItems.length >= 3) break;
       }
 
-      // Søger kamp/makker — én feed-række pr. aktiv kanal
-      const seekingFeed_ = expandProfilesToSeekingFeedRows(seeking, { excludeUserId: user?.id }).slice(0, 6);
-
       // Nye/aktive ligaer
       const lgTeamCounts = {};
       (newLgTeamsRes.value?.data || []).forEach(t => { lgTeamCounts[t.league_id] = (lgTeamCounts[t.league_id] || 0) + 1; });
@@ -797,7 +748,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         openMatchFeed: openMatchFeed_,
         americanoRegFeed: americanoRegFeed_,
         milestoneFeed: milestoneItems,
-        seekingFeed: seekingFeed_,
         leagueNewFeed: leagueNewFeed_,
         upcomingItems: upcomingItems_ ?? HOME_FEED_CACHE_BY_USER.get(String(user.id))?.payload?.upcomingItems ?? null,
       };
@@ -892,176 +842,10 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
     };
   }, [user?.id, fetchFeed, feedRealtimeVersion]);
 
-  const formatTimeAgo = (iso) => {
-    if (!iso) return "";
-    const dt = DateTime.fromISO(iso).setLocale("da");
-    if (!dt.isValid) return "";
-    
-    // Hvis det er over en uge siden, vis bare datoen
-    if (Math.abs(dt.diffNow('days').days) > 7) {
-      return dt.toFormat('d. MMM');
-    }
-    
-    const rel = dt.toRelative();
-    // Gør første bogstav stort hvis nødvendigt
-    return rel ? rel.charAt(0).toUpperCase() + rel.slice(1) : "";
-  };
-
-
-  // Redesign v4: aktiviteten er en rolig liste med streger, ikke en stak kort.
-  const activityRowBaseStyle = {
-    display: "flex",
-    alignItems: "center",
-    gap: "11px",
-    borderRadius: 0,
-    padding: "12px 2px",
-    border: "none",
-    borderBottom: "1px solid " + theme.border,
-    boxShadow: "none",
-    // Baggrund styres af .pm-home-feed-row (hover/tryk).
-  };
-
-
-  const activityBodyStyle = {
-    flex: 1,
-    minWidth: 0,
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    gap: "2px",
-  };
-
-  const activityMetaRowStyle = {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    minWidth: 0,
-  };
-
-  const activityMetaTextStyle = {
-    fontSize: "13px",
-    color: theme.textMid,
-    fontWeight: 600,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    lineHeight: 1.25,
-  };
-
-  const activityTitleStyle = {
-    fontSize: "13px",
-    fontWeight: 600,
-    color: theme.text,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    lineHeight: 1.3,
-  };
-
-  const activitySubtitleStyle = {
-    fontSize: "13px",
-    color: theme.textMid,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    lineHeight: 1.35,
-  };
-
-  const activityTypeTagStyle = (tone) => ({
-    display: "inline-flex",
-    alignItems: "center",
-    padding: "2px 8px",
-    borderRadius: "999px",
-    border: "1px solid " + tone + "44",
-    background: theme.surfaceAlt,
-    color: tone,
-    fontSize: "12px",
-    lineHeight: 1.34,
-    fontWeight: 700,
-    letterSpacing: 0,
-
-    flexShrink: 0,
-  });
-
-  const activityLeadingSlotStyle = {
-    width: "34px",
-    minWidth: "34px",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    flexShrink: 0,
-  };
-
-  const activityRightRailStyle = {
-    display: "flex",
-    gap: "2px",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    flexShrink: 0,
-  };
-
-  const activityStatPillStyle = (tone) => ({
-    fontSize: "12px",
-    lineHeight: 1.34,
-    fontWeight: 700,
-    padding: "5px 8px",
-    borderRadius: "999px",
-    border: "1px solid " + tone + "44",
-    color: tone,
-    background: theme.surfaceAlt,
-    whiteSpace: "nowrap",
-  });
-
-  const renderActivityRowCard = ({
-    key,
-    tone,
-    leading,
-    tag,
-    meta,
-    title,
-    subtitle,
-    open,
-    stat,
-  }) => (
-    // Hele raekken kan trykkes (knappens ::after daekker raekken), saa kun lerknapperne staar frem.
-    // Navne inde i raekken ligger ovenpaa og aabner stadig spillerens profil.
-    <div key={key} className={open ? 'pm-home-feed-row is-tappable' : 'pm-home-feed-row'} style={activityRowBaseStyle}>
-      <div style={activityLeadingSlotStyle}>{leading}</div>
-      <div style={activityBodyStyle}>
-        {(tag || meta) ? (
-          <div style={activityMetaRowStyle}>
-            {tag ? <span style={activityTypeTagStyle(tone || theme.textMid)}>{tag}</span> : null}
-            {meta ? <span style={activityMetaTextStyle}>{meta}</span> : null}
-          </div>
-        ) : null}
-        <div style={activityTitleStyle}>{title}</div>
-        {subtitle ? <div style={activitySubtitleStyle}>{subtitle}</div> : null}
-      </div>
-      <div style={activityRightRailStyle}>
-        {stat || null}
-        {open ? (
-          <button type="button" className="pm-home-feed-open" aria-label={open.label} onClick={open.run}>
-            {open.icon === 'message' ? <MessageCircle size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-
-  const activityGroupLabel = useCallback((iso) => {
-    if (!iso) return "Tidligere";
-    const dt = DateTime.fromISO(iso);
-    if (!dt.isValid) return "Tidligere";
-    const now = DateTime.now();
-    if (dt.hasSame(now, "day")) return "I dag";
-    if (dt.plus({ days: 1 }).hasSame(now, "day")) return "I går";
-    return dt.setLocale("da").toFormat("d. MMM");
-  }, []);
-
   const allFeedRows = useMemo(
-    () => [...feed, ...americanoFeed, ...ligaFeed, ...openMatchFeed, ...americanoRegFeed, ...milestoneFeed, ...seekingFeed, ...leagueNewFeed]
+    () => [...feed, ...americanoFeed, ...ligaFeed, ...openMatchFeed, ...americanoRegFeed, ...milestoneFeed, ...leagueNewFeed]
       .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()),
-    [feed, americanoFeed, ligaFeed, openMatchFeed, americanoRegFeed, milestoneFeed, seekingFeed, leagueNewFeed]
+    [feed, americanoFeed, ligaFeed, openMatchFeed, americanoRegFeed, milestoneFeed, leagueNewFeed]
   );
 
   // Aabne 2v2-kampe, hvor du kan vaere med: ikke dine egne, ikke fyldt, og dit niveau passer.
@@ -1091,34 +875,18 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       .slice(0, 3);
   }, [openMatchFeed, user]);
 
-  // En kamp, der allerede står under "Åbne kampe på dit niveau", gentages ikke i aktiviteten.
-  const filteredFeedRows = useMemo(() => {
-    const shown = new Set(homeOpenMatches.map((m) => String(m.matchId)));
-    return allFeedRows.filter((r) => !(r.type === 'open_match' && shown.has(String(r.matchId))));
-  }, [allFeedRows, homeOpenMatches]);
+  // En kamp, der allerede står under "Åbne kampe på dit niveau", gentages ikke i "Nyt fra banen".
+  const nytRows = useMemo(() => {
+    const shownMatchIds = new Set(homeOpenMatches.map((m) => String(m.matchId)));
+    return allFeedRows.filter((r) => isNyt(r, { userId: user?.id, shownMatchIds }));
+  }, [allFeedRows, homeOpenMatches, user?.id]);
 
-  const feedRows = useMemo(
-    () => filteredFeedRows.slice(0, visibleFeedCount),
-    [filteredFeedRows, visibleFeedCount]
-  );
-
-  const canShowMore = filteredFeedRows.length > feedRows.length;
-  const canShowLess = feedRows.length > FEED_INITIAL_COUNT;
-
-  const feedRenderItems = useMemo(
-    () => feedRows.flatMap((row, index) => {
-      const label = activityGroupLabel(row.created_at);
-      const prevLabel = index > 0 ? activityGroupLabel(feedRows[index - 1].created_at) : null;
-      const showLabel = index > 0 && label !== prevLabel;
-      const items = [];
-      if (showLabel) {
-        items.push({ kind: "label", key: `label-${index}-${label}`, label });
-      }
-      items.push({ kind: "row", key: `row-${index}`, row, index });
-      return items;
-    }),
-    [feedRows, activityGroupLabel]
-  );
+  const openNyt = ({ who, target }) => {
+    if (target?.kind === 'match') openMatchInKampe(target.id);
+    else if (target?.kind === 'americano') openAmericanoInKampe(target.id);
+    else if (target?.kind === 'liga') openLigaInKampe(target.id);
+    else if (target?.kind === 'player') setViewPlayer({ id: target.id, name: who });
+  };
 
   const greetingText = useMemo(() => {
     const h = new Date().getHours();
@@ -1401,15 +1169,22 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         </section>
       );
 
-  // Spillere i nærheden, når der ikke er en kamp på vej: dem kan man skrive til, også når der
-  // ingen åbne kampe er.
-  const homeMakkere = nothingPlanned ? (
+  // Spillere at skrive til: "Søger makker", eller "Makkere nær dig" når få i nærheden søger. Uden en
+  // kamp på vej står de lige under de åbne kampe, ellers nede over "Nyt fra banen" (ejeren 25. dec. 2026).
+  const homePlayers = (
         <div data-tour="home-makkere">
-          <Suspense fallback={<HomeGhost blocks={[212]} />}>
-            <HomeMakkereLazy user={homeProfileFresh || user} onOpenPlayer={setViewPlayer} onSeeAll={() => setTab('makkere')} />
+          <Suspense fallback={<HomeGhost blocks={[HOME_MAKKERE_HEIGHT]} />}>
+            <HomeMakkereLazy
+              user={homeProfileFresh || user}
+              planned={!nothingPlanned}
+              onOpenPlayer={setViewPlayer}
+              onSeeAll={(seekers) => setTab('makkere', seekers ? { search: 'seeking=1' } : undefined)}
+            />
           </Suspense>
         </div>
-      ) : null;
+      );
+  const homeMakkere = nothingPlanned ? homePlayers : null;
+  const homeSoeger = nothingPlanned ? null : homePlayers;
 
   // Har du ingen kamp på vej, vises det, der kan give dig en: ledige baner i aften og et link
   // til en makker. Så er Hjem heller ikke tom for en ny spiller (ejeren 22. dec. 2026).
@@ -1442,282 +1217,8 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <PushNudge userId={user?.id} title={nothingPlanned ? 'Få besked, når der kommer en kamp' : 'Få besked, hvis din kamp ændres'} />
       );
 
-  // Aktivitetsfeed
-  const homeFeed = feedLoading ? (
-        <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
-          <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            {[54, 46, 54, 38, 50].map((w, i) => (
-              <div key={i} style={{ height: "54px", borderRadius: 'var(--pm-radius-sm)', background: theme.border, opacity: 0.5 + (i * 0.08), animation: "pm-pulse 1.4s ease-in-out infinite", animationDelay: `${i * 0.1}s` }} />
-            ))}
-          </div>
-        </div>
-      ) : feedRows.length === 0 ? null : (
-        <div data-tour="home-latest-activity" className="pm-tour-scroll-anchor" style={{ marginBottom: "24px" }}>
-          <h2 className="pm-home-h" style={{ margin: '18px 0 10px' }}>Seneste aktivitet</h2>
-          <div className="pm-home-feed-list">
-            {feedRenderItems.map((entry) => {
-                if (entry.kind === "label") {
-                  return (
-                    <div
-                    key={entry.key}
-                    style={{
-                      fontSize: "13px",
-                      lineHeight: 1.38,
-                      color: theme.textMid,
-                      fontWeight: 700,
-                      letterSpacing: 0,
-
-                      marginTop: entry.label === "Nyeste" ? 0 : "4px",
-                    }}
-                  >
-                    {entry.label}
-                  </div>
-                );
-              }
-              const row = entry.row;
-              const i = entry.index;
-
-              if (row.type === 'americano_winner') {
-                const player = { id: row.userId, name: row.name };
-                const formatLabel = getTournamentFormatLabel(row.format);
-                const winnerEloChange = Number(row.winnerEloChange);
-                const hasWinnerElo = row.winnerEloChange != null && Number.isFinite(winnerEloChange);
-                const winnerEloTone =
-                  winnerEloChange > 0 ? theme.green : winnerEloChange < 0 ? theme.loss : theme.textMid;
-                return renderActivityRowCard({
-                  key: `am-${i}`,
-                  tone: theme.warm,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.warmBg, color: theme.amberText, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Trophy size={16} />
-                    </div>
-                  ),
-                  tag: formatLabel,
-                  meta: formatTimeAgo(row.created_at),
-                  title: (
-                    <>
-                      {row.userId
-                        ? <span className="pm-home-feed-name" onClick={() => setViewPlayer(player)} style={{ cursor: "pointer", fontWeight: 700 }}>{row.name}</span>
-                        : <span style={{ fontWeight: 700 }}>{row.name}</span>} {row.shared ? 'delte sejren i' : 'vandt'} en {formatLabel}
-                    </>
-                  ),
-                  subtitle: row.tournamentName ? `"${row.tournamentName}"` : null,
-                  stat: hasWinnerElo ? (
-                    <span style={activityStatPillStyle(winnerEloTone)}>
-                      {winnerEloChange > 0 ? '+' : ''}{winnerEloChange} ELO
-                    </span>
-                  ) : undefined,
-                  open: { label: `Se resultatet: ${row.name} ${row.shared ? 'delte sejren i' : 'vandt'} en ${formatLabel}`, run: () => openAmericanoInKampe(row.tournamentId) },
-                });
-              }
-
-              if (row.type === 'liga_completed') {
-                const c = row.champion;
-                return renderActivityRowCard({
-                  key: `liga-${i}`,
-                  tone: theme.textMid,
-                  leading: (
-                    <div style={{ position: "relative", width: "40px", height: "32px" }}>
-                      <AvatarCircle avatar={c.player1_avatar} name={c.player1_name} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 0, top: 2, zIndex: 2 }} />
-                      <AvatarCircle avatar={c.player2_avatar} name={c.player2_name} size={28} emojiSize="14px" style={{ background: theme.surfaceAlt, border: "2px solid " + theme.surface, position: "absolute", left: 14, top: 2, zIndex: 1 }} />
-                    </div>
-                  ),
-                  tag: "Liga",
-                  meta: formatTimeAgo(row.created_at),
-                  title: <><span style={{ fontWeight: 700 }}>{c.name}</span> vandt ligaen</>,
-                  subtitle: row.leagueName ? `"${row.leagueName}"` : null,
-                  open: { label: `Se stillingen: ${c.name} vandt ligaen`, run: () => openLigaInKampe(row.leagueId) },
-                });
-              }
-
-              if (row.type === 'open_match') {
-                const dateStr = row.date ? DateTime.fromISO(row.date).setLocale('da').toFormat('EEE d. MMM') : '';
-                const timeStr = row.time ? matchTimeLabel({ time: row.time, time_end: row.timeEnd }) : '';
-                const eloStr = formatMatchLevelRangeLabel(row.eloMin, row.eloMax) || '';
-                const locLabel = openMatchLocationChipLabel(row.court, row.creatorArea);
-                const subtitleParts = [dateStr, timeStr, locLabel, eloStr].filter(Boolean);
-                const player = { id: row.creatorId, name: row.creatorName };
-                return renderActivityRowCard({
-                  key: `open-${i}`,
-                  tone: theme.green,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.greenBg, color: theme.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <CalendarPlus size={16} />
-                    </div>
-                  ),
-                  tag: "2v2",
-                  meta: formatTimeAgo(row.created_at),
-                  title: <><span className="pm-home-feed-name" style={{ fontWeight: 700, cursor: "pointer" }} onClick={() => setViewPlayer(player)}>{row.creatorName}</span> søger spillere til <strong>2v2</strong></>,
-                  subtitle: subtitleParts.join(' · ') || 'Åben kamp',
-                  open: {
-                    label: `Se kampen: ${row.creatorName} søger spillere til 2v2${dateStr ? `, ${dateStr}` : ''}`,
-                    run: () => openMatchInKampe(row.matchId),
-                  },
-                });
-              }
-
-              if (row.type === 'americano_registration') {
-                const formatLabel = getTournamentFormatLabel(row.format);
-                const dateStr = row.date ? DateTime.fromISO(row.date).setLocale('da').toFormat('EEE d. MMM') : '';
-                const subtitleParts = [
-                  dateStr,
-                  row.time || null,
-                  row.location || null,
-                  `${row.participants}/${row.slots} tilmeldt`,
-                ].filter(Boolean);
-                return renderActivityRowCard({
-                  key: `amreg-${i}`,
-                  tone: theme.warm,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.warmBg, color: theme.amberText, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <CalendarPlus size={16} />
-                    </div>
-                  ),
-                  tag: formatLabel,
-                  meta: formatTimeAgo(row.created_at),
-                  title: <span style={{ fontWeight: 700 }}>{row.name}</span>,
-                  subtitle: subtitleParts.join(' · '),
-                  open: {
-                    label: `Se og tilmeld: ${row.name}`,
-                    run: () => openAmericanoInKampe(row.tournamentId),
-                  },
-                });
-              }
-
-              if (row.type === 'elo_milestone') {
-                const player = { id: row.userId, name: row.name };
-                return renderActivityRowCard({
-                  key: `milestone-${i}`,
-                  tone: theme.green,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.greenBg, color: theme.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <TrendingUp size={16} />
-                    </div>
-                  ),
-                  tag: "ELO",
-                  meta: formatTimeAgo(row.created_at),
-                  title: <><span className="pm-home-feed-name" style={{ fontWeight: 700, cursor: "pointer" }} onClick={() => setViewPlayer(player)}>{row.name}</span> nåede {row.milestone} ELO</>,
-                  subtitle: "Ny milepæl",
-                  stat: <span style={activityStatPillStyle(theme.green)}>{row.milestone}+</span>,
-                });
-              }
-
-              if (row.type === 'seeking_player') {
-                const player = {
-                  id: row.userId,
-                  name: row.name,
-                  seekingChannel: row.seekingChannel === 'makker' ? 'makker' : row.seekingChannel === 'kamp' ? 'kamp' : undefined,
-                };
-                const openSeekingPlayer = () => setViewPlayer(player);
-                const writeToPlayer = () => setTab('beskeder', {
-                  search: playerChatSearch(row.userId),
-                  state: playerChatState({ id: row.userId, name: row.name }),
-                });
-                const isMakker = row.seekingChannel === 'makker';
-                const seekTone = theme.textMid;
-                const seekBg = theme.surfaceMuted;
-                const levelStr = row.level != null && row.level !== '' ? formatPlaytomicLevel(row.level) : null;
-                const sub = [row.area, levelStr].filter(Boolean).join(' · ');
-                return renderActivityRowCard({
-                  key: `seek-${row.userId}-${row.seekingChannel || 'x'}-${i}`,
-                  tone: seekTone,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: seekBg, color: seekTone, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Zap size={16} />
-                    </div>
-                  ),
-                  tag: isMakker ? "Søger makker" : "Søger kamp",
-                  meta: formatTimeAgo(row.created_at),
-                  title: <><span className="pm-home-feed-name" style={{ fontWeight: 700, cursor: "pointer" }} onClick={openSeekingPlayer}>{row.name}</span> {seekingActivityLabelForRow(row)}</>,
-                  subtitle: sub || "Klar til kamp",
-                  // Samme genvej som foer (skriv direkte); taleboblen viser, at raekken aabner en besked.
-                  open: { label: `Skriv til ${row.name}`, run: writeToPlayer, icon: 'message' },
-                });
-              }
-
-              if (row.type === 'league_new') {
-                const isReg = row.status === 'registration';
-                return renderActivityRowCard({
-                  key: `lnew-${i}`,
-                  tone: theme.textMid,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, color: theme.text, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Trophy size={16} />
-                    </div>
-                  ),
-                  tag: "Liga",
-                  meta: formatTimeAgo(row.created_at),
-                  title: <span style={{ fontWeight: 700 }}>{row.leagueName}</span>,
-                  subtitle: `${isReg ? "Tilmelding åben" : "I gang"} · ${row.teamCount} hold`,
-                  open: {
-                    label: `${isReg ? 'Se og tilmeld' : 'Se ligaen'}: ${row.leagueName}`,
-                    run: () => openLigaInKampe(row.leagueId),
-                  },
-                });
-              }
-
-              if (row.type === 'match_group') {
-                const winners = row.players.filter((p) => p.win);
-                const losers = row.players.filter((p) => !p.win);
-                const winnerNames = winners.map((p) => p.name.split(' ')[0]).join(' + ');
-                const loserNames = losers.map((p) => p.name.split(' ')[0]).join(' + ');
-                return renderActivityRowCard({
-                  key: `match-${i}`,
-                  tone: theme.textMid,
-                  leading: (
-                    <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: theme.surfaceMuted, color: theme.text, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Swords size={16} />
-                    </div>
-                  ),
-                  title: <><strong>{winnerNames}</strong> slog <strong>{loserNames}</strong></>,
-                  subtitle: [row.score, row.court, formatTimeAgo(row.created_at)].filter(Boolean).join(' · '),
-                  open: {
-                    label: `Se kampen: ${winnerNames} slog ${loserNames}`,
-                    run: () => openMatchInKampe(row.match_id),
-                  },
-                });
-              }
-              const name = row.profiles?.full_name || row.profiles?.name || "En spiller";
-              const won = row.result === 'win';
-              const change = Number(row.change) || 0;
-              const tone = change >= 0 ? theme.green : theme.loss;
-              return renderActivityRowCard({
-                key: `elo-${i}`,
-                tone,
-                leading: (
-                  <div style={{ width: 34, height: 34, borderRadius: 'var(--pm-radius-sm)', background: won ? theme.greenBg : theme.lossBg, color: won ? theme.green : theme.loss, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {won ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
-                  </div>
-                ),
-                title: <><strong>{name}</strong> {won ? "vandt" : "tabte"}</>,
-                subtitle: formatTimeAgo(row.created_at),
-                stat: <span style={activityStatPillStyle(tone)}>{change >= 0 ? "+" : ""}{change} ELO</span>,
-              });
-            })}
-          </div>
-          {(canShowMore || canShowLess) && (
-            <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
-              {canShowMore && (
-                <button
-                  className="pm-ui-btn-chip pm-feed-filter-chip"
-                  onClick={() => setVisibleFeedCount((prev) => Math.min(prev + FEED_PAGE_SIZE, filteredFeedRows.length))}
-                >
-                  Vis flere
-                </button>
-              )}
-              {canShowLess && (
-                <button
-                  className="pm-ui-btn-chip pm-feed-filter-chip"
-                  onClick={() => setVisibleFeedCount(FEED_INITIAL_COUNT)}
-                >
-                  Vis færre
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      );
+  // Kampe, resultater, turneringer og ligaer. Er der intet nyt, vises feltet slet ikke.
+  const homeFeed = feedLoading ? <HomeGhost blocks={[198]} /> : <HomeNyt rows={nytRows} onOpen={openNyt} />;
 
   // Første gang ventes der, til vi ved, om du har en kamp på vej, og hvilke kampe der er åbne.
   // Så kommer siden samlet. Næste gang står den der med det samme (HOME_FEED_CACHE_BY_USER).
@@ -1808,6 +1309,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
             {homeOpenMatchesSection}
             {homePush}
             {homeStart}
+            {homeSoeger}
             {homeFeed}
           </div>
           <aside className="pm-home-col pm-home-col--side" aria-label="Overblik">
@@ -1829,6 +1331,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           {homeStart}
           {homeStats}
           {homeRanking}
+          {homeSoeger}
           {homeFeed}
         </>
       ))}

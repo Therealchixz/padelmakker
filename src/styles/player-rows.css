@@ -29,6 +29,10 @@
   text-align: left;
   cursor: pointer;
 }
+/* Samme mørke cirkler som på kampkortene. Uden bund stod forbogstaverne løst på det hvide. */
+.pm-prow-main .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
+.pm-prow-main .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] .pm-prow-main .pm-avatar-circle { background: var(--pm-accent-solid); }
 .pm-prow-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pm-prow-name {
   overflow: hidden;

@@ -29,7 +29,6 @@ test('tour shows Spil and the Mere page and scrolls activity/profile to top', ()
   assert.doesNotMatch(dash, /tourForceOpen=\{tourOnNotificationStep\}/);
   // Klokken sidder nu i den fælles toplinje (ScreenHeader), stadig med tour-åbning.
   assert.match(home, /bellTourForceOpen=\{tourForceNotificationOpen\}/);
-  assert.match(home, /data-tour="home-latest-activity" className="pm-tour-scroll-anchor"/);
   assert.match(dash, /clampHighlight: true/);
   assert.match(dash, /scrollTourTarget/);
   assert.doesNotMatch(home, /pm-feed-filters-header.*home-latest-activity/);

@@ -150,16 +150,6 @@ test('rangeringen bruger stadig hvor frisk en markering er', () => {
   assert.equal(SEEK_MAKKER_TTL_DAYS, 7);
 });
 
-test('feed-query’en henter langt nok tilbage', () => {
-  // Databasen filtrerer paa seeking_match_at. Var graensen stadig 7 dage,
-  // ville de gamle markeringer aldrig komme med i svaret - uanset hvad
-  // koden bagefter mener om dem.
-  const src = readFileSync(join(root, 'src/lib/seekingFeedTtl.js'), 'utf8');
-  assert.match(src, /SEEK_FEED_QUERY_TTL_MS = 365 \* 24 \* 60 \* 60 \* 1000/);
-  const home = readFileSync(join(root, 'src/dashboard/HomeTab.jsx'), 'utf8');
-  assert.match(home, /SEEK_FEED_QUERY_TTL_MS/);
-});
-
 test('"soeger siden ..." forsvinder ikke efter syv dage', () => {
   const src = readFileSync(join(root, 'src/lib/seekingActivityLabel.js'), 'utf8');
   assert.match(
