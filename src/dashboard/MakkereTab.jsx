@@ -24,7 +24,6 @@ import { countLabel } from '../lib/danishCount';
 import { filterRowIsOn, filterRowText } from '../lib/filterRows';
 import { FilterSheet } from '../components/FilterSheet';
 import { PlayerProfileModal } from './PlayerProfileModal';
-import { InviteToMatchModal } from './InviteToMatchModal';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { supabase } from '../lib/supabase';
 import { getMatchSuggestionsWithMeta, matchReason, rankMakkerSearchResults } from '../lib/matchmakingUtils';
@@ -103,7 +102,6 @@ export function MakkereTab({ user, showToast }) {
   const [loadError, setLoadError]     = useState(false);
   const [page, setPage]               = useState(0);
   const [viewPlayer, setViewPlayer]   = useState(null);
-  const [inviteTarget, setInviteTarget] = useState(null);
   const [favorites, setFavorites]     = useState(() => readLocalFavoritesSet(user?.id));
   // Spillere, man tidligere har skjult fra forslagene, holdes stadig ude af kortet.
   const [dismissedSugg] = useState(() => readDismissedSugg(user?.id));
@@ -826,26 +824,16 @@ export function MakkereTab({ user, showToast }) {
         <PlayerProfileModal
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
-          onMessage={() => openPlayerChat(navigate, viewPlayer)}
-          onInviteMatch={() => setInviteTarget(viewPlayer)}
+          showToast={showToast}
+          onInviteSent={handleInviteSent}
           onBlockChange={(id, blocked) => setHidden((prev) => {
             const next = new Set(prev || []);
             if (blocked) next.add(String(id));
             else next.delete(String(id));
             return next;
           })}
-          closeOnEscape={!inviteTarget}
         />
       )}
-      <InviteToMatchModal
-        open={!!inviteTarget}
-        invitee={inviteTarget}
-        currentUser={user}
-        showToast={showToast}
-        onInviteSent={handleInviteSent}
-        onCreateMatch={() => { setInviteTarget(null); navigate('/dashboard/kampe?create=1'); }}
-        onClose={() => setInviteTarget(null)}
-      />
     </div>
   );
 }

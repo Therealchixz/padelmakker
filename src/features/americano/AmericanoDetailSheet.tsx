@@ -137,7 +137,7 @@ function PlayerTile({
           type="button"
           className="pm-americano-v2-detail-player-btn"
           onClick={player.onView}
-          aria-label={`Se statistik for ${player.name}`}
+          aria-label={`Se profil: ${player.name}`}
         >
           {avatarEl}
         </button>

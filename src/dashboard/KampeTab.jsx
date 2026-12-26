@@ -57,7 +57,6 @@ import { matchJoinRequestView } from '../lib/matchJoinRequest.js';
 import { matchLevelWarning } from '../lib/matchLevelWarning.js';
 import { rpcJoinOpenMatch, rpcLeaveMatch, rpcKickPlayer, rpcStartMatch, rpcMarkMatchNotPlayed, rpcUndoMatchStart, rpcCancelMatch, rpcSaveMatchSet } from '../lib/matchJoinUtils';
 import { useLiveRefetch } from '../lib/useLiveRefetch';
-import { openPlayerChat } from '../lib/playerChat';
 import {
   courtSideErrorMessage,
   courtSideLabel,
@@ -3514,9 +3513,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         <PlayerProfileModal
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
-          onMessage={() => {
-            openPlayerChat(navigate, viewPlayer);
-          }}
+          showToast={showToast}
         />
       )}
 

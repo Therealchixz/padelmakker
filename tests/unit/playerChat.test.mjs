@@ -17,22 +17,17 @@ test('playerChatPath og state giver partner-snapshot uden at lukke profil først
 });
 
 test('Send besked fra profil lukker ikke arket før chatten er klar', () => {
+  const profil = readFileSync('src/dashboard/PlayerProfileModal.jsx', 'utf8');
+  assert.match(profil, /onClick=\{\(\) => openPlayerChat\(navigate, pRef\)\}/);
+
   const makkere = readFileSync('src/dashboard/MakkereTab.jsx', 'utf8');
-  assert.match(makkere, /openPlayerChat\(navigate, viewPlayer\)/);
   assert.doesNotMatch(makkere, /setViewPlayer\(null\);\s*navigate\(`\/dashboard\/beskeder/);
 
   const home = readFileSync('src/dashboard/HomeTab.jsx', 'utf8');
   assert.doesNotMatch(home, /setViewPlayer\(null\);\s*setTab\("beskeder"/);
 
   const kampe = readFileSync('src/dashboard/KampeTab.jsx', 'utf8');
-  assert.match(kampe, /openPlayerChat\(navigate, viewPlayer\)/);
   assert.doesNotMatch(kampe, /setViewPlayer\(null\);\s*navigate\(`\/dashboard\/beskeder/);
-
-  const liga = readFileSync('src/dashboard/LigaTab.jsx', 'utf8');
-  assert.match(liga, /openPlayerChat\(navigate, viewPlayer\)/);
-
-  const play = readFileSync('src/components/PlayIntentPanel.jsx', 'utf8');
-  assert.doesNotMatch(play, /setViewPlayer\(null\);\s*onMessagePlayer/);
 
   const chatList = readFileSync('src/components/chat/ChatMessageList.jsx', 'utf8');
   assert.match(chatList, /loading && messages\.length === 0/);

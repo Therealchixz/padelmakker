@@ -33,7 +33,7 @@ test('har man blokeret en spiller, er vedkommende ikke under Find makker, og man
   assert.match(makkere, /allPlayers\.filter\(\(p\) => !hidden\.has\(String\(p\.id\)\)\)/);
   assert.match(makkere, /fetchDmHiddenUserIds\(user\.id\)/);
   const profil = read('src/dashboard/PlayerProfileModal.jsx');
-  assert.match(profil, /iBlockedThem \? \([\s\S]*?Du har blokeret[\s\S]*?\) : \(onInviteMatch \|\| onMessage\)/);
+  assert.match(profil, /blocked \? \([\s\S]*?Du har blokeret[\s\S]*?\) : \([\s\S]*?Invitér til kamp/);
 });
 
 test('menuen spørger, før en halvt rettet profil går tabt', () => {

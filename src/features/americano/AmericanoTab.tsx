@@ -1745,6 +1745,7 @@ export function AmericanoTab({
           fallbackName={participantStatsPick.name}
           avatar={participantStatsPick.avatar}
           onClose={() => setParticipantStatsPick(null)}
+          showToast={showToast}
         />
       )}
 

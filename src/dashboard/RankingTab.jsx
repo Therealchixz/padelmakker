@@ -89,7 +89,7 @@ function readKnownRanking(userId) {
   return { mode, period, area, list: period === 'all' ? saved : null, history: period === 'all' ? null : saved };
 }
 
-export function RankingTab({ user }) {
+export function RankingTab({ user, showToast }) {
   const navigate = useNavigate();
   // Ranglisten, som den stod sidst (samme visning og landsdel): vises straks, mens der hentes nyt.
   const [known] = useState(() => readKnownRanking(user.id));
@@ -1110,7 +1110,7 @@ export function RankingTab({ user }) {
       )}
       </div>
 
-      {viewPlayer && <PlayerProfileModal player={viewPlayer} onClose={() => setViewPlayer(null)} />}
+      {viewPlayer && <PlayerProfileModal player={viewPlayer} onClose={() => setViewPlayer(null)} showToast={showToast} />}
     </div>
   );
 }

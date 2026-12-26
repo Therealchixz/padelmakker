@@ -1,213 +1,177 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { supabase } from '../lib/supabase';
-import { theme, btn, tag } from '../lib/platformTheme';
-import { availabilityTags } from '../lib/platformUtils';
-import { filterRatedEloHistoryRows, sortEloHistoryChronological, statsFromEloHistoryRows, winStreaksFromEloHistory } from '../lib/eloHistoryUtils';
-import { eloOf } from '../lib/matchDisplayUtils';
+import { useNavigate } from 'react-router-dom';
 import { MessageCircle, X } from 'lucide-react';
+import { useAuth } from '../lib/AuthContext';
 import { useBackdropClose } from '../lib/useBackdropClose';
+import { useCloseOnBack } from '../lib/useCloseOnBack';
 import { useSheet } from '../lib/useSheet';
-import { calcAge, normalizeStringArrayField } from '../lib/profileUtils';
-import { DAYS_OF_WEEK, intentDisplayLabel, availabilityLabel } from '../lib/platformConstants';
-import { profileLevelDisplayText, formatPlaytomicLevel } from '../lib/padelLevelUtils';
-import { getPlayerSeekingDetails } from '../lib/seekingActivityLabel';
+import { backStack } from '../lib/backStack';
+import { DAYS_OF_WEEK, intentDisplayLabel } from '../lib/platformConstants';
+import { displayUserText } from '../lib/platformUtils';
+import { isProfileMakkerFeedVisible, isProfileMatchFeedVisible } from '../lib/seekingActivityLabel';
+import { openPlayerChat, prefetchBeskedTabChunk, prefetchDmThread } from '../lib/playerChat';
+import { recordInviteSent } from '../lib/matchmakingTelemetry';
+import { fetchPlayerProfile } from '../lib/playerProfileData';
+import { noMatchesYet, profileAvailability, profileFacts, profileMetaParts, recordLine, tournamentCount } from '../lib/playerProfileView';
+import { kampeCount } from '../lib/danishCount';
 import { AvatarCircle } from '../components/AvatarCircle';
+import { BeskedChatActions } from '../components/BeskedChatActions';
 import { ErrorState } from '../components/ScreenState';
 import { SkeletonRows } from '../components/ScreenSkeleton';
-import { SeekingCallout, SeekingCalloutDetail } from '../components/SeekingCallout';
-import { TWO_V_TWO_ELO_LABEL, TOURNAMENT_ELO_LABEL } from '../lib/tournamentCopy';
-import { resolveAmericanoEloDisplay } from '../features/americano/americanoDisplayUtils';
-import { useAuth } from '../lib/AuthContext';
-import { BeskedChatActions } from '../components/BeskedChatActions';
-import { fetchUsersIBlocked } from '../lib/userModeration';
-import { PROFILE_SAFE_SELECT } from '../lib/profileQueries';
 import { RankedinButton, RankedinSheet } from '../components/RankedinSheet';
-import { useCloseOnBack } from '../lib/useCloseOnBack';
+import { InviteToMatchModal } from './InviteToMatchModal';
 import '../styles/player-profile-h.css';
-import {
-  prefetchBeskedTabChunk,
-  prefetchDmThread,
-  rememberChatPartner,
-} from '../lib/playerChat';
-import { kampeCount } from '../lib/danishCount';
 
-export function PlayerProfileModal({ player, onClose, onMessage = undefined, onInviteMatch = undefined, onBlockChange = undefined, closeOnEscape = true }) {
+const FORM = {
+  win: { letter: 'V', word: 'vundet', tone: 'win' },
+  loss: { letter: 'T', word: 'tabt', tone: 'loss' },
+  draw: { letter: 'U', word: 'uafgjort', tone: 'draw' },
+};
+const formOf = (result) => FORM[result] || FORM.draw;
+
+function Matches({ data, createdAt, onRetry }) {
+  const { twoVTwo, americano, league, shared } = data;
+  if (!twoVTwo.games && !americano.played && !league.games) {
+    if (data.partial) return <LoadError title="Kampene kunne ikke hentes" onRetry={onRetry} />;
+    const { title, since } = noMatchesYet(createdAt);
+    return (
+      <ul className="pm-pp-kort pm-pp-kort--alene">
+        <li><div><b>{title}</b>{since ? <small>{since}</small> : null}</div></li>
+      </ul>
+    );
+  }
+  return (
+    <section>
+      <h3>Kampe</h3>
+      <ul className="pm-pp-kort">
+        {twoVTwo.games ? (
+          <li>
+            <div>
+              <b>2v2</b>
+              {twoVTwo.form.length ? (
+                <span className="pm-pp-form" role="img" aria-label={`Seneste kampe: ${twoVTwo.form.map((r) => formOf(r).word).join(', ')}`}>
+                  {twoVTwo.form.map((result, i) => (
+                    <i key={i} className={`pm-form-result-dot pm-form-result-dot--${formOf(result).tone}`} aria-hidden>{formOf(result).letter}</i>
+                  ))}
+                </span>
+              ) : null}
+            </div>
+            <div className="pm-pp-tal"><strong>{twoVTwo.elo} <em>ELO</em></strong><small>{recordLine(twoVTwo.games, twoVTwo.wins)}</small></div>
+          </li>
+        ) : null}
+        {americano.played ? (
+          <li>
+            <div><b>Americano/Mexicano</b></div>
+            <div className="pm-pp-tal"><strong>{americano.elo} <em>ELO</em></strong><small>{tournamentCount(americano.played)}</small></div>
+          </li>
+        ) : null}
+        {league.games ? (
+          <li>
+            <div><b>Liga</b></div>
+            <div className="pm-pp-tal"><small>{recordLine(league.games, league.wins)}</small></div>
+          </li>
+        ) : null}
+        {shared.games ? (
+          <li>
+            <div>
+              <b>I har spillet {kampeCount(shared.games)} sammen</b>
+              {shared.wins ? <small>Du vandt {shared.wins}</small> : null}
+            </div>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
+
+function LoadError({ title, onRetry }) {
+  return <div className="pm-pp-fejl"><ErrorState title={title} onRetry={onRetry} /></div>;
+}
+
+function CanPlay({ availability }) {
+  const { days, times, common } = availability;
+  return (
+    <section>
+      <h3>Kan spille</h3>
+      {days.length ? (
+        <div className="pm-pp-dage" role="img" aria-label={DAYS_OF_WEEK.filter((d) => days.includes(d.key)).map((d) => d.label).join(', ')}>
+          {DAYS_OF_WEEK.map((d) => <span key={d.key} data-on={days.includes(d.key) || undefined} aria-hidden>{d.label}</span>)}
+        </div>
+      ) : null}
+      {times || common ? (
+        <p className="pm-pp-tider">{times}{times && common ? ' · ' : ''}{common ? <b>{common}</b> : null}</p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * En spillers profil: arket, der kommer op, når man trykker på en spiller (ejeren 26. dec. 2026,
+ * forslag "A"). Den klarer selv "Invitér til kamp" og "Skriv", så knapperne er der, uanset hvor
+ * man trykker på spilleren. Før kunne man kun invitere fra Makkere.
+ *
+ * `onInviteSent` og `onBlockChange` er til sider, der skal rette deres egen liste bagefter.
+ *
+ * @param {{
+ *   player: any,
+ *   onClose: () => void,
+ *   showToast?: (text: string) => void,
+ *   onInviteSent?: (sent: { candidateId: string, matchId: string }) => void,
+ *   onBlockChange?: (playerId: string, blocked: boolean) => void,
+ * }} props
+ */
+export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, onBlockChange }) {
   const open = !!player;
+  const playerId = player?.id;
+  const navigate = useNavigate();
+  const { profile: viewer } = useAuth();
+  const viewerId = viewer?.id;
+  const isMe = Boolean(viewerId) && String(viewerId) === String(playerId);
   useCloseOnBack(open, onClose);
-  const { profile: currentProfile } = useAuth();
-  const { sheetRef, backdropRef } = useSheet(open, onClose, { id: player?.id });
+  const { sheetRef, backdropRef } = useSheet(open, onClose, { id: playerId });
   const onBackdropClick = useBackdropClose(open, onClose);
 
-  const [dataLoading, setDataLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [iBlockedThem, setIBlockedThem] = useState(false);
-  const [statsMode, setStatsMode] = useState('2v2');
-  const [streakError, setStreakError] = useState(false);
-  const [streakStats, setStreakStats] = useState({ currentStreak: 0, bestStreak: 0 });
-  const [ratedHistoryRows, setRatedHistoryRows] = useState([]);
-  const [americanoHistoryRows, setAmericanoHistoryRows] = useState([]);
-  const [profileRow, setProfileRow] = useState(null);
-  const [ligaStats, setLigaStats] = useState(null);
-  const [sharedHistory, setSharedHistory] = useState(null);
+  /** @type {[{ data: any, failed: boolean }, Function]} data er null, mens der hentes. */
+  const [{ data, failed }, setLoaded] = useState({ data: null, failed: false });
+  const [attempt, setAttempt] = useState(0);
+  const [blocked, setBlocked] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [rankedinOpen, setRankedinOpen] = useState(false);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const loadProfileData = useCallback(async () => {
-    if (!player?.id) {
-      setDataLoading(false);
-      setLoadError(false);
-      setStatsMode('2v2');
-      setStreakStats({ currentStreak: 0, bestStreak: 0 });
-      setRatedHistoryRows([]);
-      setAmericanoHistoryRows([]);
-      setProfileRow(null);
-      setLigaStats(null);
-      setSharedHistory(null);
-      setStreakError(false);
-      return;
-    }
+  // Kun id'et: nogle sider laver et nyt objekt, hver gang de tegnes, og så blev alt hentet igen.
+  useEffect(() => {
+    if (!playerId) return undefined;
+    let gone = false;
+    setLoaded({ data: null, failed: false });
+    setBlocked(false);
+    fetchPlayerProfile(playerId, viewerId)
+      .then((next) => {
+        if (gone) return;
+        setLoaded({ data: next, failed: false });
+        setBlocked(next.blocked);
+      })
+      .catch((e) => {
+        console.warn('[PlayerProfileModal] load failed:', e);
+        if (!gone) setLoaded({ data: null, failed: true });
+      });
+    return () => { gone = true; };
+  }, [playerId, viewerId, attempt]);
 
-    setDataLoading(true);
-    setLoadError(false);
-    setStatsMode('2v2');
-    setStreakError(false);
-    setRatedHistoryRows([]);
-    setAmericanoHistoryRows([]);
-    setProfileRow(null);
-    setLigaStats(null);
-    setSharedHistory(null);
-    setIBlockedThem(false);
-
-    const canLoadSharedHistory =
-      currentProfile?.id && String(currentProfile.id) !== String(player.id);
-
-    try {
-      const [pr, hist, amHist, teamsRes, myHistRes, blockedSet] = await Promise.all([
-        supabase.from('profiles').select(PROFILE_SAFE_SELECT).eq('id', player.id).maybeSingle(),
-        supabase.from('elo_history').select('*').eq('user_id', player.id).order('date', { ascending: true }),
-        supabase
-          .from('americano_elo_history')
-          .select('id, old_rating, new_rating, change, created_at')
-          .eq('user_id', player.id)
-          .order('created_at', { ascending: true }),
-        supabase.from('league_teams').select('id, league_id').or(`player1_id.eq.${player.id},player2_id.eq.${player.id}`),
-        canLoadSharedHistory
-          ? supabase
-            .from('elo_history')
-            .select('match_id, result')
-            .eq('user_id', currentProfile.id)
-            .not('match_id', 'is', null)
-          : Promise.resolve({ data: [], error: null }),
-        currentProfile?.id
-          ? fetchUsersIBlocked(currentProfile.id).catch(() => new Set())
-          : Promise.resolve(new Set()),
-      ]);
-      setIBlockedThem(blockedSet.has(String(player.id)));
-
-      if (pr.error) throw pr.error;
-
-      const teams = teamsRes.data || [];
-      const teamIds = teams.map((t) => t.id);
-      const leagueIds = [...new Set(teams.map((t) => t.league_id).filter(Boolean))];
-
-      let leagueMatches = [];
-      if (teamIds.length > 0) {
-        const { data, error: lmErr } = await supabase
-          .from('league_matches')
-          .select('winner_id, team1_id, team2_id')
-          .eq('status', 'reported')
-          .or(`team1_id.in.(${teamIds.join(',')}),team2_id.in.(${teamIds.join(',')})`);
-        if (lmErr) throw lmErr;
-        leagueMatches = data || [];
-      }
-
-      let nextStreakError = false;
-      let nextStreakStats = { currentStreak: 0, bestStreak: 0 };
-      let nextRatedRows = [];
-      if (hist.error) {
-        nextStreakError = true;
-      } else {
-        nextRatedRows = filterRatedEloHistoryRows(hist.data || []);
-        nextStreakStats = winStreaksFromEloHistory(nextRatedRows);
-      }
-
-      const nextAmericanoRows = amHist.error
-        ? []
-        : (amHist.data || []).map((row) => ({
-          ...row,
-          date: row.created_at,
-          match_id: row.id,
-          result: Number(row.change) > 0 ? 'win' : Number(row.change) < 0 ? 'loss' : 'draw',
-        }));
-
-      let nextSharedHistory = null;
-      if (canLoadSharedHistory && !hist.error) {
-        const viewedMatchIds = new Set(
-          (hist.data || []).map((r) => r.match_id).filter(Boolean),
-        );
-        const shared = (myHistRes.data || []).filter(
-          (r) => r.match_id && viewedMatchIds.has(r.match_id),
-        );
-        if (shared.length > 0) {
-          nextSharedHistory = {
-            count: shared.length,
-            wins: shared.filter((r) => r.result === 'win').length,
-          };
-        }
-      }
-
-      let wins = 0;
-      let played = 0;
-      for (const m of leagueMatches) {
-        const mine = teamIds.includes(m.team1_id) || teamIds.includes(m.team2_id);
-        if (!mine) continue;
-        played++;
-        if (m.winner_id && teamIds.includes(m.winner_id)) wins++;
-      }
-      const losses = played - wins;
-      const nextLigaStats = {
-        wins,
-        losses,
-        played,
-        leagues: leagueIds.length,
-        winPct: played > 0 ? Math.round((wins / played) * 100) : 0,
-      };
-
-      setProfileRow(pr.data || player);
-      setStreakError(nextStreakError);
-      setStreakStats(nextStreakStats);
-      setRatedHistoryRows(nextRatedRows);
-      setAmericanoHistoryRows(nextAmericanoRows);
-      setSharedHistory(nextSharedHistory);
-      setLigaStats(nextLigaStats);
-    } catch (e) {
-      console.warn('[PlayerProfileModal] load failed:', e);
-      setLoadError(true);
-      setStreakError(true);
-      setStreakStats({ currentStreak: 0, bestStreak: 0 });
-      setRatedHistoryRows([]);
-      setAmericanoHistoryRows([]);
-      setProfileRow(player);
-      setLigaStats({ wins: 0, losses: 0, played: 0, leagues: 0, winPct: 0 });
-      setSharedHistory(null);
-    } finally {
-      setDataLoading(false);
-    }
-  }, [player, currentProfile?.id]);
+  const loading = !data && !failed;
+  // Navnet og det, siden allerede ved, står der med det samme.
+  const pRef = data?.profile || player || {};
+  const missing = Boolean(data) && !data.profile;
+  const canContact = Boolean(viewerId) && !isMe && !missing;
 
   useEffect(() => {
-    void loadProfileData();
-  }, [loadProfileData]);
-
-  const canOpenChat = typeof onMessage === 'function';
-  useEffect(() => {
-    if (!open || !canOpenChat || !player?.id || !currentProfile?.id) return undefined;
-    rememberChatPartner(player);
+    if (!canContact || !playerId) return;
     prefetchBeskedTabChunk();
-    void prefetchDmThread(currentProfile.id, player.id).catch(() => {});
-    return undefined;
-  }, [open, canOpenChat, player, currentProfile?.id]);
+    void prefetchDmThread(viewerId, playerId).catch(() => {});
+  }, [canContact, viewerId, playerId]);
 
+  const closeOnEscape = !inviting && !rankedinOpen;
   useEffect(() => {
     if (!open || typeof document === 'undefined') return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -224,95 +188,29 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
     };
   }, [closeOnEscape, onClose, open]);
 
-  // `|| {}` laver et nyt objekt hver rendering; uden useMemo faar alt der
-  // afhaenger af pRef ny identitet hver gang.
-  const pRef = useMemo(
-    () => (dataLoading ? (player || {}) : (profileRow || player || {})),
-    [dataLoading, player, profileRow],
-  );
-  const histStatsModal = statsFromEloHistoryRows(ratedHistoryRows, profileRow);
-  const elo = dataLoading ? null : (histStatsModal?.elo ?? eloOf(pRef));
-  const games = dataLoading ? null : (histStatsModal?.games ?? (pRef.games_played || 0));
-  const wins = dataLoading ? null : (histStatsModal?.wins ?? (pRef.games_won || 0));
-  const winPct = games != null && games > 0 ? Math.round((wins / games) * 100) : 0;
-
-  const americanoElo = useMemo(
-    () => resolveAmericanoEloDisplay(pRef.americano_elo_rating, americanoHistoryRows),
-    [americanoHistoryRows, pRef.americano_elo_rating],
-  );
-
-  const americanoPlayed = Number(pRef.americano_played) || americanoHistoryRows.length || 0;
-  const americanoWins = Number(pRef.americano_wins) || 0;
-  const americanoDraws = Number(pRef.americano_draws) || 0;
-  const americanoLosses = Number(pRef.americano_losses) || 0;
-  const americanoRounds = americanoWins + americanoDraws + americanoLosses;
-  const americanoWinPct = americanoRounds > 0 ? Math.round((americanoWins / americanoRounds) * 100) : 0;
-
-  const recentForm = useMemo(
-    () =>
-      // Nyeste først, også når der er spillet flere kampe samme dag.
-      sortEloHistoryChronological(ratedHistoryRows)
-        .reverse()
-        .slice(0, 4)
-        .map((row) => (row.result === 'win' ? 'V' : row.result === 'loss' ? 'T' : 'U')),
-    [ratedHistoryRows],
-  );
-
-  const americanoForm = useMemo(
-    () =>
-      [...americanoHistoryRows]
-        .sort((a, b) => new Date(b.date || b.created_at || 0).getTime() - new Date(a.date || a.created_at || 0).getTime())
-        .slice(0, 5)
-        .map((row, idx) => ({
-          key: `${row.match_id || row.id || idx}-${idx}`,
-          label: row.result === 'win' ? 'V' : row.result === 'loss' ? 'T' : 'U',
-          result: row.result,
-        })),
-    [americanoHistoryRows]
-  );
-
-  const activeOverviewCards =
-    statsMode === 'liga'
-      ? [
-          { label: 'Vundet', value: ligaStats?.wins ?? 0, color: theme.green },
-          { label: 'Tabt', value: ligaStats?.losses ?? 0, color: theme.loss },
-          { label: 'Kampe', value: ligaStats?.played ?? 0, color: theme.text },
-          { label: 'Vundet', value: ligaStats?.played > 0 ? `${ligaStats.winPct}%` : '—', color: theme.accent },
-        ]
-      : statsMode === 'americano'
-        ? [
-            { label: TOURNAMENT_ELO_LABEL, value: americanoElo, color: theme.text },
-            { label: 'Turn.', value: americanoPlayed, color: theme.text },
-            { label: 'Vundne', value: americanoWins, color: theme.warm },
-            { label: 'Vundet', value: americanoRounds > 0 ? `${americanoWinPct}%` : '—', color: theme.accent },
-          ]
-        : [
-            // En ny spiller har ingen ELO endnu: 1000 er bare startpunktet.
-            { label: TWO_V_TWO_ELO_LABEL, value: games === 0 ? '–' : elo, color: theme.text },
-            { label: 'Kampe', value: games, color: theme.text },
-            { label: 'Vundet', value: games != null && games > 0 ? `${winPct}%` : '—', color: theme.accent },
-            { label: 'Seneste form', value: null, form: recentForm },
-          ];
-
-  const age = calcAge(pRef.birth_year, pRef.birth_month, pRef.birth_day);
-  const levelDisplay = profileLevelDisplayText(pRef.level);
-  const locationDisplay = [pRef.city, pRef.area].filter(Boolean).join(', ') || null;
-  const seekingChannel = player?.seekingChannel === 'kamp' || player?.seekingChannel === 'makker'
-    ? player.seekingChannel
-    : null;
-  const seekingDetails = useMemo(
-    () => getPlayerSeekingDetails(pRef, seekingChannel ? { channel: seekingChannel } : {}),
-    [pRef, seekingChannel],
-  );
-
-  const playerName = pRef.full_name || pRef.name || 'Spiller';
-
   if (!open || typeof document === 'undefined') return null;
+
+  const meta = profileMetaParts(isMe ? null : viewer, pRef);
+  const facts = profileFacts(pRef);
+  const availability = profileAvailability(viewer, pRef, { isMe });
+  const playerName = pRef.full_name || pRef.name || 'Spiller';
+  const bio = displayUserText(pRef.bio || '').trim();
+  const tags = missing ? [] : [
+    isProfileMakkerFeedVisible(pRef) ? { text: 'Søger makker', on: true } : null,
+    isProfileMatchFeedVisible(pRef) ? { text: 'Søger kamp', on: true } : null,
+    pRef.intent_now ? { text: intentDisplayLabel(pRef.intent_now) } : null,
+  ].filter(Boolean);
+
+  const createMatch = () => {
+    setInviting(false);
+    onClose?.();
+    backStack().whenSettled(() => navigate('/dashboard/kampe?create=1'));
+  };
 
   return createPortal(
     <>
       <button
-        key={`profile-backdrop-${player.id}`}
+        key={`profile-backdrop-${playerId}`}
         ref={backdropRef}
         type="button"
         className="pm-kampe-v2-sheet-backdrop pm-kampe-v2-sheet-backdrop--stacked"
@@ -320,7 +218,7 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
         onClick={onBackdropClick}
       />
       <div
-        key={player.id}
+        key={playerId}
         ref={sheetRef}
         className="pm-kampe-v2-sheet pm-kampe-v2-detail-sheet pm-player-profile-sheet"
         role="dialog"
@@ -329,270 +227,85 @@ export function PlayerProfileModal({ player, onClose, onMessage = undefined, onI
       >
         <div className="pm-kampe-v2-sheet-top" data-sheet-top>
           <div className="pm-kampe-v2-sheet-handle" aria-hidden />
-          <div className="pm-kampe-v2-detail-head">
-            <div className="pm-kampe-v2-detail-head-toolbar">
-              <div className="pm-kampe-v2-detail-type">Spillerprofil</div>
-              <button
-                type="button"
-                className="pm-kampe-v2-detail-close"
-                onClick={onClose}
-                aria-label="Luk"
-              >
-                <X size={18} aria-hidden />
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="pm-kampe-v2-detail-scroll">
-        {dataLoading ? (
-          <div style={{ margin: '12px 0 32px' }}><SkeletonRows label="Henter profilen" rows={4} low /></div>
-        ) : (
-        <>
-        {/* Profile head — centered, matches mockup */}
-        <div style={{ textAlign: 'center', marginBottom: '20px', paddingTop: '4px' }}>
-          <div style={{ display: 'inline-block', position: 'relative', marginBottom: '10px' }}>
-            <AvatarCircle avatar={pRef.avatar} name={pRef.full_name || pRef.name} size={72} emojiSize="36px" style={{ background: theme.surfaceMuted, border: "2px solid " + theme.border }} />
-            {pRef.level != null && pRef.level !== '' && (
-              <div style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20, borderRadius: '50%', background: theme.navy, color: 'var(--pm-on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid ' + theme.surface }}>
-                <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+          <header className="pm-pp-top">
+            <AvatarCircle avatar={pRef.avatar} name={playerName} size={64} emojiSize="32px" />
+            <div className="pm-pp-hvem">
+              <div className="pm-pp-knapper">
+                {canContact ? (
+                  <BeskedChatActions
+                    round
+                    otherUserId={playerId}
+                    otherName={playerName}
+                    iBlockedThem={blocked}
+                    context="profile"
+                    ariaLabel="Bloker eller anmeld spiller"
+                    onBlocked={() => { setBlocked(true); onBlockChange?.(playerId, true); }}
+                    onUnblocked={() => { setBlocked(false); onBlockChange?.(playerId, false); }}
+                  />
+                ) : null}
+                <button type="button" className="pm-header-icon-btn" onClick={onClose} aria-label="Luk"><X size={18} aria-hidden /></button>
               </div>
-            )}
-          </div>
-          <div className="pm-v4-display" style={{ fontSize: '24px', wordBreak: 'break-word' }}>{pRef.full_name || pRef.name || 'Spiller'}</div>
-          {(locationDisplay || pRef.created_at) && (
-            <div className="pm-pp-meta">
-              {[locationDisplay, pRef.created_at ? `Medlem siden ${new Date(pRef.created_at).getFullYear()}` : null].filter(Boolean).join(' · ')}
-            </div>
-          )}
-          <div style={{ display: 'flex', gap: '6px', marginTop: '9px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            {pRef.court_side && <span style={tag(theme.surfaceMuted, theme.textMid)}>{pRef.court_side}</span>}
-            {pRef.play_style && <span style={tag(theme.surfaceMuted, theme.textMid)}>{pRef.play_style}</span>}
-            {pRef.intent_now && <span style={tag(theme.surfaceMuted, theme.textMid)}>{intentDisplayLabel(pRef.intent_now)}</span>}
-            {levelDisplay ? (
-              <span style={tag(theme.surfaceMuted, theme.text)}>Niveau {formatPlaytomicLevel(pRef.level)}</span>
-            ) : null}
-          </div>
-        </div>
-
-        {loadError ? (
-          <div style={{ marginBottom: 14 }}>
-            <ErrorState title="Noget kunne ikke hentes" onRetry={() => void loadProfileData()} />
-          </div>
-        ) : null}
-
-        {seekingDetails?.blocks?.map((block) => (
-          <SeekingCallout
-            key={block.type}
-            title={block.label}
-            meta={`Synlig ${block.duration}${block.sinceLabel ? ` · ${block.sinceLabel}` : ''}`}
-          >
-            {(block.details?.length ? block.details : block.line ? [block.line] : []).map((detail, detailIdx) => {
-              const colon = detail.indexOf(':');
-              const hasLabel = colon > 0;
-              return (
-                <SeekingCalloutDetail
-                  key={detailIdx}
-                  label={hasLabel ? detail.slice(0, colon) : null}
-                  value={hasLabel ? detail.slice(colon + 1).trim() : detail}
-                />
-              );
-            })}
-          </SeekingCallout>
-        ))}
-
-        <div className="pm-pp-seg" role="tablist" aria-label="Vis statistik for">
-          {[['2v2', '2v2'], ['americano', 'Americano'], ['liga', 'Liga']].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={statsMode === key}
-              className={statsMode === key ? 'is-active' : undefined}
-              onClick={() => setStatsMode(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="pm-pp-tiles">
-          {activeOverviewCards.map((s, i) => (
-            <div key={i} className="pm-pp-tile">
-              <div className="pm-pp-tile-label">{s.label}</div>
-              {s.form ? (
-                <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginTop: 9 }}>
-                  {s.form.length > 0 ? s.form.map((r, j) => (
-                    <div key={j} style={{ width: 21, height: 21, borderRadius: '50%', background: r === 'V' ? 'var(--pm-green)' : r === 'T' ? 'var(--pm-red)' : 'var(--pm-border)', color: 'var(--pm-on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r}</div>
-                  )) : <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textLight, marginTop: 4 }}>—</div>}
+              <h2>{playerName}</h2>
+              <p>
+                {meta.length ? meta.map((part, i) => <Fragment key={part}>{i ? ' · ' : ''}{part}</Fragment>) : '\u00a0'}
+              </p>
+              {tags.length ? (
+                <div className="pm-pp-tags">
+                  {tags.map((t) => <span key={t.text} data-on={t.on}>{t.text}</span>)}
                 </div>
-              ) : (
-                <div className="pm-pp-tile-value">{s.value}</div>
-              )}
+              ) : null}
             </div>
-          ))}
+          </header>
         </div>
 
-        {statsMode === 'liga' ? (
-          ligaStats !== null && (
-            <div
-              className="pm-pp-box"
-            >
-              <div className="pm-pp-box-label">
-                Ligakampe vundet
-              </div>
-              <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.text }}>
-                🏅 {ligaStats.wins}
-              </div>
-              <div style={{ fontSize: '13px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
-                {ligaStats.leagues > 0
-                  ? `${ligaStats.leagues} liga${ligaStats.leagues === 1 ? '' : 'er'} · ${kampeCount(ligaStats.played)} i alt`
-                  : 'Ingen afsluttede ligakampe endnu.'}
-              </div>
-            </div>
-          )
-        ) : statsMode === 'americano' ? (
-          <div className="pm-pp-box">
-            <div className="pm-pp-box-label">Americano/Mexicano-form</div>
-            <div style={{ display: 'flex', gap: '5px', alignItems: 'center', marginTop: '8px', marginBottom: '6px' }}>
-              {americanoForm.length > 0 ? (
-                americanoForm.map((row) => (
-                  <div
-                    key={row.key}
-                    className={`pm-form-result-dot pm-form-result-dot--${row.result === 'win' ? 'win' : row.result === 'loss' ? 'loss' : 'draw'}`}
-                  >
-                    {row.label}
-                  </div>
-                ))
-              ) : (
-                <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textMid }}>Ingen afsluttede Americano/Mexicano endnu.</div>
-              )}
-            </div>
-            <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textMid }}>Seneste {americanoForm.length} Americano/Mexicano</div>
-          </div>
-        ) : statsMode === '2v2' ? (
-          <div className="pm-pp-box">
-            <div className="pm-pp-box-label">Sejre i træk</div>
-            {streakError ? (
-              <div style={{ fontSize: '13px', color: theme.textMid, marginTop: '6px', lineHeight: 1.4 }}>
-                Kamphistorik kunne ikke hentes.
-                <button type="button" onClick={() => void loadProfileData()} style={{ ...btn(false), display: 'block', marginTop: '8px', padding: '6px 12px', fontSize: '12px' }}>
-                  Prøv igen
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="pm-v4-num" style={{ fontSize: '30px', color: theme.text, marginTop: '4px' }}>
-                  {streakStats.currentStreak}
-                </div>
-                <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textMid, marginTop: '4px' }}>Bedste: {streakStats.bestStreak} i træk</div>
-              </>
-            )}
-          </div>
-        ) : null}
+        <div className="pm-kampe-v2-detail-scroll pm-pp-krop">
+          {facts.length && !missing ? (
+            <dl className="pm-pp-svar">
+              {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+            </dl>
+          ) : null}
 
-        <div className="pm-pp-info">
-          {locationDisplay && (
-            <div className="pm-pp-info-row">
-              <span>Område</span>
-              <b>{locationDisplay}</b>
-            </div>
-          )}
-          {age && (
-            <div className="pm-pp-info-row">
-              <span>Alder</span>
-              <b>{age} år</b>
-            </div>
-          )}
-          {availabilityTags(pRef).length > 0 && (
-            <div className="pm-pp-info-block">
-              <span>Tilgængelighed</span>
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
-                {availabilityTags(pRef).map((a) => (
-                  <span key={a} style={tag(theme.surfaceMuted, theme.textMid)}>{availabilityLabel(a)}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          {(() => {
-            const days = normalizeStringArrayField(pRef.available_days);
-            if (!days.length) return null;
-            return (
-              <div className="pm-pp-info-block">
-                <span>Spilledage</span>
-                <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
-                  {DAYS_OF_WEEK.map(({ key, label }) => {
-                    const active = days.includes(key);
-                    return (
-                      <div key={key} className={active ? 'pm-day-pill pm-day-pill--active' : 'pm-day-pill pm-day-pill--inactive'}>
-                        {label}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })()}
-        </div>
+          {loading ? <div className="pm-pp-henter"><SkeletonRows label="Henter profilen" rows={3} low onCard /></div> : null}
+          {failed ? <LoadError title="Profilen kunne ikke hentes" onRetry={retry} /> : null}
+          {missing ? <p className="pm-pp-bio">Profilen findes ikke længere.</p> : null}
 
-        {pRef.bio && (
-          <p className="pm-pp-bio">
-            &ldquo;{pRef.bio}&rdquo;
-          </p>
-        )}
-
-        <RankedinButton rankedinId={pRef.rankedin_id} onOpen={() => setRankedinOpen(true)} />
-
-        {sharedHistory && sharedHistory.count > 0 && (
-          <div className="pm-pp-box">
-            <div className="pm-pp-box-label">Fælles historik</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: theme.text }}>
-                I har spillet {sharedHistory.count} kamp{sharedHistory.count !== 1 ? 'e' : ''} sammen
-              </div>
-              {sharedHistory.wins > 0 && (
-                <span style={tag(theme.greenBg, theme.green)}>{sharedHistory.wins} sejr{sharedHistory.wins !== 1 ? 'e' : ''}</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' }}>
-          {currentProfile?.id && String(currentProfile.id) !== String(player.id) ? (
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }} data-tour="profile-moderation-actions">
-              <BeskedChatActions
-                otherUserId={player.id}
-                otherName={playerName}
-                iBlockedThem={iBlockedThem}
-                context="profile"
-                ariaLabel="Bloker eller anmeld spiller"
-                onBlocked={() => { setIBlockedThem(true); onBlockChange?.(player.id, true); }}
-                onUnblocked={() => { setIBlockedThem(false); onBlockChange?.(player.id, false); }}
-              />
-            </div>
+          {data && !missing ? (
+            <>
+              {availability ? <CanPlay availability={availability} /> : null}
+              {bio ? (
+                <section>
+                  <h3>Om</h3>
+                  <p className="pm-pp-bio">{bio}</p>
+                </section>
+              ) : null}
+              <Matches data={data} createdAt={pRef.created_at} onRetry={retry} />
+              <RankedinButton rankedinId={pRef.rankedin_id} onOpen={() => setRankedinOpen(true)} />
+            </>
           ) : null}
         </div>
-        </>
-        )}
-        </div>
-        {/* Handlingerne står fast i bunden, så man ikke skal rulle forbi al
-            statistikken for at skrive eller invitere. */}
-        {iBlockedThem ? (
+        {/* Handlingerne står fast i bunden, så man ikke skal rulle for at skrive eller invitere. */}
+        {!canContact ? null : blocked ? (
           <p className="pm-player-profile-blocked">Du har blokeret {playerName}. Fjern blokeringen i menuen med de tre prikker.</p>
-        ) : (onInviteMatch || onMessage) && (
+        ) : (
           <div className="pm-player-profile-actions">
-            {onInviteMatch && (
-              <button type="button" onClick={onInviteMatch} className="pm-pp-action pm-pp-action--main">
-                Invitér til kamp
-              </button>
-            )}
-            {onMessage && (
-              <button type="button" onClick={onMessage} className="pm-pp-action">
-                <MessageCircle size={16} aria-hidden /> Send besked
-              </button>
-            )}
+            <button type="button" className="pm-pp-action pm-pp-action--main" onClick={() => setInviting(true)}>Invitér til kamp</button>
+            <button type="button" className="pm-pp-action" onClick={() => openPlayerChat(navigate, pRef)}>
+              <MessageCircle size={18} aria-hidden /> Skriv
+            </button>
           </div>
         )}
       </div>
+      {inviting ? (
+        <InviteToMatchModal
+          open
+          invitee={pRef}
+          currentUser={viewer}
+          showToast={(text) => showToast?.(text)}
+          onInviteSent={(sent) => (onInviteSent ? onInviteSent(sent) : recordInviteSent(viewerId, sent))}
+          onCreateMatch={createMatch}
+          onClose={() => setInviting(false)}
+        />
+      ) : null}
       {rankedinOpen ? (
         <RankedinSheet rankedinId={pRef.rankedin_id} playerName={playerName} onClose={() => setRankedinOpen(false)} />
       ) : null}

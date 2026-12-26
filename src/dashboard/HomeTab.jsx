@@ -31,7 +31,6 @@ import { canonicalAppRegion, otherRegionLabel, regionDisplayLabel, APP_REGIONS }
 import { resolveAmericanoCourtName } from '../features/americano/americanoDisplayUtils';
 import { createNotification } from '../lib/notifications';
 import { joinAnswerNotice } from '../lib/matchJoinNotice';
-import { playerChatSearch, playerChatState } from '../lib/playerChat';
 import { PushNudge } from '../components/PushNudge';
 import { ActiveSeekingOnboardingPrompt } from '../components/ActiveSeekingOnboardingPrompt';
 import { PlayIntentPanel } from '../components/PlayIntentPanel';
@@ -1150,10 +1149,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
           showStart={homeNoOpenMatches}
           startCopy="Ingen lige nu. Sig hvornår du kan spille, så får spillere på dit niveau besked."
           onMatchCreated={() => setTab('kampe')}
-          onMessagePlayer={(playerOrId) => {
-            const player = playerOrId && typeof playerOrId === 'object' ? playerOrId : { id: playerOrId };
-            setTab('beskeder', { search: playerChatSearch(player.id), state: playerChatState(player) });
-          }}
         />
       ) : null;
 
@@ -1380,10 +1375,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
         <PlayerProfileModal
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
-          onMessage={() => {
-            const p = viewPlayer;
-            setTab('beskeder', { search: playerChatSearch(p.id), state: playerChatState(p) });
-          }}
+          showToast={showToast}
         />
       )}
     </div>

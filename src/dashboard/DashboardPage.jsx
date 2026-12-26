@@ -1616,7 +1616,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
             {tab === "makkere"  && <MakkereTabLazy user={user} showToast={showToast} />}
             {tab === "baner"    && <BanerTabLazy />}
             {tab === "kampe"    && <KampeTabLazy user={user} showToast={showToast} tabActive onCreatePanelChange={setKampeCreatePanelOpen} />}
-            {tab === "ranking"  && <RankingTabLazy user={user} />}
+            {tab === "ranking"  && <RankingTabLazy user={user} showToast={showToast} />}
             {tab === "mere" && (
               <MereTab
                 user={user}
