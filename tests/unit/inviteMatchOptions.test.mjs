@@ -20,11 +20,12 @@ test('mapInviteMatchOptions dropper passerede kampe og mærker typen', () => {
 
 test('invite fra profil lukker ikke profilen og prefetch kampene', () => {
   const tab = readFileSync('src/dashboard/MakkereTab.jsx', 'utf8');
-  assert.match(tab, /onInviteMatch=\{\(\) => setInviteTarget\(viewPlayer\)\}/);
-  assert.doesNotMatch(tab, /setViewPlayer\(null\);\s*setInviteTarget/);
   assert.match(tab, /loadInviteMatchOptions\(user\.id\)/);
-  assert.match(tab, /open=\{!!inviteTarget\}/);
-  assert.match(tab, /closeOnEscape=\{!inviteTarget\}/);
+  // Vinduet hører til profilen og ligger oven på den. Escape lukker kun det øverste.
+  const profil = readFileSync('src/dashboard/PlayerProfileModal.jsx', 'utf8');
+  assert.match(profil, /onClick=\{\(\) => setInviting\(true\)\}/);
+  assert.match(profil, /onClose=\{\(\) => setInviting\(false\)\}/);
+  assert.match(profil, /closeOnEscape = !inviting && !rankedinOpen/);
   const modal = readFileSync('src/dashboard/InviteToMatchModal.jsx', 'utf8');
   assert.match(modal, /zIndex=\{1200\}/);
   assert.doesNotMatch(modal, /Henter dine kampe/);

@@ -1190,7 +1190,7 @@ export function ProfilTab({ user, showToast }) {
       ) : (
         <ProfileEditPage user={user} showToast={showToast} />
       )}
-      {viewPlayer && <PlayerProfileModal player={viewPlayer} onClose={() => setViewPlayer(null)} />}
+      {viewPlayer && <PlayerProfileModal player={viewPlayer} onClose={() => setViewPlayer(null)} showToast={showToast} />}
     </div>
   );
 }

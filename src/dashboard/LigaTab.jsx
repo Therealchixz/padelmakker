@@ -9,7 +9,6 @@ import { Plus, Check } from 'lucide-react';
 import { ScopeSearchControls } from '../components/ScopeSearchControls';
 import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { PlayerProfileModal } from './PlayerProfileModal';
-import { openPlayerChat } from '../lib/playerChat';
 import { LigaDetailSheet } from './LigaDetailSheet';
 import { LigaScheduleSheet } from './LigaScheduleSheet';
 import { LigaTeamProfileSheet } from './LigaTeamProfileSheet';
@@ -852,7 +851,7 @@ export function LigaTab({
         <PlayerProfileModal
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
-          onMessage={() => openPlayerChat(navigate, viewPlayer)}
+          showToast={showToast}
         />
       )}
 

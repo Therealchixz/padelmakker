@@ -96,7 +96,7 @@ function ProposalConfirmCard({ proposal, now, busy, onAccept, onDecline, onPlaye
   );
 }
 
-export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlayer, style, startCopy = '', showStart = true }) {
+export function PlayIntentPanel({ user, showToast, onMatchCreated, style, startCopy = '', showStart = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const goBack = useGoBack();
@@ -265,13 +265,7 @@ export function PlayIntentPanel({ user, showToast, onMatchCreated, onMessagePlay
         <PlayerProfileModal
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
-          onMessage={
-            onMessagePlayer
-              ? () => {
-                  onMessagePlayer(viewPlayer);
-                }
-              : undefined
-          }
+          showToast={showToast}
         />
       )}
 
