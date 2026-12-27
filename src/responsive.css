@@ -5068,9 +5068,9 @@ button,
   background: var(--pm-surface);
 }
 
+/* Arket er så højt, som der er noget at vise (ejeren 27. dec. 2026: profilerne var tomme). */
 .pm-kampe-v2-sheet.pm-player-profile-sheet {
-  height: min(85vh, 640px);
-  max-height: min(85vh, 640px);
+  max-height: min(90dvh, 780px);
   overflow: hidden;
 }
 

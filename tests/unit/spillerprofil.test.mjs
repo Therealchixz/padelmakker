@@ -3,8 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  commonDays, noMatchesYet, profileAvailability, profileFacts, profileMetaParts, recordLine, tournamentCount,
+  commonDays, matchReasons, memberSince, openQuestions, profileAvailability, profileFacts, profileMetaParts,
+  questionText, recordLine, tournamentCount,
 } from '../../src/lib/playerProfileView.js';
+import { ABOUT_TAGS, aboutTagLabels } from '../../src/lib/aboutTags.js';
+import { chatDraftsKey, prepareChatMessage } from '../../src/lib/playerChat.js';
+import { readScreenValue, writeScreenValue } from '../../src/lib/screenCache.js';
+import { venuesNearBoth } from '../../src/lib/venuesNearBoth.js';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const plain = (value) => JSON.parse(JSON.stringify(value).replace(/\u00a0/g, ' '));
@@ -66,10 +71,90 @@ test('procenten kommer først fra fem kampe, og ingen får "0 % vundet"', () => 
 
 test('"Ny på PadelMakker" gælder kun de første 60 dage', () => {
   const now = new Date('2026-12-26T12:00:00Z').getTime();
-  assert.deepEqual(noMatchesYet('2026-12-01T10:00:00Z', now), { title: 'Ny på PadelMakker', since: 'Med siden december 2026' });
-  assert.deepEqual(noMatchesYet('2026-03-10T10:00:00Z', now), { title: 'Ingen kampe i appen endnu', since: 'Med siden marts 2026' });
-  assert.deepEqual(noMatchesYet(null, now), { title: 'Ingen kampe i appen endnu', since: '' });
-  assert.equal(noMatchesYet('vrøvl', now).since, '');
+  assert.equal(memberSince('2026-12-01T10:00:00Z', now), 'Ny på PadelMakker');
+  assert.equal(memberSince('2026-03-10T10:00:00Z', now), 'Med på PadelMakker siden marts 2026');
+  assert.equal(memberSince(null, now), '');
+  assert.equal(memberSince('vrøvl', now), '');
+});
+
+// Ejeren 27. dec. 2026: "mange af dem er lidt tomme når man går ind på dem".
+
+const ME = { level: 3, court_side: 'Højre side', available_days: ['sat', 'sun'], availability: ['Weekender'], intent_now: 'hygge' };
+const SOFIE = { full_name: 'Sofie Krogh', level: 3, court_side: 'Venstre side', available_days: ['sat', 'sun'], availability: [] };
+
+test('"I passer godt sammen" siger kun det, begge har svaret på', () => {
+  assert.deepEqual(matchReasons(ME, SOFIE), [
+    'I er på samme niveau', 'Du spiller højre, Sofie spiller venstre', 'I kan begge lørdag og søndag',
+  ]);
+  assert.equal(matchReasons(ME, { ...SOFIE, level: 3.8 })[0], 'I er næsten på samme niveau');
+  assert.deepEqual(matchReasons(ME, { ...SOFIE, available_days: [], intent_now: 'hygge' }).at(-1), 'I vil begge helst spille hyggekampe');
+  assert.ok(matchReasons({ ...ME, level: null }, SOFIE).every((r) => !r.includes('niveau')));
+});
+
+test('"I passer godt sammen" kommer ikke ved én ting eller ved stor forskel i niveau', () => {
+  assert.deepEqual(matchReasons(ME, { level: 3 }), []);
+  assert.deepEqual(matchReasons(ME, { ...SOFIE, level: 4.5 }), []);
+  assert.deepEqual(matchReasons(ME, {}), []);
+  assert.deepEqual(matchReasons(null, SOFIE), []);
+});
+
+test('siderne på banen: samme side passer ikke, og "begge sider" gør', () => {
+  const side = (mine, theirs) => matchReasons({ ...ME, court_side: mine }, { ...SOFIE, court_side: theirs }).filter((r) => /side|spiller/.test(r));
+  assert.deepEqual(side('Venstre side', 'Venstre side'), []);
+  assert.deepEqual(side('Begge sider', 'Venstre side'), ['Du spiller begge sider, Sofie spiller venstre']);
+  assert.deepEqual(side('Begge sider', 'Begge sider'), ['I kan frit vælge side']);
+  assert.deepEqual(side(null, 'Venstre side'), []);
+});
+
+test('"Spørg Sofie" spørger kun om det, der mangler', () => {
+  assert.deepEqual(openQuestions({ full_name: 'Sofie Krogh' }), ['Hvornår kan du spille?', 'Hvilken side spiller du?', 'Skal vi tage en kamp?']);
+  assert.deepEqual(openQuestions({ court_side: 'Venstre side' }), ['Hvornår kan du spille?', 'Skal vi tage en kamp?']);
+  assert.deepEqual(openQuestions(SOFIE), []);
+  assert.equal(questionText(SOFIE, 'Hvilken side spiller du?'), 'Hej Sofie! Hvilken side spiller du?');
+});
+
+test('spørgsmålet skrives klar i chatten uden at slette det, man selv har skrevet', () => {
+  const key = chatDraftsKey('mig');
+  const ready = ['Hej Sofie! A?', 'Hej Sofie! B?'];
+  const draft = () => readScreenValue(key, {})['mig:sofie'];
+  prepareChatMessage('mig', 'sofie', ready[0], ready);
+  assert.equal(draft(), ready[0]);
+  prepareChatMessage('mig', 'sofie', ready[1], ready);
+  assert.equal(draft(), ready[1], 'et færdigt spørgsmål erstatter det forrige');
+  writeScreenValue(key, (d) => ({ ...d, 'mig:sofie': 'Min egen tekst' }), {});
+  prepareChatMessage('mig', 'sofie', ready[0], ready);
+  assert.equal(draft(), `Min egen tekst\n${ready[0]}`);
+  assert.match(read('src/dashboard/BeskedTab.jsx'), /useScreenState\(chatDraftsKey\(user\?\.id\), NO_DRAFTS\)/);
+});
+
+test('"Baner tæt på jer begge" er rigtige baner i nærheden af begge', () => {
+  const [first, second, ...rest] = venuesNearBoth(NOERRESUNDBY, AALBORG, 'Sofie');
+  assert.equal(rest.length, 0);
+  for (const v of [first, second]) {
+    assert.ok(v.id && v.name);
+    assert.match(v.away, /^(\d+ km fra|Tæt på) dig · (\d+ km fra|tæt på) Sofie$|jer begge$/);
+  }
+  assert.match(venuesNearBoth(AALBORG, AALBORG, 'Sofie')[0].away, /jer begge$/);
+  // Ingen by, eller for langt fra hinanden: så er ingen bane tæt på begge.
+  assert.deepEqual(venuesNearBoth({}, AALBORG, 'Sofie'), []);
+  assert.deepEqual(venuesNearBoth({ latitude: 55.1, longitude: 14.7 }, AALBORG, 'Sofie'), []);
+});
+
+test('korte svar: kun kendte navne vises, og de står altid i samme rækkefølge', () => {
+  assert.deepEqual(aboutTagLabels(['kaffe', 'findes_ikke', 'kort_varsel']), ['Kan med kort varsel', 'Kaffe bagefter']);
+  assert.deepEqual(aboutTagLabels(null), []);
+  assert.equal(new Set(ABOUT_TAGS.map((t) => t.value)).size, ABOUT_TAGS.length);
+  // Grænsen i databasen: højst 12 svar og 300 tegn i alt.
+  assert.ok(ABOUT_TAGS.length <= 12);
+  assert.ok(ABOUT_TAGS.map((t) => t.value).join(',').length <= 300);
+  assert.match(read('src/lib/profileQueries.js'), /'about_tags'/);
+});
+
+test('ens egen profil og en blokeret spiller får ingen spørgsmål, og ens egen intet om "jer begge"', () => {
+  const modal = read('src/dashboard/PlayerProfileModal.jsx');
+  assert.match(modal, /reasons = isMe \? \[\]/);
+  assert.match(modal, /courts = isMe \? \[\]/);
+  assert.match(modal, /questions = canContact && !blocked && !reasons\.length \?/);
 });
 
 test('"Invitér til kamp" og "Skriv" er på profilen, uanset hvor den åbnes fra', () => {

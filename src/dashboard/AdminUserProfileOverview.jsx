@@ -5,6 +5,7 @@ import { profileLevelDisplayText, formatPlaytomicLevel } from '../lib/padelLevel
 import { getPlayerSeekingDetails, seekingActivityLabelDisplay } from '../lib/seekingActivityLabel';
 import { isProfileMatchFeedVisible, isProfileMakkerFeedVisible } from '../lib/seekingFeedTtl';
 import { DAYS_OF_WEEK } from '../lib/platformConstants';
+import { aboutTagLabels } from '../lib/aboutTags';
 import { resolveAmericanoEloDisplay } from '../features/americano/americanoDisplayUtils';
 
 function InfoRow({ label, value }) {
@@ -73,6 +74,7 @@ export const AdminUserProfileOverview = memo(function AdminUserProfileOverview({
         <InfoRow label="Foretrukket side" value={courtLabel} />
         <InfoRow label="Område" value={p.area || null} />
         <InfoRow label="By" value={p.city || null} />
+        <InfoRow label="Korte svar" value={aboutTagLabels(p.about_tags).join(', ') || null} />
         <InfoRow label="Om spilleren" value={p.bio || null} />
         <InfoRow label="Alder" value={age ? `${age} år` : null} />
       </Section>

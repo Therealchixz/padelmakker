@@ -58,6 +58,7 @@ export const PROFILE_SAFE_SELECT = [
   'makker_watch_at',
   'match_search_prefs',
   'rankedin_id',
+  'about_tags',
 ].join(', ');
 
 /** Kolonner til Find makker — undgår select('*') på hele profiles. */

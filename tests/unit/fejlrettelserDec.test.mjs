@@ -58,7 +58,8 @@ test('hele banetegningen kan ses på en computer', () => {
 test('felterne i Rediger profil har navne til skærmlæsere', () => {
   const p = read('src/dashboard/ProfileEditPage.jsx');
   assert.match(p, /htmlFor="profil-city"[\s\S]*id="profil-city"/);
-  for (const l of ['Fødselsdag', 'Fødselsmåned', 'Fødselsår', 'Bio', 'Link til din spillerside på Rankedin']) assert.match(p, new RegExp(`aria-label="${l}"`));
+  for (const l of ['Fødselsdag', 'Fødselsmåned', 'Fødselsår', 'Link til din spillerside på Rankedin']) assert.match(p, new RegExp(`aria-label="${l}"`));
+  assert.match(read('src/components/AboutWindow.jsx'), /<label>\s*<span[^>]*>Med dine egne ord<\/span>\s*<textarea/);
 });
 
 test('udendørs centre på MATCHi står ikke som indendørs', () => {

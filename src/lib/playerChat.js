@@ -4,6 +4,7 @@ import {
   setMessageThreadCache,
 } from './chatCacheUtils.js';
 import { mergeFetched } from './chatOutbox.js';
+import { writeScreenValue } from './screenCache.js';
 
 /** @type {Map<string, object>} */
 const PARTNER_CACHE = new Map();
@@ -85,6 +86,21 @@ export function prefetchDmThread(userId, otherId, { maxAgeMs = MESSAGE_CACHE_TTL
 
   inflight.set(key, promise);
   return promise;
+}
+
+/** Påbegyndte beskeder, én for hver samtale (nøglen er `<mit id>:<den andens id>`). */
+export const chatDraftsKey = (userId) => `besked-kladder:${userId}`;
+
+/**
+ * Skriv en besked klar i samtalen, før den åbnes. Har man allerede skrevet noget selv, bliver det
+ * stående, og spørgsmålet kommer under. `ready` er de færdige spørgsmål: de erstatter hinanden.
+ */
+export function prepareChatMessage(userId, otherId, text, ready = []) {
+  const thread = `${userId}:${otherId}`;
+  writeScreenValue(chatDraftsKey(userId), (drafts) => {
+    const written = String(drafts[thread] || '').trim();
+    return { ...drafts, [thread]: written && !ready.includes(written) ? `${written}\n${text}` : text };
+  }, {});
 }
 
 export function openPlayerChat(navigate, player) {

@@ -1,7 +1,7 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircle, X } from 'lucide-react';
+import { Check, ChevronRight, MessageCircle, X } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
@@ -10,10 +10,15 @@ import { backStack } from '../lib/backStack';
 import { DAYS_OF_WEEK, intentDisplayLabel } from '../lib/platformConstants';
 import { displayUserText } from '../lib/platformUtils';
 import { isProfileMakkerFeedVisible, isProfileMatchFeedVisible } from '../lib/seekingActivityLabel';
-import { openPlayerChat, prefetchBeskedTabChunk, prefetchDmThread } from '../lib/playerChat';
+import { openPlayerChat, prefetchBeskedTabChunk, prefetchDmThread, prepareChatMessage } from '../lib/playerChat';
 import { recordInviteSent } from '../lib/matchmakingTelemetry';
 import { fetchPlayerProfile } from '../lib/playerProfileData';
-import { noMatchesYet, profileAvailability, profileFacts, profileMetaParts, recordLine, tournamentCount } from '../lib/playerProfileView';
+import {
+  matchReasons, memberSince, openQuestions, profileAvailability, profileFacts, profileFirstName, profileMetaParts,
+  questionText, recordLine, tournamentCount,
+} from '../lib/playerProfileView';
+import { aboutTagLabels } from '../lib/aboutTags';
+import { venuesNearBoth } from '../lib/venuesNearBoth';
 import { kampeCount } from '../lib/danishCount';
 import { AvatarCircle } from '../components/AvatarCircle';
 import { BeskedChatActions } from '../components/BeskedChatActions';
@@ -30,16 +35,10 @@ const FORM = {
 };
 const formOf = (result) => FORM[result] || FORM.draw;
 
-function Matches({ data, createdAt, onRetry }) {
+function Matches({ data, onRetry }) {
   const { twoVTwo, americano, league, shared } = data;
   if (!twoVTwo.games && !americano.played && !league.games) {
-    if (data.partial) return <LoadError title="Kampene kunne ikke hentes" onRetry={onRetry} />;
-    const { title, since } = noMatchesYet(createdAt);
-    return (
-      <ul className="pm-pp-kort pm-pp-kort--alene">
-        <li><div><b>{title}</b>{since ? <small>{since}</small> : null}</div></li>
-      </ul>
-    );
+    return data.partial ? <LoadError title="Kampene kunne ikke hentes" onRetry={onRetry} /> : null;
   }
   return (
     <section>
@@ -87,6 +86,79 @@ function Matches({ data, createdAt, onRetry }) {
 
 function LoadError({ title, onRetry }) {
   return <div className="pm-pp-fejl"><ErrorState title={title} onRetry={onRetry} /></div>;
+}
+
+function Fits({ reasons }) {
+  return (
+    <section>
+      <h3>I passer godt sammen</h3>
+      <ul className="pm-pp-passer">
+        {reasons.map((reason) => <li key={reason}><Check size={18} strokeWidth={2.6} aria-hidden /> {reason}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+function About({ title, tags, bio }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {tags.length ? <ul className="pm-pp-maerker">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul> : null}
+      {bio ? <p className="pm-pp-bio">{bio}</p> : null}
+    </section>
+  );
+}
+
+function Ask({ title, questions, onAsk }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      <div className="pm-pp-spoerg">
+        {questions.map((question) => <button key={question} type="button" className="pm-hit-44" onClick={() => onAsk(question)}>{question}</button>)}
+      </div>
+    </section>
+  );
+}
+
+/** En padelbane set oppefra. */
+const CourtIcon = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="5" width="18" height="14" rx="1.5" />
+    <path d="M12 5v14M7 5v14M17 5v14M7 12h10" />
+  </svg>
+);
+
+function Courts({ courts, onOpen }) {
+  return (
+    <section>
+      <h3>Baner tæt på jer begge</h3>
+      <ul className="pm-pp-kort">
+        {courts.map((court) => (
+          <li key={court.id}>
+            <button type="button" className="pm-pp-bane" onClick={() => onOpen(court.id)}>
+              <span className="pm-pp-bane-ikon"><CourtIcon /></span>
+              <span><b>{court.name}</b><small>{court.away}</small></span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Arket vokser roligt, når svarene kommer. Ellers ville det hoppe et stykke op på én gang. */
+function useGrow(sheetRef, loading, playerId) {
+  const last = useRef({ playerId: null, height: 0 });
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const from = last.current.playerId === playerId ? last.current.height : 0;
+    const to = sheet.offsetHeight;
+    last.current = { playerId, height: to };
+    if (!from || Math.abs(to - from) < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    sheet.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  }, [sheetRef, loading, playerId]);
 }
 
 function CanPlay({ availability }) {
@@ -160,6 +232,7 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
   }, [playerId, viewerId, attempt]);
 
   const loading = !data && !failed;
+  useGrow(sheetRef, loading, playerId);
   // Navnet og det, siden allerede ved, står der med det samme.
   const pRef = data?.profile || player || {};
   const missing = Boolean(data) && !data.profile;
@@ -192,8 +265,15 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
 
   const meta = profileMetaParts(isMe ? null : viewer, pRef);
   const facts = profileFacts(pRef);
-  const availability = profileAvailability(viewer, pRef, { isMe });
   const playerName = pRef.full_name || pRef.name || 'Spiller';
+  const firstName = profileFirstName(pRef);
+  const reasons = isMe ? [] : matchReasons(viewer, pRef);
+  // Står dagene allerede under "I passer godt sammen", skal de ikke stå to gange.
+  const availability = profileAvailability(viewer, pRef, { isMe: isMe || reasons.length > 0 });
+  const questions = canContact && !blocked && !reasons.length ? openQuestions(pRef) : [];
+  const courts = isMe ? [] : venuesNearBoth(viewer, pRef, firstName);
+  const about = aboutTagLabels(pRef.about_tags);
+  const since = memberSince(pRef.created_at);
   const bio = displayUserText(pRef.bio || '').trim();
   const tags = missing ? [] : [
     isProfileMakkerFeedVisible(pRef) ? { text: 'Søger makker', on: true } : null,
@@ -201,10 +281,15 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
     pRef.intent_now ? { text: intentDisplayLabel(pRef.intent_now) } : null,
   ].filter(Boolean);
 
-  const createMatch = () => {
+  /** Videre til en anden side: arket lukkes først, så man kommer tilbage til den side, man var på. */
+  const leaveTo = (path) => {
     setInviting(false);
     onClose?.();
-    backStack().whenSettled(() => navigate('/dashboard/kampe?create=1'));
+    backStack().whenSettled(() => navigate(path));
+  };
+  const ask = (question) => {
+    prepareChatMessage(viewerId, playerId, questionText(pRef, question), questions.map((q) => questionText(pRef, q)));
+    openPlayerChat(navigate, pRef);
   };
 
   return createPortal(
@@ -246,9 +331,11 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
                 <button type="button" className="pm-header-icon-btn" onClick={onClose} aria-label="Luk"><X size={18} aria-hidden /></button>
               </div>
               <h2>{playerName}</h2>
-              <p>
-                {meta.length ? meta.map((part, i) => <Fragment key={part}>{i ? ' · ' : ''}{part}</Fragment>) : '\u00a0'}
-              </p>
+              {meta.length || loading ? (
+                <p>
+                  {meta.length ? meta.map((part, i) => <Fragment key={part}>{i ? ' · ' : ''}{part}</Fragment>) : '\u00a0'}
+                </p>
+              ) : null}
               {tags.length ? (
                 <div className="pm-pp-tags">
                   {tags.map((t) => <span key={t.text} data-on={t.on}>{t.text}</span>)}
@@ -271,15 +358,14 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
 
           {data && !missing ? (
             <>
+              {reasons.length ? <Fits reasons={reasons} /> : null}
+              {about.length || bio ? <About title={isMe ? 'Om dig' : `Om ${firstName}`} tags={about} bio={bio} /> : null}
               {availability ? <CanPlay availability={availability} /> : null}
-              {bio ? (
-                <section>
-                  <h3>Om</h3>
-                  <p className="pm-pp-bio">{bio}</p>
-                </section>
-              ) : null}
-              <Matches data={data} createdAt={pRef.created_at} onRetry={retry} />
+              {questions.length ? <Ask title={`Spørg ${firstName}`} questions={questions} onAsk={ask} /> : null}
+              <Matches data={data} onRetry={retry} />
               <RankedinButton rankedinId={pRef.rankedin_id} onOpen={() => setRankedinOpen(true)} />
+              {courts.length ? <Courts courts={courts} onOpen={(id) => leaveTo(`/dashboard/baner?venue=${encodeURIComponent(id)}`)} /> : null}
+              {since ? <p className="pm-pp-siden">{since}</p> : null}
             </>
           ) : null}
         </div>
@@ -302,7 +388,7 @@ export function PlayerProfileModal({ player, onClose, showToast, onInviteSent, o
           currentUser={viewer}
           showToast={(text) => showToast?.(text)}
           onInviteSent={(sent) => (onInviteSent ? onInviteSent(sent) : recordInviteSent(viewerId, sent))}
-          onCreateMatch={createMatch}
+          onCreateMatch={() => leaveTo('/dashboard/kampe?create=1')}
           onClose={() => setInviting(false)}
         />
       ) : null}

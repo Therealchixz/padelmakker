@@ -53,7 +53,7 @@ import {
 import { CONVO_CACHE_TTL_MS, CONVO_CACHE_BY_USER, PROCESSED_UNREAD_MESSAGE_IDS } from '../lib/chatCacheUtils';
 import { useChatThread } from '../lib/chatThreadStore';
 import { createPendingMessage, markUnsent, mergeFetched, receiveMessage, removeMessage } from '../lib/chatOutbox';
-import { getCachedChatPartner, prefetchDmThread } from '../lib/playerChat';
+import { chatDraftsKey, getCachedChatPartner, prefetchDmThread } from '../lib/playerChat';
 import { sanitizeText } from '../lib/platformUtils';
 import { uniqueChannelName } from '../lib/realtimeChannel';
 import { useScreenState } from '../lib/screenCache';
@@ -142,7 +142,7 @@ export function BeskedTab({ user, showToast, setTab }) {
   const threadFailed = !threadLoaded && threadError === threadKey;
 
   // En påbegyndt besked hører til sin egen samtale (før fulgte teksten med over i den næste).
-  const [drafts, setDrafts] = useScreenState(`besked-kladder:${user?.id}`, NO_DRAFTS);
+  const [drafts, setDrafts] = useScreenState(chatDraftsKey(user?.id), NO_DRAFTS);
   const inputText = (threadKey && drafts[threadKey]) || '';
   const setInputText = useCallback((text) => {
     if (threadKey) setDrafts((prev) => ({ ...prev, [threadKey]: text }));

@@ -21,6 +21,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SkeletonRows } from '../components/ScreenSkeleton';
 import { EmailConfirmReminder } from '../components/EmailConfirmReminder';
 import { ProfileEditPage } from './ProfileEditPage';
+import { aboutTagLabels } from '../lib/aboutTags';
 import { isValidProfileRegion } from '../lib/profileUtils';
 import { APP_REGIONS } from '../lib/appRegions';
 import { buildRegionPatch } from '../lib/sharedAvailability';
@@ -639,6 +640,7 @@ export function ProfilTab({ user, showToast }) {
               {user.play_style && <span style={tag(theme.surfaceMuted, theme.textMid)}>{user.play_style}</span>}
               {user.court_side && <span style={tag(theme.surfaceMuted, theme.textMid)}>{user.court_side}</span>}
               {user.intent_now && <span style={tag(theme.surfaceMuted, theme.textMid)}>{intentDisplayLabel(user.intent_now)}</span>}
+              {aboutTagLabels(user.about_tags).map((label) => <span key={label} style={tag(theme.surfaceMuted, theme.textMid)}>{label}</span>)}
               {isSeekingActiveProfile(user) && <span style={tag(theme.greenBg, theme.green)}>Søger makker</span>}
             </div>
           </div>

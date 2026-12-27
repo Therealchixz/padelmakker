@@ -12,9 +12,9 @@ test('alle svar har en linje, og intet er faldet ud', () => {
   const labels = [...page.matchAll(/<AnswerRow label="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(labels, [
     'Navn', 'Fødselsdato', 'Region', 'By',
-    'Niveau', 'Spillestil', 'Side på banen', 'Du søger mest',
+    'Niveau', 'Spillestil', 'Side på banen', 'Du søger mest', 'Om dig som spiller',
     'Tider', 'Dage',
-    'Bio', 'Rankedin', 'Blokerede spillere', 'Slet min konto',
+    'Rankedin', 'Blokerede spillere', 'Slet min konto',
   ]);
   assert.match(page, /Skift billede/);
   // Hver linje åbner noget, der findes.

@@ -91,10 +91,12 @@ test('den faste toplinje har hele pixels, så iPhone ikke tegner en sort streg u
 // Ejeren 25. dec. 2026: "så åbner den et nyt vindue men blinker og opdatere 2 gange". Siden gled ind,
 // mens arket kom op, og den hentede siden viste først en forkert overskrift.
 test('et svar åbner dér, hvor man står, aldrig ved at skifte side', () => {
-  for (const p of ['MakkerSearchFilterPage', 'MatchSearchFilterPage', 'ProfileEditPage', 'ProfilTab']) {
+  for (const p of ['MakkerSearchFilterPage', 'MatchSearchFilterPage', 'ProfileEditPage', 'ProfilTab', 'MereTab']) {
     assert.doesNotMatch(read(`src/dashboard/${p}.jsx`), /state: \{ edit: true, open|state\?\.open/, p);
   }
   assert.match(read('src/dashboard/ProfileEditPage.jsx'), /<WhenSheet availability=\{form\.availability\}/);
+  // "Fortæl om dig som spiller" på Profil (ejeren 27. dec. 2026).
+  assert.match(read('src/dashboard/MereTab.jsx'), /onClick=\{\(\) => setAboutOpen\(true\)\}/);
 });
 
 test('Rediger profil har sin egen toplinje, også mens siden hentes', () => {

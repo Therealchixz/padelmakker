@@ -5,6 +5,7 @@ import { inputStyle } from '../lib/platformTheme';
 import { APP_REGIONS } from '../lib/appRegions';
 import { PLAY_STYLES, COURT_SIDES, intentDisplayLabel } from '../lib/platformConstants';
 import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
+import { aboutTagLabels } from '../lib/aboutTags.js';
 import { buildRegionPatch, buildSharedAvailabilityPatch, daysLabel, timesLabel } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
@@ -22,6 +23,7 @@ import { AvatarCircle } from '../components/AvatarCircle';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { AppModal } from '../components/AppModal';
 import { AnswerGroup, AnswerRow, AnswerWindow, SAVE_FAILED } from '../components/AnswerList';
+import { AboutWindow } from '../components/AboutWindow';
 import { ChoiceSheet } from '../components/ChoiceSheet';
 import { BottomSheet } from '../components/BottomSheet';
 import { WhenSheet } from '../components/WhenSheet';
@@ -91,27 +93,6 @@ function LevelWindow({ form, save, onClose }) {
   return (
     <AnswerWindow title="Niveau" changed={level !== form.levelNumeric} submit={submit} onClose={onClose}>
       <PlaytomicLevelPicker value={level} onChange={setLevel} />
-    </AnswerWindow>
-  );
-}
-
-function BioWindow({ form, save, onClose }) {
-  const [bio, setBio] = useState(form.bio);
-  const submit = async () => {
-    const text = sanitizeText(bio.trim());
-    await save({ bio: text }, { bio: text });
-    return '';
-  };
-  return (
-    <AnswerWindow title="Bio" changed={bio !== form.bio} submit={submit} onClose={onClose}>
-      <textarea
-        className="pm-vindue-field"
-        aria-label="Bio"
-        rows={5}
-        value={bio}
-        onChange={(e) => setBio(e.target.value)}
-        placeholder="Fortæl lidt om dig som spiller"
-      />
     </AnswerWindow>
   );
 }
@@ -359,6 +340,7 @@ export function ProfileEditPage({ user, showToast }) {
         <AnswerRow label="Spillestil" value={form.play_style} onClick={() => setOpen('spillestil')} />
         <AnswerRow label="Side på banen" value={form.court_side} empty="Vælg" onClick={() => setOpen('side')} />
         <AnswerRow label="Du søger mest" value={intentLabel(form.intent_now)} empty="Vælg" onClick={() => setOpen('soeger')} />
+        <AnswerRow label="Om dig som spiller" value={aboutTagLabels(form.about_tags).join(', ') || form.bio} oneLine onClick={() => setOpen('om')} />
       </AnswerGroup>
 
       <AnswerGroup title="Hvornår kan du spille?">
@@ -367,7 +349,6 @@ export function ProfileEditPage({ user, showToast }) {
       </AnswerGroup>
 
       <AnswerGroup title="Mere">
-        <AnswerRow label="Bio" value={form.bio} oneLine onClick={() => setOpen('bio')} />
         <AnswerRow label="Rankedin" value={form.rankedin} onClick={() => setOpen('rankedin')} />
         <AnswerRow label="Blokerede spillere" value={blocked.status === 'ready' ? blockedCount : '…'} data-tour="blocked-users-section" onClick={() => setOpen('blokerede')} />
         <AnswerRow label="Slet min konto" danger data-tour="account-deletion-section" onClick={() => setOpen('slet')} />
@@ -423,7 +404,7 @@ export function ProfileEditPage({ user, showToast }) {
         onClose={close}
       />
       {open === 'tider' ? <WhenSheet availability={form.availability} days={form.available_days} save={saveWhen} onClose={close} /> : null}
-      {open === 'bio' ? <BioWindow form={form} save={save} onClose={close} /> : null}
+      {open === 'om' ? <AboutWindow tags={form.about_tags} bio={form.bio} save={(answer) => save(answer, answer)} onClose={close} /> : null}
       {open === 'rankedin' ? <RankedinWindow form={form} save={save} onClose={close} /> : null}
       {open === 'blokerede' ? <BlockedSheet blocked={blocked} onUnblock={handleUnblock} onClose={close} /> : null}
       <DeleteAccountDialog open={open === 'slet'} onClose={close} onConfirm={handleDeleteAccount} />

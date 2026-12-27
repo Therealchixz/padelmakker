@@ -1,5 +1,6 @@
 import { normalizeStringArrayField, canonicalRegionForForm, toPersonNameCase } from '../lib/profileUtils';
 import { profilePlaytomicLevel } from '../lib/padelLevelUtils';
+import { knownAboutTags } from '../lib/aboutTags';
 
 export function splitDisplayNameToFirstLast(full) {
   const t = String(full || "").trim();
@@ -25,6 +26,7 @@ export function profileFormState(p, authMeta = {}) {
     court_side: p.court_side || "",
     intent_now: p.intent_now || "",
     bio: p.bio || "",
+    about_tags: knownAboutTags(p.about_tags),
     rankedin: p.rankedin_id || "",
     avatar: p.avatar || "🎾",
     availability: normalizeStringArrayField(p.availability),

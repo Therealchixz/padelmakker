@@ -35,6 +35,18 @@
 .pm-pp-svar dt { font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
 .pm-pp-svar dd { margin: 0; font-family: var(--pm-font-display); font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
 
+/* I passer godt sammen */
+.pm-pp-passer { margin: 0; padding: 5px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-green-bg); list-style: none; }
+.pm-pp-passer > li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 0; box-sizing: border-box; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.pm-pp-passer svg { flex-shrink: 0; color: var(--pm-green); }
+
+/* Om spilleren: korte svar. Spørg spilleren: knapper, der åbner chatten. */
+.pm-pp-maerker, .pm-pp-spoerg { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.pm-pp-maerker > li, .pm-pp-spoerg > button { padding: 8px 13px; border-radius: var(--pm-radius-pill); background: var(--pm-bg); font-size: 14px; font-weight: 600; line-height: 1.38; }
+.pm-pp-maerker + .pm-pp-bio { margin-top: 10px; }
+.pm-pp-spoerg > button { border: 0; background: var(--pm-accent-bg); color: var(--pm-accent); font-family: inherit; font-weight: 700; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
+.pm-pp-spoerg > button:active { transform: scale(0.97); }
+
 /* Kan spille */
 .pm-pp-dage { display: flex; justify-content: space-between; gap: 6px; }
 .pm-pp-dage > span {
@@ -52,17 +64,26 @@
 
 /* Kampe */
 .pm-pp-kort { margin: 0; padding: 0 14px; border-radius: var(--pm-radius-sm); background: var(--pm-bg); list-style: none; }
-.pm-pp-kort--alene { margin-top: 20px; }
 .pm-pp-kort > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; box-sizing: border-box; padding: 9px 0; }
 .pm-pp-kort > li + li { border-top: 1px solid var(--pm-border); }
 .pm-pp-kort b { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; }
 .pm-pp-kort small { display: block; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+/* Hele linjen åbner banen */
+.pm-pp-kort > li:has(> .pm-pp-bane) { padding: 0; }
+.pm-pp-bane { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 9px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pm-pp-bane > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pm-pp-bane > svg { flex-shrink: 0; color: var(--pm-text-light); }
+.pm-pp-bane-ikon { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--pm-surface); color: var(--pm-accent); }
 .pm-pp-form { display: flex; gap: 4px; margin-top: 5px; }
 .pm-pp-form > i { width: 20px; height: 20px; font-style: normal; }
 .pm-pp-tal { flex-shrink: 0; text-align: right; }
 .pm-pp-tal strong { display: block; font-family: var(--pm-font-display); font-size: 20px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
 .pm-pp-tal em { font-family: var(--pm-font); font-size: 13px; font-style: normal; font-weight: 700; letter-spacing: 0; color: var(--pm-text-mid); }
 
+.pm-pp-siden { margin: 16px 0 0; font-size: 13px; line-height: 1.38; text-align: center; color: var(--pm-text-mid); }
+
+/* Mens der hentes, er arket næsten så højt, som det plejer at blive. */
+.pm-pp-henter { min-height: 300px; }
 .pm-pp-henter, .pm-pp-fejl { margin-top: 20px; }
 .pm-pp-fejl > .pm-state { background: var(--pm-bg); box-shadow: none; }
 
