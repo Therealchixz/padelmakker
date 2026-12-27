@@ -8,7 +8,7 @@ import { SIGNUP_INTENTS } from '../lib/signupIntents.js';
 import { aboutTagLabels } from '../lib/aboutTags.js';
 import { buildRegionPatch, buildSharedAvailabilityPatch, daysLabel, timesLabel } from '../lib/sharedAvailability';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
-import { resolveDisplayName, sanitizeText } from '../lib/platformUtils';
+import { resolveDisplayName } from '../lib/platformUtils';
 import { parseRankedinId } from '../lib/rankedin.js';
 import { birthDateProblem, MONTH_NAMES } from '../lib/birthDate';
 import { isValidCityPlace } from '../lib/dawaPlaceSearch';

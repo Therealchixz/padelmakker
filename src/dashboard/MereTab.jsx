@@ -17,6 +17,8 @@ import { EloGraph } from '../components/EloGraph';
 import { supabase } from '../lib/supabase';
 import { statsFromEloHistoryRows, useProfileEloBundle, winStreaksFromEloHistory, usePartnerOpponentStats } from '../lib/eloHistoryUtils';
 import { fetchGrowthCampaignPublic } from '../lib/growthCampaign';
+import { fetchMyRank } from '../lib/myRanking';
+import { myRankRegion, rankLabel } from '../lib/rankingPages';
 import { isInStandalone } from '../lib/iosInstallPrompt';
 import { shareInviteFriendToApp, shareResultToastMessage } from '../lib/shareUtils';
 import '../styles/mere.css';
@@ -41,6 +43,19 @@ function MereRow({ icon, label, value, onClick, to, pressed, danger = false }) {
     <li>
       <button type="button" className={cls} onClick={onClick} aria-pressed={pressed}>
         {content}
+      </button>
+    </li>
+  );
+}
+
+/** En linje i det hvide kort under tallene: Rangliste, statistik og "Om dig". */
+function MoreRow({ label, value = '', ...button }) {
+  return (
+    <li>
+      <button type="button" {...button}>
+        <span>{label}</span>
+        {value ? <b>{value}</b> : null}
+        <ChevronRight size={18} aria-hidden />
       </button>
     </li>
   );
@@ -104,6 +119,22 @@ export function MereTab({
     }
     return any ? Math.round(sum) : null;
   }, [ratedRows]);
+
+  // Pladsen på ranglisten. Den fra sidst bliver stående, til den nye er talt.
+  const rankRegion = myRankRegion(user?.area);
+  const [myRank, setMyRank] = useScreenState(`mere-plads:${user?.id || ''}:${rankRegion}`, 0);
+  useEffect(() => {
+    if (!user?.id || bundleLoading) return undefined;
+    if (games === 0) {
+      setMyRank(0);
+      return undefined;
+    }
+    let cancelled = false;
+    fetchMyRank({ score: elo, region: rankRegion })
+      .then((rank) => { if (!cancelled) setMyRank(rank); })
+      .catch((e) => console.warn('profil: plads på ranglisten', e?.message || e));
+    return () => { cancelled = true; };
+  }, [user?.id, bundleLoading, games, elo, rankRegion, setMyRank]);
 
   // "Dine baner": hvor de spillede kampe laa (banens navn paa kampen).
   const matchIdsKey = useMemo(
@@ -203,13 +234,12 @@ export function MereTab({
             </p>
           ) : null}
         </KeepRoom>
-        <div className="pm-prof-elo-facts">
+        {(hasLevel && showElo) || monthDelta != null ? <div className="pm-prof-elo-facts">
           {hasLevel && showElo ? <span><b>Niveau {formatPlaytomicLevel(user.level)}</b><small>af 7</small></span> : null}
-          <button type="button" onClick={() => setTab('ranking')}><b>Rangliste</b><small>se din plads</small></button>
           {monthDelta != null ? (
             <span><b className="pm-prof-lime">{monthDelta > 0 ? `+${monthDelta}` : monthDelta}</b><small>denne måned</small></span>
           ) : null}
-        </div>
+        </div> : null}
       </section>
 
       <div className="pm-prof-tiles">
@@ -218,17 +248,15 @@ export function MereTab({
         <div><b>{winPct != null ? `${winPct}%` : '–'}</b><span>Vundet</span></div>
         <div><b>{currentStreak || 0}</b><span>I træk nu</span></div>
       </div>
-      <button type="button" className="pm-prof-more" onClick={() => setTab('profil')}>
-        <span>Al statistik og mærker</span>
-        <ChevronRight size={18} aria-hidden />
-      </button>
-      {/* Kun til dem, der ikke har fortalt noget endnu. De andre retter det under "Rediger". */}
-      {!user?.bio && !knownAboutTags(user?.about_tags).length ? (
-        <button type="button" className="pm-prof-more" aria-haspopup="dialog" onClick={() => setAboutOpen(true)}>
-          <span>Fortæl om dig som spiller</span>
-          <ChevronRight size={18} aria-hidden />
-        </button>
-      ) : null}
+      <ul className="pm-prof-more">
+        {/* Listen åbner i den region, pladsen er talt i, så de to siger det samme. */}
+        <MoreRow label="Rangliste" value={rankLabel(myRank, rankRegion)} onClick={() => setTab('ranking', rankRegion ? { search: `region=${encodeURIComponent(rankRegion)}` } : {})} />
+        <MoreRow label="Al statistik og mærker" onClick={() => setTab('profil')} />
+        {/* Kun til dem, der ikke har fortalt noget endnu. De andre retter det under "Rediger". */}
+        {!user?.bio && !knownAboutTags(user?.about_tags).length ? (
+          <MoreRow label="Fortæl om dig som spiller" onClick={() => setAboutOpen(true)} aria-haspopup="dialog" />
+        ) : null}
+      </ul>
       {aboutOpen ? (
         <AboutWindow
           tags={user?.about_tags}
@@ -266,8 +294,8 @@ export function MereTab({
       </div>
 
       <div className="pm-mere-col pm-mere-col--side">
-      {/* Ingen genveje her længere (ejeren 16. dec. 2026): Rangliste står på ELO-kortet,
-          Baner ligger på Kampe, og Events var den offentlige side, som Americano under Kampe
+      {/* Ingen genveje her længere (ejeren 16. dec. 2026): Rangliste står over "Al statistik og
+          mærker", Baner ligger på Kampe, og Events var den offentlige side, som Americano under Kampe
           allerede dækker. */}
       <MereGroup title="App">
         <MereRow icon={<Moon size={18} />} label="Mørk tilstand" value={dark ? 'Til' : 'Fra'} pressed={dark} onClick={onToggleDark} />

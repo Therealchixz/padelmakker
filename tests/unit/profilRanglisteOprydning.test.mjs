@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { myRankRegion, rankLabel } from '../../src/lib/rankingPages.js';
 
 const src = (rel) => readFile(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
 test('Profil: ingen dobbelte genveje (Beskeder, Liga, Americano, Se forsiden, Rangliste, Baner, Events)', async () => {
   const s = await src('src/dashboard/MereTab.jsx');
-  // Rangliste står på ELO-kortet, Baner ligger på Kampe, Events var den offentlige side,
+  // Rangliste har sin egen linje under tallene, Baner ligger på Kampe, Events var den offentlige side,
   // og "Rediger profil" er knappen øverst (ejeren 16. dec. 2026).
   for (const label of ['Beskeder', 'Liga', 'Americano', 'Se forsiden', 'Rangliste', 'Baner', 'Events', 'Rediger profil', 'Notifikationer']) {
-    assert.doesNotMatch(s, new RegExp(`label="${label}"`), `${label} står stadig på Profil`);
+    assert.doesNotMatch(s, new RegExp(`<MereRow[^>]*label="${label}"`), `${label} står stadig på Profil`);
   }
   assert.doesNotMatch(s, /aria-label="Genveje"/);
   // Første 200 kun mens kampagnen kører; Installér appen kun når appen ikke er installeret.
@@ -21,6 +22,25 @@ test('Profil: ingen dobbelte genveje (Beskeder, Liga, Americano, Se forsiden, Ra
   assert.doesNotMatch(dash, /onShowLanding=/);
   // Ulæste beskeder står på besked-knappen i toplinjen, ikke på Profil.
   assert.match(dash, /const mereBadge = isAdmin && adminAttentionCount > 0 \? adminAttentionCount : 0;/);
+});
+
+// Ejeren 28. dec. 2026: ranglisten var gemt væk i det mørke kort.
+test('Profil: Rangliste står over "Al statistik og mærker" i samme kort, med min plads', async () => {
+  const s = await src('src/dashboard/MereTab.jsx');
+  const card = s.slice(s.indexOf('<ul className="pm-prof-more">'), s.indexOf('</ul>', s.indexOf('<ul className="pm-prof-more">')));
+  assert.deepEqual([...card.matchAll(/<MoreRow label="([^"]+)"/g)].map((m) => m[1]), ['Rangliste', 'Al statistik og mærker', 'Fortæl om dig som spiller']);
+  // Listen åbner i den region, pladsen er talt i, og den står kun ét sted på siden.
+  assert.match(card, /value=\{rankLabel\(myRank, rankRegion\)\}[^\n]*region=\$\{encodeURIComponent\(rankRegion\)\}/);
+  assert.equal(s.split("setTab('ranking'").length - 1, 1);
+  assert.match(s, /fetchMyRank\(\{ score: elo, region: rankRegion \}\)/);
+});
+
+test('pladsen på Profil: region, hele landet eller ingenting', () => {
+  assert.equal(rankLabel(8, myRankRegion('Region Nordjylland')), 'Nr. 8 i Nordjylland');
+  assert.equal(rankLabel(8, myRankRegion('Nordjylland')), 'Nr. 8 i Nordjylland');
+  assert.equal(rankLabel(8, myRankRegion('')), 'Nr. 8 i hele landet');
+  assert.equal(rankLabel(8, myRankRegion('Skåne')), 'Nr. 8 i hele landet');
+  assert.equal(rankLabel(0, 'Nordjylland'), '');
 });
 
 test('Ranglisten: "Dig"-kortet kun når du ikke står i listen', async () => {
