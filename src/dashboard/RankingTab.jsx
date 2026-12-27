@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, readScreenValue, useScreenState, writeScreenValue } from '../lib/screenCache';
 import { theme, btn } from '../lib/platformTheme';
 import { canonicalAppRegion } from '../lib/appRegions';
+import { fetchMyRank } from '../lib/myRanking';
 import { REGIONS } from '../lib/platformConstants';
 import { ChevronDown, TrendingUp, TrendingDown } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -178,21 +179,17 @@ export function RankingTab({ user, showToast }) {
       setMyGlobalRank(0);
       return;
     }
-    const myScore = isAmericano ? myAllTimeAmericanoElo : myAllTimeElo;
-    let rankQuery = supabase
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .gt(gamesColumn, 0)
-      .gt(orderColumn, myScore);
-    if (filterArea !== 'all') rankQuery = rankQuery.eq('area', filterArea);
-    const { count, error } = await rankQuery;
-    if (error) {
-      console.warn('ranking: my placement', error.message);
+    try {
+      setMyGlobalRank(await fetchMyRank({
+        score: isAmericano ? myAllTimeAmericanoElo : myAllTimeElo,
+        region: filterArea === 'all' ? '' : filterArea,
+        americano: isAmericano,
+      }));
+    } catch (e) {
+      console.warn('ranking: my placement', e?.message || e);
       setMyGlobalRank(null);
-      return;
     }
-    setMyGlobalRank((count ?? 0) + 1);
-  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, orderColumn, gamesColumn, filterArea, user.area, rankScope, setMyRankInfo]);
+  }, [myId, period, isAmericano, myPlayed, myAllTimeElo, myAllTimeAmericanoElo, filterArea, user.area, rankScope, setMyRankInfo]);
 
   const loadPeriodHistory = useCallback(async (activePeriod) => {
     const cutoff = periodCutoffDate(activePeriod);

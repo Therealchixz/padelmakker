@@ -102,8 +102,10 @@ test.describe('Logged-in dashboard flows', () => {
     await expect(nav.getByRole('button', { name: /Spil/ })).toBeVisible({ timeout: 20_000 })
     await nav.getByRole('button', { name: /^Profil/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible({ timeout: 20_000 })
-    // Profil har ingen genveje længere (ejeren 16. dec. 2026): Rangliste står på ELO-kortet,
-    // og Baner ligger på Kampe. "Indstillinger for notifikationer" åbner indstillingerne direkte.
+    // Profil har ingen genveje længere (ejeren 16. dec. 2026): Baner ligger på Kampe, og Rangliste står
+    // sammen med statistikken (ejeren 28. dec. 2026). "Indstillinger for notifikationer" åbner
+    // indstillingerne direkte.
+    await expect(page.getByRole('button', { name: /^Rangliste/ })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Genveje' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Rediger profil' })).toHaveCount(0)
     await page.getByRole('button', { name: /Indstillinger for notifikationer/ }).click()

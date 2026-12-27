@@ -22,7 +22,7 @@ test('Ranglisten: åbner med landsdelen fra linket og henter den fra databasen',
   assert.match(s, /return fromUrl && REGIONS\.includes\(fromUrl\) \? fromUrl : 'all';/);
   // Begge sider (spillede og ikke-spillede) filtreres på landsdelen i databasen.
   assert.equal(s.split("if (filterArea !== 'all') q = q.eq('area', filterArea);").length - 1, 2);
-  assert.match(s, /if \(filterArea !== 'all'\) rankQuery = rankQuery\.eq\('area', filterArea\);/);
+  assert.match(s, /region: filterArea === 'all' \? '' : filterArea,/);
   // "Indlæs flere" findes nu også, når en landsdel er valgt (Alle tider).
   assert.match(s, /hasMore && sorted\.length > 0 && \(filterArea === 'all' \|\| period === 'all'\) && \(/);
 });

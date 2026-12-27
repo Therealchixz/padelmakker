@@ -867,7 +867,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
         tab: 'mere',
         selector: tabTourSelector('mere'),
         title: 'Profil',
-        description: 'Under Profil finder du din profil, Rangliste, Baner, Liga, Americano, Events og indstillinger. Beskeder har sin egen knap øverst på alle sider.',
+        description: 'Under Profil finder du dine tal, ranglisten og indstillingerne. Beskeder har sin egen knap øverst på alle sider.',
       });
 
       base.push({
@@ -887,7 +887,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
           tab: 'mere',
           selector: tabTourSelector('mere'),
           title: 'Profil',
-          description: 'Under Profil finder du din profil, Rangliste, Baner, Liga, Americano, Events og indstillinger. Beskeder har sin egen knap øverst på alle sider.',
+          description: 'Under Profil finder du dine tal, ranglisten og indstillingerne. Beskeder har sin egen knap øverst på alle sider.',
         },
         {
           id: 'account-menu',

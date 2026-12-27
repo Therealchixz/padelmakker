@@ -63,7 +63,9 @@ test('mange spillede: nummereringen fortsætter over sider', async () => {
 
 test('RankingTab: egen placering tæller kun spillede, og listen viser overskriften', async () => {
   const tab = await readFile(new URL('../../src/dashboard/RankingTab.jsx', import.meta.url), 'utf8');
-  assert.match(tab, /\.gt\(gamesColumn, 0\)\s*\n\s*\.gt\(orderColumn, myScore\)/);
+  const rank = await readFile(new URL('../../src/lib/myRanking.js', import.meta.url), 'utf8');
+  assert.match(tab, /setMyGlobalRank\(await fetchMyRank\(\{/);
+  assert.match(rank, /\.gt\(americano \? 'americano_played' : 'games_played', 0\)\s*\n\s*\.gt\(americano \? 'americano_elo_rating' : 'elo_rating', score\)/);
   assert.match(tab, /Har ikke spillet endnu/);
   assert.match(tab, /areaRankedCount >= 3/);
 });
