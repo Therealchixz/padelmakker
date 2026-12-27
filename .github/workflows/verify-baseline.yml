@@ -29,8 +29,9 @@ jobs:
     services:
       postgres:
         # Samme image som Supabase CLI selv bruger — har auth-skema, roller og
-        # extensions som baseline forventer.
-        image: public.ecr.aws/supabase/postgres:17.6.1.104
+        # extensions som baseline forventer. Hentes fra ghcr.io: public.ecr.aws
+        # svarede "Data limit exceeded" (27. dec. 2026). Det er det samme image.
+        image: ghcr.io/supabase/postgres:17.6.1.104
         env:
           POSTGRES_PASSWORD: postgres
         ports:

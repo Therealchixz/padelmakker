@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarCircle } from '../components/AvatarCircle';
+import { knownAboutTags } from '../lib/aboutTags';
+import { useAuth } from '../lib/AuthContext';
+import { AboutWindow } from '../components/AboutWindow';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { EloGraph } from '../components/EloGraph';
 import { supabase } from '../lib/supabase';
@@ -142,6 +145,8 @@ export function MereTab({
 
   // "Første 200: regler" vises kun, mens kampagnen kører (indtil lodtrækningen er sket).
   const [campaignRunning, setCampaignRunning] = useState(false);
+  const { updateProfile } = useAuth();
+  const [aboutOpen, setAboutOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void fetchGrowthCampaignPublic().then((c) => {
@@ -217,6 +222,21 @@ export function MereTab({
         <span>Al statistik og mærker</span>
         <ChevronRight size={18} aria-hidden />
       </button>
+      {/* Kun til dem, der ikke har fortalt noget endnu. De andre retter det under "Rediger". */}
+      {!user?.bio && !knownAboutTags(user?.about_tags).length ? (
+        <button type="button" className="pm-prof-more" aria-haspopup="dialog" onClick={() => setAboutOpen(true)}>
+          <span>Fortæl om dig som spiller</span>
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      ) : null}
+      {aboutOpen ? (
+        <AboutWindow
+          tags={user?.about_tags}
+          bio={user?.bio}
+          save={async (answer) => { await updateProfile(answer); showToast?.('Gemt', 'success'); }}
+          onClose={() => setAboutOpen(false)}
+        />
+      ) : null}
 
       <KeepRoom name="baner" ready={cardsReady} guess={hasPlayed ? 210 : 0} className="pm-prof-wait">
       {venueCounts.length > 0 ? (

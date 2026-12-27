@@ -15,13 +15,14 @@ const ON_CARD = { background: 'var(--pm-surface-muted)', borderColor: 'transpare
  * @param {boolean} [oneRow] korte svar (ugens dage) deler én linje ligeligt
  * @param {boolean} [onCard] på et hvidt kort: de ledige valg er grå i stedet for hvide
  * @param {object} [headingStyle] filtersidernes større overskrift
+ * @param {boolean} [hideLabel] overskriften læses kun op, når vinduets egen overskrift siger det samme
  */
-export function ChipGroup({ label, options, selected, onPick, oneRow = false, onCard = false, headingStyle = labelStyle }) {
+export function ChipGroup({ label, options, selected, onPick, oneRow = false, onCard = false, headingStyle = labelStyle, hideLabel = false }) {
   const id = useId();
 
   return (
     <div className={`pm-chip-group${oneRow ? ' pm-chip-group--row' : ''}`}>
-      <div id={id} style={headingStyle}>{label}</div>
+      <div id={id} className={hideLabel ? 'pm-sr-only' : undefined} style={hideLabel ? undefined : headingStyle}>{label}</div>
       <div role="group" aria-labelledby={id}>
         {options.map(({ value, label: text }) => {
           const active = selected.includes(value);

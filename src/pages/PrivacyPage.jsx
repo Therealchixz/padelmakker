@@ -27,7 +27,7 @@ export function PrivacyPage() {
         </li>
         <li>
           <strong>Profil:</strong> navn, region, by, niveau, spillestil, bane-side,
-          tilgængelighed, bio, valgt avatar (emoji eller uploadet billede), et valgfrit link til din Rankedin-profil og
+          tilgængelighed, det, du fortæller om dig som spiller, valgt avatar (emoji eller uploadet billede), et valgfrit link til din Rankedin-profil og
           andre felter du selv udfylder.
         </li>
         <li>
