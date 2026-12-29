@@ -1,6 +1,6 @@
 // Skriver de tre login-mails, som Supabase selv sender (bekræft e-mail, skift e-mail og ny
 // adgangskode), med samme ramme som appens andre mails: `npm run mails:login`.
-// De kan ikke lægges ud herfra. Ejeren sætter dem ind i Supabase, se docs/supabase-email-templates.md.
+// De lægges ind i Supabase, når de er merget, se docs/supabase-email-templates.md.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { emailShellHtml, legalLineHtml, mailButtonHtml } from '../supabase/functions/send-discovery-digest/content.ts';

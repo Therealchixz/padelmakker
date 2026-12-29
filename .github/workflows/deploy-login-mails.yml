@@ -1,0 +1,50 @@
+# Lægger login-mailene (ny adgangskode, skift e-mail, bekræft e-mail) ind i Supabase.
+# Før noget ændres, gemmes de mails, der er der nu, som "login-mails-foer" på kørslen.
+name: Deploy login mails
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/login-mails/**
+      - scripts/push-login-mails.mjs
+      - .github/workflows/deploy-login-mails.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: login-mails-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Læg login-mailene ind i Supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: node scripts/push-login-mails.mjs
+
+      - name: Gem de gamle mails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-mails-foer
+          path: login-mails-foer.json
+          if-no-files-found: ignore
+          retention-days: 90
