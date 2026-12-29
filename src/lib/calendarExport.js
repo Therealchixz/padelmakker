@@ -165,7 +165,7 @@ export function openCalendarInvite({
   return downloadIcs(icsName, ics) ? 'download' : false;
 }
 
-/** Beskeden efter "Tilføj kalender". `what` er "kampen" eller "turneringen". */
+/** Beskeden efter "Læg i kalender". `what` er "kampen" eller "turneringen". */
 export function calendarResultText(result, what = 'kampen') {
   if (result === 'opened-ios') return `Kalender åbnet. Vælg "Tilføj" for at gemme ${what}.`;
   if (result === 'opened') return `Kalender åbnet. Tryk gem for at lægge ${what} ind.`;

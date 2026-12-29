@@ -1,32 +1,4 @@
-import { pickHardestOpponents, pickToughestByWinRate } from './relationRankingUtils.js';
-
-const MIN_MATCHES_TOGETHER = 1;
-const TOP_N = 3;
-
-function winRate(wins, games) {
-  return games > 0 ? wins / games : 0;
-}
-
-function bumpStat(statsMap, otherUserId, meta, role, outcome) {
-  const key = String(otherUserId);
-  if (!statsMap[key]) {
-    statsMap[key] = {
-      userId: otherUserId,
-      name: meta?.name || 'Ukendt',
-      emoji: meta?.emoji || '👤',
-      asPartner: { matches: 0, wins: 0 },
-      asOpponent: { matches: 0, wins: 0 },
-    };
-  }
-  const row = statsMap[key];
-  if (role === 'partner') {
-    row.asPartner.matches += 1;
-    if (outcome === 'win') row.asPartner.wins += 1;
-  } else {
-    row.asOpponent.matches += 1;
-    if (outcome === 'win') row.asOpponent.wins += 1;
-  }
-}
+import { bumpRelation, relationListsFrom } from './partnerOpponentRanking.js';
 
 function playerMetaFromTeam(team, playerId) {
   if (!team) return { name: 'Ukendt', emoji: '👤' };
@@ -70,38 +42,14 @@ export function aggregateLigaRelationStats({ matches, teamsById, userId }) {
     const partnerId =
       String(myTeam.player1_id) === uid ? myTeam.player2_id : myTeam.player1_id;
     if (partnerId) {
-      bumpStat(statsMap, partnerId, playerMetaFromTeam(myTeam, partnerId), 'partner', outcome);
+      bumpRelation(statsMap, partnerId, playerMetaFromTeam(myTeam, partnerId), 'partner', outcome);
     }
 
     for (const oppPlayerId of [oppTeam.player1_id, oppTeam.player2_id]) {
       if (!oppPlayerId || String(oppPlayerId) === uid) continue;
-      bumpStat(statsMap, oppPlayerId, playerMetaFromTeam(oppTeam, oppPlayerId), 'opponent', outcome);
+      bumpRelation(statsMap, oppPlayerId, playerMetaFromTeam(oppTeam, oppPlayerId), 'opponent', outcome);
     }
   }
 
-  const all = Object.values(statsMap);
-  const eligiblePartners = all.filter((p) => p.asPartner.matches >= MIN_MATCHES_TOGETHER);
-  const eligibleOpponents = all.filter((p) => p.asOpponent.matches >= MIN_MATCHES_TOGETHER);
-
-  const partnerRate = (p) => winRate(p.asPartner.wins, p.asPartner.matches);
-  const opponentRate = (p) => winRate(p.asOpponent.wins, p.asOpponent.matches);
-
-  const bestPartners = [...eligiblePartners]
-    .sort((a, b) => partnerRate(b) - partnerRate(a))
-    .slice(0, TOP_N);
-
-  const toughestPartners = pickToughestByWinRate(eligiblePartners, partnerRate, TOP_N);
-
-  const easiestOpponents = [...eligibleOpponents]
-    .sort((a, b) => opponentRate(b) - opponentRate(a))
-    .slice(0, TOP_N);
-
-  const hardestOpponents = pickHardestOpponents(eligibleOpponents, opponentRate, TOP_N);
-
-  return {
-    bestPartners,
-    toughestPartners,
-    hardestOpponents,
-    easiestOpponents,
-  };
+  return relationListsFrom(statsMap);
 }

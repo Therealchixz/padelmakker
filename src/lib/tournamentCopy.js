@@ -81,9 +81,8 @@ export function tournamentNextStepNote({ status, joined = false, canStart = fals
       ? `${namesText(waiting)} har ikke svaret endnu. Vent på svar, eller fjern ${waiting.length === 1 ? 'spilleren' : 'dem'} og start.`
       : `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, eller start med dem, der er her.`;
   }
-  if (left > 0) {
-    return joined || canStart ? `I mangler ${countLabel(left, 'spiller', 'spillere')}. Del linket, så I bliver ${slots}.` : '';
-  }
+  // Hvor mange der mangler, står over spillerne, og "Del turneringen" er hovedknappen.
+  if (left > 0) return '';
   if (waiting.length > 0 && (joined || canStart)) {
     return `${namesText(waiting)} har ikke svaret endnu. ${canStart ? 'Du kan starte, når alle har sagt ja.' : 'Turneringen kan starte, når alle har sagt ja.'}`;
   }

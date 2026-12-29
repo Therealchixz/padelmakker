@@ -18,13 +18,14 @@ test('"Stærkt match" er væk; kortene siger i stedet, hvorfor I passer', async 
   const s = await src('src/dashboard/MakkereTab.jsx');
   assert.doesNotMatch(s, /makkerMatchBadge/);
   assert.doesNotMatch(s, /quality\.label/);
-  // Rækkerne viser grunden (fx "Tæt på dig · Samme spilledage").
-  assert.match(s, /\{matchReason\(item\.breakdown, p, user\)\}/);
+  // Rækkerne viser grunden (fx "Favorit · Samme spilledage"), eller at spilleren søger nu.
+  assert.match(s, /<RowReason breakdown=\{item\.breakdown\} player=\{p\} \/>/);
+  assert.match(s, /const text = matchReason\(breakdown, player\) \|\| player\.city/);
 });
 
 test('rækkerne har stil til stjerne og "søger nu"', async () => {
   const css = await src('src/styles/makker-map.css');
   assert.match(css, /\.pm-makker-lrows \{/);
   assert.match(css, /\.pm-makker-row-fav \{[\s\S]*?width: 44px;[\s\S]*?height: 44px;/);
-  assert.match(css, /\.pm-makker-row-seeking \{/);
+  assert.match(css, /\.pm-makker-row-info--nu \{/);
 });

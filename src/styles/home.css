@@ -35,7 +35,7 @@
   align-items: center;
   min-height: 40px;
   padding: 0 12px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: 999px;
   background: transparent;
   color: var(--pm-text);
@@ -170,11 +170,15 @@
 
 /* Aabne kampe paa dit niveau */
 .pm-home-open-list {
+  overflow: hidden;
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--pm-text);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow-soft);
 }
+.pm-home-open-list li + li { border-top: 1px solid var(--pm-border); }
 .pm-home-open-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) auto;
@@ -182,9 +186,8 @@
   align-items: center;
   width: 100%;
   min-height: 60px;
-  padding: 10px 2px;
+  padding: 10px 14px;
   border: 0;
-  border-bottom: 1px solid var(--pm-border);
   background: transparent;
   color: var(--pm-text);
   font: inherit;

@@ -293,7 +293,8 @@ test('tom lokal radius giver stadig forslag i stedet for ingenting', () => {
   assert.equal(result.length, 1, 'hellere ét fjernt forslag end en tom skærm');
   assert.equal(result[0].profile.id, 'holstebro');
   assert.ok(result[0].beyondPreferredRadius);
-  assert.match(matchReason(result[0].breakdown, holstebro, me), /\d+ km væk/);
+  // Afstanden står på linjen i forvejen og nævnes ikke igen.
+  assert.doesNotMatch(matchReason(result[0].breakdown, holstebro), /km|Tæt på/);
 });
 
 test('eksplicit maxDistanceKm blødes ikke op', () => {
@@ -382,12 +383,13 @@ test('rankMakkerSearchResults keeps far players and still ranks locals first', (
   assert.equal(ranked.find((r) => r.profile.id === 'aarhus')?.distanceBand > 0, true);
 });
 
-test('matchReason mentions same region when areas match canonically', () => {
-  const me = profile({ id: 'me', area: 'Nordjylland' });
-  const them = profile({ id: 'them', area: 'Region Nordjylland' });
-  const scored = scoreCandidate(me, them);
-  const reason = matchReason(scored.breakdown, them, me);
-  assert.ok(reason.includes('Samme region'), reason);
+test('matchReason: højst to korte grunde, der kan være på linjen', () => {
+  const alt = { favoriteBoost: 1, pastMatchesBoost: 1, time: 1, courtSide: 1, intent: 1, inviteAcceptanceAdjustment: 1, activity: 1 };
+  assert.equal(matchReason(alt, {}), 'Favorit · Spillet sammen');
+  assert.equal(matchReason({ favoriteBoost: 1, time: 1 }, {}), 'Favorit · Samme spilledage');
+  assert.equal(matchReason({ time: 1, courtSide: 1 }, {}), 'Samme spilledage');
+  assert.equal(matchReason({ skill: 1, geo: 1 }, { level: 3 }), '');
+  assert.equal(matchReason(null, null), '');
 });
 
 test('missing profile coords are not treated as 6400 km away', () => {
@@ -408,7 +410,5 @@ test('missing profile coords are not treated as 6400 km away', () => {
   assert.equal(distanceKmBetweenProfiles(me, lone), null);
 
   const scored = scoreCandidate(me, lone);
-  const reason = matchReason(scored.breakdown, lone, me);
-  assert.equal(reason.includes('km væk'), false, reason);
-  assert.ok(reason.includes('Samme region'), reason);
+  assert.ok(scored.breakdown.geo > 0, 'samme region tæller stadig med');
 });

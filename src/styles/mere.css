@@ -77,27 +77,31 @@
 /* Grupper med linjer */
 .pm-mere-group { margin-top: 12px; }
 .pm-mere-group-title {
-  margin: 0 0 6px;
+  margin: 0 4px 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--pm-text-mid);
 }
 .pm-mere-list {
+  overflow: hidden;
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--pm-text);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow-soft);
 }
+.pm-mere-list li + li { border-top: 1px solid var(--pm-border); }
 .pm-mere-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 0 2px;
+  min-height: 50px;
+  padding: 6px 16px;
+  box-sizing: border-box;
   border: 0;
-  border-bottom: 1px solid var(--pm-border);
   background: transparent;
   color: var(--pm-text);
   font: inherit;
@@ -109,6 +113,7 @@
   transition: background-color 160ms ease;
 }
 .pm-mere-row:active { background: var(--pm-surface-muted); }
+.pm-mere-row:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
 .pm-mere-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pm-mere-row-icon { display: flex; color: var(--pm-text-mid); }
 .pm-mere-row-end {
@@ -133,7 +138,7 @@
   gap: 8px;
   min-height: 50px;
   margin-top: 20px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: var(--pm-radius-pill);
   background: transparent;
   color: var(--pm-text);
@@ -333,7 +338,7 @@
   flex-shrink: 0;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: 999px;
   background: none;
   color: var(--pm-text);

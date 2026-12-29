@@ -877,8 +877,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
         scrollBlock: 'start',
         clampHighlight: true,
         waitForMount: true,
-        title: 'Din profil',
-        description: 'Her opdaterer du profil, følger ELO-udvikling og styrer dine personlige præferencer. Det er dit vigtigste udgangspunkt i appen.',
+        title: 'Min statistik',
+        description: 'Her er dine bedste resultater, dine mærker og de makkere, du vinder mest med.',
       });
     } else {
       base.push(
@@ -903,8 +903,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
           scrollBlock: 'start',
           clampHighlight: true,
           waitForMount: true,
-          title: 'Din profil',
-          description: 'Her opdaterer du profil, følger ELO-udvikling og styrer dine personlige præferencer. Det er dit vigtigste udgangspunkt i appen.',
+          title: 'Min statistik',
+          description: 'Her er dine bedste resultater, dine mærker og de makkere, du vinder mest med.',
         }
       );
     }
@@ -1183,7 +1183,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
     const hasDraft = feedbackTopic.trim().length > 0 || feedbackMessage.trim().length > 0;
     if (!force && hasDraft) {
       const confirmed = await ask({
-        message: "Du har tekst du ikke har sendt. Vil du lukke?",
+        message: "Vil du lukke? Det, du har skrevet, er ikke sendt.",
         confirmLabel: "Ja, luk",
         cancelLabel: "Bliv her",
         danger: true,

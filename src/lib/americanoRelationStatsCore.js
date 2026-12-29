@@ -1,7 +1,4 @@
-import { pickHardestOpponents, pickToughestByWinRate } from './relationRankingUtils.js';
-
-const MIN_ROUNDS_TOGETHER = 1;
-const TOP_N = 3;
+import { bumpRelation, relationListsFrom } from './partnerOpponentRanking.js';
 
 /**
  * @param {Map<string, string>} participantUserById participant id → user id
@@ -26,31 +23,6 @@ export function outcomeForUserInAmericanoRound(match, participantUserById, userI
   if (a === b) return 'tie';
   if (onA) return a > b ? 'win' : 'loss';
   return b > a ? 'win' : 'loss';
-}
-
-function winRate(wins, games) {
-  return games > 0 ? wins / games : 0;
-}
-
-function bumpStat(statsMap, otherUserId, meta, role, outcome) {
-  const key = String(otherUserId);
-  if (!statsMap[key]) {
-    statsMap[key] = {
-      userId: otherUserId,
-      name: meta?.name || 'Ukendt',
-      emoji: meta?.emoji || '👤',
-      asPartner: { rounds: 0, wins: 0 },
-      asOpponent: { rounds: 0, wins: 0 },
-    };
-  }
-  const row = statsMap[key];
-  if (role === 'partner') {
-    row.asPartner.rounds += 1;
-    if (outcome === 'win') row.asPartner.wins += 1;
-  } else {
-    row.asOpponent.rounds += 1;
-    if (outcome === 'win') row.asOpponent.wins += 1;
-  }
 }
 
 /**
@@ -101,38 +73,14 @@ export function aggregateAmericanoRelationStats({
     for (const slot of partnerSlots) {
       const otherUid = participantUserById.get(slot);
       if (!otherUid || otherUid === uid) continue;
-      bumpStat(statsMap, otherUid, metaByUserId.get(otherUid), 'partner', outcome);
+      bumpRelation(statsMap, otherUid, metaByUserId.get(otherUid), 'partner', outcome);
     }
     for (const slot of opponentSlots) {
       const otherUid = participantUserById.get(slot);
       if (!otherUid) continue;
-      bumpStat(statsMap, otherUid, metaByUserId.get(otherUid), 'opponent', outcome);
+      bumpRelation(statsMap, otherUid, metaByUserId.get(otherUid), 'opponent', outcome);
     }
   }
 
-  const all = Object.values(statsMap);
-  const eligiblePartners = all.filter((p) => p.asPartner.rounds >= MIN_ROUNDS_TOGETHER);
-  const eligibleOpponents = all.filter((p) => p.asOpponent.rounds >= MIN_ROUNDS_TOGETHER);
-
-  const partnerRate = (p) => winRate(p.asPartner.wins, p.asPartner.rounds);
-  const opponentRate = (p) => winRate(p.asOpponent.wins, p.asOpponent.rounds);
-
-  const bestPartners = [...eligiblePartners]
-    .sort((a, b) => partnerRate(b) - partnerRate(a))
-    .slice(0, TOP_N);
-
-  const toughestPartners = pickToughestByWinRate(eligiblePartners, partnerRate, TOP_N);
-
-  const easiestOpponents = [...eligibleOpponents]
-    .sort((a, b) => opponentRate(b) - opponentRate(a))
-    .slice(0, TOP_N);
-
-  const hardestOpponents = pickHardestOpponents(eligibleOpponents, opponentRate, TOP_N);
-
-  return {
-    bestPartners,
-    toughestPartners,
-    hardestOpponents,
-    easiestOpponents,
-  };
+  return relationListsFrom(statsMap);
 }

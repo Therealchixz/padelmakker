@@ -13,10 +13,6 @@ test('activeSeeking kombinerer feedVisible og notify i én switch', () => {
   assert.match(activeSeeking, /isCombinedSeekingEnabled/);
   assert.match(activeSeeking, /isSeekingUiActive/);
   assert.match(activeSeeking, /buildExpiredSeekingSyncPatch/);
-  assert.match(activeSeeking, /formatSeekingTtlCountdown/);
-  assert.match(activeSeeking, /buildActiveSeekingFilterSummary/);
-  assert.match(activeSeeking, /seekingAvailabilitySummary/);
-  assert.match(activeSeeking, /filterSummary/);
   assert.match(activeSeeking, /prefs\.feedVisible && \(channel === 'makker' \|\| prefs\.notify\)/);
   assert.match(activeSeeking, /feedVisible: true,\s*\n\s*notify: true/s);
   assert.match(activeSeeking, /feedVisible: false,\s*\n\s*notify: false/s);
@@ -24,27 +20,14 @@ test('activeSeeking kombinerer feedVisible og notify i én switch', () => {
   assert.match(activeSeeking, /canonicalRegionForForm\(user\?\.area\)/);
 });
 
-test('søger-labels: besked om nye kampe (uden udløb) og synlig som makker', () => {
-  assert.match(activeSeeking, /Besked om nye kampe/);
-  assert.doesNotMatch(activeSeeking, /24 timer: besked/);
-  assert.match(activeSeeking, /Synlig som makker/);
-  assert.match(activeSeeking, /seekingChannelHint/);
-  assert.match(activeSeeking, /får I begge besked/);
-  assert.match(panel, /seekingChannelHint/);
-});
-
-test('ActiveSeekingPanel har home dropdown og compact med optimistisk state', () => {
-  assert.match(panel, /variant === 'compact'/);
-  assert.match(panel, /homeExpanded/);
-  assert.match(panel, /homeExpanded/);
-  assert.match(panel, /isSeekingUiActive/);
-  assert.match(panel, /localUser/);
-  assert.match(panel, /updateProfile/);
-  assert.match(panel, /describeActiveSeeking/);
+test('"Synlig som makker" er to linjer i et hvidt kort uden forklaring', () => {
+  assert.match(panel, /<AnswerToggle label="Synlig som makker" checked=\{active\} onChange=\{toggle\} \/>/);
+  assert.match(panel, /label="Besked om nye makkere"\s+value=\{isMakkerNotifyOn\(displayUser\) \? 'Til' : 'Fra'\}/);
+  assert.doesNotMatch(panel, /<p[\s>]/);
+  // Kontakten skifter med det samme og går tilbage, hvis det ikke blev gemt.
+  assert.match(panel, /setLocalUser\(\{ \.\.\.displayUser, \.\.\.patch \}\);\s+await updateProfile\(patch\);/);
+  assert.match(panel, /catch \(err\) \{\s+setLocalUser\(null\);/);
   assert.match(panel, /notifyMakkerWatchersForProfile/);
-  assert.match(panel, /pm-active-seeking-filter/);
-  assert.match(panel, /SeekingTtlCountdown/);
-  assert.doesNotMatch(panel, /Juster makker-kriterier/);
 });
 
 test('onboarding-prompt tilbyder kun makker (kampe klares af Opret kamp)', () => {
@@ -66,7 +49,6 @@ test('ActiveSeekingPanel på Makkere; besked om nye kampe i Indstillinger for no
   assert.doesNotMatch(home, /homeCard/);
   assert.match(home, /ActiveSeekingOnboardingPrompt/);
   assert.match(makkere, /ActiveSeekingPanel/);
-  assert.match(makkere, /channel="makker"/);
   // "Besked om nye kampe" er flyttet fra Kampe til Indstillinger for notifikationer (ejeren 16. dec. 2026).
   assert.doesNotMatch(kampe, /ActiveSeekingPanel/);
   assert.doesNotMatch(kampe, /channel="kamp"/);

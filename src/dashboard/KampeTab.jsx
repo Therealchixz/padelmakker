@@ -101,7 +101,7 @@ import {
 } from '../lib/kampeDetailRoutes';
 import { EMPTY_MINE_OTHER, fetchMineOtherItems } from '../lib/mineKampeOtherFormats';
 import { DateTime } from 'luxon';
-import { UserMinus, Trash2, Zap, ChevronDown, ChevronUp, RotateCcw, Pencil, Check, X, Wrench } from 'lucide-react';
+import { Trash2, Zap, RotateCcw, Pencil, Check } from 'lucide-react';
 import '../styles/kampe-v4.css';
 
 import { sharePadelMatch, shareResultToastMessage } from '../lib/shareUtils';
@@ -130,6 +130,7 @@ import {
   KampeSection,
 } from '../components/kampe/KampeListParts';
 import { KampeDetailState } from '../components/kampe/KampeDetailState';
+import { OpretterKort, OpretterLinje } from '../components/kampe/OpretterKort';
 import { EmptyState, ErrorState, HelpBox } from '../components/ScreenState';
 import { AmericanoListCard } from '../features/americano/AmericanoListCard';
 import { OpenLeagueCard } from './LigaOverview';
@@ -201,7 +202,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const adminCanAct = isAdmin && adminPinVerified;
   const [adminPinGateOpen, setAdminPinGateOpen] = useState(false);
   const adminPinPendingChatMatchIdRef = useRef(null);
-  const adminPinPendingExpandMatchIdRef = useRef(null);
   const myDisplayName                 = resolveDisplayName(user, authUser);
   // Profilens niveau (sættes af spilleren) — ikke ELO, som stiger med kampe.
   const myLevel = profilePlaytomicLevel(user);
@@ -237,7 +237,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
   const setResultMatch = useCallback((id, mode = 'form') => setResultWindow(id ? { id, mode } : null), []);
   const [confirmModalMatchId, setConfirmModalMatchId] = useState(null);
   const [viewPlayer, setViewPlayer]   = useState(null);
-  const [expandedAdminActions, setExpandedAdminActions] = useState({});
   const [profilesById, setProfilesById] = useScreenState(`${cacheKey}:profiles`, {});
   // Mine kampe åbner altid på Kommende. Kun når man går tilbage fra en spillet kamp, står man
   // på Spillede igen (ejeren 22. dec. 2026: et gammelt valg må ikke bestemme, hvad man ser).
@@ -1307,13 +1306,13 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     if (!isFull && adminCanAct) {
       const ok = await ask({
-        message: "Kampen er ikke fuld endnu. Vil du gennemtvinge start som admin?",
+        message: "Kampen er ikke fuld endnu. Vil du starte den alligevel?",
         confirmLabel: "Ja, start nu",
       });
       if (!ok) return;
     } else if (adminCanAct && !matchPlayers[matchId]?.some(p => p.user_id === user.id)) {
       const ok = await ask({
-        message: "Vil du starte denne kamp som admin?",
+        message: "Vil du starte kampen for spillerne?",
         confirmLabel: "Ja, start",
       });
       if (!ok) return;
@@ -1511,15 +1510,9 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       setAdminPinGateOpen(false);
       const verified = await refreshAdminPinSession();
       const pendingChatMatchId = adminPinPendingChatMatchIdRef.current;
-      const pendingExpandMatchId = adminPinPendingExpandMatchIdRef.current;
       adminPinPendingChatMatchIdRef.current = null;
-      adminPinPendingExpandMatchIdRef.current = null;
 
       if (!verified) return;
-
-      if (pendingExpandMatchId != null) {
-        setExpandedAdminActions((prev) => ({ ...prev, [pendingExpandMatchId]: true }));
-      }
 
       if (pendingChatMatchId != null) {
         setMatchChatOpenById((prev) => ({ ...prev, [pendingChatMatchId]: true }));
@@ -1528,9 +1521,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     })();
   }, [refreshAdminPinSession, loadMatchChat]);
 
-  const openAdminPinGate = useCallback(({ matchId = null, expandTools = false, openChat = false } = {}) => {
+  const openAdminPinGate = useCallback(({ matchId = null, openChat = false } = {}) => {
     adminPinPendingChatMatchIdRef.current = openChat ? matchId : null;
-    adminPinPendingExpandMatchIdRef.current = expandTools ? matchId : null;
     setAdminPinGateOpen(true);
   }, []);
 
@@ -2187,7 +2179,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       joinRequests: joinRequests[String(m.id)] || [],
       isAdmin,
       adminCanAct,
-      adminActionsOpen: !!expandedAdminActions[m.id],
       chatOpen: !!matchChatOpenById[m.id],
       chatMessages: matchChatById[m.id] || [],
       chatDraft: matchChatDraftById[m.id] || "",
@@ -2212,7 +2203,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     joinRequests,
     isAdmin,
     adminCanAct,
-    expandedAdminActions,
     matchChatOpenById,
     matchChatById,
     matchChatDraftById,
@@ -2343,9 +2333,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     if (loading && pendingRequests.length === 0) {
       return (
-        <div className="pm-kampe-v2-join-requests pm-kampe-v2-join-requests--loading">
-          Henter anmodninger…
-        </div>
+        <p className="pm-kd-anmod-note">Henter anmodninger…</p>
       );
     }
 
@@ -2354,66 +2342,53 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const canApproveNow = left > 0;
 
     return (
-      <div className="pm-kampe-v2-join-requests">
-        <div className="pm-kampe-v2-join-requests-title">
-          {isClosed && left > 0 ? `Vil gerne være med (${pendingRequests.length})` : `Venteliste (${pendingRequests.length})`}
-        </div>
-        {!canApproveNow ? (
-          <p className="pm-kampe-v2-join-requests-hint">
-            Kampen er fuld. Du kan godkende, når der bliver en plads ledig.
-          </p>
-        ) : null}
-        <div className="pm-kampe-v2-join-requests-list">
+      <section className="pm-kd-team pm-kd-anmod">
+        <h4>{isClosed && left > 0 ? "Vil gerne være med" : "Venteliste"}</h4>
+        {!canApproveNow ? <p>Kampen er fuld. Du kan godkende, når der bliver en plads ledig.</p> : null}
+        <ul>
           {pendingRequests.map((req) => {
             const asker = profilesById[String(req.user_id)];
             const askerName = asker?.full_name || req.user_name || "Ukendt";
             // Opretteren skal kunne se, hvem det er, før de svarer: niveau og ELO, og et tryk åbner profilen.
             const askerInfo = asker ? levelAndEloLabel({ level: asker.level, elo: asker.elo_rating, games: asker.games_played }) : "";
             return (
-            <div key={req.id} className="pm-kampe-v2-join-request-row">
+            <li key={req.id}>
               <button
                 type="button"
-                className="pm-kampe-v2-join-request-user"
+                className="pm-kd-anmod-spiller"
                 onClick={() => asker && setViewPlayer(asker)}
                 disabled={!asker}
                 aria-label={`Se profil: ${askerName}`}
               >
-                <AvatarCircle
-                  avatar={asker?.avatar || req.user_emoji || "🎾"}
-                  name={askerName}
-                  size={36}
-                  emojiSize="15px"
-                  style={{ background: theme.surfaceMuted, border: "1px solid " + theme.border, flexShrink: 0 }}
-                />
-                <span className="pm-kampe-v2-join-request-name">
-                  {askerName}
-                  {askerInfo ? <small>{askerInfo}</small> : null}
+                <AvatarCircle avatar={asker?.avatar || req.user_emoji || "🎾"} name={askerName} size={40} emojiSize="17px" />
+                <span className="pm-kd-slot-copy">
+                  <b className="pm-kd-slot-name">{askerName}</b>
+                  {askerInfo ? <span className="pm-kd-slot-meta">{askerInfo}</span> : null}
                 </span>
               </button>
-              <div className="pm-kampe-v2-join-request-actions">
+              <div className="pm-kd-anmod-svar">
                 <button
                   type="button"
+                  className="pm-knap pm-knap--lille"
                   onClick={() => approveJoinRequest(m.id, req.id, req.user_id, req.user_name, req.user_emoji)}
                   disabled={!canApproveNow || busyId === m.id + "-approve-" + req.id}
-                  className="pm-kampe-v2-join-request-btn pm-kampe-v2-join-request-btn--approve"
-                  title={!canApproveNow ? "Vent til en plads bliver ledig" : undefined}
                 >
-                  {busyId === m.id + "-approve-" + req.id ? "..." : <><Check size={14} strokeWidth={3} aria-hidden /> Godkend</>}
+                  Godkend
                 </button>
                 <button
                   type="button"
+                  className="pm-knap pm-knap--lille pm-knap--kant"
                   onClick={() => rejectJoinRequest(m.id, req.id, req.user_id, req.user_name)}
                   disabled={busyId === m.id + "-reject-" + req.id}
-                  className="pm-kampe-v2-join-request-btn pm-kampe-v2-join-request-btn--reject"
                 >
-                  {busyId === m.id + "-reject-" + req.id ? "..." : <><X size={14} strokeWidth={3} aria-hidden /> Afvis</>}
+                  Afvis
                 </button>
               </div>
-            </div>
+            </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </section>
     );
   };
 
@@ -2441,9 +2416,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     }
     if (joined && withinWindow) {
       return (
-        <p style={{ fontSize: 12, color: theme.textLight, textAlign: 'center', margin: '4px 0', lineHeight: 1.45 }}>
-          Er resultatet forkert? Kontakt opretteren, som kan rette det inden for tidsfristen.
-        </p>
+        <p className="pm-kd-next-step">Er resultatet forkert? Skriv til den, der oprettede kampen.</p>
       );
     }
     return null;
@@ -2466,7 +2439,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
       chatError,
       unreadChatCount,
       totalChatCount,
-      adminActionsOpen,
       isPlayerInMatch,
     } = bundle.cardState;
 
@@ -2483,17 +2455,11 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const adminCanForceConfirm = adminCanAct && !isCreator && !isPlayerInMatch && mr && !mr.confirmed;
     const canDeleteMatch =
       (isCreator || adminCanAct) && status !== "completed" && status !== "in_progress";
-    const kickablePlayers =
-      (isCreator || adminCanAct) && (status === "open" || status === "full")
-        ? playersWithAccount(mp).filter((p) => String(p.user_id) !== String(user.id))
-        : [];
-    const canKickPlayers = kickablePlayers.length > 0;
     const canEditThisMatch = canEditMatch({ isCreator, status });
-    const needsAdminPinUnlock =
-      isAdmin && !adminCanAct && !isCreator && status !== "completed" && status !== "in_progress";
     const needsAdminPinForPage = isAdmin && !adminCanAct && !isPlayerInMatch;
-    const showToolsAccordion =
-      canEditThisMatch || adminCanForceStart || adminCanForceReport || adminCanForceConfirm || canDeleteMatch || canKickPlayers;
+    // Spillerne fjernes med krydset ved deres navn, så det står ikke også her.
+    const showTools =
+      canEditThisMatch || adminCanForceStart || adminCanForceReport || adminCanForceConfirm || canDeleteMatch;
     // Afsluttet kamp: fejlindberetning (samme flow som Americano/liga) og revanche.
     const completedActions = completedMatchActions({
       status,
@@ -2507,7 +2473,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
     const canRematch = completedActions.canRematch;
     const showCompletedActions = Boolean(resultErrorControl) || canRematch;
     const hasManage =
-      canUseMatchChat || needsAdminPinForPage || hasSecondaryLinks || showToolsAccordion || showCompletedActions;
+      canUseMatchChat || needsAdminPinForPage || hasSecondaryLinks || showTools || showCompletedActions;
 
     if (!hasManage) return null;
 
@@ -2523,7 +2489,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               type="button"
               onClick={() => openAdminPinGate({
                 matchId: m.id,
-                expandTools: showToolsAccordion || needsAdminPinUnlock,
                 openChat: needsAdminPinForMatchChat,
               })}
               style={{ ...btn(true), width: "100%", justifyContent: "center", fontSize: "12px" }}
@@ -2535,12 +2500,8 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
         {showCompletedActions ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {canRematch ? (
-              <button
-                type="button"
-                onClick={() => handleRematch(m)}
-                style={{ ...btn(false), width: "100%", justifyContent: "center", fontSize: "13px" }}
-              >
-                <RotateCcw size={14} /> Spil igen
+              <button type="button" className="pm-knap" onClick={() => handleRematch(m)}>
+                <RotateCcw size={18} aria-hidden /> Spil igen
               </button>
             ) : null}
             {resultErrorControl}
@@ -2589,137 +2550,33 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
               onClick={() => toggleSeekingPlayer(m)}
               disabled={busyId === m.id + "-seek"}
             >
-              <Zap size={12} />
-              {busyId === m.id + "-seek" ? "Sender..." : m.seeking_player ? "Stop råb" : "Råb op for spiller"}
+              <Zap size={16} aria-hidden />
+              {busyId === m.id + "-seek" ? "Sender..." : m.seeking_player ? "Stop med at søge en spiller" : "Søg efter en spiller"}
             </button>
           ) : null}
         />
 
-        {showToolsAccordion ? (
-          <div style={{ background: theme.warmBg, border: "1px solid " + `color-mix(in srgb, ${theme.warm} 33%, transparent)`, borderRadius: 'var(--pm-radius-sm)', overflow: "hidden" }}>
-            <button
-              type="button"
-              aria-expanded={adminActionsOpen}
-              onClick={() => setExpandedAdminActions((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                background: "transparent",
-                border: "none",
-                padding: "9px 14px",
-                fontSize: "12px",
-                fontWeight: 700,
-                color: theme.warm,
-                cursor: "pointer",
-                fontFamily: "inherit",
-              }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Wrench size={13} aria-hidden />
-                {isAdmin && !isCreator ? "Admin-værktøjer" : isAdmin ? "Opretter- og admin-værktøjer" : "Opretter-værktøjer"}
-              </span>
-              {adminActionsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            </button>
-            {adminActionsOpen ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px 12px 12px", borderTop: "1px solid " + `color-mix(in srgb, ${theme.warm} 20%, transparent)` }}>
-                {canEditThisMatch ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditMatchTarget(m)}
-                    style={{ ...btn(false), width: "100%", justifyContent: "center", fontSize: "13px" }}
-                  >
-                    <Pencil size={14} /> Ret bane, dato og tid
-                  </button>
-                ) : null}
-                {canKickPlayers ? (
-                  <div className="pm-kampe-v2-kick-players">
-                    <div style={{ fontSize: "12px", fontWeight: 700, color: theme.textMid, marginBottom: "8px" }}>
-                      Fjern spiller fra kampen
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      {kickablePlayers.map((p) => {
-                        const kickingBusy = busyId === m.id + "-kick-" + p.user_id;
-                        const label = shortNamesIn(mp)(p) || "Ukendt";
-                        return (
-                          <button
-                            key={p.user_id}
-                            type="button"
-                            onClick={() => { void kickPlayer(m.id, p.user_id, p.user_name); }}
-                            disabled={kickingBusy}
-                            style={{
-                              ...btn(false),
-                              width: "100%",
-                              justifyContent: "center",
-                              fontSize: "13px",
-                              color: theme.red,
-                              borderColor: `color-mix(in srgb, ${theme.red} 33%, transparent)`,
-                            }}
-                          >
-                            <UserMinus size={14} />
-                            {kickingBusy ? "Fjerner..." : `Smid ${label} ud`}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-                {adminCanForceStart ? (
-                  <button
-                    type="button"
-                    onClick={() => startMatch(m.id)}
-                    disabled={busy}
-                    style={{ ...btn(true), width: "100%", justifyContent: "center", fontSize: "13px", background: theme.warm, borderColor: theme.warm }}
-                  >
-                    ⚡ Gennemtving start (Admin)
-                  </button>
-                ) : null}
-                {adminCanForceReport ? (
-                  <button
-                    type="button"
-                    onClick={() => setResultMatch(m.id)}
-                    disabled={busy}
-                    style={{ ...btn(true), width: "100%", justifyContent: "center", fontSize: "13px", background: theme.warm, borderColor: theme.warm }}
-                  >
-                    Indtast resultat (admin)
-                  </button>
-                ) : null}
-                {adminCanForceConfirm ? (
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    {canConfirmPadelMatchResult({ result: mr, players: mp, confirmedBy: user.id, isAdmin: adminCanAct }).ok ? (
-                      <button
-                        type="button"
-                        onClick={() => confirmResult(m.id)}
-                        disabled={busy}
-                        style={{ ...btn(true), flex: 1, justifyContent: "center", fontSize: "13px", background: theme.warm, borderColor: theme.warm }}
-                      >
-                        Bekræft (Admin)
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => rejectResult(m.id)}
-                      disabled={busy}
-                      style={{ ...btn(false), flex: 1, justifyContent: "center", fontSize: "13px", color: theme.warm, borderColor: `color-mix(in srgb, ${theme.warm} 33%, transparent)` }}
-                    >
-                      Slet (Admin)
-                    </button>
-                  </div>
-                ) : null}
-                {canDeleteMatch ? (
-                  <button
-                    type="button"
-                    onClick={() => deleteMatch(m.id)}
-                    disabled={busy}
-                    style={{ ...btn(false), width: "100%", justifyContent: "center", fontSize: "13px", color: theme.red, borderColor: `color-mix(in srgb, ${theme.red} 33%, transparent)` }}
-                  >
-                    <Trash2 size={14} /> {isAdmin && adminCanAct && !isCreator ? "Slet kamp (Admin)" : "Slet kamp"}
-                  </button>
-                ) : null}
-              </div>
+        {showTools ? (
+          <OpretterKort title={isCreator ? "Din kamp" : "Admin"}>
+            {canEditThisMatch ? (
+              <OpretterLinje icon={Pencil} onClick={() => setEditMatchTarget(m)}>Ret bane, dato og tid</OpretterLinje>
             ) : null}
-          </div>
+            {adminCanForceStart ? (
+              <OpretterLinje icon={Zap} disabled={busy} onClick={() => startMatch(m.id)}>Start kampen</OpretterLinje>
+            ) : null}
+            {adminCanForceReport ? (
+              <OpretterLinje icon={Pencil} disabled={busy} onClick={() => setResultMatch(m.id)}>Indtast resultat</OpretterLinje>
+            ) : null}
+            {adminCanForceConfirm && canConfirmPadelMatchResult({ result: mr, players: mp, confirmedBy: user.id, isAdmin: adminCanAct }).ok ? (
+              <OpretterLinje icon={Check} disabled={busy} onClick={() => confirmResult(m.id)}>Bekræft resultatet</OpretterLinje>
+            ) : null}
+            {adminCanForceConfirm ? (
+              <OpretterLinje icon={Trash2} danger disabled={busy} onClick={() => rejectResult(m.id)}>Slet resultatet</OpretterLinje>
+            ) : null}
+            {canDeleteMatch ? (
+              <OpretterLinje icon={Trash2} danger disabled={busy} onClick={() => deleteMatch(m.id)}>Slet kamp</OpretterLinje>
+            ) : null}
+          </OpretterKort>
         ) : null}
       </div>
     );
@@ -3227,11 +3084,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           teamStats={detailBundle.teamStats}
           winnerTeam={detailBundle.winnerTeam}
           matchResult={detailBundle.mr}
-          myEloChange={
-            detailBundle.mr?.confirmed && detailBundle.cardState.joined
-              ? eloChangesByMatchId[String(detailMatch.id)]?.[myUidStr] ?? null
-              : null
-          }
           myTeam={detailBundle.cardState.myTeam}
           description={detailMatch.description}
           secondAction={detailCanEnd ? { label: "Afslut kampen", onClick: () => setResultMatch(detailMatch.id, "slut"), disabled: busyId === detailMatch.id } : null}
@@ -3252,7 +3104,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             joined: detailBundle.cardState.joined,
             left: detailBundle.cardState.left,
             isFull: detailBundle.cardState.isFull,
-            canAddGuest: detailCanAddGuest,
           })}
           onAddGuest={detailCanAddGuest ? () => setGuestMatchId(detailMatch.id) : null}
           onRemoveGuest={(player) => { void removeGuest(detailMatch.id, player); }}
@@ -3524,8 +3375,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onUnlocked={handleAdminPinUnlocked}
           onCancel={() => {
             adminPinPendingChatMatchIdRef.current = null;
-            adminPinPendingExpandMatchIdRef.current = null;
-            setAdminPinGateOpen(false);
+                  setAdminPinGateOpen(false);
           }}
         />
       ) : null}

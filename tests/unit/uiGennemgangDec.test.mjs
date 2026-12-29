@@ -47,7 +47,7 @@ test('prisen fra opretteren vises på 2v2-kampen', () => {
 test('danske ord i stedet for engelske og blandede', () => {
   const kampe = read('src/dashboard/KampeTab.jsx');
   assert.doesNotMatch(kampe, /Creator-værktøjer|Indrapportér resultat/);
-  assert.match(kampe, /"Opretter-værktøjer"/);
+  assert.match(kampe, /<OpretterKort title=\{isCreator \? "Din kamp" : "Admin"\}>/);
   assert.match(kampe, /"Indtast resultat"/);
   const profil = read('src/dashboard/ProfilTab.jsx');
   assert.doesNotMatch(profil, /Performance ·|Sejrsstreak|2v2-ranking|Handlinger ·/);

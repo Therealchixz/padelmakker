@@ -313,28 +313,7 @@ export function AmericanoResultsPanel({
         perGame={stopped.size > 0}
         onPlayer={onPlayer}
       />
-      <p className="pm-ld-caption">
-        {stopped.size > 0 ? 'Alle spiller ikke lige mange kampe, så det er snittet pr. kamp, der tæller.' : 'Man får alle de point, ens hold vinder i kampene.'}
-      </p>
-
-      {isHost ? (
-        <AmericanoHostTools
-          tournament={tournament}
-          people={everyone}
-          matches={matches}
-          total={total}
-          allPlayed={allPlayed}
-          myId={myId}
-          busy={saving}
-          setBusy={setSaving}
-          onEndEarly={(question) => void complete(question)}
-          onChanged={(now) => {
-            void load()
-            onSaved(now)
-          }}
-          showToast={showToast}
-        />
-      ) : null}
+      {stopped.size > 0 ? <p className="pm-ld-caption">Alle spiller ikke lige mange kampe, så det er snittet pr. kamp, der tæller.</p> : null}
 
       {matches.length > 0 ? (
         <>
@@ -357,6 +336,25 @@ export function AmericanoResultsPanel({
             onEdit={openScore}
           />
         </>
+      ) : null}
+
+      {isHost ? (
+        <AmericanoHostTools
+          tournament={tournament}
+          people={everyone}
+          matches={matches}
+          total={total}
+          allPlayed={allPlayed}
+          myId={myId}
+          busy={saving}
+          setBusy={setSaving}
+          onEndEarly={(question) => void complete(question)}
+          onChanged={(now) => {
+            void load()
+            onSaved(now)
+          }}
+          showToast={showToast}
+        />
       ) : null}
 
       {editing ? (

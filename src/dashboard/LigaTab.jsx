@@ -571,8 +571,8 @@ export function LigaTab({
       return;
     }
     const ok = await ask({
-      message: `Smid "${team.name}" ud af ligaen?`,
-      confirmLabel: 'Ja, smid ud',
+      message: `Fjern "${team.name}" fra ligaen?`,
+      confirmLabel: 'Ja, fjern holdet',
       danger: true,
     });
     if (!ok) return;
@@ -696,7 +696,7 @@ export function LigaTab({
       message: teamCount > 0
         ? `Slet "${league.name}"? ${teamCount} hold er tilmeldt og får besked om, at ligaen er aflyst. Det kan ikke fortrydes.`
         : `Slet "${league.name}"? Det kan ikke fortrydes.`,
-      confirmLabel: 'Ja, slet liga',
+      confirmLabel: 'Ja, slet ligaen',
       danger: true,
     });
     if (!ok) return;

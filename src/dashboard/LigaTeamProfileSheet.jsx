@@ -100,6 +100,7 @@ export function LigaTeamProfileSheet({
         ) : null}
 
         <div className="pm-kd-section-h"><h3>Spillere</h3></div>
+        <div className="pm-kd-team pm-ld-players">
         {players.map((p, i) => (p.id ? (
           <button
             key={p.id}
@@ -107,7 +108,7 @@ export function LigaTeamProfileSheet({
             className="pm-kd-slot pm-ld-player"
             onClick={() => onPlayerClick?.(p.id, p.name, p.avatar)}
           >
-            <AvatarCircle avatar={p.avatar} name={p.name} size={43} emojiSize="18px" />
+            <AvatarCircle avatar={p.avatar} name={p.name} size={40} emojiSize="17px" />
             <span className="pm-ld-team-copy">
               <b>{p.name}{String(p.id) === String(userId) ? ' (dig)' : ''}</b>
               {p.pending ? <span className="pm-ld-team-players">Har ikke svaret endnu</span> : null}
@@ -117,10 +118,11 @@ export function LigaTeamProfileSheet({
         ) : (
           // En slettet spiller har ingen profil at åbne.
           <div key={`slettet-${i}`} className="pm-kd-slot pm-ld-player is-static">
-            <AvatarCircle avatar={null} name={p.name} size={43} emojiSize="18px" />
+            <AvatarCircle avatar={null} name={p.name} size={40} emojiSize="17px" />
             <span className="pm-ld-team-copy"><b>{p.name}</b></span>
           </div>
         )))}
+        </div>
 
         {teamMatches.length > 0 ? (
           <>

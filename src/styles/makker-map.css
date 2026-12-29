@@ -189,18 +189,7 @@
   min-width: 0;
   border-bottom: 0;
 }
-.pm-makker-row-seeking {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--pm-green-bg);
-  color: var(--pm-green);
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 700;
-  vertical-align: 1px;
-}
+.pm-makker-row-info--nu { font-weight: 600; color: var(--pm-green); }
 .pm-makker-row-fav {
   flex-shrink: 0;
   width: 44px;
@@ -248,7 +237,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: var(--pm-radius-pill);
   background: transparent;
   color: var(--pm-text);

@@ -155,7 +155,7 @@ test('Start kamp: fra en time før og til kampen er slut', () => {
 
 test('kampsiden siger, hvad der skal ske nu', () => {
   const note = (over, t) => matchNextStepNote({ match: kamp, status: 'full', joined: true, left: 0, isFull: true, ...over }, kl(t));
-  assert.equal(note({ status: 'open', left: 1, isFull: false }, '10:00'), 'I mangler 1 spiller. Del linket, så I bliver fire.');
+  assert.equal(note({ status: 'open', left: 1, isFull: false }, '10:00'), '');
   assert.match(note({}, '10:00'), /"Start kamp" kommer her en time før/);
   assert.match(note({}, '17:30'), /Tryk, når I går i gang/);
   // Tiden er gået, men de kan sagtens spille videre (ejeren 25. dec. 2026).

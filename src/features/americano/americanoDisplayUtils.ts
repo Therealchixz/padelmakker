@@ -1,11 +1,5 @@
 import { isAmericanoMatchDone } from '../../lib/americanoStandings.js'
 import type { AmericanoTournament } from './types'
-import { formatAmericanoDurationLabel } from '../../lib/americanoPlayedDuration.js'
-
-export {
-  computeAmericanoPlayedDurationMinutes,
-  formatAmericanoDurationLabel,
-} from '../../lib/americanoPlayedDuration.js'
 
 import { tournamentFormatLabel } from '../../lib/tournamentCopy.js'
 import { benchCountPerRound, recommendedCourtsPerRound } from '../../lib/americanoRoundRobinSchedule'
@@ -43,7 +37,7 @@ export function formatCourtsBenchDetail(courts: number, bench: number) {
   if (!benchPart) {
     return {
       primary: courtsLabel(courts),
-      secondary: 'Alle spillere er på banen',
+      secondary: null,
       ariaLabel: `${courtsLabel(courts)} pr. runde — alle spillere er på banen (4 spillere pr. bane)`,
     }
   }
@@ -52,17 +46,6 @@ export function formatCourtsBenchDetail(courts: number, bench: number) {
     secondary: `${benchPart} · 4 spillere pr. bane (2v2)`,
     ariaLabel: `${courtsLabel(courts)} pr. runde — ${benchPart} · 4 spillere pr. bane (2v2)`,
   }
-}
-
-export function getAmericanoDurationLabel(
-  status: 'registration' | 'playing' | 'completed',
-  playedDurationMinutes: number | null | undefined,
-  estMinutes: number,
-) {
-  if (status === 'completed') {
-    return formatAmericanoDurationLabel(playedDurationMinutes ?? null, estMinutes)
-  }
-  return formatAmericanoDurationLabel(null, estMinutes)
 }
 
 export function getTournamentFormatLabel(

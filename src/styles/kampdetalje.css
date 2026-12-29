@@ -144,8 +144,7 @@
 /* ── Hvidt kort (mockup .card) ── */
 .pm-kd-card {
   background: var(--pm-surface);
-  border-radius: var(--pm-radius-sm);
-  border: 1px solid var(--pm-kd-card-border);
+  border-radius: var(--pm-radius-lg);
   box-shadow: var(--pm-kd-card-shadow);
   padding: 16px;
 }
@@ -344,69 +343,34 @@
   border: 1px solid var(--pm-kd-card-border);
 }
 
-/* ── Holdlabel (mockup .team-label) ── */
-.pm-kd-team-label {
-  margin: 14px 2px 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pm-text-light);
-}
-
-.pm-kd-slot-side {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 600;
-  color: var(--pm-text-mid);
-}
-
-.pm-kd-slot-side--btn {
-  border: none;
-  background: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 600;
-  color: var(--pm-accent);
-  cursor: pointer;
-  text-align: left;
-}
-
-.pm-kd-slot--empty .pm-kd-slot-side {
-  color: var(--pm-text-light);
-}
-
-/* ── Spiller-slot (mockup .slot) ── */
-.pm-kd-slot {
-  margin: 0 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 15px;
+/* ── Holdene: ét hvidt kort pr. hold med en linje pr. plads (ejeren 29. dec. 2026: ikke klumpet).
+   Ligaens hold og spillere bruger de samme linjer. ── */
+.pm-kd-team {
+  overflow: hidden;
+  border-radius: var(--pm-radius-lg);
   background: var(--pm-surface);
-  border: 1px solid var(--pm-kd-card-border);
-  border-radius: var(--pm-radius-sm);
   box-shadow: var(--pm-kd-card-shadow);
-  width: 100%;
-  box-sizing: border-box;
-  text-align: left;
-  font-family: inherit;
-  position: relative;
 }
+.pm-kd-team + .pm-kd-team { margin-top: 10px; }
+.pm-kd-team h4 { margin: 0; padding: 12px 16px 0; font-size: 13px; font-weight: 700; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-kd-team ul { margin: 0; padding: 0; list-style: none; }
+.pm-kd-team li + li { border-top: 1px solid var(--pm-border); }
 
-.pm-kd-slot-main {
+.pm-kd-count { font-size: 14px; font-weight: 600; line-height: 1.38; color: var(--pm-text-mid); }
+
+.pm-kd-slot {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  padding: 0;
-  text-align: left;
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 16px;
+  border: 0;
+  background: none;
+  color: var(--pm-text);
   font-family: inherit;
+  text-align: left;
 }
 
 .pm-kd-slot-avatar-btn {
@@ -424,167 +388,135 @@
 }
 
 .pm-kd-slot-name {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--pm-text);
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 2px 6px;
+  padding: 0;
   border: none;
   background: none;
-  padding: 0;
+  color: var(--pm-text);
   font-family: inherit;
-  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: left;
-}
-
-.pm-kd-slot-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 4px;
-}
-
-.pm-kd-lvl-badge {
-  /* Niveau er oplysning, ikke advarsel: rolig blaa i stedet for okker. */
-  background: var(--pm-accent-bg);
-  color: var(--pm-accent);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.pm-kd-slot-kampe {
-  font-size: 13px;
-  line-height: 1.38;
-  color: var(--pm-text-light);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-/* Har spilleren intet billede, står forbogstaverne i en fyldt cirkel, som på kampkortene. */
-.pm-kd-slot .pm-avatar-circle,
-.pm-kd-avstack .pm-avatar-circle,
-.pm-ld-avs .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
-.pm-kd-slot .pm-avatar-initials,
-.pm-kd-avstack .pm-avatar-initials,
-.pm-ld-avs .pm-avatar-initials { color: #fff; }
-[data-theme="dark"] :is(.pm-kd-slot, .pm-kd-avstack, .pm-ld-avs) .pm-avatar-circle { background: var(--pm-accent-solid); }
-
-/* Tom plads (mockup .slot.empty) */
-.pm-kd-slot--empty {
-  background: transparent;
-  border: 2px dashed var(--pm-kd-dash);
-  box-shadow: none;
-}
-
-.pm-kd-slot--empty.pm-kd-slot--clickable { cursor: pointer; }
-.pm-kd-slot--empty.pm-kd-slot--clickable:active { border-color: var(--pm-accent); }
-@media (hover: hover) and (pointer: fine) {
-  .pm-kd-slot--empty.pm-kd-slot--clickable:hover { border-color: var(--pm-accent); }
-}
-
-.pm-kd-ghost {
-  width: 43px;
-  height: 43px;
-  border-radius: 50%;
-  background: var(--pm-kd-ghost-bg);
-  color: var(--pm-kd-ghost-fg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.pm-kd-slot--empty b {
-  color: var(--pm-text-light);
-  font-size: 14px;
-  font-weight: 600;
-  display: block;
-}
-
-.pm-kd-slot--empty .pm-kd-empty-sub {
-  display: block;
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 600;
-  color: var(--pm-text-light);
-  margin-top: 2px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .pm-kd-slot-name--guest { cursor: default; }
 
-/* Sæt en gæst på: rolig række under holdene, ikke skærmens hovedhandling. */
-.pm-kd-add-guest {
-  width: 100%;
-  min-height: 52px;
-  margin: 2px 0 10px;
-  padding: 10px 15px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--pm-kd-card-border);
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface);
-  color: var(--pm-accent);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.pm-kd-add-guest svg { flex: none; }
-
-.pm-kd-add-guest b {
+.pm-kd-slot-meta {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.pm-kd-add-guest small {
-  display: block;
-  margin-top: 1px;
+  margin: 2px 0 0;
   font-size: 13px;
   line-height: 1.38;
   color: var(--pm-text-mid);
 }
 
+/* Er det din egen plads, kan du trykke på siden for at bytte. */
+.pm-kd-slot-side--btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pm-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Dem, der gerne vil være med: samme kort som et hold, med to knapper under navnet. */
+.pm-kd-anmod { margin: 14px 0 4px; }
+.pm-kd-anmod > p { margin: 2px 16px 0; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-kd-anmod li { padding: 9px 16px 12px; }
+.pm-kd-anmod-spiller { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--pm-text); font: inherit; text-align: left; cursor: pointer; }
+.pm-kd-anmod-svar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.pm-kd-anmod-note { margin: 14px 2px; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
+
+/* Har spilleren intet billede, står forbogstaverne i en fyldt cirkel, som på kampkortene. */
+.pm-kd-slot .pm-avatar-circle,
+.pm-kd-anmod .pm-avatar-circle,
+.pm-kd-avstack .pm-avatar-circle,
+.pm-ld-avs .pm-avatar-circle { background: var(--pm-ink); color: #fff; }
+.pm-kd-slot .pm-avatar-initials,
+.pm-kd-anmod .pm-avatar-initials,
+.pm-kd-avstack .pm-avatar-initials,
+.pm-ld-avs .pm-avatar-initials { color: #fff; }
+[data-theme="dark"] :is(.pm-kd-slot, .pm-kd-anmod, .pm-kd-avstack, .pm-ld-avs) .pm-avatar-circle { background: var(--pm-accent-solid); }
+
+/* Tom plads */
+.pm-kd-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 1.5px dashed color-mix(in srgb, var(--pm-text-light) 45%, transparent);
+  border-radius: 50%;
+  color: var(--pm-kd-ghost-fg);
+}
+
+.pm-kd-slot--empty .pm-kd-slot-name { color: var(--pm-text-mid); cursor: inherit; }
+.pm-kd-slot--clickable { cursor: pointer; transition: background-color 160ms ease; }
+.pm-kd-slot--clickable .pm-kd-ghost { border-color: var(--pm-accent); color: var(--pm-accent); }
+.pm-kd-slot--clickable:active { background: var(--pm-surface-muted); }
+.pm-kd-slot--clickable:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .pm-kd-slot--clickable:hover { background: var(--pm-surface-alt); }
+}
+
+.pm-kd-empty-sub { flex-shrink: 0; font-size: 14px; font-weight: 600; line-height: 1.38; color: var(--pm-accent); }
+
+/* Sæt en gæst på: rolig knap under holdene, ikke skærmens hovedhandling. */
+.pm-kd-add-guest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pm-accent);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pm-kd-add-guest:active { opacity: 0.6; }
+
 .pm-kd-guest-note {
-  margin: 0 0 12px;
+  margin: 10px 2px 0;
   font-size: 13px;
   line-height: 1.45;
   color: var(--pm-text-mid);
 }
 
-/* Slot-handlinger (kick / flyt hold) */
+/* Slot-handlinger (fjern / flyt hold) */
 .pm-kd-slot-action {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--pm-radius-sm);
-  border: 1px solid var(--pm-kd-card-border);
-  background: var(--pm-kd-inset);
-  color: var(--pm-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  flex: none;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  line-height: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pm-kd-inset);
+  color: var(--pm-accent);
+  cursor: pointer;
 }
+/* To knapper ved siden af hinanden: trykfladerne på 44px må ikke dække hinanden. */
+.pm-kd-slot-action + .pm-kd-slot-action { margin-left: 2px; }
 
-.pm-kd-slot-action--danger {
-  color: var(--pm-red);
-  background: var(--pm-red-bg);
-  border-color: transparent;
-}
+.pm-kd-slot-action--danger { color: var(--pm-red); background: var(--pm-red-bg); }
 
 /* ── Inset-kort (mockup .inset-card) ── */
 .pm-kd-inset-card {
@@ -594,15 +526,7 @@
   border: 1px solid var(--pm-kd-card-border);
 }
 
-/* ── Resultatkort, afsluttet kamp (mockup vs-score / avstack) ── */
-.pm-kd-result-card { position: relative; margin: 14px 16px 0; }
-
-.pm-kd-result-badge {
-  position: absolute;
-  top: -10px;
-  right: 14px;
-}
-
+/* ── To hold over for hinanden (Americano og liga) ── */
 .pm-kd-winner-tag {
   margin-top: 6px;
   font-size: 12px;
@@ -617,64 +541,12 @@
   margin-bottom: 6px;
 }
 
-.pm-kd-elo-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 16px 10px;
-  padding: 14px 16px;
-}
+.pm-kd-slot-elo-end { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+.pm-kd-slot-elo-end b { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.pm-kd-slot-elo-end small { min-width: 26px; font-size: 13px; font-weight: 700; line-height: 1.38; text-align: right; color: var(--pm-text-mid); }
 
-.pm-kd-elo-card-copy {
-  flex: 1;
-  min-width: 0;
-}
-
-.pm-kd-elo-card-title {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--pm-text);
-}
-
-.pm-kd-elo-card-sub {
-  font-size: 13px;
-  line-height: 1.38;
-  color: var(--pm-text-light);
-  margin-top: 1px;
-}
-
-.pm-kd-elo-card-delta {
-  font-size: 18px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.pm-kd-elo-card-delta--up { color: var(--pm-green); }
-.pm-kd-elo-card-delta--down { color: var(--pm-loss); }
-
-.pm-kd-slot-elo-end {
-  flex-shrink: 0;
-  text-align: right;
-  min-width: 72px;
-}
-
-.pm-kd-slot-new-elo {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--pm-text);
-  margin-top: 2px;
-}
-
-.pm-kd-slot-new-elo small {
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 600;
-  margin-left: 2px;
-}
-
-.pm-kd-delta--up { color: var(--pm-green); }
-.pm-kd-delta--down { color: var(--pm-loss); }
+.pm-kd-delta--up, .pm-kd-slot-elo-end .pm-kd-delta--up { color: var(--pm-green); }
+.pm-kd-delta--down, .pm-kd-slot-elo-end .pm-kd-delta--down { color: var(--pm-loss); }
 
 .pm-kd-vs-row {
   display: flex;
@@ -717,54 +589,6 @@
   font-weight: 600;
   margin-top: 2px;
   text-wrap: balance;
-}
-
-/* ── Elo-ændringer (mockup .feed-ic kort) ── */
-.pm-kd-elo-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.pm-kd-feed-ic {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--pm-radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.pm-kd-feed-ic--up { background: var(--pm-green-bg); color: var(--pm-green); }
-.pm-kd-feed-ic--down { background: var(--pm-loss-bg); color: var(--pm-loss); }
-.pm-kd-feed-ic--even { background: var(--pm-surface-muted); color: var(--pm-text-mid); }
-
-/* ── Deltagerliste (mockup .elo-row) ── */
-.pm-kd-elo-row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 0;
-}
-
-.pm-kd-elo-row + .pm-kd-elo-row { border-top: 1px solid var(--pm-kd-card-border); }
-
-.pm-kd-elo-pname {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--pm-text);
-}
-
-.pm-kd-elo-pname span {
-  display: block;
-  font-size: 13px;
-  line-height: 1.38;
-  color: var(--pm-text-light);
-  font-weight: 400;
 }
 
 .pm-kd-eyebrow {
@@ -854,8 +678,7 @@
 /* ── Bundkort: Match chat + tilmeldt + del/kalender + afmeld ── */
 .pm-kd-action-card {
   background: var(--pm-surface);
-  border: 1px solid var(--pm-kd-card-border);
-  border-radius: var(--pm-radius-sm);
+  border-radius: var(--pm-radius-lg);
   box-shadow: var(--pm-kd-card-shadow);
   overflow: hidden;
 }

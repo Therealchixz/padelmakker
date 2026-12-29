@@ -74,6 +74,13 @@ export function preloadMakkereParts() {
   return MakkerMapLazy.preload();
 }
 
+/** Linjen under navnet: søger spilleren nu, siger vi det. Ellers grunden, eller byen. */
+function RowReason({ breakdown, player }) {
+  if (isSeekingActive(player)) return <span className="pm-makker-row-info pm-makker-row-info--nu">{seekingActivityLabelDisplay(player)}</span>;
+  const text = matchReason(breakdown, player) || player.city || '';
+  return text ? <span className="pm-makker-row-info">{text}</span> : null;
+}
+
 // ----- Hoved-komponent -----
 
 export function MakkereTab({ user, showToast }) {
@@ -566,7 +573,7 @@ export function MakkereTab({ user, showToast }) {
                       {tp.full_name || tp.name}
                     </span>
                     <span className="pm-makker-best-sub">
-                      {[lvl(tp) ? `Niveau ${lvl(tp)}` : null, formatProfileLocationLine(user, tp), tp.court_side ? `spiller ${String(tp.court_side).toLowerCase()}` : null].filter(Boolean).join(' · ')}
+                      {[lvl(tp) ? `Niveau ${lvl(tp)}` : null, formatProfileLocationLine(user, tp)].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </button>
@@ -588,7 +595,7 @@ export function MakkereTab({ user, showToast }) {
                         <AvatarCircle avatar={p.avatar} name={p.full_name || p.name} size={40} emojiSize="14px" style={{ background: theme.surface, border: '1px solid ' + theme.border, flexShrink: 0 }} />
                         <span className="pm-makker-row-copy">
                           <span className="pm-makker-row-name">{p.full_name || p.name}</span>
-                          <span className="pm-makker-row-info">{matchReason(x.breakdown, p, user)}</span>
+                          <RowReason breakdown={x.breakdown} player={p} />
                         </span>
                         {lvl(p) ? <span className="pm-makker-row-lvl">{lvl(p)}</span> : null}
                         <span className="pm-makker-row-km">{kmOf(p) || ''}</span>
@@ -607,8 +614,6 @@ export function MakkereTab({ user, showToast }) {
           ændrer ikke listen; det gør kun "Filter" (ejeren 23. dec. 2026). */}
       {!makkerListMode || !hasSuggestionSheet ? (
         <ActiveSeekingPanel
-          variant="compact"
-          channel="makker"
           user={user}
           showToast={showToast}
           filterReturnTo={FILTER_RETURN_MAKKERE}
@@ -634,9 +639,6 @@ export function MakkereTab({ user, showToast }) {
       ) : null}
       <div ref={seekingResultsRef} style={{ margin: '0 0 12px', scrollMarginTop: '86px' }}>
         <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>Alle spillere</h3>
-        <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
-          Bedste match først. Tæt på dig står øverst.
-        </p>
       </div>
 
       <div style={{ position: 'relative', marginBottom: '10px' }}>
@@ -730,12 +732,7 @@ export function MakkereTab({ user, showToast }) {
                     />
                     <span className="pm-makker-row-copy">
                       <span className="pm-makker-row-name">{name}</span>
-                      <span className="pm-makker-row-info">
-                        {isSeekingActive(p) ? (
-                          <span className="pm-makker-row-seeking">{seekingActivityLabelDisplay(p)}</span>
-                        ) : null}
-                        {matchReason(item.breakdown, p, user)}
-                      </span>
+                      <RowReason breakdown={item.breakdown} player={p} />
                     </span>
                     {lv ? <span className="pm-makker-row-lvl">{lv}</span> : null}
                     <span className="pm-makker-row-km">{km != null ? formatApproxKm(km) : ''}</span>

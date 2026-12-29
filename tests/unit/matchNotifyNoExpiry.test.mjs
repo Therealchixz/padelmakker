@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   buildExpiredSeekingSyncPatch,
-  buildMatchNotifyPatch,
   isMatchNotifyOn,
 } from '../../src/lib/activeSeeking.js';
+import { buildProfilePatchFromMatchSearchPrefs, normalizeMatchSearchPrefs } from '../../src/lib/matchSearchFilterCore.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const base = {
@@ -45,7 +45,10 @@ test('besked om nye kampe følger serverens kolonne', () => {
   assert.equal(isMatchNotifyOn({ ...base, match_watch_enabled: false }), false);
 });
 
-test('switchen slår kun besked til/fra og rører ikke synligheden', () => {
+test('at slå besked til og fra rører ikke synligheden', () => {
+  const buildMatchNotifyPatch = (user, notify) => buildProfilePatchFromMatchSearchPrefs(
+    { ...normalizeMatchSearchPrefs(user.match_search_prefs, user), notify }, user,
+  );
   const user = { ...base, match_watch_enabled: false, seeking_match: false, match_search_prefs: {} };
   const on = buildMatchNotifyPatch(user, true);
   assert.equal(on.match_watch_enabled, true);
@@ -58,10 +61,10 @@ test('switchen slår kun besked til/fra og rører ikke synligheden', () => {
   assert.equal(off.match_search_prefs.notify, false);
 });
 
-test('Kampe viser "Opret kamp" og en ren besked-switch', async () => {
+test('Kampe viser "Opret kamp", og "Besked om nye kampe" har sin egen kontakt', async () => {
   const kampe = await readFile(new URL('../../src/dashboard/KampeTab.jsx', import.meta.url), 'utf8');
   assert.match(kampe, /<PlayIntentPanel/);
-  const panel = await readFile(new URL('../../src/components/ActiveSeekingPanel.jsx', import.meta.url), 'utf8');
-  assert.match(panel, /buildMatchNotifyPatch/);
-  assert.match(panel, /isMatchNotifyOn\(displayUser\)/);
+  assert.doesNotMatch(kampe, /ActiveSeekingPanel/);
+  const page = await readFile(new URL('../../src/dashboard/MatchSearchFilterPage.jsx', import.meta.url), 'utf8');
+  assert.match(page, /isMatchNotifyOn\(/);
 });

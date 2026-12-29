@@ -39,7 +39,7 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
         <clipPath id={clipId}>
           <circle cx={cx} cy={cy} r={r} />
         </clipPath>
-        <circle cx={cx} cy={cy} r={r} fill="#F2A93B" />
+        <circle cx={cx} cy={cy} r={r} fill="#0B1B33" />
         <image
           href={url}
           onError={onError} // eslint-disable-line react/no-unknown-property -- React lytter efter fejl på <image> (SVG)
@@ -58,7 +58,7 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
   const emoji = isDeletedPlayerName(player.name) ? '🎾' : avatar && avatar.length <= 8 ? avatar : '';
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r} fill={emoji ? '#fff' : '#F2A93B'} stroke="#F2A93B" strokeWidth={ring} />
+      <circle cx={cx} cy={cy} r={r} fill={emoji ? '#fff' : '#0B1B33'} stroke="#fff" strokeWidth={ring} />
       <text
         x={cx}
         y={cy}
@@ -66,7 +66,7 @@ function PlayerDot({ cx, cy, r, player, clipId }) {
         dominantBaseline="central"
         fontSize={emoji ? r * 1.15 : r * 0.9}
         fontWeight="800"
-        fill="#0D2752"
+        fill="#fff"
         fontFamily="system-ui, -apple-system, 'Segoe UI', sans-serif"
       >
         {emoji || nameInitials(player.name) || '?'}

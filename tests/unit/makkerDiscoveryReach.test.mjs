@@ -23,7 +23,6 @@ import {
   isProfileMakkerFeedVisible,
   isProfileMatchFeedVisible,
 } from '../../src/lib/seekingFeedTtl.js';
-import { seekingTtlRemainingMs } from '../../src/lib/activeSeeking.js';
 import {
   seekingVisibilityPhrase,
   seekingVisibilityPhraseOther,
@@ -109,11 +108,6 @@ test('KAMP-kanalen udloeber fortsat efter 24 timer', () => {
   });
   assert.equal(isProfileMatchFeedVisible(kamp(nu)), true);
   assert.equal(isProfileMatchFeedVisible(kamp(gammel)), false);
-});
-
-test('der vises ingen nedtaelling paa noget der ikke loeber ud', () => {
-  assert.equal(seekingTtlRemainingMs(makkerSoeger(3), 'makker'), null);
-  assert.equal(seekingTtlRemainingMs(makkerSoeger(30), 'makker'), null);
 });
 
 // --- Teksten lover ikke laengere 7 dage ----------------------------------

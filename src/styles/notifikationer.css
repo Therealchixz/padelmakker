@@ -109,6 +109,4 @@ button.pm-notif-linje:focus-visible { outline: 2px solid var(--pm-accent-solid);
 .pm-notif-slags .pm-svar { padding-inline: 0; color: var(--pm-text); }
 .pm-svar-ark > .pm-svar-note { margin-bottom: 14px; }
 .pm-notif-nat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 14px; font-size: 14px; font-weight: 600; color: var(--pm-text-mid); }
-.pm-svar.pm-svar--handling { justify-content: flex-start; color: var(--pm-accent); font-weight: 600; }
-.pm-svar.pm-svar--handling:disabled { color: var(--pm-text-light); cursor: default; }
 .pm-svar.pm-svar--fast { box-sizing: border-box; padding-right: 16px; cursor: default; }

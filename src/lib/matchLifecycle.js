@@ -76,14 +76,10 @@ export function matchPlayerActions({ match, status, joined, isFull, hasResult = 
 /**
  * Teksten over knappen på kampsiden: hvad sker der nu? Kun for dem, der er med.
  */
-export function matchNextStepNote({ match, status, joined, left, isFull, hasResult = false, canAddGuest = false }, now = Date.now()) {
+export function matchNextStepNote({ match, status, joined, left, isFull, hasResult = false }, now = Date.now()) {
   if (!joined || hasResult) return '';
-  if (status === 'open' && !isFull && left > 0) {
-    const spillere = left === 1 ? '1 spiller' : `${left} spillere`;
-    return canAddGuest
-      ? `I mangler ${spillere}. Del linket, eller sæt en makker på som gæst.`
-      : `I mangler ${spillere}. Del linket, så I bliver fire.`;
-  }
+  // Mangler I spillere, siger de ledige pladser, mærket øverst og "Del kampen" det allerede.
+  if (status === 'open' && !isFull && left > 0) return '';
   const can = matchPlayerActions({ match, status, joined, isFull }, now);
   const sets = liveSetsOf(match);
   if (can.result && isDecided(sets)) return 'Kampen er afgjort. Afslut den, så resultatet bliver sendt.';

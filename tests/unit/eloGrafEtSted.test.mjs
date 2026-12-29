@@ -13,7 +13,7 @@ test('Min statistik viser ikke 2v2-ELO-grafen igen', () => {
   const tabsAt = src.indexOf('tabs={PROFILE_OVERVIEW_TABS}');
   assert.ok(graphAt > tabsAt, 'grafen står under fanerne');
   const before = src.slice(Math.max(0, graphAt - 2500), graphAt);
-  assert.match(before, /\{isAmericanoMode && \(/);
+  assert.match(before, /\{!tabLoading && isAmericanoMode && \(/);
 });
 
 test('Profil har stadig ELO-kortet med grafen', () => {

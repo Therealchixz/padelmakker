@@ -114,8 +114,9 @@ test('gæster får ingen besked, og kun rigtige modstandere bliver bedt om at be
   assert.equal(two.out.settledAtOnce, true);
 });
 
-test('teksten på kampsiden foreslår en gæst, når man må sætte en på', () => {
-  assert.equal(matchNextStepNote({ status: 'open', joined: true, left: 1, canAddGuest: true }), 'I mangler 1 spiller. Del linket, eller sæt en makker på som gæst.');
+test('den ledige plads tilbyder en gæst, og siden gentager ikke, at der mangler en', () => {
+  assert.equal(matchNextStepNote({ status: 'open', joined: true, left: 1 }), '');
+  assert.match(readFileSync(join(root, 'src/components/kampe/MatchCourtView.jsx'), 'utf8'), /Sæt en gæst på/);
 });
 
 test('tomme id-er fra gæster sendes ikke med i opslag efter profiler', () => {

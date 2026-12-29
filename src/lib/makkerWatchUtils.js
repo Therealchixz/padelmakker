@@ -12,10 +12,10 @@ export function makkerMatchToast(matches) {
   const name = String(list[0].name || '').trim();
   if (list.length === 1) {
     return name && name !== 'En spiller'
-      ? `${name} søger også makker i samme område — se Makkere.`
-      : 'Vi fandt en der også søger makker — se Makkere.';
+      ? `${name} søger også en makker i dit område.`
+      : 'Vi fandt en, der også søger en makker.';
   }
-  return `Vi fandt ${list.length} der også søger makker som dig — se Makkere.`;
+  return `Vi fandt ${list.length}, der også søger en makker.`;
 }
 
 /**

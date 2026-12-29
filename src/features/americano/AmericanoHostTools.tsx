@@ -4,15 +4,16 @@
  * kan også vælge, at turneringen slet ikke skal tælle (ejeren 26. dec. 2026).
  */
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { CalendarX, ChevronRight, Clock, RotateCcw, UserMinus } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useConfirm } from '../../lib/ConfirmDialogProvider'
 import { AppModal } from '../../components/AppModal'
 import { AvatarCircle } from '../../components/AvatarCircle'
+import { OpretterKort, OpretterLinje } from '../../components/kampe/OpretterKort'
 import { closeAmericano, endEarlyQuestion, stopAmericanoPlayer, undoAmericanoStart } from '../../lib/americanoRun.js'
 import { currentAmericanoRound, isAmericanoMatchDone } from '../../lib/americanoStandings.js'
 import { isGuestPlayer } from '../../lib/matchGuests.js'
-import { SectionHead, isOnCourt, type AmericanoPerson } from './AmericanoScoreParts'
+import { isOnCourt, type AmericanoPerson } from './AmericanoScoreParts'
 import type { AmericanoMatchRow, AmericanoTournament } from './types'
 
 type Props = {
@@ -96,26 +97,19 @@ export function AmericanoHostTools({ tournament, people, matches, total, allPlay
 
   return (
     <>
-      <SectionHead title="Går det ikke som planlagt?" />
-      <div className="pm-ar-tools">
+      <OpretterKort title="Går det ikke som planlagt?">
         {allPlayed || matches.length === 0 ? null : hasResult ? (
-          <button type="button" className="pm-kd-btn-ghost" disabled={busy} onClick={() => onEndEarly(endEarlyQuestion({ matches, people, total }))}>
+          <OpretterLinje icon={Clock} disabled={busy} onClick={() => onEndEarly(endEarlyQuestion({ matches, people, total }))}>
             Tiden er gået: slut nu
-          </button>
+          </OpretterLinje>
         ) : (
-          <button type="button" className="pm-kd-btn-ghost" disabled={busy} onClick={() => void undo()}>
-            Fortryd start
-          </button>
+          <OpretterLinje icon={RotateCcw} disabled={busy} onClick={() => void undo()}>Fortryd start</OpretterLinje>
         )}
         {canStop ? (
-          <button type="button" className="pm-kd-btn-ghost" disabled={busy} onClick={() => setPicking(true)}>
-            En spiller må stoppe
-          </button>
+          <OpretterLinje icon={UserMinus} disabled={busy} onClick={() => setPicking(true)}>En spiller må stoppe</OpretterLinje>
         ) : null}
-        <button type="button" className="pm-knap pm-knap--tekst pm-ar-luk" disabled={busy} onClick={() => void close()}>
-          Luk turneringen uden resultat
-        </button>
-      </div>
+        <OpretterLinje icon={CalendarX} danger disabled={busy} onClick={() => void close()}>Luk turneringen uden resultat</OpretterLinje>
+      </OpretterKort>
       {picking ? (
         <AppModal open onClose={() => setPicking(false)} title="Hvem stopper?" showClose maxWidth={440}>
           <div className="pm-vindue"><ul className="pm-ar-pick">
