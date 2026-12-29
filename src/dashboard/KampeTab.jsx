@@ -3140,10 +3140,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             onFilterReset={resetListFilter}
             embedInKampe
             tabActive={tabActive && kampeFormat === "liga"}
-            scope="alle"
-            onScopeChange={onScopeChange}
             searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
             listRegionFilter={kampeListFilter.regionId}
             onFilteredCountChange={setLigaFilteredCount}
           />

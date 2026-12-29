@@ -9,14 +9,6 @@
   letter-spacing: -0.035em;
 }
 
-/* Navne og store overskrifter: Bricolage Grotesque, fed, ikke versaler */
-.pm-v4-display {
-  font-family: var(--pm-font-brand);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-}
-
 /* Smaa tal og data (sidetal, tider) */
 .pm-v4-mono {
   font-family: var(--pm-font-data);
@@ -304,8 +296,24 @@
 .pm-listhead {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
   margin: 0 0 6px;
+  scroll-margin-top: 86px;
 }
+.pm-listhead h2 {
+  margin: 0 0 0 4px;
+  font-family: var(--pm-font-brand);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--pm-text);
+}
+.pm-listhead-soeg { margin-bottom: 10px; }
+.pm-listhead-antal { margin-left: auto; font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-listhead-flere { width: 100%; margin-top: 14px; }
 .pm-listhead-back {
   display: inline-flex;
   align-items: center;
@@ -368,6 +376,7 @@
 }
 
 /* Rangliste: periode og region paa en raekke. Er skaermen smal, faar regionen sin egen raekke. */
+.pm-rank-slags { margin: 0 0 10px; }
 .pm-rank-filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -459,7 +468,6 @@
   .pm-makker-split .pm-makker-map .pm-map-source { bottom: 8px; }
 }
 
-
 /* ── Mobil-gennemgang 16. dec. 2026 ── */
 
 /* Chat: status-linjen ("Sidst aktiv lige nu") paa een linje, og niveau-maerket skjules
@@ -475,5 +483,15 @@
 }
 
 /* Slet konto (ejeren 16. dec. 2026). */
-/* Knappen i Rediger profil, der åbner bekræftelsen. */
-.pm-delete-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--pm-red); border-radius: var(--pm-radius-pill); background: transparent; color: var(--pm-red); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* Telefonen på siden (ca. 390px høj): computerens top med logo og konto tog 135px, og en chat viste
+   kun fire linjer. Logoet er væk, menuen bliver stående, og kontoen findes under Profil.
+   Hakket i en iPhone sidder så i siden og må ikke dække teksten. */
+#pm-app-shell { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+@media (min-width: 769px) and (max-height: 500px) {
+  .pm-dash-header { display: none !important; }
+  .pm-tab-strip { position: sticky; top: 0; z-index: 20; padding-block: 2px; }
+  .pm-dash-main { padding-block: 8px; }
+  .pm-chat-v2-thread { height: calc(100dvh - 72px); }
+  .pm-kampe-v2-detail-page .pm-kd-primary { display: block; width: min(100%, 420px); min-height: 48px; margin-inline: auto; }
+}

@@ -38,11 +38,11 @@ export function ResultatSvar({
           <button type="button" className="pm-knap pm-knap--tekst" disabled={busy} onClick={onViewMatch}>Se kampen først</button>
         ) : null}
       </div>
-      <p className="pm-vindue-note" style={{ textAlign: 'center' }}>
-        {note || (guestMatch
-          ? 'Kampen tæller ikke i ELO, fordi der var en gæst med.'
-          : 'ELO fordeles, når resultatet er bekræftet.')}
-      </p>
+      {note || guestMatch ? (
+        <p className="pm-vindue-note" style={{ textAlign: 'center' }}>
+          {note || 'Kampen tæller ikke i ELO, fordi der var en gæst med.'}
+        </p>
+      ) : null}
     </div>
   );
 }

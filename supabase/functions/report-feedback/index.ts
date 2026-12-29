@@ -163,14 +163,14 @@ Deno.serve(async (req: Request) => {
       });
 
       if (rateErr) {
-        return new Response(JSON.stringify({ error: "For mange foresporgsler. Prov igen om et ojeblik." }), {
+        return new Response(JSON.stringify({ error: "For mange forespørgsler. Prøv igen om et øjeblik." }), {
           status: 503,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
       if (allowedByRpc !== true) {
-        return new Response(JSON.stringify({ error: "For mange foresporgsler. Prov igen om et ojeblik." }), {
+        return new Response(JSON.stringify({ error: "For mange forespørgsler. Prøv igen om et øjeblik." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -193,7 +193,7 @@ Deno.serve(async (req: Request) => {
     const submittedAt = String(payload?.submittedAt || "").trim() || new Date().toISOString();
 
     if (message.length < 10 || message.length > 3000) {
-      return new Response(JSON.stringify({ error: "message skal vaere mellem 10 og 3000 tegn" }), {
+      return new Response(JSON.stringify({ error: "message skal være mellem 10 og 3000 tegn" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

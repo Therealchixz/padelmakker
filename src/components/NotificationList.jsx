@@ -67,7 +67,7 @@ export function NotificationList({ notifs, unread, matchMeta, seenNow, isAdmin =
       {sections.map((section, i) => (
         <section key={section.title} className="pm-notif-dag" aria-label={section.title}>
           <header>
-            <h3>{section.title}</h3>
+            <h2>{section.title}</h2>
             {i === 0 && unread > 0 ? (
               <button type="button" className="pm-hit-44" onClick={onReadAll} aria-label="Markér alle notifikationer som læst">Læs alle</button>
             ) : null}

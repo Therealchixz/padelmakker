@@ -17,6 +17,8 @@ export function inferToastType(message) {
   const text = String(message || '').trim();
   if (!text) return 'info';
   if (ERROR_RE.test(text)) return 'error';
+  // "Holdet er allerede afmeldt": der er ikke sket noget, så intet grønt flueben.
+  if (/\ballerede\b/i.test(text)) return 'info';
   if (SUCCESS_RE.test(text)) return 'success';
   return 'info';
 }

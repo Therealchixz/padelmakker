@@ -164,6 +164,10 @@ button.pm-ld-player:focus-visible, .pm-ld-team-main:focus-visible { outline: 2px
   .pm-ld-edit-row > .pm-ld-match { padding-left: 10px; padding-right: 8px; }
   .pm-ld-edit-row .pm-ld-match-line { gap: 2px; font-size: 15px; }
   .pm-ld-edit-btn { min-width: 50px; padding: 0 11px; }
+  .pm-ld-table { --pm-ld-cols: 18px minmax(0, 1fr) 30px 28px 42px; }
+  .pm-ld-table--ko { --pm-ld-cols: 18px minmax(0, 1fr) 30px 48px; }
+  .pm-ld-table-head, .pm-ld-table-row { gap: 5px; padding: 0 10px; }
+  .pm-ld-table-name { font-size: 14px; }
 }
 
 /* ── Admin: ret liga-resultater ── */

@@ -59,7 +59,6 @@ import { americanoStartQuestion, isStartDay } from '../../lib/americanoStart.js'
 import { countLabel } from '../../lib/danishCount'
 import { whenKey } from '../../lib/kampeDayGroups.js'
 import { venueDistanceLabel } from '../../lib/venueCoords.js'
-import { btn } from '../../lib/platformTheme'
 import { notifyAmericanoTournamentFull } from '../../lib/notifyKampeEntityFull'
 import { notifyAmericanoTournamentStarted } from '../../lib/notifyKampeEntityStarted'
 import {
@@ -72,7 +71,6 @@ import {
   TOURNAMENT_LOAD_ERROR_TITLE,
   TOURNAMENT_LOADING,
   TOURNAMENT_LOGIN_REQUIRED,
-  TOURNAMENT_SECTION_LABEL,
   tournamentNextStepNote,
 } from '../../lib/tournamentCopy'
 import { PlayerStatsModal } from '../../components/PlayerStatsModal'
@@ -1013,7 +1011,18 @@ export function AmericanoTab({
     }
   }
 
-  /** Opretteren sætter en ven uden appen på eller spørger en spiller fra appen. */
+  /** "Afmeld mig": spørg først ligesom i 2v2 og Liga. Et enkelt fejltryk kostede ens plads. */
+  const leaveTournament = async (t: AmericanoTournament) => {
+    const ok = await ask({
+      title: 'Afmeld dig turneringen?',
+      description: 'Din plads bliver ledig, så en anden kan tage den.',
+      confirmLabel: 'Ja, afmeld mig',
+      danger: true,
+    })
+    if (ok) await answerSeat(t, false)
+  }
+
+  /** Opretteren sætter en makker uden appen på eller spørger en spiller fra appen. */
   const addPlayer = async (t: AmericanoTournament, player: NewPlayer) => {
     setBusyId(t.id + '-add')
     try {
@@ -1268,33 +1277,6 @@ export function AmericanoTab({
 
   return (
     <div style={{ fontFamily: font }}>
-      {!embedInKampe && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-            marginBottom: 20,
-          }}
-        >
-          <h2 style={{ fontSize: 'clamp(20px, 4.5vw, 24px)', fontWeight: 800, letterSpacing: '-0.02em', margin: 0 }}>
-            {TOURNAMENT_SECTION_LABEL}
-          </h2>
-          <button
-            type="button"
-            onClick={() => void setShowCreate(!showCreate)}
-            style={{
-              ...btn(true),
-              fontSize: 14,
-            }}
-          >
-            {showCreate ? 'Annullér' : '+ Opret Americano/Mexicano'}
-          </button>
-        </div>
-      )}
-
       {showCreate ? (
         <CreateAmericanoTournamentForm
           userId={profileId}
@@ -1502,7 +1484,7 @@ export function AmericanoTab({
             joined={joined && !asked && t.status === 'registration'}
             onShare={tournamentFull ? () => void shareTournament(t) : null}
             onAddToCalendar={() => addToCalendar(t)}
-            onLeave={joined && !asked && !isCreator && t.status === 'registration' ? () => void answerSeat(t, false) : null}
+            onLeave={joined && !asked && !isCreator && t.status === 'registration' ? () => void leaveTournament(t) : null}
             leaveBusy={busyId === t.id}
           />
         ) : null

@@ -19,8 +19,8 @@ test('"Stærkt match" er væk; kortene siger i stedet, hvorfor I passer', async 
   assert.doesNotMatch(s, /makkerMatchBadge/);
   assert.doesNotMatch(s, /quality\.label/);
   // Rækkerne viser grunden (fx "Favorit · Samme spilledage"), eller at spilleren søger nu.
-  assert.match(s, /<RowReason breakdown=\{item\.breakdown\} player=\{p\} \/>/);
-  assert.match(s, /const text = matchReason\(breakdown, player\) \|\| player\.city/);
+  assert.match(s, /<RowReason breakdown=\{\{ \.\.\.item\.breakdown, favoriteBoost: 0 \}\} player=\{p\} km=/);
+  assert.match(s, /matchReason\(breakdown, player\) \|\| player\.city/);
 });
 
 test('rækkerne har stil til stjerne og "søger nu"', async () => {

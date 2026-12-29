@@ -13,7 +13,6 @@ import { countLabel } from './danishCount.js';
 /** Almindelig 2v2-kamp-rating */
 export const TWO_V_TWO_ELO_LABEL = '2v2-ELO';
 
-export const TOURNAMENT_SECTION_LABEL = 'Americano/Mexicano';
 export const TOURNAMENT_KAMPE_TAB_LABEL = 'Americano/Mexicano';
 /** Americano + Mexicano (adskilt fra 2v2-ELO) */
 export const TOURNAMENT_ELO_LABEL = 'Turnerings-ELO';
@@ -47,7 +46,6 @@ export const TOURNAMENT_ELO_GRAPH_EMPTY =
   'Afslut mindst 2 Americano/Mexicano for at se din Turnerings-ELO-graf.';
 export const TOURNAMENT_DATA_SOURCE = 'Datakilde: Americano og Mexicano';
 
-export const TOURNAMENT_RANKING_ALL_TIME = 'Samlet Turnerings-ELO';
 export const TOURNAMENT_RANKING_EMPTY_WEEK = 'Ingen Americano/Mexicano denne uge endnu';
 export const TOURNAMENT_RANKING_EMPTY_MONTH = 'Ingen Americano/Mexicano denne måned endnu';
 export const TOURNAMENT_RANKING_CTA = 'Spil en Americano eller Mexicano til ende, så kommer du på listen.';

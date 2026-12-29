@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { splitQuestion } from '../../src/lib/confirmText.js';
+import { inferToastType } from '../../src/lib/toastUtils.js';
 import { bumpRelation, lossPercent, relationListsFrom } from '../../src/lib/partnerOpponentRanking.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -51,4 +52,34 @@ test('Americano i gang: det, der sjældent er brug for, står til sidst', () => 
 
 test('Liga i gang og spillet gentager ikke runden og datoen i tre bokse', () => {
   assert.match(read('src/dashboard/LigaDetailSheet.jsx'), /if \(league\.status === 'active' \|\| league\.status === 'completed'\) return \[\];/);
+});
+
+test('Rapportér fejl: ét felt, og serverens tekniske svar vises aldrig', () => {
+  const src = read('src/dashboard/DashboardPage.jsx');
+  assert.doesNotMatch(src, /feedback-(topic|category|priority)/);
+  assert.match(src, /const FEEDBACK_FAILED = "Din besked blev ikke sendt\./);
+  assert.doesNotMatch(src, /throw new Error\((detail|text|body)/);
+});
+
+test('Ranglisten: ingen boks i boksen, og ingen linje, der gentager valgene', () => {
+  const src = read('src/dashboard/RankingTab.jsx');
+  assert.doesNotMatch(src, /TabbedFilterCard|Nulstilles/);
+  assert.match(src, /className="pm-rank-slags"/);
+});
+
+test('Makkere: afstanden står under navnet, og resten af listen kommer frem med ét tryk', () => {
+  const src = read('src/dashboard/MakkereTab.jsx');
+  assert.doesNotMatch(src, /pm-makker-row-km|Forrige/);
+  assert.match(src, /Vis flere spillere/);
+});
+
+test('Americano: "Afmeld mig" spørger først', () => {
+  const src = read('src/features/americano/AmericanoTab.tsx');
+  assert.match(src, /title: 'Afmeld dig turneringen\?'/);
+  assert.match(src, /if \(ok\) await answerSeat\(t, false\)/);
+});
+
+test('"allerede afmeldt" er ikke en succes og får intet grønt flueben', () => {
+  assert.equal(inferToastType('Holdet er allerede afmeldt, eller ligaen er lige gået i gang.'), 'info');
+  assert.equal(inferToastType('Holdet er afmeldt.'), 'success');
 });

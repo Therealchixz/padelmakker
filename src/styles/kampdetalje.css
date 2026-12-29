@@ -10,18 +10,14 @@
   --pm-kd-card-border: var(--pm-border);
   --pm-kd-card-shadow: 0 2px 8px rgba(11, 27, 51, 0.07);
   --pm-kd-inset: var(--pm-surface-alt);
-  --pm-kd-ghost-bg: var(--pm-surface-muted);
   --pm-kd-ghost-fg: var(--pm-text-light);
-  --pm-kd-dash: var(--pm-border);
 }
 
 [data-theme="dark"] {
   --pm-kd-card-border: var(--pm-border);
   --pm-kd-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --pm-kd-inset: var(--pm-surface-alt);
-  --pm-kd-ghost-bg: var(--pm-surface-muted);
   --pm-kd-ghost-fg: var(--pm-text-light);
-  --pm-kd-dash: var(--pm-border);
 }
 
 /* ── Hero (navy gradient + bane-omrids, mockup .event-hero.detail-hero) ── */
@@ -93,7 +89,10 @@
 /* Titelkortet ligger lidt ind over kortet; kilden og afstanden skal staa fri af det */
 .pm-kd-hero--map .pm-map-source { bottom: 32px; }
 /* Paa en smal telefon er der ikke plads til afstand og kilde paa samme linje */
-@media (max-width: 350px) { .pm-kd-hero--map .pm-kd-hero-km { bottom: 56px; } }
+@media (max-width: 350px) {
+  .pm-kd-hero.pm-kd-hero--map { height: 222px; }
+  .pm-kd-hero--map .pm-kd-hero-km { bottom: 56px; }
+}
 .pm-kd-hero--map + .pm-kd-price-card { margin-top: -24px; }
 
 /* Stiliseret padelbane (SVG): i midten og hoejst 400px bred, saa hele banen kan
@@ -220,39 +219,6 @@
 }
 
 /* ── Info-rækker (mockup .info-row / .info-ic) ── */
-.pm-kd-info-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin-top: 14px;
-}
-
-.pm-kd-info-ic {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-kd-inset);
-  border: 1px solid var(--pm-kd-card-border);
-  color: var(--pm-text-mid);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.pm-kd-info-row b {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--pm-text);
-}
-
-.pm-kd-info-row .pm-kd-info-sub {
-  display: block;
-  font-size: 13px;
-  color: var(--pm-text-light);
-  margin-top: 1px;
-}
 
 .pm-kd-maplink {
   color: var(--pm-accent);
@@ -518,14 +484,6 @@
 
 .pm-kd-slot-action--danger { color: var(--pm-red); background: var(--pm-red-bg); }
 
-/* ── Inset-kort (mockup .inset-card) ── */
-.pm-kd-inset-card {
-  background: var(--pm-kd-inset);
-  border-radius: var(--pm-radius-sm);
-  padding: 14px 16px;
-  border: 1px solid var(--pm-kd-card-border);
-}
-
 /* ── To hold over for hinanden (Americano og liga) ── */
 .pm-kd-winner-tag {
   margin-top: 6px;
@@ -591,38 +549,7 @@
   text-wrap: balance;
 }
 
-.pm-kd-eyebrow {
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 600;
-  color: var(--pm-text-light);
-}
-
 /* ── Knapper (mockup .btn-navy / .btn-ghost) ── */
-.pm-kd-btn-navy {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--pm-navy);
-  color: #fff;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 15px;
-  border-radius: 999px;
-  padding: 14px;
-  width: 100%;
-  box-shadow: 0 6px 14px rgba(11, 27, 51, 0.32);
-}
-
-.pm-kd-btn-navy:disabled {
-  background: var(--pm-kd-inset);
-  color: var(--pm-text-light);
-  box-shadow: none;
-  cursor: default;
-}
 
 .pm-kd-btn-ghost {
   display: flex;
@@ -639,40 +566,6 @@
   border-radius: 999px;
   padding: 12px;
   width: 100%;
-}
-
-/* ── Americano-statistik i price-card ── */
-.pm-kd-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.pm-kd-stat {
-  background: var(--pm-kd-inset);
-  border: 1px solid var(--pm-kd-card-border);
-  border-radius: var(--pm-radius-sm);
-  padding: 9px 6px;
-  text-align: center;
-}
-
-.pm-kd-stat .pm-kd-eyebrow { font-size: 13px; line-height: 1.38; letter-spacing: 0; }
-
-.pm-kd-stat b {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-  margin-top: 3px;
-  color: var(--pm-text);
-}
-
-.pm-kd-stat .pm-kd-stat-sub {
-  display: block;
-  font-size: 13px;
-  line-height: 1.38;
-  color: var(--pm-text-light);
-  margin-top: 1px;
 }
 
 /* ── Bundkort: Match chat + tilmeldt + del/kalender + afmeld ── */

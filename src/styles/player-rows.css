@@ -82,7 +82,7 @@
 
 /* Kampen: invitér spillere nær dig */
 .pm-match-invite { margin: 22px 0 18px; }
-.pm-match-invite > h3 { margin: 0 2px; font-size: 17px; font-weight: 700; color: var(--pm-text); }
+.pm-match-invite > h3 { margin: 0 2px 10px; font-size: 17px; font-weight: 700; color: var(--pm-text); }
 .pm-match-invite > p { margin: 2px 2px 10px; font-size: 13px; color: var(--pm-text-mid); }
 .pm-match-invite .pm-prow-list { border: 1px solid var(--pm-border); }
 .pm-match-invite-more {

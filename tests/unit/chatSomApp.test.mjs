@@ -151,7 +151,8 @@ test('kun beskeder fra samme person lige efter hinanden samles', () => {
 
 test('skrivefeltet står under beskederne og kan ikke dække dem', () => {
   const css = read('src/responsive.css');
-  const overlay = css.slice(css.indexOf('.pm-mobile-chat-overlay {'), css.indexOf('.pm-mobile-bottom-nav {'));
+  const from = css.indexOf('.pm-mobile-chat-overlay {');
+  const overlay = css.slice(from, css.indexOf('.pm-mobile-bottom-nav {', from));
   const footer = overlay.slice(overlay.indexOf('.pm-mobile-chat-header,\n  .pm-mobile-chat-footer {'));
   assert.doesNotMatch(footer.slice(0, footer.indexOf('}')), /position: fixed/);
   assert.match(overlay, /height: var\(--vvh, 100%\)/);

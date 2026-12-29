@@ -119,7 +119,7 @@
   .pm-admin-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pm-admin-kpi:first-child { grid-column: auto; }
   .pm-admin-spillere, .pm-admin-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .pm-admin-liste > .pm-state-card, .pm-admin-liste > .pm-vindue-ghost { grid-column: 1 / -1; }
+  .pm-admin-liste > .pm-vindue-ghost { grid-column: 1 / -1; }
   .pm-admin-filtre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pm-admin-filtre > input { grid-column: 1 / -1; }
 }

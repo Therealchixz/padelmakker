@@ -2,6 +2,7 @@ import { useEffect, useCallback, useState, useRef, useMemo, Suspense } from 'rea
 import { createPortal } from 'react-dom';
 import { AppModal } from '../components/AppModal';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { nameInitials } from '../lib/nameInitials';
 import { useAuth } from '../lib/AuthContext';
 import { buildSharedAvailabilityPatch } from '../lib/sharedAvailability';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
@@ -118,25 +119,6 @@ const SKELETON_BY_TAB = {
   'makker-filter': { title: 'Besked om nye makkere', back: true, showMessages: false, showBell: false },
   'kamp-filter': { title: 'Besked om nye kampe', back: true, showMessages: false, showBell: false },
 };
-
-const FEEDBACK_DEFAULT_CATEGORY = "bug";
-const FEEDBACK_DEFAULT_PRIORITY = "normal";
-
-const FEEDBACK_CATEGORY_OPTIONS = [
-  { value: "bug", label: "Fejl" },
-  { value: "performance", label: "Langsom app" },
-  { value: "ui", label: "Udseende / brug" },
-  { value: "match-chat", label: "Kamp-chat" },
-  { value: "notifications", label: "Notifikationer" },
-  { value: "other", label: "Andet" },
-];
-
-const FEEDBACK_PRIORITY_OPTIONS = [
-  { value: "low", label: "Kan vente" },
-  { value: "normal", label: "Normal" },
-  { value: "high", label: "Vigtigt" },
-  { value: "critical", label: "Haster" },
-];
 
 function useRealtimeCount(userId, createController) {
   const [count, setCount] = useState(0);
@@ -654,18 +636,20 @@ function scrollTourTarget(target, step, attempts) {
   });
 }
 
+const FEEDBACK_FAILED = "Din besked blev ikke sendt. Prøv igen, eller skriv til kontakt@padelmakker.dk.";
+
 const tabBtnStyle = (active) => ({
   background: "transparent",
   color: active ? theme.accent : theme.textMid,
   border: "none",
   marginBottom: "-1px",
   padding: "8px 10px 11px",
-  fontSize: "clamp(11px,2.8vw,12px)",
-  fontWeight: active ? 800 : 500,
+  fontSize: "13px",
+  fontWeight: active ? 700 : 500,
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
-  gap: "5px",
+  gap: "8px",
   whiteSpace: "nowrap",
   fontFamily: font,
   flexShrink: 0,
@@ -753,9 +737,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const [isMobileView, setIsMobileView] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 768 : false));
   const [kampeCreatePanelOpen, setKampeCreatePanelOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackCategory, setFeedbackCategory] = useState(FEEDBACK_DEFAULT_CATEGORY);
-  const [feedbackPriority, setFeedbackPriority] = useState(FEEDBACK_DEFAULT_PRIORITY);
-  const [feedbackTopic, setFeedbackTopic] = useState("");
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackSending, setFeedbackSending] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
@@ -1170,9 +1151,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
   const openFeedbackModal = useCallback(() => {
     setAccountOpen(false);
-    setFeedbackCategory(FEEDBACK_DEFAULT_CATEGORY);
-    setFeedbackPriority(FEEDBACK_DEFAULT_PRIORITY);
-    setFeedbackTopic("");
     setFeedbackMessage("");
     setFeedbackOpen(true);
   }, []);
@@ -1180,7 +1158,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
   const closeFeedbackModal = useCallback(async (options = {}) => {
     const force = options.force === true;
     if (feedbackSending && !force) return false;
-    const hasDraft = feedbackTopic.trim().length > 0 || feedbackMessage.trim().length > 0;
+    const hasDraft = feedbackMessage.trim().length > 0;
     if (!force && hasDraft) {
       const confirmed = await ask({
         message: "Vil du lukke? Det, du har skrevet, er ikke sendt.",
@@ -1191,12 +1169,9 @@ export function DashboardPage({ user, onLogout, showToast }) {
       if (!confirmed) return false;
     }
     setFeedbackOpen(false);
-    setFeedbackCategory(FEEDBACK_DEFAULT_CATEGORY);
-    setFeedbackPriority(FEEDBACK_DEFAULT_PRIORITY);
-    setFeedbackTopic("");
     setFeedbackMessage("");
     return true;
-  }, [ask, feedbackMessage, feedbackSending, feedbackTopic]);
+  }, [ask, feedbackMessage, feedbackSending]);
 
   const feedbackMissing = Math.max(0, 10 - feedbackMessage.trim().length);
 
@@ -1227,9 +1202,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
           "Authorization": `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          category: feedbackCategory,
-          priority: feedbackPriority,
-          topic: feedbackTopic.trim() || null,
+          category: "bug",
+          priority: "normal",
           message,
           pageUrl: typeof window !== "undefined" ? window.location.href : null,
           routePath: location.pathname + location.search,
@@ -1241,21 +1215,22 @@ export function DashboardPage({ user, onLogout, showToast }) {
         }),
       });
 
+      // Serverens svar er teknisk ({"error":"…"}) og må ikke vises for spilleren.
       if (!response.ok) {
-        let details = "";
-        try { details = await response.text(); } catch { /* ignore */ }
-        throw new Error(details || "Serveren kunne ikke modtage indberetningen.");
+        throw new Error(response.status === 429
+          ? "Du har skrevet flere gange på kort tid. Prøv igen om lidt."
+          : FEEDBACK_FAILED);
       }
 
       closeFeedbackModal({ force: true });
       showToast("Tak! Din indberetning er sendt.");
     } catch (error) {
-      const messageText = error instanceof Error ? error.message : "Kunne ikke sende indberetningen.";
-      showToast(messageText);
+      // Uden net siger browseren selv noget på engelsk (TypeError).
+      showToast(error instanceof Error && !(error instanceof TypeError) ? error.message : FEEDBACK_FAILED, "error");
     } finally {
       setFeedbackSending(false);
     }
-  }, [closeFeedbackModal, feedbackCategory, feedbackPriority, feedbackMessage, feedbackTopic, showToast, location.pathname, location.search, displayName, authUser?.email, user?.email, user?.id]);
+  }, [closeFeedbackModal, feedbackMessage, showToast, location.pathname, location.search, displayName, authUser?.email, user?.email, user?.id]);
 
   // Hent de andre siders kode stille, når den første side er vist, så et tryk i menuen ikke
   // skal vente på nettet. Før skete det kun på computer, så på telefonen stod hver fane og
@@ -1333,7 +1308,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
     setAccountOpen(false);
   };
 
-  const userInitial = (displayName || "?").trim().charAt(0).toUpperCase();
 
   const handleTabPress = useCallback((tabId) => {
     const isCurrentTab = tab === tabId;
@@ -1410,8 +1384,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
                   borderRadius: "999px",
                   background: theme.accentSolid,
                   color: theme.onAccent,
-                  fontSize: "10px",
-                  fontWeight: 800,
+                  fontSize: "11px",
+                  fontWeight: 700,
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -1423,8 +1397,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 {unreadNotifs > 9 ? "9+" : unreadNotifs}
               </span>
             )}
-            <span style={{ width: "22px", height: "22px", borderRadius: "999px", background: theme.surfaceMuted, color: theme.text, fontSize: "11px", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-              {userInitial}
+            <span aria-hidden style={{ width: "26px", height: "26px", borderRadius: "999px", background: theme.surfaceMuted, color: theme.text, fontSize: "11px", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              {nameInitials(displayName) || "?"}
             </span>
             <span className="pm-dash-account-name">{displayName}</span>
             <ChevronDown size={14} style={{ transform: accountOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.14s ease" }} />
@@ -1554,7 +1528,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
             <span aria-hidden style={{ display: "flex", position: "relative" }}>
               {t.icon}
               {t.badge && (
-                <span style={{ position: "absolute", top: "-5px", right: "-6px", background: theme.accentSolid, color: theme.onAccent, borderRadius: 'var(--pm-radius-sm)', fontSize: "9px", fontWeight: 800, padding: "1px 4px", lineHeight: 1.2 }}>
+                <span style={{ position: "absolute", top: "-5px", right: "-6px", background: theme.accentSolid, color: theme.onAccent, borderRadius: 'var(--pm-radius-pill)', fontSize: "11px", fontWeight: 700, minWidth: "16px", padding: "1px 4px", boxSizing: "border-box", textAlign: "center", lineHeight: 1.3 }}>
                   {t.badge > 9 ? "9+" : t.badge}
                 </span>
               )}
@@ -1730,7 +1704,6 @@ export function DashboardPage({ user, onLogout, showToast }) {
               if (!feedbackSending && feedbackMissing === 0) void submitFeedbackReport();
             }}
           >
-            <p className="pm-vindue-lead">Skriv, hvad der gik galt. Beskeden går direkte til kontakt@padelmakker.dk.</p>
             <label className="pm-vindue-label" htmlFor="feedback-message">Hvad skete der?</label>
             <textarea
               id="feedback-message"
@@ -1743,31 +1716,8 @@ export function DashboardPage({ user, onLogout, showToast }) {
               aria-describedby="feedback-message-hint"
             />
             <p id="feedback-message-hint" className="pm-vindue-note">
-              {feedbackMissing > 0 ? `Skriv mindst ${feedbackMissing} tegn mere.` : `${feedbackMessage.trim().length} af 3000 tegn`}
+              {feedbackMessage && feedbackMissing > 0 ? `Skriv mindst ${feedbackMissing} tegn mere.` : null}
             </p>
-            <label className="pm-vindue-label" htmlFor="feedback-topic">Overskrift (valgfri)</label>
-            <input
-              id="feedback-topic"
-              className="pm-vindue-field"
-              type="text"
-              value={feedbackTopic}
-              onChange={(event) => setFeedbackTopic(event.target.value.slice(0, 120))}
-              disabled={feedbackSending}
-            />
-            <div className="pm-vindue-to">
-              <div>
-                <label className="pm-vindue-label" htmlFor="feedback-category">Emne</label>
-                <select id="feedback-category" className="pm-vindue-field" value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value)} disabled={feedbackSending}>
-                  {FEEDBACK_CATEGORY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="pm-vindue-label" htmlFor="feedback-priority">Hvor vigtigt?</label>
-                <select id="feedback-priority" className="pm-vindue-field" value={feedbackPriority} onChange={(event) => setFeedbackPriority(event.target.value)} disabled={feedbackSending}>
-                  {FEEDBACK_PRIORITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-              </div>
-            </div>
             <div className="pm-vindue-actions">
               <button type="submit" className="pm-knap" disabled={feedbackSending || feedbackMissing > 0}>{feedbackSending ? 'Sender…' : 'Send'}</button>
               <button type="button" className="pm-knap pm-knap--kant" onClick={() => { void closeFeedbackModal(); }} disabled={feedbackSending}>Fortryd</button>

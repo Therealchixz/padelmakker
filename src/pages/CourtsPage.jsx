@@ -147,7 +147,7 @@ function CityCourts({ city }) {
                 href={venueBookingUrl(venue, copenhagenDateYmd())}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Åbn booking hos ${venueDisplayName(venue)}`}
+                aria-label={`${venueShowsTimes(venue) ? 'Book' : 'Se tider'} hos ${venueDisplayName(venue)}`}
               >
                 {venueShowsTimes(venue) ? 'Book' : 'Se tider'}
               </a>

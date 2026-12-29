@@ -4,6 +4,10 @@
 
 /* To klasser, så kolonnerne vinder over ligaens, uanset hvilken fil der hentes sidst. */
 .pm-ld-table.pm-ar-table { --pm-ld-cols: 22px minmax(0, 1fr) 52px 44px; }
+@media (max-width: 360px) {
+  .pm-ld-table.pm-ar-table { --pm-ld-cols: 16px minmax(0, 1fr) 44px 40px; }
+  .pm-ar-table .pm-avatar-circle { width: 28px !important; height: 28px !important; }
+}
 .pm-ar-who { display: flex; align-items: center; gap: 8px; }
 .pm-ar-who > span:last-child { min-width: 0; }
 .pm-ar-table .pm-ar-quiet { color: var(--pm-text-mid); font-weight: 500; }

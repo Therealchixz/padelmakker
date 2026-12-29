@@ -160,7 +160,7 @@ export function PmMap({ lat, lng, zoom, label, className = '', still = false, la
   }, [lat, lng, zoom, still, lazy, zoomButtons]);
 
   return (
-    <div className={`pm-map${zoomButtons === 'mus' ? ' pm-map--mus' : ''} ${className}`.trim()} role={still ? 'img' : 'group'} aria-label={label}>
+    <div className={`pm-map${zoomButtons === 'mus' ? ' pm-map--mus' : ''} ${className}`.trim()} role="group" aria-label={label}>
       <div ref={stageRef} className="pm-map-stage" />
       {children}
       <p className="pm-map-source">
