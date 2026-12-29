@@ -83,3 +83,10 @@ test('"allerede afmeldt" er ikke en succes og får intet grønt flueben', () => 
   assert.equal(inferToastType('Holdet er allerede afmeldt, eller ligaen er lige gået i gang.'), 'info');
   assert.equal(inferToastType('Holdet er afmeldt.'), 'success');
 });
+
+test('Opret: feltet, man skriver i, rulles frem over den faste knap, når tastaturet kommer op', () => {
+  const trin = read('src/components/opret/OpretTrin.jsx');
+  assert.match(trin, /addEventListener\('resize', showField\)/);
+  assert.match(trin, /removeEventListener\('resize', showField\)/);
+  assert.match(trin, /field\.getBoundingClientRect\(\)\.bottom > foot\.getBoundingClientRect\(\)\.top\) field\.scrollIntoView/);
+});

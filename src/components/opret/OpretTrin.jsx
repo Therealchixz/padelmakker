@@ -91,11 +91,32 @@ export function OpretTrin({ name, trin, title, sub, finish, onNext, busy = '', e
     if (error && scrollOnError) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [error, scrollOnError]);
 
+  // Når tastaturet kommer op på Android, bliver skærmen lavere, og feltet, man skriver i, kan ende
+  // bag den faste knap. Telefonen kender ikke knappen, så feltet rulles selv frem.
+  const sectionRef = useRef(null);
+  useEffect(() => {
+    let timer = 0;
+    const showField = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const field = document.activeElement;
+        const foot = sectionRef.current?.querySelector('.pm-trin-foot');
+        if (!foot || !field?.matches('input, textarea') || !sectionRef.current.contains(field)) return;
+        if (field.getBoundingClientRect().bottom > foot.getBoundingClientRect().top) field.scrollIntoView({ block: 'center' });
+      }, 120);
+    };
+    window.addEventListener('resize', showField);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', showField);
+    };
+  }, []);
+
   const first = step === 1 && !editing;
   const label = editing ? 'Færdig' : step < total ? 'Næste' : finish;
 
   return (
-    <section className="pm-trin" aria-label={name}>
+    <section ref={sectionRef} className="pm-trin" aria-label={name}>
       <TrinTop
         back={(
           <BackButton
