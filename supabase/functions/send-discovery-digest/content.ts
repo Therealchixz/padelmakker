@@ -1,9 +1,11 @@
 // Ren indholdslogik til den daglige opsummering. Ingen Deno- eller npm-imports,
 // så den kan testes direkte fra node (tests/unit/discoveryDigest.test.mjs).
 //
-// Design (ejeren godkendte udkastet 24. sep. 2026): personlig hilsen, appens
-// blå farve og logo, kampe som kort med dato, tid, bane, niveau, ledige
-// pladser og en "Meld dig til"-knap, og spillere med navn, niveau og region.
+// Indhold (ejeren godkendte udkastet 24. sep. 2026): personlig hilsen, kampe som
+// kort med dato, tid, bane, niveau, ledige pladser og en "Meld dig til"-knap, og
+// spillere med navn, niveau og region. Udseendet er appens (design H, 29. dec. 2026):
+// mørk navy top, lys blågrå bund, hvidt kort, runde knapper, og lime kun til mailens
+// ene hovedhandling.
 // Mangler detaljerne (fx en kamp der er slettet siden), bruges beskedens tekst.
 
 export type DigestItem = {
@@ -56,20 +58,27 @@ export type DigestEmail = {
 };
 
 /** Højst så mange kort pr. afsnit; resten bliver til "og N mere". */
-export const MAX_ITEMS_PER_SECTION = 5;
+export const MAX_ITEMS_PER_SECTION = 3;
 
 /** Opsummeringen sendes kl. 17 dansk tid. */
 export const DIGEST_LOCAL_HOUR = 17;
 
-export const NAVY = "#16377E";
-export const NAVY_BG = "#EEF2FB";
-const TEXT = "#0B1120";
-export const TEXT_MID = "#3E4C63";
-const TEXT_LIGHT = "#596579";
-const BORDER = "#E2E8F0";
-const PAGE_BG = "#EEF2F8";
+// Samme farver som appen (src/styles/variables.css).
+export const NAVY = "#0B1B33";
+/** Små bokse inde i det hvide kort, og mailens bund. */
+export const NAVY_BG = "#EDF1F8";
+/** Links. */
+export const BLUE = "#0F52D6";
+const BLUE_SOLID = "#1463F3";
+const BLUE_BG = "#E3EBFD";
+const LIME = "#D8F34A";
+const TEXT = NAVY;
+export const TEXT_MID = "#3A4760";
+const TEXT_LIGHT = "#4A5568";
+const BORDER = "#DCE3EF";
+const PAGE_BG = NAVY_BG;
 
-const WEEKDAYS_SHORT = ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"];
+const WEEKDAYS_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 const WEEKDAYS = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
 const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const MONTHS = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
@@ -122,6 +131,8 @@ function plural(n: number, ental: string, flertal: string) {
   return `${n} ${n === 1 ? ental : flertal}`;
 }
 
+const upperFirst = (value: string) => value.replace(/^./, (c) => c.toUpperCase());
+
 function parseYmd(value: string | null | undefined) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
   if (!m) return null;
@@ -143,12 +154,15 @@ function eloToLevel(elo: number) {
   return Math.round(Math.max(1, Math.min(7, raw)) * 10) / 10;
 }
 
+/** "3,3": komma som i appen. */
+const danishLevel = (n: number) => n.toFixed(1).replace(".", ",");
+
 export function matchLevelLabel(levelRange: string | null | undefined) {
   const m = /elo:(\d{2,4})-(\d{2,4})/i.exec(String(levelRange || ""));
   if (!m) return "";
   const a = eloToLevel(Number(m[1]));
   const b = eloToLevel(Number(m[2]));
-  return `Niveau ${Math.min(a, b).toFixed(1)}–${Math.max(a, b).toFixed(1)}`;
+  return `Niveau ${danishLevel(Math.min(a, b))}–${danishLevel(Math.max(a, b))}`;
 }
 
 function isBooked(match: DigestMatch) {
@@ -173,14 +187,6 @@ function initials(name: string) {
   const parts = name.split(/\s+/).filter(Boolean);
   const s = (parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "");
   return (s || "?").toUpperCase();
-}
-
-function courtSidePhrase(side: string | null | undefined) {
-  const s = String(side || "").toLowerCase();
-  if (s.startsWith("venstre")) return "spiller venstre";
-  if (s.startsWith("højre") || s.startsWith("hojre")) return "spiller højre";
-  if (s.startsWith("begge")) return "spiller begge sider";
-  return "";
 }
 
 export function splitItems(items: DigestItem[]) {
@@ -279,45 +285,60 @@ function buildPlayerCard(it: DigestItem, details: DigestDetails, site: string, k
   }
   const lvl = Number(p.level);
   const meta = [
-    Number.isFinite(lvl) && lvl > 0 ? `Niveau ${lvl.toFixed(1)}` : "",
+    Number.isFinite(lvl) && lvl > 0 ? `Niveau ${danishLevel(lvl)}` : "",
     regionLabel(p.area),
-    courtSidePhrase(p.court_side),
   ].filter(Boolean).join(" · ");
   return { name, meta, initials: initials(name), link, fallback };
 }
 
+/**
+ * Rund knap som i appen. "lime" er mailens ene hovedhandling, "blue" er en knap på et
+ * kort, og "soft" er den stille.
+ */
+export function mailButtonHtml(link: string, label: string, kind: "lime" | "blue" | "soft" = "blue", wide = false) {
+  const colors = {
+    lime: `background:${LIME};color:${NAVY}`,
+    blue: `background:${BLUE_SOLID};color:#FFFFFF`,
+    soft: `background:${BLUE_BG};color:${BLUE}`,
+  }[kind];
+  const shape = wide
+    ? "display:block;text-align:center;font-size:16px;padding:15px 20px"
+    : `display:inline-block;font-size:14px;padding:11px ${kind === "soft" ? 13 : 18}px;white-space:nowrap`;
+  return `<a href="${escapeHtml(link)}" style="${colors};${shape};text-decoration:none;font-weight:700;border-radius:999px">${escapeHtml(label)}</a>`;
+}
+
 function spotsChip(n: number | null) {
   if (n == null) return "";
-  if (n <= 0) return chip("Fuld", "#3E4C63", "#F1F5F9");
-  if (n === 1) return chip("1 plads tilbage", "#92400E", "#FEF3C7");
-  return chip(`${n} pladser tilbage`, "#166534", "#DCFCE7");
+  if (n <= 0) return chip("Fuld", TEXT_MID, NAVY_BG);
+  if (n === 1) return chip("1 plads tilbage", "#7A4B00", "#FFF1CC");
+  return chip(`${n} pladser tilbage`, "#1B6B3A", "#E0F4E7");
 }
 
 function chip(label: string, color: string, bg: string) {
-  return `<span style="display:inline-block;font-size:12px;font-weight:600;color:${color};background:${bg};border-radius:999px;padding:3px 10px;margin:0 4px 4px 0">${escapeHtml(label)}</span>`;
+  return `<span style="display:inline-block;font-size:12px;font-weight:700;color:${color};background:${bg};border-radius:999px;padding:4px 10px;margin:0 4px 4px 0">${escapeHtml(label)}</span>`;
 }
 
 function matchCardHtml(c: MatchCard) {
   const dateBox = c.dateShort
-    ? `<td width="64" align="center" style="padding:14px 0 14px 14px;vertical-align:top">
-          <div style="background:${NAVY_BG};border-radius:10px;padding:8px 0;width:54px">
-            <div style="font-size:11px;font-weight:700;color:${NAVY};letter-spacing:.05em">${escapeHtml(c.dateShort.weekday)}</div>
-            <div style="font-size:22px;font-weight:800;color:${TEXT};line-height:1.1">${escapeHtml(c.dateShort.day)}</div>
-            <div style="font-size:11px;color:${TEXT_LIGHT}">${escapeHtml(c.dateShort.month)}</div>
+    ? `<td width="66" style="padding:14px 0 14px 14px;vertical-align:top">
+          <div style="background:${NAVY_BG};border-radius:14px;padding:9px 0;width:54px;text-align:center">
+            <div style="font-size:12px;line-height:1.2;color:${TEXT_LIGHT}">${escapeHtml(c.dateShort.weekday)}</div>
+            <div style="font-size:22px;font-weight:800;color:${TEXT};line-height:1.15">${escapeHtml(c.dateShort.day)}</div>
+            <div style="font-size:12px;line-height:1.2;color:${TEXT_LIGHT}">${escapeHtml(c.dateShort.month)}</div>
           </div>
         </td>`
     : "";
-  const chips = [c.level ? chip(c.level, NAVY, NAVY_BG) : "", spotsChip(c.spotsLeft)].join("");
+  const chips = [c.level ? chip(c.level, BLUE, BLUE_BG) : "", spotsChip(c.spotsLeft)].join("");
   return `
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${BORDER};border-radius:14px;margin:0 0 10px">
         <tr>
           ${dateBox}
           <td style="padding:14px 14px 14px 12px;vertical-align:top">
-            <div style="font-size:16px;font-weight:700;color:${TEXT}">${escapeHtml(c.headline)}</div>
-            ${c.place ? `<div style="font-size:13px;color:${TEXT_MID};margin:2px 0 8px">${escapeHtml(c.place)}</div>` : ""}
+            <div style="font-size:17px;font-weight:800;color:${TEXT}">${escapeHtml(upperFirst(c.headline))}</div>
+            ${c.place ? `<div style="font-size:14px;line-height:1.4;color:${TEXT_MID};margin:2px 0 8px">${escapeHtml(c.place)}</div>` : ""}
             ${chips ? `<div>${chips}</div>` : ""}
-            ${c.creator ? `<div style="font-size:12px;color:${TEXT_LIGHT};margin:4px 0 12px">${escapeHtml(c.creator)}</div>` : `<div style="height:10px"></div>`}
-            <a href="${escapeHtml(c.link)}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;border-radius:10px;padding:10px 18px">Meld dig til</a>
+            ${c.creator ? `<div style="font-size:13px;color:${TEXT_LIGHT};margin:4px 0 12px">${escapeHtml(c.creator)}</div>` : `<div style="height:10px"></div>`}
+            ${mailButtonHtml(c.link, "Meld dig til")}
           </td>
         </tr>
       </table>`;
@@ -327,32 +348,32 @@ function playerCardHtml(c: PlayerCard) {
   return `
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${BORDER};border-radius:14px;margin:0 0 10px">
         <tr>
-          <td width="56" style="padding:14px 0 14px 14px;vertical-align:middle">
-            <div style="width:44px;height:44px;border-radius:22px;background:#DBEAFE;color:${NAVY};font-size:16px;font-weight:800;text-align:center;line-height:44px">${escapeHtml(c.initials)}</div>
+          <td width="54" style="padding:12px 0 12px 12px;vertical-align:middle">
+            <div style="width:44px;height:44px;border-radius:22px;background:${NAVY};color:#FFFFFF;font-size:15px;font-weight:800;text-align:center;line-height:44px">${escapeHtml(c.initials)}</div>
           </td>
-          <td style="padding:14px 8px 14px 12px;vertical-align:middle">
+          <td style="padding:12px 6px 12px 10px;vertical-align:middle;overflow-wrap:break-word">
             <div style="font-size:15px;font-weight:700;color:${TEXT}">${escapeHtml(c.name)}</div>
-            ${c.meta ? `<div style="font-size:13px;color:${TEXT_MID}">${escapeHtml(c.meta)}</div>` : ""}
+            ${c.meta ? `<div style="font-size:13px;line-height:1.4;color:${TEXT_MID}">${escapeHtml(c.meta)}</div>` : ""}
           </td>
-          <td align="right" style="padding:14px 14px 14px 0;vertical-align:middle">
-            <a href="${escapeHtml(c.link)}" style="display:inline-block;border:1.5px solid ${NAVY};color:${NAVY};text-decoration:none;font-size:13px;font-weight:700;border-radius:10px;padding:8px 12px;white-space:nowrap">Se profil</a>
+          <td align="right" style="padding:12px 12px 12px 0;vertical-align:middle">
+            ${mailButtonHtml(c.link, "Se profil", "soft")}
           </td>
         </tr>
       </table>`;
 }
 
 function sectionHeadingHtml(label: string, first: boolean) {
-  return `<div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${TEXT_LIGHT};margin:${first ? 18 : 22}px 4px 10px">${escapeHtml(label)}</div>`;
+  return `<div style="font-size:18px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:${TEXT};margin:${first ? 14 : 24}px 2px 10px">${escapeHtml(label)}</div>`;
 }
 
 function moreRowHtml(more: number, link: string, noun: string) {
-  return `<div style="margin:2px 4px 0;font-size:14px"><a href="${escapeHtml(link)}" style="color:${NAVY};font-weight:700;text-decoration:none">og ${more} ${noun} mere →</a></div>`;
+  return `<div style="margin:2px 4px 0;font-size:14px"><a href="${escapeHtml(link)}" style="color:${BLUE};font-weight:700;text-decoration:none">Se ${more} ${noun} mere</a></div>`;
 }
 
 function preheaderFor(matchCards: MatchCard[], playerCards: PlayerCard[]) {
   const m = matchCards[0];
   if (m?.dateShort && m.spotsLeft != null && m.spotsLeft > 0) {
-    const day = `${m.dateShort.weekday.charAt(0)}${m.dateShort.weekday.slice(1).toLowerCase()} ${m.dateShort.day}. ${m.dateShort.month}`;
+    const day = `${upperFirst(m.dateShort.weekday)} ${m.dateShort.day}. ${m.dateShort.month}`;
     const spillere = plural(m.spotsLeft, "spiller", "spillere");
     return `${day} ${m.headline}: en kamp på dit niveau mangler ${spillere}.`;
   }
@@ -365,8 +386,9 @@ type ShellParts = {
   preheader: string;
   logo: string;
   todayLabel: string;
+  /** Overskriften i den mørke top: "Hej Sofie", eller det, mailen handler om. */
   greeting: string;
-  /** Html: teksten under hilsenen i den blå top. */
+  /** Html: teksten under overskriften i den mørke top. */
   summaryHtml: string;
   /** Html: indholdet i det hvide kort. */
   bodyHtml: string;
@@ -374,7 +396,7 @@ type ShellParts = {
   footerHtml: string;
 };
 
-/** Mailens ramme: logo og dato, blå top med hilsen, hvidt kort og fod. */
+/** Mailens ramme: logo og dato, mørk top med overskrift, hvidt kort og fod. */
 export function emailShellHtml(v: ShellParts): string {
   return `<!doctype html>
 <html lang="da">
@@ -386,21 +408,21 @@ export function emailShellHtml(v: ShellParts): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
   <tr><td style="padding:0 4px 14px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="vertical-align:middle">
+      <td style="vertical-align:middle;white-space:nowrap">
         <img src="${escapeHtml(v.logo)}" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px;border:0">
-        <span style="font-size:16px;font-weight:800;color:${NAVY};vertical-align:middle;margin-left:6px">PadelMakker</span>
+        <span style="font-size:17px;font-weight:800;letter-spacing:-.01em;color:${NAVY};vertical-align:middle;margin-left:6px">PadelMakker</span>
       </td>
-      <td align="right" style="font-size:12px;color:${TEXT_LIGHT}">${escapeHtml(v.todayLabel)}</td>
+      <td align="right" style="font-size:13px;color:${TEXT_LIGHT};padding-left:10px">${escapeHtml(v.todayLabel)}</td>
     </tr></table>
   </td></tr>
-  <tr><td style="background:${NAVY};border-radius:16px 16px 0 0;padding:26px 24px 22px;color:#FFFFFF">
-    <div style="font-size:22px;font-weight:800;line-height:1.25;margin:0 0 6px;color:#FFFFFF">${escapeHtml(v.greeting)} 👋</div>
-    <div style="font-size:15px;line-height:1.5;color:#D6E0F5">${v.summaryHtml}</div>
+  <tr><td style="background:${NAVY};border-radius:22px 22px 0 0;padding:28px 24px 24px;color:#FFFFFF">
+    <div style="font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px;color:#FFFFFF">${escapeHtml(v.greeting)}${v.greeting.startsWith("Hej") ? " 👋" : ""}</div>
+    <div style="font-size:16px;line-height:1.45;color:#D3DCEC">${v.summaryHtml}</div>
   </td></tr>
-  <tr><td style="background:#FFFFFF;border-radius:0 0 16px 16px;padding:8px 20px 22px">
+  <tr><td style="background:#FFFFFF;border-radius:0 0 22px 22px;padding:10px 18px 20px">
     ${v.bodyHtml}
   </td></tr>
-  <tr><td style="padding:18px 12px 0;font-size:12px;line-height:1.55;color:${TEXT_LIGHT};text-align:center">
+  <tr><td style="padding:18px 12px 0;font-size:13px;line-height:1.5;color:${TEXT_LIGHT};text-align:center">
     ${v.footerHtml}
   </td></tr>
 </table>
@@ -411,7 +433,7 @@ export function emailShellHtml(v: ShellParts): string {
 }
 
 export function legalLineHtml(opts: { cvr: string }, site: string) {
-  return `<div style="margin-top:10px;font-size:11px;color:#8795AA">PadelMakker · CVR ${escapeHtml(opts.cvr)} · <a href="${escapeHtml(site)}/privatlivspolitik" style="color:#8795AA">Privatlivspolitik</a></div>`;
+  return `<div style="margin-top:10px;font-size:12px;color:${TEXT_LIGHT}">PadelMakker · CVR ${escapeHtml(opts.cvr)} · <a href="${escapeHtml(site)}/privatlivspolitik" style="color:${TEXT_LIGHT}">Privatlivspolitik</a></div>`;
 }
 
 export type EmailOpts = {
@@ -462,7 +484,7 @@ export function buildDigestEmail(
     textSections.push([
       "Kampe der passer til dig",
       ...shownMatches.map((c) => {
-        const date = c.dateShort ? `${c.dateShort.weekday} ${c.dateShort.day}. ${c.dateShort.month} ` : "";
+        const date = c.dateShort ? `${upperFirst(c.dateShort.weekday)} ${c.dateShort.day}. ${c.dateShort.month} ` : "";
         const line = c.dateShort
           ? [`${date}${c.headline}`, c.place, c.level, c.spotsLeft != null ? plural(c.spotsLeft, "plads tilbage", "pladser tilbage") : ""].filter(Boolean).join(" · ")
           : c.fallback;
@@ -484,7 +506,7 @@ export function buildDigestEmail(
     `Skift hvad du får besked om: ${prefsLink}\n` +
     `Afmeld mails med ét klik: ${opts.unsubLink}\n\n` +
     `PadelMakker · CVR ${opts.cvr} · ${site}/privatlivspolitik`;
-  const text = `${greeting}\n\n${summaryText}\n\n${textSections.join("\n\n")}\n\nSe alle kampe i appen: ${kampeLink}\n\n${footerText}`;
+  const text = `${greeting}\n\n${summaryText}\n\n${textSections.join("\n\n")}\n\nSe alle kampe: ${kampeLink}\n\n${footerText}`;
 
   // --- Html ---
   let sectionsHtml = "";
@@ -506,12 +528,10 @@ export function buildDigestEmail(
     greeting,
     summaryHtml,
     bodyHtml: `${sectionsHtml}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td align="center">
-      <a href="${escapeHtml(kampeLink)}" style="display:block;background:${NAVY_BG};color:${NAVY};text-decoration:none;font-size:14px;font-weight:700;border-radius:12px;padding:13px 16px">Se alle kampe i appen →</a>
-    </td></tr></table>`,
+    <div style="margin-top:18px">${mailButtonHtml(kampeLink, "Se alle kampe", "lime", true)}</div>`,
     footerHtml: `Du får denne mail, fordi du har slået besked om nye kampe og makkere til.<br>
     Vi samler nyhederne i én mail om dagen kl. 17.<br>
-    <a href="${escapeHtml(prefsLink)}" style="color:${NAVY}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${NAVY}">Afmeld mails</a>
+    <a href="${escapeHtml(prefsLink)}" style="color:${BLUE}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${BLUE}">Afmeld mails</a>
     ${legalLineHtml(opts, site)}`,
   });
 
@@ -625,17 +645,13 @@ export function buildWinbackEmail(
   bodyHtml += `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY_BG};border-radius:14px">`
     + WINBACK_NEWS.map((n, i) => `
       <tr><td style="padding:${i === 0 ? 14 : 4}px 16px ${i === WINBACK_NEWS.length - 1 ? 14 : 8}px">
-        <div style="font-size:14px;font-weight:700;color:${NAVY}">${escapeHtml(n.title)}</div>
-        <div style="font-size:13px;line-height:1.5;color:${TEXT_MID}">${escapeHtml(n.body)}</div>
+        <div style="font-size:15px;font-weight:700;color:${NAVY}">${escapeHtml(n.title)}</div>
+        <div style="font-size:14px;line-height:1.5;color:${TEXT_MID}">${escapeHtml(n.body)}</div>
       </td></tr>`).join("")
     + `</table>`;
   bodyHtml += `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td align="center">
-      <a href="${escapeHtml(playLink)}" style="display:block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;border-radius:12px;padding:14px 16px">Opret kamp →</a>
-    </td></tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px"><tr><td align="center">
-      <a href="${escapeHtml(kampeLink)}" style="display:block;background:${NAVY_BG};color:${NAVY};text-decoration:none;font-size:14px;font-weight:700;border-radius:12px;padding:13px 16px">Se alle kampe i appen</a>
-    </td></tr></table>`;
+    <div style="margin-top:18px">${mailButtonHtml(playLink, "Opret kamp", "lime", true)}</div>
+    <div style="margin-top:10px">${mailButtonHtml(kampeLink, "Se alle kampe", "soft", true)}</div>`;
 
   const html = emailShellHtml({
     preheader,
@@ -645,7 +661,7 @@ export function buildWinbackEmail(
     summaryHtml,
     bodyHtml,
     footerHtml: `Du får denne mail én gang, fordi du har en profil på PadelMakker og har slået besked om nye kampe og makkere til.<br>
-    <a href="${escapeHtml(prefsLink)}" style="color:${NAVY}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${NAVY}">Afmeld mails</a>
+    <a href="${escapeHtml(prefsLink)}" style="color:${BLUE}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${BLUE}">Afmeld mails</a>
     ${legalLineHtml(opts, site)}`,
   });
 
@@ -654,7 +670,7 @@ export function buildWinbackEmail(
     textSections.push([
       "Kampe der passer til dig",
       ...matchCards.map((c) => {
-        const date = c.dateShort ? `${c.dateShort.weekday} ${c.dateShort.day}. ${c.dateShort.month} ` : "";
+        const date = c.dateShort ? `${upperFirst(c.dateShort.weekday)} ${c.dateShort.day}. ${c.dateShort.month} ` : "";
         const line = [`${date}${c.headline}`, c.place, c.level, c.spotsLeft != null ? plural(c.spotsLeft, "plads tilbage", "pladser tilbage") : ""]
           .filter(Boolean).join(" · ");
         return `- ${line}\n  Meld dig til: ${c.link}`;
@@ -672,11 +688,47 @@ export function buildWinbackEmail(
     ...WINBACK_NEWS.map((n) => `- ${n.title}: ${n.body}`),
   ].join("\n"));
   const text = `${greeting}\n\n${summaryText}\n\n${textSections.join("\n\n")}\n\n`
-    + `Opret kamp: ${playLink}\nSe alle kampe i appen: ${kampeLink}\n\n`
+    + `Opret kamp: ${playLink}\nSe alle kampe: ${kampeLink}\n\n`
     + `Du får denne mail én gang, fordi du har en profil på PadelMakker og har slået besked om nye kampe og makkere til.\n`
     + `Skift hvad du får besked om: ${prefsLink}\n`
     + `Afmeld mails med ét klik: ${opts.unsubLink}\n\n`
     + `PadelMakker · CVR ${opts.cvr} · ${site}/privatlivspolitik`;
 
   return { subject, preheader, text, html, matchCount: matchCards.length, playerCount: playerCards.length };
+}
+
+// --- Kort mail med én ting og én knap (send-reactivation, send-discovery-email) ---
+
+/** Overskrifter i mails er rolige: emojier fra app-teksterne tages af. */
+export function withoutEmoji(value: string | null | undefined): string {
+  return String(value || "")
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function buildShortMail(
+  input: { title: string; body: string; button: string; link: string; prefsLink?: string; todayLabel?: string },
+  opts: { siteUrl: string; unsubLink: string; cvr: string },
+): { subject: string; text: string; html: string } {
+  const site = opts.siteUrl.replace(/\/+$/, "");
+  const title = withoutEmoji(input.title);
+  const body = withoutEmoji(input.body);
+  const why = "Du får denne mail, fordi du har en profil på PadelMakker, og besked om nye makkere og kampe er slået til på din konto.";
+  const prefs = input.prefsLink;
+  const html = emailShellHtml({
+    preheader: body,
+    logo: `${site}/icon-192-v2.png`,
+    todayLabel: input.todayLabel ?? copenhagenDateLabel(),
+    greeting: title,
+    summaryHtml: escapeHtml(body),
+    bodyHtml: `<div style="padding-top:8px">${mailButtonHtml(input.link, input.button, "lime", true)}</div>`,
+    footerHtml: `${why}<br>
+    ${prefs ? `<a href="${escapeHtml(prefs)}" style="color:${BLUE}">Skift hvad du får besked om</a> · ` : ""}<a href="${escapeHtml(opts.unsubLink)}" style="color:${BLUE}">Afmeld mails</a>
+    ${legalLineHtml(opts, site)}`,
+  });
+  const text = `${title}\n\n${body}\n\n${input.button}: ${input.link}\n\n${why}\n`
+    + `${prefs ? `Skift hvad du får besked om: ${prefs}\n` : ""}Afmeld mails med ét klik: ${opts.unsubLink}\n\n`
+    + `PadelMakker · CVR ${opts.cvr} · ${site}/privatlivspolitik`;
+  return { subject: title, text, html };
 }

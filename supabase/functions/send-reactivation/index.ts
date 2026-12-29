@@ -13,6 +13,7 @@
 // Body (optional): { "dryRun": true }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildShortMail } from "../send-discovery-digest/content.ts";
 
 type DueRow = {
   user_id: string;
@@ -52,14 +53,14 @@ function buildContent(row: DueRow): { title: string; body: string } {
   if (makkere > 0) {
     return {
       title: `${makkere} søger makker nær ${city} 🎾`,
-      body: `${makkere} ${plural(makkere, "spiller leder", "spillere leder")} efter en makker i dit område `
-        + `— se hvem, og skriv til dem.`,
+      body: `${makkere} ${plural(makkere, "spiller leder", "spillere leder")} efter en makker i dit område. `
+        + `Se hvem, og skriv til dem.`,
     };
   }
 
   return {
     title: `Åbne kampe nær ${city} 🎾`,
-    body: `Der er ${kampe} åbne ${plural(kampe, "kamp", "kampe")} denne uge — find din første kamp.`,
+    body: `Der er ${kampe} åbne ${plural(kampe, "kamp", "kampe")} denne uge. Find din første kamp.`,
   };
 }
 
@@ -73,6 +74,7 @@ async function sendReactivationEmail(
   userId: string,
   title: string,
   body: string,
+  openCount: number,
 ): Promise<"sent" | "skipped" | "failed"> {
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   if (!resendApiKey) {
@@ -122,43 +124,19 @@ async function sendReactivationEmail(
   const unsubLink = `${siteUrl}/afmeld${unsubQuery}`;
   const oneClickLink = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-unsubscribe${unsubQuery}`;
   // ?kilde=paamindelse: se log_app_return - maaler om mailen faar folk tilbage.
-  const link = `${siteUrl}/dashboard/makkere?kilde=paamindelse`;
+  // Er der aabne kampe, foerer knappen til dem. Foer gik den altid til makkerne.
+  const kampe = Number(openCount) > 0;
+  const link = `${siteUrl}/dashboard/${kampe ? "kampe" : "makkere"}?kilde=paamindelse`;
+  const button = kampe ? "Se kampene" : "Se hvem der søger";
   const fromEmail =
     Deno.env.get("DISCOVERY_FROM_EMAIL") ||
     Deno.env.get("FEEDBACK_FROM_EMAIL") ||
     "PadelMakker <kontakt@padelmakker.dk>";
 
-  const esc = (v: string) =>
-    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-  const textBody =
-    `${title}\n\n${body}\n\nSe hvem: ${link}\n\n`
-    + `Du får denne mail, fordi du har en profil på PadelMakker, og besked om nye\n`
-    + `makkere og kampe er slået til på din konto.\n`
-    + `Afmeld med ét klik: ${unsubLink}\n\n`
-    + `PadelMakker · CVR 46403193 · ${siteUrl}/privatlivspolitik`;
-
-  const htmlBody = `
-    <div style="font-family:system-ui,Segoe UI,Arial,sans-serif;line-height:1.5;color:#111;max-width:560px">
-      <p style="margin:0 0 4px;font-size:13px;color:#666">PadelMakker</p>
-      <h1 style="margin:0 0 12px;font-size:18px;font-weight:700">${esc(title)}</h1>
-      <p style="margin:0 0 16px">${esc(body)}</p>
-      <p style="margin:0 0 24px">
-        <a href="${esc(link)}" style="display:inline-block;padding:10px 16px;background:#0B6E4F;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">
-          Se hvem der søger
-        </a>
-      </p>
-      <p style="margin:0 0 6px;font-size:12px;color:#666">
-        Du får denne mail, fordi du har en profil på PadelMakker, og besked om nye makkere
-        og kampe er slået til på din konto.
-        <a href="${esc(unsubLink)}" style="color:#0B6E4F">Afmeld</a>
-      </p>
-      <p style="margin:0;font-size:11px;color:#888">
-        PadelMakker · CVR 46403193 ·
-        <a href="${esc(siteUrl)}/privatlivspolitik" style="color:#888">Privatlivspolitik</a>
-      </p>
-    </div>
-  `.trim();
+  const mail = buildShortMail(
+    { title, body, button, link, prefsLink: `${siteUrl}/dashboard/notifikationer/indstillinger?kilde=paamindelse` },
+    { siteUrl, unsubLink, cvr: "46403193" },
+  );
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -166,9 +144,9 @@ async function sendReactivationEmail(
     body: JSON.stringify({
       from: fromEmail,
       to: [toEmail],
-      subject: title,
-      text: textBody,
-      html: htmlBody,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
       headers: {
         // RFC 8058: giver Gmail og Outlook deres egen afmeld-knap i toppen.
         "List-Unsubscribe": `<${oneClickLink}>`,
@@ -307,7 +285,7 @@ Deno.serve(async (req: Request) => {
     if (!devices) {
       const emailPrefs = (prefs?.email ?? null) as Record<string, unknown> | null;
       if (emailPrefs?.opdagelse !== true) continue;
-      const outcome = await sendReactivationEmail(row.user_id, title, body);
+      const outcome = await sendReactivationEmail(row.user_id, title, body, row.open_count);
       if (outcome === "sent") mailed++;
     }
   }

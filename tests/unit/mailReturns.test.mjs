@@ -194,7 +194,7 @@ test('engangsmail uden noget i nærheden: kun det nye i appen', () => {
   assert.equal(email.subject, 'Anna, nu er det nemmere at finde nogen at spille padel med');
   assert.doesNotMatch(email.html, /Kampe der passer til dig|Spillere der søger makker/);
   for (const n of WINBACK_NEWS) assert.ok(email.html.includes(n.title));
-  assert.match(email.html, /Opret kamp →/);
+  assert.match(email.html, />Opret kamp</);
 });
 
 test('send-winback kører ikke af sig selv og holder alle spærrer', () => {

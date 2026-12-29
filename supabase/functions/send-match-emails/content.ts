@@ -6,15 +6,17 @@
 // Samme ramme og farver som den daglige mail (send-discovery-digest/content.ts).
 
 import {
+  BLUE,
   copenhagenDateLabel,
   emailShellHtml,
   escapeHtml,
   legalLineHtml,
+  mailButtonHtml,
   matchLevelLabel,
-  NAVY,
   NAVY_BG,
   TEXT_MID,
   withKilde,
+  withoutEmoji,
 } from "../send-discovery-digest/content.ts";
 
 export type MatchMailItem = {
@@ -103,13 +105,7 @@ export const MAX_LINES_PER_GROUP = 5;
 const WEEKDAYS = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
 const MONTHS = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
 
-/** Emner og overskrifter skal være rolige: emojier fra app-teksterne tages af. */
-export function plainTitle(value: string | null | undefined): string {
-  return String(value || "")
-    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export const plainTitle = withoutEmoji;
 
 /**
  * Et navn, en anden spiller selv har skrevet. Ligner det en adresse eller et link,
@@ -305,10 +301,6 @@ export function matchMailSubject(input: MatchMailInput): string {
   return matches.size === 1 && when ? `Nyt om din kamp ${when}` : "Nyt om dine kampe";
 }
 
-function buttonHtml(link: string, label: string) {
-  return `<a href="${escapeHtml(link)}" style="display:inline-block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;border-radius:999px;padding:12px 22px">${escapeHtml(label)}</a>`;
-}
-
 export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): MatchMail | null {
   const { items, proposals = [], asks = [], invites = [], dms = [], verified } = input;
   if (!items.length && !proposals.length && !asks.length && !invites.length && !dms.length) return null;
@@ -349,7 +341,7 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
           ? "Der er nyt om en kamp, du har oprettet."
           : "En spiller har kontaktet dig på PadelMakker.";
     const extra = "Log ind for at se det. Bekræft samtidig din e-mail i appen, så skriver vi mere i mailen næste gang.";
-    bodyHtml = `<p style="margin:18px 0 18px;font-size:15px;line-height:1.55;color:${TEXT_MID}">${escapeHtml(extra)}</p>${buttonHtml(link, "Åbn PadelMakker")}`;
+    bodyHtml = `<p style="margin:10px 2px 18px;font-size:15px;line-height:1.55;color:${TEXT_MID}">${escapeHtml(extra)}</p>${mailButtonHtml(link, "Åbn PadelMakker", "lime", true)}`;
     textParts.push(extra, `Åbn PadelMakker: ${link}`);
   } else {
     const askers = asks.flatMap((a) => a.names);
@@ -368,20 +360,20 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
                 ? "Der er en plads til dig. Tilmeld dig i appen, hvis du kan."
                 : "Svar i appen, så kan I aftale en kamp.";
 
-    for (const g of groups) {
+    for (const [i, g] of groups.entries()) {
       const lines = g.lines.map((l) => `
-        <div style="margin:0 0 10px">
+        <div style="margin:0 2px 12px">
           <div style="font-size:15px;font-weight:700">${escapeHtml(l.title)}</div>
           ${l.body ? `<div style="font-size:14px;line-height:1.5;color:${TEXT_MID}">${escapeHtml(l.body)}</div>` : ""}
         </div>`).join("");
       const more = g.more ? `<div style="font-size:14px;color:${TEXT_MID};margin:0 0 10px">og ${g.more} mere i appen</div>` : "";
       const head = g.heading
-        ? `<div style="background:${NAVY_BG};border-radius:12px;padding:12px 14px;margin:0 0 12px">
-            <div style="font-size:16px;font-weight:800">${escapeHtml(g.heading)}</div>
+        ? `<div style="background:${NAVY_BG};border-radius:14px;padding:13px 15px;margin:0 0 14px">
+            <div style="font-size:17px;font-weight:800">${escapeHtml(g.heading)}</div>
             ${g.place ? `<div style="font-size:14px;color:${TEXT_MID}">${escapeHtml(g.place)}</div>` : ""}
           </div>`
         : "";
-      bodyHtml += `<div style="margin:18px 0 6px">${head}${lines}${more}${buttonHtml(k(g.link), g.button)}</div>`;
+      bodyHtml += `<div style="margin:10px 0 ${i < groups.length - 1 ? 24 : 2}px">${head}${lines}${more}${groups.length === 1 ? mailButtonHtml(k(g.link), g.button, "lime", true) : mailButtonHtml(k(g.link), g.button)}</div>`;
       textParts.push([
         [g.heading, g.place].filter(Boolean).join(" · "),
         ...g.lines.map((l) => `- ${[l.title, l.body].filter(Boolean).join(": ")}`),
@@ -399,7 +391,7 @@ export function buildMatchMail(input: MatchMailInput, opts: MatchMailOpts): Matc
     summaryHtml: escapeHtml(summary),
     bodyHtml,
     footerHtml: `${escapeHtml(why)}<br>
-    <a href="${escapeHtml(prefsLink)}" style="color:${NAVY}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${NAVY}">Afmeld mails om kampe og beskeder</a>
+    <a href="${escapeHtml(prefsLink)}" style="color:${BLUE}">Skift hvad du får besked om</a> · <a href="${escapeHtml(opts.unsubLink)}" style="color:${BLUE}">Afmeld mails om kampe og beskeder</a>
     ${legalLineHtml(opts, site)}`,
   });
 

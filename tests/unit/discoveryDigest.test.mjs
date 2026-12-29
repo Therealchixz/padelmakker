@@ -54,11 +54,11 @@ test('samme kamp eller spiller vises kun én gang', () => {
   assert.equal(mail.itemIds.length, 4);
 });
 
-test('lange lister afsluttes med "og N mere"', () => {
+test('lange lister slutter med "Se N mere"', () => {
   const many = Array.from({ length: MAX_ITEMS_PER_SECTION + 3 }, (_, i) => match(i));
   const mail = buildDigestEmail(many, opts);
   assert.match(mail.text, /og 3 mere/);
-  assert.match(mail.html, /og 3 kampe mere/);
+  assert.match(mail.html, />Se 3 kampe mere</);
 });
 
 test('kort med detaljer: dato, tid, bane, niveau, ledige pladser og opretter', () => {
@@ -78,21 +78,21 @@ test('kort med detaljer: dato, tid, bane, niveau, ledige pladser og opretter', (
   const mail = buildDigestEmail([match(1, 'm1'), match(2, 'm2'), makker(1, 'p1')], opts, details);
   assert.match(mail.html, /Hej Kevin/);
   assert.match(mail.html, /Torsdag 24\. september/);
-  assert.match(mail.html, />MAN</);
+  assert.match(mail.html, />man</);
   assert.match(mail.html, /kl\. 21:00–23:30/);
   assert.match(mail.html, /Bane ikke valgt endnu · Hovedstaden/);
-  assert.match(mail.html, /Niveau 3\.0–4\.0/);
+  assert.match(mail.html, /Niveau 3,0–4,0/);
   assert.match(mail.html, /3 pladser tilbage/);
   assert.match(mail.html, /Oprettet af Mike · gratis/);
   assert.match(mail.html, /Skansen Padel · bane booket/);
   assert.match(mail.html, /1 plads tilbage/);
   assert.match(mail.html, /60 kr\. pr\. person/);
   assert.match(mail.html, /Mia Mogensen/);
-  assert.match(mail.html, /Niveau 3\.3 · Nordjylland · spiller venstre/);
+  assert.match(mail.html, /Niveau 3,3 · Nordjylland</);
   assert.match(mail.html, /Meld dig til/);
   assert.match(mail.html, /icon-192-v2\.png/);
   assert.equal(mail.preheader, 'Man 28. sep kl. 21:00–23:30: en kamp på dit niveau mangler 3 spillere.');
-  assert.match(mail.text, /MAN 28\. sep kl\. 21:00–23:30 · Bane ikke valgt endnu · Hovedstaden · Niveau 3\.0–4\.0 · 3 pladser tilbage/);
+  assert.match(mail.text, /Man 28\. sep kl\. 21:00–23:30 · Bane ikke valgt endnu · Hovedstaden · Niveau 3,0–4,0 · 3 pladser tilbage/);
 });
 
 test('uden detaljer bruges beskedens tekst, og mailen virker stadig', () => {

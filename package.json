@@ -32,6 +32,7 @@
     "audit:venue-indoor": "node scripts/audit-venue-indoor.mjs",
     "baner:audit-booking": "node scripts/audit-all-baner-booking.mjs",
     "baner:geocode": "node scripts/geocode-baner-venues.mjs",
+    "mails:login": "node scripts/build-login-mails.mjs",
     "db:sql-index": "node scripts/sql-index.mjs",
     "db:sql-index:check": "node scripts/sql-index.mjs --check",
     "baner:geo-audit": "node scripts/audit-baner-venue-coords.mjs"
