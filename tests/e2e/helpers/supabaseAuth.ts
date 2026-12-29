@@ -214,8 +214,40 @@ async function seedFromServiceRoleMagicLink(page: Page, env: PlaywrightAuthEnv):
   rememberOwnedSession(page, env, session.access_token)
 }
 
+/**
+ * Testene logger ind på en rigtig konto, som andre spillere kan se i appen. Uden dette stod der
+ * "Sidst aktiv for 9 min. siden" hos en spiller, der ikke havde været inde (ejeren 29. dec. 2026):
+ * det var testene. Derfor gemmes "sidst aktiv" ikke, og kontoen melder sig ikke "Aktiv nu".
+ */
+export async function hidePlaywrightActivity(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === '/rest/v1/profiles',
+    async (route) => {
+      const request = route.request()
+      let body: Record<string, unknown> | null = null
+      try {
+        body = request.method() === 'PATCH' ? request.postDataJSON() : null
+      } catch {
+        /* ikke JSON: lad det gå igennem */
+      }
+      if (!body || !('last_active_at' in body)) return route.fallback()
+      const { last_active_at: _hidden, ...rest } = body
+      if (Object.keys(rest).length > 0) return route.fallback({ postData: JSON.stringify(rest) })
+      return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } })
+    },
+  )
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      if (typeof message === 'string' && /"event":\s*"track"/.test(message)) return
+      server.send(message)
+    })
+  })
+}
+
 /** Log ind til E2E: service role (CI) → refresh-token → email/password (lokalt). */
 export async function seedPlaywrightAuth(page: Page, env: PlaywrightAuthEnv): Promise<void> {
+  await hidePlaywrightActivity(page)
   if (env.serviceRoleKey && env.email) {
     await seedFromServiceRoleMagicLink(page, env)
     return
