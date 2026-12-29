@@ -145,12 +145,16 @@
   white-space: nowrap;
 }
 .pm-makker-row-info {
+  display: flex;
+  min-width: 0;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Er der ikke plads til det hele, er det grunden, der bliver kortere. Afstanden kan altid ses. */
+.pm-makker-row-hvorfor { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pm-makker-row-afstand { flex-shrink: 0; }
 .pm-makker-row-lvl {
   flex-shrink: 0;
   padding: 3px 9px;

@@ -82,9 +82,8 @@ function RowReason({ breakdown, player, km }) {
   if (!text && !km) return null;
   return (
     <span className="pm-makker-row-info">
-      {text ? <span className={seeking ? 'pm-makker-row-info--nu' : undefined}>{text}</span> : null}
-      {text && km ? ' · ' : null}
-      {km || null}
+      {text ? <span className={`pm-makker-row-hvorfor${seeking ? ' pm-makker-row-info--nu' : ''}`}>{text}</span> : null}
+      {km ? <span className="pm-makker-row-afstand">{text ? `\u00a0· ${km}` : km}</span> : null}
     </span>
   );
 }
