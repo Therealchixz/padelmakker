@@ -15,6 +15,7 @@
  * tjenester der faar personoplysninger, og kraever at politikken naevner dem.
  * Den fanger den NAESTE glemte underleverandoer, ikke kun denne.
  */
+import { buildShortMail } from '../../supabase/functions/send-discovery-digest/content.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -116,10 +117,17 @@ test('mailen kan afmeldes med ét klik og oplyser afsenderen', () => {
     assert.match(kilde, /"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"/, `${navn} mangler ét-klik`);
     assert.match(kilde, /email-unsubscribe/, `${navn} mangler afmeldingslink i kroppen`);
     assert.ok(
-      kilde.includes(`CVR ${LEGAL_INFO.cvr}`),
+      kilde.includes(`cvr: "${LEGAL_INFO.cvr}"`),
       `${navn} oplyser ikke afsenderens CVR-nummer`,
     );
-    assert.match(kilde, /privatlivspolitik/, `${navn} linker ikke til privatlivspolitikken`);
+  }
+  const mail = buildShortMail(
+    { title: 'Ny kamp', body: 'I morgen', button: 'Se kampen', link: 'https://x.dk/k' },
+    { siteUrl: 'https://x.dk', unsubLink: 'https://x.dk/afmeld?t=1', cvr: LEGAL_INFO.cvr },
+  );
+  for (const udgave of [mail.html, mail.text]) {
+    assert.ok(udgave.includes(`CVR ${LEGAL_INFO.cvr}`));
+    assert.match(udgave, /\/privatlivspolitik/);
   }
 });
 

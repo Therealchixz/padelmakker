@@ -71,7 +71,7 @@ test('en invitation til en kamp siger hvem, hvornår og hvor mange pladser', () 
   const mail = buildMatchMail({ items: [], invites: [invitation({ ids: ['i1', 'i2'] })], firstName: 'Jonas', verified: true }, opts);
   assert.equal(mail.subject, 'Mads inviterer dig til padel · torsdag 24. december kl. 19:00');
   assert.match(mail.html, /Mads Holm inviterer dig til padel/);
-  assert.match(mail.text, /2 ledige pladser · Niveau 4\.0–5\.0/);
+  assert.match(mail.text, /2 ledige pladser · Niveau 4,0–5,0/);
   assert.match(mail.html, /\/dashboard\/kampe\/2v2\/m9\?kilde=kamp/);
   assert.match(mail.text, /fordi en spiller har inviteret dig til en kamp på PadelMakker/);
   assert.deepEqual([mail.itemIds, mail.senderIds], [['i1', 'i2'], []], 'begge invitationer til kampen er dækket');

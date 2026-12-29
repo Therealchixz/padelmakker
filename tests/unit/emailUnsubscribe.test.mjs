@@ -13,6 +13,7 @@
  *   3. Headerne, der giver Gmail/Outlook deres egen afmeld-knap, er sat.
  *   4. Token-tabellen kan ikke laeses af almindelige brugere.
  */
+import { buildShortMail } from '../../supabase/functions/send-discovery-digest/content.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -113,8 +114,13 @@ test('den gamle "skriv til os for at blive afmeldt" er vaek', () => {
 
 test('linket staar baade i tekst- og HTML-udgaven', () => {
   // Mange laeser ren tekst. Er linket kun i HTML, er det vaek for dem.
-  assert.match(mailFn, /Afmeld med ét klik: \$\{unsubLink\}/, 'tekstudgaven mangler linket');
-  assert.match(mailFn, /escapeHtml\(unsubLink\)/, 'HTML-udgaven mangler linket');
+  assert.match(mailFn, /buildShortMail\([\s\S]{0,120}unsubLink/, 'mailen bygges uden linket');
+  const mail = buildShortMail(
+    { title: 'Ny kamp', body: 'I morgen', button: 'Se kampen', link: 'https://x.dk/k' },
+    { siteUrl: 'https://x.dk', unsubLink: 'https://x.dk/afmeld?t=1', cvr: '1' },
+  );
+  assert.match(mail.text, /Afmeld mails med ét klik: https:\/\/x\.dk\/afmeld\?t=1/, 'tekstudgaven mangler linket');
+  assert.match(mail.html, /href="https:\/\/x\.dk\/afmeld\?t=1"/, 'HTML-udgaven mangler linket');
 });
 
 // --- 3. Gmail og Outlooks egen afmeld-knap ------------------------------

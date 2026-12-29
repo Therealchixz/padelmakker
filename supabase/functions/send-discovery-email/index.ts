@@ -11,6 +11,7 @@
 // Auth: JWT (verify_jwt). Kun tilladt hvis der lige er oprettet en matching in-app notifikation.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildShortMail } from "../send-discovery-digest/content.ts";
 
 const defaultAllowedOrigins = [
   "https://padelmakker.dk",
@@ -51,14 +52,6 @@ function jsonResponse(req: Request, body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders(req), "Content-Type": "application/json" },
   });
-}
-
-function escapeHtml(value: string) {
-  return String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function wantsDiscoveryEmail(prefs: unknown): boolean {
@@ -285,37 +278,10 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const textBody =
-        `${title}\n\n${body}\n\n${buttonLabel}: ${link}\n\n` +
-        `Du får denne mail, fordi du har en profil på PadelMakker, og besked om nye\n` +
-        `makkere og kampe er slået til på din konto.\n` +
-        `Afmeld med ét klik: ${unsubLink}\n` +
-        `Eller administrér i appen: ${prefsLink}\n\n` +
-        `PadelMakker · CVR 46403193 · ${siteUrl}/privatlivspolitik`;
-
-      const htmlBody = `
-        <div style="font-family:system-ui,Segoe UI,Arial,sans-serif;line-height:1.5;color:#111;max-width:560px">
-          <p style="margin:0 0 4px;font-size:13px;color:#666">PadelMakker</p>
-          <h1 style="margin:0 0 12px;font-size:18px;font-weight:700">${escapeHtml(title)}</h1>
-          <p style="margin:0 0 16px">${escapeHtml(body)}</p>
-          <p style="margin:0 0 24px">
-            <a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 16px;background:#0B6E4F;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">
-              ${escapeHtml(buttonLabel)}
-            </a>
-          </p>
-          <p style="margin:0 0 6px;font-size:12px;color:#666">
-            Du får denne mail, fordi du har en profil på PadelMakker, og besked om nye
-            makkere og kampe er slået til på din konto.
-            <a href="${escapeHtml(unsubLink)}" style="color:#0B6E4F">Afmeld</a>
-            ·
-            <a href="${escapeHtml(prefsLink)}" style="color:#0B6E4F">Administrér i appen</a>
-          </p>
-          <p style="margin:0;font-size:11px;color:#888">
-            PadelMakker · CVR 46403193 ·
-            <a href="${escapeHtml(siteUrl)}/privatlivspolitik" style="color:#888">Privatlivspolitik</a>
-          </p>
-        </div>
-      `.trim();
+      const mail = buildShortMail(
+        { title, body, button: buttonLabel, link, prefsLink },
+        { siteUrl, unsubLink, cvr: "46403193" },
+      );
 
       const resendResponse = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -326,9 +292,9 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({
           from: fromEmail,
           to: [toEmail],
-          subject: title,
-          text: textBody,
-          html: htmlBody,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
           headers: {
             // RFC 8058: naar begge headere er sat, viser Gmail og Outlook deres
             // EGEN afmeld-knap i toppen af mailen og sender et POST hertil.

@@ -129,8 +129,13 @@ test('Gmail og Outlook faar deres egen afmeld-knap', () => {
 });
 
 test('linket staar baade i tekst- og HTML-udgaven', () => {
-  assert.match(fn, /Afmeld med ét klik: \$\{unsubLink\}/, 'tekstudgaven mangler linket');
-  assert.match(fn, /esc\(unsubLink\)/, 'HTML-udgaven mangler linket');
+  // Selve mailen (og linket i begge udgaver) er tjekket i emailUnsubscribe.test.mjs.
+  assert.match(fn, /buildShortMail\([\s\S]{0,260}unsubLink/, 'mailen bygges uden linket');
+});
+
+test('knappen foerer til kampene, naar mailen handler om kampe', () => {
+  assert.match(fn, /\$\{kampe \? "kampe" : "makkere"\}\?kilde=paamindelse/);
+  assert.match(fn, /kampe \? "Se kampene" : "Se hvem der søger"/);
 });
 
 test('samtykket respekteres', () => {

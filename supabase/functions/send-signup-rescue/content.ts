@@ -8,10 +8,12 @@
 // Ren logik (ingen netværk), så den kan testes fra node.
 
 import {
+  BLUE,
   copenhagenDateLabel,
   emailShellHtml,
   escapeHtml,
   legalLineHtml,
+  mailButtonHtml,
   NAVY,
   NAVY_BG,
   TEXT_MID,
@@ -145,16 +147,14 @@ export function buildSignupRescueEmail(
     + "Vi har fundet og rettet nogle fejl i oprettelsen, som kan have stoppet dig – undskyld for besværet.";
 
   const bodyHtml = `
-    <div style="font-size:16px;font-weight:700;color:${NAVY};margin:16px 0 10px">${escapeHtml(how)}</div>
+    <div style="font-size:18px;line-height:1.25;font-weight:800;color:${NAVY};margin:14px 2px 10px">${escapeHtml(how)}</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY_BG};border-radius:14px">
       ${steps.map((s, i) => `
-      <tr><td style="padding:${i === 0 ? 14 : 4}px 16px ${i === steps.length - 1 ? 14 : 6}px;font-size:14px;line-height:1.5;color:${TEXT_MID}">
+      <tr><td style="padding:${i === 0 ? 14 : 4}px 16px ${i === steps.length - 1 ? 14 : 6}px;font-size:15px;line-height:1.5;color:${TEXT_MID}">
         <b style="color:${NAVY}">${i + 1}.</b> ${escapeHtml(s)}
       </td></tr>`).join("")}
     </table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td align="center">
-      <a href="${escapeHtml(loginLink)}" style="display:block;background:${NAVY};color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:700;border-radius:12px;padding:14px 16px">Log ind og bliv færdig →</a>
-    </td></tr></table>
+    <div style="margin-top:18px">${mailButtonHtml(loginLink, "Log ind og bliv færdig", "lime", true)}</div>
     <div style="font-size:13px;line-height:1.5;color:${TEXT_MID};margin-top:14px">Driller det stadig? Svar på denne mail eller skriv til kontakt@padelmakker.dk, så hjælper vi dig.</div>`;
 
   const footer = "Du får denne mail én gang, fordi du er begyndt at oprette en profil på PadelMakker.";
@@ -165,7 +165,7 @@ export function buildSignupRescueEmail(
     greeting,
     summaryHtml: escapeHtml(intro),
     bodyHtml,
-    footerHtml: `${footer}<br><a href="${escapeHtml(opts.unsubLink)}" style="color:${NAVY}">Afmeld mails</a>
+    footerHtml: `${footer}<br><a href="${escapeHtml(opts.unsubLink)}" style="color:${BLUE}">Afmeld mails</a>
     ${legalLineHtml(opts, site)}`,
   });
   const text = `${greeting}\n\n${intro}\n\n${how}\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}\n\n`
