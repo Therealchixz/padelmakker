@@ -92,7 +92,7 @@ export function AdminUserEditModal({
           </div>
 
           <span className="pm-vindue-label">Niveau (Playtomic)</span>
-          <PlaytomicLevelPicker value={user.level} onChange={(n) => set({ level: n })} />
+          <PlaytomicLevelPicker admin value={user.level} onChange={(n) => set({ level: n })} />
 
           {pick('Foretrukket side', courtSideForEdit(user.court_side), COURT_SIDES, (v) => set({ court_side: v || null }), 'Ikke valgt')}
           {pick('Område', user.area || '', REGIONS, (v) => set({ area: v }), 'Vælg område')}

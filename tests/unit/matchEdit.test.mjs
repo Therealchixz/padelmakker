@@ -77,7 +77,7 @@ test('ingen "Har du booket?": valgt bane = booket, "Ikke valgt endnu" = ikke boo
   const tbd = buildMatchEditPatch({ ...initialMatchEditForm(MATCH, VENUES), time: '20:00' }, MATCH, VENUES, NOW);
   assert.equal(tbd.patch.court_booked, false);
   assert.equal(tbd.patch.court_name, '');
-  const modal = read('src/components/kampe/EditMatchModal.jsx');
+  const modal = read('src/components/kampe/RetVindue.jsx');
   assert.doesNotMatch(modal, /Har du booket/);
   assert.match(modal, /CUSTOM_VENUE_OPTION/);
 });

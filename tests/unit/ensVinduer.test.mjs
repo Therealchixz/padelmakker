@@ -15,8 +15,7 @@ test('alle vinduer bruger det fælles udseende', async () => {
     'src/components/ConfirmDialog.jsx', 'src/components/BanNoticeModal.jsx', 'src/components/DeleteAccountDialog.jsx',
     'src/components/CityRequiredModal.jsx', 'src/components/ActiveSeekingOnboardingPrompt.jsx', 'src/components/ReasonDialog.jsx',
     'src/dashboard/InviteToMatchModal.jsx', 'src/dashboard/TeamSelectModal.jsx', 'src/dashboard/ConfirmResultModal.jsx',
-    'src/components/PendingResultConfirmModal.jsx', 'src/components/kampe/AddGuestModal.jsx', 'src/components/kampe/EditMatchModal.jsx',
-    'src/features/americano/EditAmericanoModal.jsx',
+    'src/components/PendingResultConfirmModal.jsx', 'src/components/kampe/AddGuestModal.jsx', 'src/components/kampe/RetVindue.jsx',
     // De sidste gamle vinduer (23. dec. 2026): resultat, mærker og admin. Området er nu et ark (filterArk.test.mjs).
     'src/dashboard/LigaSelectedDetail.jsx', 'src/features/americano/AmericanoScoreParts.tsx',
     'src/components/ProfileBadgeGallery.jsx',

@@ -277,7 +277,7 @@ async function fetchHomeRegionRanking({ userId, area, myElo, ranked }) {
   return { rows: above ? [above, me, ...below.slice(0, 1)] : [me, ...below.slice(0, 2)], ranked: true };
 }
 
-export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = false, deferOnboardingPrompt = false }) {
+export function HomeTab({ user, setTab, showToast, deferOnboardingPrompt = false }) {
   const { user: authUser } = useAuth();
   // Computer: to kolonner (dine kampe og aktivitet til venstre, overblik til højre).
   const homeTwoColumns = useMediaQuery(DESKTOP_TWO_COLUMN_QUERY);
@@ -1206,7 +1206,7 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
   // Spillere at skrive til: "Søger makker", eller "Makkere nær dig" når få i nærheden søger. Uden en
   // kamp på vej står de lige under de åbne kampe, ellers nede over "Nyt på PadelMakker" (ejeren 25. dec. 2026).
   const homePlayers = (
-        <div data-tour="home-makkere">
+        <div>
           <Suspense fallback={<HomeGhost blocks={[HOME_MAKKERE_HEIGHT]} />}>
             <HomeMakkereLazy
               user={homeProfileFresh || user}
@@ -1274,7 +1274,6 @@ export function HomeTab({ user, setTab, showToast, tourForceNotificationOpen = f
       <ScreenHeader
         // Kort hilsen, saa der er plads til beskeder og klokken paa telefonen.
         title={firstName ? `Klar til kamp, ${firstName}?` : greetingText}
-        bellTourForceOpen={tourForceNotificationOpen}
       />
       <EmailConfirmReminder user={authUser} />
 

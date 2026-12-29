@@ -69,7 +69,7 @@ export function ActiveSeekingOnboardingPrompt({ user, showToast, deferred = fals
       }
     } catch (err) {
       console.warn('active seeking onboarding:', err?.message || err);
-      showToast('Kunne ikke aktivere — prøv under Aktiv søgning');
+      showToast('Det lykkedes ikke. Du kan gøre det på Makkere.');
     } finally {
       setBusy(false);
       dismiss();
@@ -89,14 +89,9 @@ export function ActiveSeekingOnboardingPrompt({ user, showToast, deferred = fals
           <Bell size={24} strokeWidth={2.25} />
         </div>
         <h2 className="pm-vindue-title">Søger du en fast makker?</h2>
-        <p className="pm-vindue-lead" style={{ marginBottom: 10 }}>
-          Bliv synlig som makker i <strong>{regionLabel}</strong>:
+        <p className="pm-vindue-lead">
+          Så kan spillere i {regionLabel} finde dig, og du får besked, når en på dit niveau også søger.
         </p>
-        <ul className="pm-vindue-list">
-          <li>Andre spillere kan se dig under Find makker.</li>
-          <li>Du får besked, når en spiller på dit niveau også søger.</li>
-        </ul>
-        <p className="pm-vindue-note" style={{ marginTop: 0 }}>Du kan slå det fra igen under Makkere.</p>
         <div className="pm-vindue-actions">
           <button type="button" className="pm-knap" disabled={busy} onClick={() => void handleYes()}>
             {busy ? 'Aktiverer…' : 'Ja, vis mig som makker'}

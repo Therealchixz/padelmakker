@@ -58,7 +58,7 @@ test('der er modstand, når arket ikke kan komme længere', () => {
 
 test('alle ark fra bunden bruger den samme bevægelse', () => {
   const sheets = files('src').filter((p) => /className="pm-(kampe-v2-)?sheet[ "]|'pm-sheet'/.test(read(p)));
-  assert.ok(sheets.length >= 5, sheets.join(', '));
+  assert.ok(sheets.length >= 4, sheets.join(', '));
   for (const p of sheets) {
     const s = read(p);
     assert.match(s, /useSheet\(open/, p);
@@ -66,7 +66,7 @@ test('alle ark fra bunden bruger den samme bevægelse', () => {
     assert.match(s, /data-sheet-top/, p);
   }
   // Spil-menuen på telefonen, filteret og valgene i Rediger profil og chatten er det samme ark.
-  for (const p of ['src/components/SpilChooser.jsx', 'src/components/ChoiceSheet.jsx', 'src/components/FilterSheet.jsx', 'src/dashboard/ProfileEditPage.jsx', 'src/dashboard/BeskedTab.jsx']) {
+  for (const p of ['src/components/SpilChooser.jsx', 'src/components/ChoiceSheet.jsx', 'src/components/FilterSheet.jsx', 'src/dashboard/ProfileEditPage.jsx', 'src/dashboard/BeskedTab.jsx', 'src/components/RankedinSheet.jsx']) {
     assert.match(read(p), /<BottomSheet\s/, p);
   }
 });

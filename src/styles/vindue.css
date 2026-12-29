@@ -66,6 +66,24 @@ textarea.pm-vindue-field { min-height: 96px; line-height: 1.45; resize: vertical
 .pm-vindue-field::placeholder { color: var(--pm-text-light); opacity: 1; }
 .pm-vindue-field:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: 1px; }
 
+/* Samme pil i alle felter, man vælger i, uanset telefon og browser. */
+select.pm-vindue-field {
+  padding-right: 38px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--pm-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7890' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.pm-vindue-dato .pm-date-field__facade {
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--pm-border);
+  border-radius: var(--pm-radius-sm);
+  background: var(--pm-surface);
+  font-size: 16px;
+}
+
 /* Valg: ét felt pr. svar. Det valgte er mørkt, som filtrene på Kampe. */
 .pm-vindue-choices { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
 fieldset.pm-vindue-choices { margin-top: 16px; }
@@ -211,11 +229,18 @@ fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
 .pm-spoerg .pm-forslag-frist--snart { color: var(--pm-red); }
 
 /* Den guidede rundtur */
-.pm-guide { box-sizing: border-box; padding: 16px 16px 12px; font-family: var(--pm-font); color: var(--pm-text); }
+.pm-guide-lag { position: fixed; inset: 0; z-index: 10040; outline: none; }
+.pm-guide-moerk { position: absolute; inset: 0; background: rgba(11, 27, 51, 0.58); }
+.pm-guide-hul { position: fixed; border-radius: var(--pm-radius-lg); box-shadow: 0 0 0 2px #fff, 0 0 0 200vmax rgba(11, 27, 51, 0.58); pointer-events: none; }
+.pm-guide {
+  position: fixed; box-sizing: border-box; width: min(330px, calc(100vw - 24px)); padding: 16px 16px 12px;
+  border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-menu-shadow);
+  font-family: var(--pm-font); color: var(--pm-text);
+}
 .pm-guide-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .pm-guide h2 { margin: 0; font-family: var(--pm-font-brand); font-size: 20px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .pm-guide-top span { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--pm-text-mid); }
-.pm-guide p { margin: 6px 0 12px; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
+.pm-guide p { margin: 6px 0 12px; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); text-wrap: pretty; }
 .pm-guide-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 @media (max-width: 359px) { .pm-guide-actions .pm-knap--lille { padding-inline: 13px; } }
 .pm-guide-actions .pm-knap--tekst { margin-right: auto; padding-inline: 4px; }
@@ -235,6 +260,8 @@ fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
 .pm-quiz-svar p { margin: 0; color: #C9D6EE; }
 
 .pm-niveau { padding: 16px; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
+.pm-niveau--flad { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.pm-niveau--flad .pm-niveau-linje { margin-top: 0; }
 .pm-niveau p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--pm-text-mid); }
 .pm-niveau-linje { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
 .pm-niveau-linje input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--pm-accent-solid); }

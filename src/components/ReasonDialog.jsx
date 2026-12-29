@@ -3,7 +3,8 @@ import { AppModal } from './AppModal';
 
 /**
  * "Vælg en årsag, og skriv evt. lidt til": når man anmelder en spiller eller indberetter en fejl
- * i et resultat.
+ * i et resultat. Ingen årsag er valgt på forhånd; før stod en anmeldelse til "Chikane eller trusler",
+ * hvis man bare trykkede "Send".
  *
  * @param {{
  *   title: string,
@@ -19,7 +20,7 @@ import { AppModal } from './AppModal';
  * }} props
  */
 export function ReasonDialog({ title, lead, reasons, reasonLabel, placeholder, submitLabel, busy = false, zIndex = 1100, onSubmit, onClose }) {
-  const [reason, setReason] = useState(reasons[0]?.id || '');
+  const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const detailsId = useId();
 
@@ -52,7 +53,7 @@ export function ReasonDialog({ title, lead, reasons, reasonLabel, placeholder, s
           placeholder={placeholder}
         />
         <div className="pm-vindue-actions">
-          <button type="submit" className="pm-knap" disabled={busy}>{busy ? 'Sender…' : submitLabel}</button>
+          <button type="submit" className="pm-knap" disabled={busy || !reason}>{busy ? 'Sender…' : submitLabel}</button>
           <button type="button" className="pm-knap pm-knap--kant" onClick={onClose} disabled={busy}>Fortryd</button>
         </div>
       </form>

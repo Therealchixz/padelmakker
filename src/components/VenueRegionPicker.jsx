@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BANER_REGION_SUBTITLE } from '../lib/banerRegions';
 import { groupMatchVenueOptionsFromFlat, splitMatchVenueOptions } from '../lib/matchVenueOptions';
-import { inputStyle } from '../lib/platformTheme';
+import '../styles/vindue.css';
 
 /**
  * @typedef {{ id: string, label: string, courtId?: string | null }} VenueRegionOption
@@ -92,7 +92,7 @@ export function VenueRegionPicker({
   if (!options.length) {
     return (
       <div className="pm-venue-region-picker pm-venue-region-picker--empty" aria-label={ariaLabel}>
-        <div className="pm-venue-region-picker-trigger pm-venue-region-picker-trigger--disabled" style={inputStyle}>
+        <div className="pm-vindue-field pm-venue-region-picker-trigger pm-venue-region-picker-trigger--disabled">
           {emptyLabel}
         </div>
       </div>
@@ -103,8 +103,7 @@ export function VenueRegionPicker({
     <div className="pm-venue-region-picker" ref={rootRef}>
       <button
         type="button"
-        className={`pm-venue-region-picker-trigger${open ? ' pm-venue-region-picker-trigger--open' : ''}`}
-        style={inputStyle}
+        className={`pm-vindue-field pm-venue-region-picker-trigger${open ? ' pm-venue-region-picker-trigger--open' : ''}`}
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -117,7 +116,7 @@ export function VenueRegionPicker({
       {open ? (
         <div className="pm-venue-region-picker-menu" role="listbox" aria-label={ariaLabel}>
           {special.length > 0 ? (
-            <div className="pm-venue-region-picker-menu-special">
+            <div>
               {special.map((o) => (
                 <button
                   key={o.id}
@@ -133,7 +132,7 @@ export function VenueRegionPicker({
             </div>
           ) : null}
 
-          <div className="pm-venue-region-picker-menu-regions">
+          <div>
             {grouped.map(({ region, options: regionOptions }) => (
               <details
                 key={region}
@@ -151,7 +150,7 @@ export function VenueRegionPicker({
                       </span>
                     ) : null}
                   </span>
-                  <ChevronDown size={14} className="pm-venue-region-picker-region-chevron" aria-hidden />
+                  <ChevronDown size={16} className="pm-venue-region-picker-region-chevron" aria-hidden />
                 </summary>
                 {expandedRegions.has(region) ? (
                   <div className="pm-venue-region-picker-venue-list">

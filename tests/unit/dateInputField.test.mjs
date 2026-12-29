@@ -35,8 +35,7 @@ test('formatIsoForDisplay maps YYYY-MM-DD to dd.mm.yyyy', async () => {
 test('datofelter bruger den danske facade i stedet for browserens format', async () => {
   // Det indbyggede felt viser datoen i telefonens sprog (09/23/2026 på engelsk).
   const files = [
-    '../../src/components/kampe/EditMatchModal.jsx',
-    '../../src/features/americano/EditAmericanoModal.jsx',
+    '../../src/components/kampe/RetVindue.jsx',
     '../../src/dashboard/BeskedTab.jsx',
     '../../src/components/VenueSchedule.jsx',
   ];

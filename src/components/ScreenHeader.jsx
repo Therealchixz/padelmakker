@@ -42,7 +42,7 @@ function useIsMobileView() {
  * - Undersider med tilbage-pil (Notifikationer, filtre, opret kamp) har deres
  *   egen `pm-subpage-head` og bruger ikke denne.
  */
-export function ScreenHeader({ title, back = false, backTo = '/dashboard/mere', leading = null, actions = null, showBell = true, showMessages = true, bellTourForceOpen = false, className = '' }) {
+export function ScreenHeader({ title, back = false, backTo = '/dashboard/mere', leading = null, actions = null, showBell = true, showMessages = true, className = '' }) {
   const isMobile = useIsMobileView();
   // Klokken staar i toplinjen paa baade telefon og computer (paa computer laa den foer gemt i konto-menuen).
   const bell = showBell;
@@ -68,7 +68,7 @@ export function ScreenHeader({ title, back = false, backTo = '/dashboard/mere', 
               {unread > 0 ? <span className="pm-header-icon-badge" aria-hidden>{unread > 9 ? '9+' : unread}</span> : null}
             </button>
           ) : null}
-          {bell ? <NotificationBell tourForceOpen={bellTourForceOpen} /> : null}
+          {bell ? <NotificationBell /> : null}
         </div>
       ) : null}
     </header>
