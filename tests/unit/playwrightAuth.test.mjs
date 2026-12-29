@@ -18,3 +18,14 @@ test('E2E auth helper documents captcha bypass via refresh token', async () => {
   assert.match(src, /grant_type=refresh_token/);
   assert.match(src, /captcha/i);
 });
+
+test('testene sætter ikke "sidst aktiv" eller "Aktiv nu" hos den spiller, de logger ind som', async () => {
+  const src = await readFile(join(unitDir, '../e2e/helpers/supabaseAuth.ts'), 'utf8');
+  assert.match(src, /last_active_at: _hidden/);
+  assert.match(src, /routeWebSocket\([\s\S]*"track"/);
+  // Skal ske før login, så det gælder fra første side.
+  assert.match(src, /export async function seedPlaywrightAuth\([^{]*\{\s*await hidePlaywrightActivity\(page\)/);
+  // Navnene i appen, som testhjælperen kender. Ændres de her, skal hjælperen følge med.
+  assert.match(await readFile(join(unitDir, '../../src/lib/AuthContext.jsx'), 'utf8'), /\.from\('profiles'\)\s*\.update\(\{ last_active_at:/);
+  assert.match(await readFile(join(unitDir, '../../src/lib/presence.js'), 'utf8'), /channel\.track\(/);
+});

@@ -13,6 +13,7 @@ npm run test:e2e
 ## Logget-ind tests
 
 `logged-in.spec.ts` kræver en **færdig testbruger** (onboarding færdig, kan åbne dashboard på padelmakker.dk).
+Testene gemmer ikke "sidst aktiv" på testbrugeren og melder den ikke "Aktiv nu", for andre spillere kan se den i appen (`hidePlaywrightActivity`).
 
 ### Miljøvariabler
 
