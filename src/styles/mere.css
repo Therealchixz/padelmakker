@@ -77,27 +77,31 @@
 /* Grupper med linjer */
 .pm-mere-group { margin-top: 12px; }
 .pm-mere-group-title {
-  margin: 0 0 6px;
+  margin: 0 4px 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--pm-text-mid);
 }
 .pm-mere-list {
+  overflow: hidden;
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--pm-text);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow-soft);
 }
+.pm-mere-list li + li { border-top: 1px solid var(--pm-border); }
 .pm-mere-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 0 2px;
+  min-height: 50px;
+  padding: 6px 16px;
+  box-sizing: border-box;
   border: 0;
-  border-bottom: 1px solid var(--pm-border);
   background: transparent;
   color: var(--pm-text);
   font: inherit;
@@ -109,6 +113,7 @@
   transition: background-color 160ms ease;
 }
 .pm-mere-row:active { background: var(--pm-surface-muted); }
+.pm-mere-row:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
 .pm-mere-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pm-mere-row-icon { display: flex; color: var(--pm-text-mid); }
 .pm-mere-row-end {
@@ -133,7 +138,7 @@
   gap: 8px;
   min-height: 50px;
   margin-top: 20px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: var(--pm-radius-pill);
   background: transparent;
   color: var(--pm-text);
@@ -246,6 +251,12 @@
   padding: 18px 16px 14px;
 }
 .pm-sheet .pm-spil-sheet { padding: 6px 0 0; }
+/* Telefonen på siden: kun navnene, så alle tre valg og "Annullér" kan være på skærmen. */
+@media (max-height: 500px) {
+  .pm-spil-sheet { gap: 10px; }
+  .pm-spil-sheet .pm-spil-option { min-height: 56px; padding-block: 5px; }
+  .pm-spil-sheet .pm-spil-option-desc { display: none; }
+}
 .pm-spil-sheet-title {
   margin: 0;
   font-family: var(--pm-font-brand);
@@ -333,7 +344,7 @@
   flex-shrink: 0;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: 999px;
   background: none;
   color: var(--pm-text);
@@ -459,12 +470,12 @@
 .pm-prof-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--pm-text); }
 .pm-prof-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 64px;
+  grid-template-columns: minmax(0, 1fr) 48px 60px;
   align-items: center;
   column-gap: 10px;
   min-height: 34px;
 }
-.pm-prof-bar-name { font-size: 14px; font-weight: 600; color: var(--pm-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-prof-bar-name { padding: 6px 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--pm-text); overflow-wrap: anywhere; }
 .pm-prof-bar-track { height: 8px; border-radius: 999px; background: var(--pm-surface-muted); }
 .pm-prof-bar-track > span { display: block; height: 100%; border-radius: 999px; background: var(--pm-accent-solid); }
 .pm-prof-bar-count { font-size: 13px; color: var(--pm-text-light); text-align: right; white-space: nowrap; }
@@ -484,37 +495,9 @@
   text-align: left;
   cursor: pointer;
 }
+.pm-prof-partner > svg { flex-shrink: 0; }
 .pm-prof-partner-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pm-prof-partner small { font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
 .pm-prof-partner b { font-size: 15px; font-weight: 700; }
 
 /* "Har du allerede en bane?" i "Hvornår vil du spille?" */
-.pm-quick-match-full {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  margin: 0 0 18px;
-  padding: 8px 12px 8px 14px;
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface-muted);
-  color: var(--pm-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pm-quick-match-full > span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.pm-quick-match-full b { font-size: 14px; font-weight: 600; }
-.pm-quick-match-full small { font-size: 13px; color: var(--pm-text-mid); }
-.pm-quick-match-full svg { flex-shrink: 0; color: var(--pm-text-light); }
-.pm-quick-match-windows {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 16px;
-}
-@media (max-width: 359px) {
-  .pm-quick-match-windows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}

@@ -145,12 +145,16 @@
   white-space: nowrap;
 }
 .pm-makker-row-info {
+  display: flex;
+  min-width: 0;
   font-size: 13px;
+  line-height: 1.38;
   color: var(--pm-text-light);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Er der ikke plads til det hele, er det grunden, der bliver kortere. Afstanden kan altid ses. */
+.pm-makker-row-hvorfor { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pm-makker-row-afstand { flex-shrink: 0; }
 .pm-makker-row-lvl {
   flex-shrink: 0;
   padding: 3px 9px;
@@ -159,13 +163,6 @@
   color: var(--pm-accent);
   font-size: 13px;
   font-weight: 700;
-}
-.pm-makker-row-km {
-  flex-shrink: 0;
-  min-width: 44px;
-  text-align: right;
-  font-size: 13px;
-  color: var(--pm-text-light);
 }
 .pm-makker-row[aria-current="true"] .pm-makker-row-name { color: var(--pm-accent); }
 
@@ -189,18 +186,7 @@
   min-width: 0;
   border-bottom: 0;
 }
-.pm-makker-row-seeking {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--pm-green-bg);
-  color: var(--pm-green);
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 700;
-  vertical-align: 1px;
-}
+.pm-makker-row-info--nu { font-weight: 600; color: var(--pm-green); }
 .pm-makker-row-fav {
   flex-shrink: 0;
   width: 44px;
@@ -217,9 +203,6 @@
 .pm-makker-row-fav:focus-visible { outline: 2px solid var(--pm-accent); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .pm-makker-row-fav:hover { background: var(--pm-surface-muted); }
-}
-@media (max-width: 359px) {
-  .pm-makker-lrow .pm-makker-row-km { display: none; }
 }
 
 /* "Invitér makkere" nederst på Find makker: et hvidt kort med en rund knap. */
@@ -248,7 +231,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--pm-text);
+  border: 1.5px solid var(--pm-border);
   border-radius: var(--pm-radius-pill);
   background: transparent;
   color: var(--pm-text);

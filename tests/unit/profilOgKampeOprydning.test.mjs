@@ -13,15 +13,15 @@ test('Min statistik: 2v2-tallene og Genveje er væk, de unikke tal er tilbage', 
   // Kampe, sejre, procent og i træk står på Profil; her kun Americano- og liga-tallene.
   assert.doesNotMatch(s, /twoVTwoOverviewCards/);
   assert.match(s, /: overviewMode === "liga"\s+\? ligaOverviewCards\s+: \[\];/);
-  assert.match(s, /\{activeOverviewCards\.length > 0 \? \(/);
+  assert.match(s, /\{!tabLoading && activeOverviewCards\.length > 0 \? \(/);
   assert.match(s, /label: "Runder vundet"/);
   assert.match(s, /label: "Ligaer"/);
   // Genveje-kortene (Mine kampe, rangliste) findes andre steder.
   assert.doesNotMatch(s, /Genveje ·/);
   assert.doesNotMatch(s, /Liga i Kampe/);
   // Højdepunkter: bedste stime er det nye; stimen lige nu står også på Profil.
-  assert.match(s, />Flest sejre i træk</);
-  assert.match(s, /Lige nu: \{currentStreak\} i træk/);
+  assert.match(s, /label="Flest sejre i træk"/);
+  assert.match(s, /Lige nu: \$\{twoV2CurrentStreak\} i træk/);
   // Americano havde en tom "Højdepunkter"-overskrift.
   assert.match(s, /const showPerformanceSection = is2v2Mode && !statsLoading;/);
   // Mærker og "Vinder mest med/mod" er der stadig.

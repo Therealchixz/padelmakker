@@ -25,23 +25,6 @@
 }
 .pm-kampe-v4 .pm-kampe-v4-courts:active { transform: scale(0.96); }
 
-/* Godkend/afvis-anmodninger: store nok til en finger */
-.pm-kampe-v4-root .pm-kampe-v2-join-request-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-}
-
-.pm-kampe-v4-root .pm-form-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .pm-kampe-v4 .pm-kampe-v4-courts:hover { background: color-mix(in srgb, var(--pm-surface) 90%, var(--pm-text)); }
 }

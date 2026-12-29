@@ -491,6 +491,8 @@
 .pm-trin-list i { flex-shrink: 0; font-size: 15px; font-style: normal; font-weight: 700; color: var(--pm-accent); }
 
 /* ── Knappen ── */
+/* Når tastaturet kommer op, ruller telefonen feltet frem. Det skal lande over den faste knap, ikke bag den. */
+.pm-trin :is(input, textarea) { scroll-margin-bottom: calc(110px + var(--pm-cookie-bar-h, 0px)); }
 .pm-trin-foot { position: sticky; bottom: 0; z-index: 30; padding: 12px 0 calc(16px + var(--pm-cookie-bar-h, 0px)); background: linear-gradient(transparent, var(--pm-bg) 14px); }
 .pm-trin-foot p { margin: 10px 8px; text-align: center; text-wrap: balance; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--pm-red); }
 .pm-trin-next {

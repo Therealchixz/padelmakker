@@ -10,23 +10,25 @@
 
 /* ── Tilmeldte hold ── */
 .pm-ld-progress { flex: none; margin: 0 2px 12px; }
-.pm-ld-team { display: flex; align-items: stretch; gap: 8px; }
-.pm-ld-team-main, .pm-ld-player { cursor: pointer; color: inherit; transition: transform 120ms ease-out; }
-.pm-ld-team-main:active, .pm-ld-player:active, .pm-ld-winner:active { transform: scale(0.98); }
-.pm-ld-team-main { flex: 1; min-width: 0; min-height: 66px; padding: 11px 12px; }
+.pm-ld-team { display: flex; align-items: center; }
+.pm-ld-teams > * + *, .pm-ld-players > * + * { border-top: 1px solid var(--pm-border); }
+button.pm-ld-player, .pm-ld-team-main { cursor: pointer; transition: background-color 160ms ease; }
+button.pm-ld-player:active, .pm-ld-team-main:active { background: var(--pm-surface-muted); }
+button.pm-ld-player:focus-visible, .pm-ld-team-main:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+.pm-ld-winner:active { transform: scale(0.98); }
+.pm-ld-team-main { flex: 1; min-width: 0; }
 .pm-ld-team-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.pm-ld-team-copy > b { font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--pm-text); overflow-wrap: anywhere; }
+.pm-ld-team-copy > b { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--pm-text); overflow-wrap: anywhere; }
 .pm-ld-team-players {
   display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
-  font-size: 14px; line-height: 1.35; color: var(--pm-text-mid);
+  font-size: 13px; line-height: 1.38; color: var(--pm-text-mid);
 }
 .pm-ld-kick {
-  flex-shrink: 0; min-width: 66px; margin-bottom: 10px; padding: 0 12px;
-  border: 0; border-radius: var(--pm-radius-sm); background: var(--pm-red-bg); color: var(--pm-red);
+  flex-shrink: 0; min-height: 36px; margin-right: 12px; padding: 0 14px;
+  border: 0; border-radius: var(--pm-radius-pill); background: var(--pm-red-bg); color: var(--pm-red);
   font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 .pm-ld-kick:disabled { opacity: 0.6; cursor: wait; }
-.pm-ld .pm-kd-slot--empty b { font-size: 15px; color: var(--pm-text-mid); }
 
 /* ── Tekst og knapper ── */
 .pm-ld .pm-kd-about { font-size: 15px; line-height: 1.5; color: var(--pm-text-mid); overflow-wrap: anywhere; }
@@ -37,6 +39,7 @@
 .pm-ld .pm-kd-btn-ghost:active, .pm-kd-btn-ghost.pm-ld-plan-btn:active { transform: scale(0.98); }
 .pm-ld-write { margin-top: 10px; }
 .pm-ld-write svg { flex-shrink: 0; }
+.pm-ld-ret { width: 100%; margin-top: 4px; }
 .pm-ld-plan-btn { margin-top: 14px; }
 .pm-ld .pm-kd-action-joined-status { text-align: center; text-wrap: balance; }
 .pm-ld .pm-kd-action-joined-status svg { flex-shrink: 0; }
@@ -119,7 +122,7 @@
 
 /* ── Vinder ── */
 .pm-ld-winner {
-  display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 10px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 12px 0 10px; box-sizing: border-box;
   color: inherit; font-family: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out;
 }
 .pm-ld-winner-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--pm-text-mid); }
@@ -139,22 +142,6 @@
 .pm-ld-teamstats { margin: 12px 0 0; }
 .pm-ld .pm-americano-v2-detail-stat-label { font-size: 13px; line-height: 1.38; font-weight: 700; color: var(--pm-text-mid); }
 .pm-ld .pm-americano-v2-detail-stat-value { font-size: 15px; }
-
-/* ── Værktøjer til opretter og admin ── */
-.pm-ld-tools { margin-top: 16px; border: 1px solid var(--pm-kd-card-border); border-radius: var(--pm-radius-sm); background: var(--pm-surface); }
-.pm-ld-tools-toggle {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; padding: 0 16px;
-  border: 0; border-radius: inherit; background: none; color: var(--pm-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.pm-ld-tools-body { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
-.pm-ld-tools-btn, .pm-ld-tools-danger {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 16px;
-  border: 0; border-radius: var(--pm-radius-pill); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.pm-ld-tools-btn { background: var(--pm-kd-inset); color: var(--pm-text); box-shadow: inset 0 0 0 1px var(--pm-kd-card-border); }
-.pm-ld-tools-danger { background: var(--pm-red-bg); color: var(--pm-red); }
-.pm-ld-tools-body button:disabled { opacity: 0.55; cursor: default; }
-.pm-ld-tools-note { margin: 0 2px; font-size: 14px; line-height: 1.45; color: var(--pm-text-mid); }
 
 @media (prefers-reduced-motion: reduce) {
   .pm-ld button, .pm-ld-plan-btn { transition: none; }
@@ -177,13 +164,16 @@
   .pm-ld-edit-row > .pm-ld-match { padding-left: 10px; padding-right: 8px; }
   .pm-ld-edit-row .pm-ld-match-line { gap: 2px; font-size: 15px; }
   .pm-ld-edit-btn { min-width: 50px; padding: 0 11px; }
+  .pm-ld-table { --pm-ld-cols: 18px minmax(0, 1fr) 30px 28px 42px; }
+  .pm-ld-table--ko { --pm-ld-cols: 18px minmax(0, 1fr) 30px 48px; }
+  .pm-ld-table-head, .pm-ld-table-row { gap: 5px; padding: 0 10px; }
+  .pm-ld-table-name { font-size: 14px; }
 }
 
 /* ── Admin: ret liga-resultater ── */
 .pm-ld-edit-form { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pm-ld-edit-round { margin: 18px 2px 8px; font-size: 15px; font-weight: 700; color: var(--pm-text-mid); }
 
-.pm-ld-tools .pm-ld-list { margin: 0; }
 .pm-ld-withdraw { width: 100%; margin-top: 14px; }
 .pm-ld-walkover { margin: 4px 0 14px; }
 .pm-ld .pm-help + .pm-kd-action-card { margin-top: 14px; }

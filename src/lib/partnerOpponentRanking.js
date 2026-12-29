@@ -51,3 +51,32 @@ export function rankPartnerOpponentRelations(all) {
     .slice(0, 3);
   return { partners, worstPartners, opponents, bestOpponents };
 }
+
+/** Tæl en runde eller en ligakamp med for en makker ('partner') eller modstander ('opponent'). */
+export function bumpRelation(statsMap, otherUserId, meta, role, outcome) {
+  const key = String(otherUserId);
+  if (!statsMap[key]) {
+    statsMap[key] = {
+      userId: otherUserId,
+      name: meta?.name || 'Ukendt',
+      emoji: meta?.emoji || '👤',
+      asPartner: { games: 0, wins: 0, draws: 0 },
+      asOpponent: { games: 0, wins: 0, draws: 0 },
+    };
+  }
+  const side = role === 'partner' ? statsMap[key].asPartner : statsMap[key].asOpponent;
+  side.games += 1;
+  if (outcome === 'win') side.wins += 1;
+  else if (outcome === 'tie') side.draws += 1;
+}
+
+/** Americano/Mexicano og Liga: samme fordeling som 2v2, så ingen står begge steder. */
+export function relationListsFrom(statsMap) {
+  const { partners, worstPartners, opponents, bestOpponents } = rankPartnerOpponentRelations(Object.values(statsMap));
+  return {
+    bestPartners: partners,
+    toughestPartners: worstPartners,
+    hardestOpponents: opponents,
+    easiestOpponents: bestOpponents,
+  };
+}

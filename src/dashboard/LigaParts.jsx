@@ -159,9 +159,6 @@ export function LigaStandings({ standings, myTeamId, numDivisions = 1, onTeam, k
           <StandingsTable rows={rows} myTeamId={myTeamId} onTeam={onTeam} knockout={knockout} completed={completed} />
         </div>
       ))}
-      <p className="pm-ld-caption">
-        V–T er vundne og tabte kampe.{knockout ? '' : ' Diff er forskellen i vundne og tabte partier.'}
-      </p>
     </>
   );
 }

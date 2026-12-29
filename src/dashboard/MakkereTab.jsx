@@ -2,11 +2,11 @@ import { Fragment, useState, useEffect, useMemo, useCallback, useRef, Suspense }
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMakkerePlayerProfiles, fetchMakkerePlayerProfileById } from '../lib/profileQueries';
 import { fetchDmHiddenUserIds } from '../lib/userModeration';
-import { theme, btn, inputStyle } from '../lib/platformTheme';
+import { theme } from '../lib/platformTheme';
 import { REGIONS, PLAY_STYLES, INTENTS, COURT_SIDES } from '../lib/platformConstants';
 import { isSeekingActiveProfile } from '../lib/seekingFeedTtl';
 import { eloOf } from '../lib/matchDisplayUtils';
-import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Map as MapIcon, Star, UserPlus } from 'lucide-react';
+import { Search, SlidersHorizontal, Map as MapIcon, Star, UserPlus } from 'lucide-react';
 // Rækkerne (.pm-makker-row) bruges også uden kort, så stilen hentes her og ikke kun med kortet.
 import '../styles/makker-map.css';
 // De valgte filtre står som på Kampe (.pm-kl-chip).
@@ -72,6 +72,20 @@ const MakkerMapLazy = preloadable(() => import('../components/MakkerMap'), (m) =
 /** Kortet hentes stille på forhånd, så det ikke popper frem, efter siden er vist. */
 export function preloadMakkereParts() {
   return MakkerMapLazy.preload();
+}
+
+/** Linjen under navnet: søger spilleren nu, siger vi det. Ellers grunden, eller byen. Afstanden
+ *  står på samme linje, så navnet har pladsen for sig selv (ejeren 29. dec. 2026). */
+function RowReason({ breakdown, player, km }) {
+  const seeking = isSeekingActive(player);
+  const text = seeking ? seekingActivityLabelDisplay(player) : matchReason(breakdown, player) || player.city || '';
+  if (!text && !km) return null;
+  return (
+    <span className="pm-makker-row-info">
+      {text ? <span className={`pm-makker-row-hvorfor${seeking ? ' pm-makker-row-info--nu' : ''}`}>{text}</span> : null}
+      {km ? <span className="pm-makker-row-afstand">{text ? `\u00a0· ${km}` : km}</span> : null}
+    </span>
+  );
 }
 
 // ----- Hoved-komponent -----
@@ -450,9 +464,8 @@ export function MakkereTab({ user, showToast }) {
   ]);
 
   const PAGE_SIZE = 20;
-  const totalPages = Math.max(1, Math.ceil(rankedSearch.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
-  const paginated = rankedSearch.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  // Resten kommer frem under de første, så man ikke skal bladre i sider.
+  const visible = rankedSearch.slice(0, (page + 1) * PAGE_SIZE);
 
   const handleFilterChange = (fn) => { fn(); setPage(0); };
   const pickFilter = (key) => (value) => handleFilterChange(() => setFilter((f) => ({ ...f, [key]: value })));
@@ -566,7 +579,7 @@ export function MakkereTab({ user, showToast }) {
                       {tp.full_name || tp.name}
                     </span>
                     <span className="pm-makker-best-sub">
-                      {[lvl(tp) ? `Niveau ${lvl(tp)}` : null, formatProfileLocationLine(user, tp), tp.court_side ? `spiller ${String(tp.court_side).toLowerCase()}` : null].filter(Boolean).join(' · ')}
+                      {[lvl(tp) ? `Niveau ${lvl(tp)}` : null, formatProfileLocationLine(user, tp)].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </button>
@@ -588,10 +601,9 @@ export function MakkereTab({ user, showToast }) {
                         <AvatarCircle avatar={p.avatar} name={p.full_name || p.name} size={40} emojiSize="14px" style={{ background: theme.surface, border: '1px solid ' + theme.border, flexShrink: 0 }} />
                         <span className="pm-makker-row-copy">
                           <span className="pm-makker-row-name">{p.full_name || p.name}</span>
-                          <span className="pm-makker-row-info">{matchReason(x.breakdown, p, user)}</span>
+                          <RowReason breakdown={x.breakdown} player={p} km={kmOf(p)} />
                         </span>
                         {lvl(p) ? <span className="pm-makker-row-lvl">{lvl(p)}</span> : null}
-                        <span className="pm-makker-row-km">{kmOf(p) || ''}</span>
                       </button>
                       </Fragment>
                     );
@@ -607,8 +619,6 @@ export function MakkereTab({ user, showToast }) {
           ændrer ikke listen; det gør kun "Filter" (ejeren 23. dec. 2026). */}
       {!makkerListMode || !hasSuggestionSheet ? (
         <ActiveSeekingPanel
-          variant="compact"
-          channel="makker"
           user={user}
           showToast={showToast}
           filterReturnTo={FILTER_RETURN_MAKKERE}
@@ -624,29 +634,24 @@ export function MakkereTab({ user, showToast }) {
       {/* Listevisningen: alle spillere, bedste match først. Kortet er skjult imens. */}
       {makkerListMode && !loadError ? (
       <div ref={listTopRef} style={{ scrollMarginTop: '86px' }}>
-      {hasSuggestionSheet ? (
-        <div className="pm-listhead">
+      <div ref={seekingResultsRef} className="pm-listhead">
+        <h2>Alle spillere</h2>
+        {hasSuggestionSheet ? (
           <button type="button" className="pm-listhead-back" onClick={() => setShowAllSuggestions(false)}>
             <MapIcon size={16} strokeWidth={2.2} aria-hidden />
             <span>Vis kort</span>
           </button>
-        </div>
-      ) : null}
-      <div ref={seekingResultsRef} style={{ margin: '0 0 12px', scrollMarginTop: '86px' }}>
-        <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>Alle spillere</h3>
-        <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.45, color: theme.textMid }}>
-          Bedste match først. Tæt på dig står øverst.
-        </p>
+        ) : null}
       </div>
 
-      <div style={{ position: 'relative', marginBottom: '10px' }}>
-        <Search size={15} color={theme.textLight} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+      <div className="pm-filter-soeg pm-listhead-soeg">
+        <Search size={16} aria-hidden />
         <input
+          type="search"
           value={search}
           onChange={e => handleFilterChange(() => setSearch(e.target.value))}
           placeholder="Søg efter navn eller by…"
           aria-label="Søg efter makker på navn eller by"
-          style={{ ...inputStyle, paddingLeft: '36px' }}
         />
       </div>
 
@@ -672,6 +677,9 @@ export function MakkereTab({ user, showToast }) {
           <SlidersHorizontal size={13} aria-hidden />
           Filter
         </button>
+        {rankedSearch.length > 0 ? (
+          <span className="pm-listhead-antal">{countLabel(rankedSearch.length, 'spiller', 'spillere')}</span>
+        ) : null}
       </div>
       {filtersOn.length > 0 ? (
         <div className="pm-kl-chips pm-makker-valgte">
@@ -699,21 +707,12 @@ export function MakkereTab({ user, showToast }) {
         onReset={resetFilter}
       />
 
-      {rankedSearch.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', fontSize: '13px', color: theme.textMid }}>
-          <span>
-            {rankedSearch.length} {rankedSearch.length === 1 ? 'spiller' : 'spillere'}
-            {totalPages > 1 ? ` · side ${safePage + 1} af ${totalPages}` : ''}
-          </span>
-        </div>
-      )}
-
       <div className="pm-makker-cardlist">
         {/* Korte rækker som på kortsiden (ejeren 16. dec. 2026): tryk på en spiller for at
             se profilen og skrive eller invitere. Stjernen gemmer spilleren som favorit. */}
-        {paginated.length > 0 ? (
+        {visible.length > 0 ? (
           <ul className="pm-makker-lrows">
-            {paginated.map((item) => {
+            {visible.map((item) => {
               const p = item.profile;
               const name = p.full_name || p.name || 'Spiller';
               const lv = p.level != null && p.level !== '' ? formatPlaytomicLevel(p.level) : null;
@@ -730,15 +729,10 @@ export function MakkereTab({ user, showToast }) {
                     />
                     <span className="pm-makker-row-copy">
                       <span className="pm-makker-row-name">{name}</span>
-                      <span className="pm-makker-row-info">
-                        {isSeekingActive(p) ? (
-                          <span className="pm-makker-row-seeking">{seekingActivityLabelDisplay(p)}</span>
-                        ) : null}
-                        {matchReason(item.breakdown, p, user)}
-                      </span>
+                      {/* Stjernen siger allerede "favorit". */}
+                      <RowReason breakdown={{ ...item.breakdown, favoriteBoost: 0 }} player={p} km={km != null ? formatApproxKm(km) : null} />
                     </span>
                     {lv ? <span className="pm-makker-row-lvl">{lv}</span> : null}
-                    <span className="pm-makker-row-km">{km != null ? formatApproxKm(km) : ''}</span>
                   </button>
                   <button
                     type="button"
@@ -777,27 +771,11 @@ export function MakkereTab({ user, showToast }) {
           </div>
         )}
       </div>
-      {totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '16px' }}>
-          <button
-            onClick={() => setPage(p => Math.max(0, p - 1))}
-            disabled={safePage === 0}
-            style={{ ...btn(false), padding: '8px 18px', fontSize: '13px', opacity: safePage === 0 ? 0.35 : 1 }}
-          >
-            <ChevronLeft size={16} aria-hidden /> Forrige
-          </button>
-          <span style={{ fontSize: '13px', color: theme.textMid, fontWeight: 600 }}>
-            <span className="pm-v4-mono">{safePage + 1} / {totalPages}</span>
-          </span>
-          <button
-            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-            disabled={safePage === totalPages - 1}
-            style={{ ...btn(false), padding: '8px 18px', fontSize: '13px', opacity: safePage === totalPages - 1 ? 0.35 : 1 }}
-          >
-            Næste <ChevronRight size={16} aria-hidden />
-          </button>
-        </div>
-      )}
+      {rankedSearch.length > visible.length ? (
+        <button type="button" className="pm-knap pm-knap--kant pm-listhead-flere" onClick={() => setPage(p => p + 1)}>
+          Vis flere spillere
+        </button>
+      ) : null}
       </div>
       ) : null}
 

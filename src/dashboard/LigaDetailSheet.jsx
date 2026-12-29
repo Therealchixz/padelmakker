@@ -7,7 +7,7 @@ import '../styles/liga-detalje.css';
 import { EventDetailHero } from '../components/kampe/EventDetailHero';
 import { KampeCreateHeader } from '../components/kampe/KampeRedesignToolbar';
 import { countLabel } from '../lib/danishCount';
-import { leagueEndedOn, ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
+import { ligaMatchSystemLabel, shortLigaDate } from '../lib/ligaDisplayUtils';
 import { leagueDivisionCount, plannedLigaRounds } from '../lib/ligaSchedule';
 
 /** Holdene på banen: din kamp i runden, når ligaen er i gang, ellers de første to hold. */
@@ -30,22 +30,9 @@ function heroStatus({ league, teamCount, rounds }) {
   return free === 0 ? { label: 'Fuld', tone: 'full' } : { label: countLabel(free, 'ledig', 'ledige'), tone: 'open' };
 }
 
-function statBoxes({ league, teamCount, matches, planned }) {
-  if (league.status === 'active') {
-    const now = matches.filter((m) => m.round_number === league.current_round);
-    return [
-      ['Runde', planned ? `${league.current_round || 1} af ${planned.rounds}` : String(league.current_round || 1)],
-      ['Spillet i runden', `${now.filter((m) => m.status === 'reported').length} af ${now.length}`],
-      ['Slutter', shortLigaDate(league.end_date)],
-    ];
-  }
-  if (league.status === 'completed') {
-    return [
-      ['Hold', String(teamCount)],
-      planned && ['Runder', String(planned.rounds)],
-      ['Sluttede', shortLigaDate(leagueEndedOn(league))],
-    ].filter(Boolean);
-  }
+/** Kun før start. Er ligaen i gang eller slut, siger mærket, datoerne og stillingen det samme. */
+function statBoxes({ league, planned }) {
+  if (league.status === 'active' || league.status === 'completed') return [];
   return [
     league.registration_deadline && ['Tilmeld senest', shortLigaDate(league.registration_deadline)],
     ['Starter', shortLigaDate(league.start_date)],
@@ -63,6 +50,7 @@ function statBoxes({ league, teamCount, matches, planned }) {
 export function LigaDetailSheet({ onClose, league, regionLabel = '', teams = [], matches = [], myTeam = null, children }) {
   if (!league) return null;
   const planned = plannedLigaRounds(league);
+  const boxes = statBoxes({ league, planned });
   const divisions = leagueDivisionCount(league, teams);
   const players = courtTeams({ league, teams, matches, myTeam }).flatMap((t) => [
     { name: t.player1_name, avatar: t.player1_avatar },
@@ -88,14 +76,16 @@ export function LigaDetailSheet({ onClose, league, regionLabel = '', teams = [],
           players={[0, 1, 2, 3].map((i) => players[i] || null)}
         />
 
-        <div className="pm-americano-v2-detail-stats">
-          {statBoxes({ league, teamCount: teams.length, matches, planned }).map(([label, value]) => (
-            <div key={label} className="pm-americano-v2-detail-stat">
-              <span className="pm-americano-v2-detail-stat-label">{label}</span>
-              <span className="pm-americano-v2-detail-stat-value">{value}</span>
-            </div>
-          ))}
-        </div>
+        {boxes.length > 0 ? (
+          <div className="pm-americano-v2-detail-stats">
+            {boxes.map(([label, value]) => (
+              <div key={label} className="pm-americano-v2-detail-stat">
+                <span className="pm-americano-v2-detail-stat-label">{label}</span>
+                <span className="pm-americano-v2-detail-stat-value">{value}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         {children}
       </div>

@@ -18,7 +18,6 @@ import {
   formatAmericanoLiveRoundLabel,
   formatCourtsBenchDetail,
   getAmericanoTournamentMeta,
-  getAmericanoDurationLabel,
   getTournamentFormatLabel,
   resolveAmericanoCourtName,
   tournamentTimeLabel,
@@ -36,11 +35,6 @@ export type AmericanoDetailPlayer = {
   note?: string
   isMe?: boolean
   isCreator?: boolean
-  elo?: number | null
-  /** ELO hentes stadig: linjen holder pladsen, så kortene ikke hopper. */
-  eloPending?: boolean
-  points?: number | null
-  eloChange?: number | null
   onView?: () => void
   onKick?: () => void
   kickBusy?: boolean
@@ -64,7 +58,6 @@ type Props = {
     completedRounds: number
     liveRound: number | null
   } | null
-  playedDurationMinutes?: number | null
   description?: string | null
   actions?: ReactNode
   /** Hvad sker der nu? Linjen over hovedknappen. */
@@ -160,24 +153,7 @@ function PlayerTile({
         {player.isMe ? ' (dig)' : ''}
         {player.isCreator ? <CreatorTag /> : null}
       </span>
-      {player.note ? <span className="pm-americano-v2-detail-player-elo">{player.note}</span> : null}
-      {!player.note && player.elo != null && Number.isFinite(player.elo) ? (
-        <span className="pm-americano-v2-detail-player-elo">ELO {Math.round(player.elo)}</span>
-      ) : null}
-      {!player.note && player.eloPending ? (
-        <span className="pm-americano-v2-detail-player-elo" aria-hidden>{'\u00a0'}</span>
-      ) : null}
-      {player.eloChange != null && Number.isFinite(player.eloChange) ? (
-        <span
-          className={`pm-americano-v2-detail-player-elo-delta${player.eloChange >= 0 ? ' pm-americano-v2-detail-player-elo-delta--up' : ' pm-americano-v2-detail-player-elo-delta--down'}`}
-        >
-          {player.eloChange >= 0 ? '+' : ''}
-          {player.eloChange} ELO
-        </span>
-      ) : null}
-      {player.points != null ? (
-        <span className="pm-americano-v2-detail-player-points">{player.points} pt</span>
-      ) : null}
+      {player.note ? <span className="pm-americano-v2-detail-player-note">{player.note}</span> : null}
     </div>
   )
 }
@@ -195,7 +171,6 @@ export function AmericanoDetailSheet({
   tournamentFull = false,
   liveRound = null,
   roundProgress = null,
-  playedDurationMinutes = null,
   description,
   actions,
   nextStep = '',
@@ -214,13 +189,9 @@ export function AmericanoDetailSheet({
   const isCompleted = status === 'completed'
   const { maxPlayers, totalRounds: metaTotalRounds, estMinutes, courts: courtsPerRound, bench } =
     getAmericanoTournamentMeta(tournament)
-  // En afsluttet turnering har det antal runder, der blev spillet.
-  const totalRounds = isCompleted
-    ? roundProgress?.totalRounds ?? metaTotalRounds
-    : shownTotalRounds(tournament.format, metaTotalRounds, roundProgress)
+  const totalRounds = shownTotalRounds(tournament.format, metaTotalRounds, roundProgress)
   const activeLiveRound = liveRound ?? roundProgress?.liveRound
   const courtsBenchDetail = formatCourtsBenchDetail(courtsPerRound, bench)
-  const durationLabel = getAmericanoDurationLabel(status, playedDurationMinutes, estMinutes)
   const filled = participants.length
   const short = shortNames(participants.map((p) => ({ id: p.id, display_name: p.name })))
   const emptySlots = Math.max(0, maxPlayers - filled)
@@ -290,26 +261,29 @@ export function AmericanoDetailSheet({
           me={me}
         />
 
-        <div className="pm-americano-v2-detail-stats">
-          <div className="pm-americano-v2-detail-stat">
-            <span className="pm-americano-v2-detail-stat-label">Runder</span>
-            <span className="pm-americano-v2-detail-stat-value">{totalRounds}</span>
+        {/* Kun før start. Er turneringen i gang, siger mærket, hvor langt I er, og kampen skal stå øverst. */}
+        {!isPlaying && !isCompleted ? (
+          <div className="pm-americano-v2-detail-stats">
+            <div className="pm-americano-v2-detail-stat">
+              <span className="pm-americano-v2-detail-stat-label">Runder</span>
+              <span className="pm-americano-v2-detail-stat-value">{totalRounds}</span>
+            </div>
+            <div className="pm-americano-v2-detail-stat">
+              <span className="pm-americano-v2-detail-stat-label">Spilletid</span>
+              <span className="pm-americano-v2-detail-stat-value">ca. {estMinutes} min</span>
+            </div>
+            <div
+              className="pm-americano-v2-detail-stat"
+              aria-label={courtsBenchDetail.ariaLabel}
+            >
+              <span className="pm-americano-v2-detail-stat-label">Pr. runde</span>
+              <span className="pm-americano-v2-detail-stat-value">{courtsBenchDetail.primary}</span>
+              {courtsBenchDetail.secondary ? (
+                <span className="pm-americano-v2-detail-stat-value-sub">{courtsBenchDetail.secondary}</span>
+              ) : null}
+            </div>
           </div>
-          <div className="pm-americano-v2-detail-stat">
-            <span className="pm-americano-v2-detail-stat-label">Spilletid</span>
-            <span className="pm-americano-v2-detail-stat-value">{durationLabel}</span>
-          </div>
-          <div
-            className="pm-americano-v2-detail-stat"
-            aria-label={courtsBenchDetail.ariaLabel}
-          >
-            <span className="pm-americano-v2-detail-stat-label">Pr. runde</span>
-            <span className="pm-americano-v2-detail-stat-value">{courtsBenchDetail.primary}</span>
-            {courtsBenchDetail.secondary ? (
-              <span className="pm-americano-v2-detail-stat-value-sub">{courtsBenchDetail.secondary}</span>
-            ) : null}
-          </div>
-        </div>
+        ) : null}
 
         {/* Når der spilles, står kampen og stillingen først. Spillerne står i stillingen. */}
         {results}
@@ -324,28 +298,12 @@ export function AmericanoDetailSheet({
 
         {!isPlaying && !isCompleted ? (
           <>
-            <div className="pm-americano-v2-detail-fill">
-              <div className="pm-kd-section-h">
-                <h3>Spillere ({filled}/{maxPlayers})</h3>
-                {!tournamentFull && emptySlots > 0 ? (
-                  <span className="pm-kd-tag pm-kd-tag--amber">
-                    {emptySlots} plads{emptySlots === 1 ? '' : 'er'} tilbage
-                  </span>
-                ) : null}
-              </div>
-              <div className="pm-americano-v2-detail-progress-row">
-                <div
-                  className={`pm-americano-v2-detail-progress${tournamentFull ? ' pm-americano-v2-detail-progress--full' : ''}`}
-                >
-                  <div
-                    className="pm-americano-v2-detail-progress-fill"
-                    style={{ width: `${tournamentFull ? 100 : fillPct}%` }}
-                  />
-                </div>
-                <span className={`pm-americano-v2-detail-progress-count${tournamentFull ? ' pm-americano-v2-detail-progress-count--full' : ''}`}>
-                  {filled}/{maxPlayers}
-                </span>
-              </div>
+            <div className="pm-kd-section-h">
+              <h3>Spillere</h3>
+              <span className="pm-kd-count">{filled} af {maxPlayers}</span>
+            </div>
+            <div className={`pm-americano-v2-detail-progress${tournamentFull ? ' pm-americano-v2-detail-progress--full' : ''}`} aria-hidden>
+              <div className="pm-americano-v2-detail-progress-fill" style={{ width: `${tournamentFull ? 100 : fillPct}%` }} />
             </div>
             <div className="pm-americano-v2-detail-players-section">
               <div className="pm-americano-v2-detail-players-grid">

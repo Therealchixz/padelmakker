@@ -78,7 +78,7 @@ export async function activateSeekingPlayer(match, creatorProfile, playerIds, op
     const minutesSince = (Date.now() - lastSent) / 60000;
     if (minutesSince < COOLDOWN_MINUTES) {
       const wait = Math.ceil(COOLDOWN_MINUTES - minutesSince);
-      return { notified: 0, error: `Vent ${wait} min. før du råber op igen.`, matchElo: 1000, matchArea: null };
+      return { notified: 0, error: `Vent ${wait} min., før du søger igen.`, matchElo: 1000, matchArea: null };
     }
   }
 

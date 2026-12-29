@@ -130,7 +130,8 @@ test('før start: mangler der nogen på dagen, kan man starte uden dem', () => {
   const base = { status: 'registration', joined: true, canStart: true, canStartFewer: true, left: 1, slots: 8 };
   assert.equal(tournamentNextStepNote(base), 'I mangler 1 spiller. Del linket, eller start med dem, der er her.');
   assert.equal(tournamentNextStepNote({ ...base, waiting: ['Bo'] }), 'Bo har ikke svaret endnu. Vent på svar, eller fjern spilleren og start.');
-  assert.match(tournamentNextStepNote({ ...base, canStartFewer: false }), /så I bliver 8/);
+  // Før dagen siger "7 af 8" over spillerne det samme, så der står ikke en linje mere (ejeren 29. dec. 2026).
+  assert.equal(tournamentNextStepNote({ ...base, canStartFewer: false }), '');
 });
 
 test('siden følger med, også når nettet i hallen driller', () => {

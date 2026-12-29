@@ -200,7 +200,7 @@ export function EloGraph({
   }
 
   return (
-    <div ref={wrapRef} data-no-swipe-back style={{ position: 'relative', paddingBottom: '44px' }}>
+    <div ref={wrapRef} data-no-swipe-back style={{ position: 'relative' }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -306,8 +306,9 @@ export function EloGraph({
         <div
           style={{
             position: 'absolute',
-            left: `${(hi.x / W) * 100}%`,
-            bottom: '4px',
+            // Over eller under punktet, så det aldrig dækkes, og altid inden for kortet.
+            left: `${Math.min(Math.max(hi.x, 66), W - 66)}px`,
+            ...(hi.y > H / 2 ? { top: 0 } : { bottom: 0 }),
             transform: 'translateX(-50%)',
             pointerEvents: 'none',
             zIndex: 2,
@@ -319,6 +320,7 @@ export function EloGraph({
             fontFamily: font,
             textAlign: 'center',
             minWidth: '120px',
+            whiteSpace: 'nowrap',
           }}
         >
           <div style={{ fontSize: '15px', fontWeight: 800, color: theme.text, letterSpacing: '-0.02em' }}>

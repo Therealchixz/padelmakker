@@ -1,378 +1,101 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
-import { theme } from '../lib/platformTheme';
 import { REGIONS } from '../lib/platformConstants';
 import { notifyMakkerWatchersForProfile, makkerMatchToast } from '../lib/makkerWatchUtils';
 import {
   isSeekingUiActive,
-  isSeekingTtlExpired,
-  describeActiveSeeking,
   buildSeekingProfilePatch,
-  buildMatchNotifyPatch,
-  isMatchNotifyOn,
   buildExpiredSeekingSyncPatch,
   hasSeekingRegion,
-  seekingChannelHint,
-  seekingChannelLabel,
+  isMakkerNotifyOn,
   seekingFilterPath,
-  seekingVisibilityPhrase,
-  seekingHomeStatusLabel,
-  formatSeekingTtlCountdown,
-  seekingTtlRemainingMs,
 } from '../lib/activeSeeking';
-import {
-  FILTER_RETURN_HJEM,
-  FILTER_RETURN_MAKKERE,
-  FILTER_RETURN_KAMPE,
-} from '../lib/filterReturnNavigation';
+import { FILTER_RETURN_MAKKERE } from '../lib/filterReturnNavigation';
+import { AnswerGroup, AnswerRow, AnswerToggle } from './AnswerList';
 import { ChoiceSheet } from './ChoiceSheet';
-import { ChevronDown, Clock } from 'lucide-react';
-import { ToggleSwitch } from './ToggleSwitch';
 
 const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: r }));
 
-function StatusDot({ active, expired }) {
-  const color = active ? theme.green : expired ? theme.warm : theme.textLight;
-  return (
-    <span
-      aria-hidden
-      style={{
-        width: 8,
-        height: 8,
-        borderRadius: '50%',
-        background: color,
-        flexShrink: 0,
-        boxShadow: active ? `0 0 0 3px ${theme.greenBg}` : 'none',
-      }}
-    />
-  );
-}
-
-function SeekingTtlCountdown({ user, channel }) {
-  const rem = seekingTtlRemainingMs(user, channel);
-  const countdown = formatSeekingTtlCountdown(rem);
-
-  if (!countdown.value) return null;
-
-  return (
-    <div className="pm-active-seeking-countdown" aria-label={countdown.ariaLabel}>
-      <Clock size={11} className="pm-active-seeking-countdown__icon" aria-hidden />
-      <span className="pm-active-seeking-countdown__value">{countdown.value}</span>
-      <span className="pm-active-seeking-countdown__unit">{countdown.unit}</span>
-    </div>
-  );
-}
-
-function mergeProfilePatch(user, patch) {
-  if (!user || !patch) return user;
-  return {
-    ...user,
-    ...patch,
-    match_search_prefs: patch.match_search_prefs ?? user.match_search_prefs,
-    makker_search_prefs: patch.makker_search_prefs ?? user.makker_search_prefs,
-  };
-}
-
 /**
- * @param {object} props
- * @param {'home' | 'compact'} props.variant
- * @param {'makker' | 'kamp'} [props.channel] — påkrævet for compact
- * @param {object} props.user
- * @param {(msg: string) => void} props.showToast
- * @param {string} [props.filterReturnTo]
+ * "Synlig som makker" på Makkere: til og fra, og vejen til "Besked om nye makkere". To linjer i et hvidt
+ * kort, som i indstillingerne. Før stod en forklaring på tre linjer klemt ind ved siden af kontakten
+ * og en knap (ejeren 29. dec. 2026: ikke klumpet).
+ *
+ * @param {{ user: object, showToast: (msg: string) => void, filterReturnTo?: string }} props
  */
-export function ActiveSeekingPanel({
-  variant = 'home',
-  channel: channelProp,
-  user,
-  showToast,
-  filterReturnTo,
-}) {
+export function ActiveSeekingPanel({ user, showToast, filterReturnTo = FILTER_RETURN_MAKKERE }) {
   const navigate = useNavigate();
   const { updateProfile } = useAuth();
   const [localUser, setLocalUser] = useState(null);
-  const [busyChannel, setBusyChannel] = useState(null);
-  const [regionModal, setRegionModal] = useState(null);
-  const [homeExpanded, setHomeExpanded] = useState(false);
-  const [ttlTick, setTtlTick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [regionOpen, setRegionOpen] = useState(false);
   const expirySyncingRef = useRef(false);
 
   const displayUser = localUser ?? user;
-  const expiredSyncPatch = useMemo(
-    () => buildExpiredSeekingSyncPatch(displayUser),
-    [displayUser],
-  );
+  const active = isSeekingUiActive(displayUser, 'makker');
+  const expiredSyncPatch = useMemo(() => buildExpiredSeekingSyncPatch(displayUser), [displayUser]);
 
-  useEffect(() => {
-    setLocalUser(null);
-  }, [user]);
+  useEffect(() => { setLocalUser(null); }, [user]);
 
+  // "Søger kamp" fra før udløber efter et døgn. Så ryddes det på profilen.
   useEffect(() => {
-    const id = window.setInterval(() => setTtlTick((t) => t + 1), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    void ttlTick;
-    if (!expiredSyncPatch || busyChannel || expirySyncingRef.current) return;
+    if (!expiredSyncPatch || busy || expirySyncingRef.current) return;
     expirySyncingRef.current = true;
     void updateProfile(expiredSyncPatch)
       .then(() => setLocalUser(null))
-      .catch((err) => {
-        console.warn('expire seeking sync:', err?.message || err);
-      })
-      .finally(() => {
-        expirySyncingRef.current = false;
-      });
-  }, [expiredSyncPatch, busyChannel, updateProfile, ttlTick]);
+      .catch((err) => console.warn('expire seeking sync:', err?.message || err))
+      .finally(() => { expirySyncingRef.current = false; });
+  }, [expiredSyncPatch, busy, updateProfile]);
 
-  const returnTo = filterReturnTo
-    || (variant === 'compact' && channelProp === 'kamp' ? FILTER_RETURN_KAMPE : null)
-    || (variant === 'compact' && channelProp === 'makker' ? FILTER_RETURN_MAKKERE : null)
-    || FILTER_RETURN_HJEM;
-
-  const openFilter = useCallback(
-    (ch) => {
-      navigate(seekingFilterPath(ch), { state: { filterReturnTo: returnTo } });
-    },
-    [navigate, returnTo],
-  );
-
-  const persistSeeking = useCallback(
-    async (ch, enabled, regionOverride) => {
-      setBusyChannel(ch);
-      try {
-        const wasMakkerOn = isSeekingUiActive(displayUser, 'makker');
-        const patch = ch === 'kamp'
-          ? buildMatchNotifyPatch(displayUser, enabled, regionOverride)
-          : buildSeekingProfilePatch(displayUser, ch, enabled, regionOverride);
-        const nextUser = mergeProfilePatch(displayUser, patch);
-        setLocalUser(nextUser);
-        await updateProfile(patch);
-        const duration = seekingVisibilityPhrase(ch);
-        if (enabled && ch === 'makker' && !wasMakkerOn && displayUser?.id) {
-          const res = await notifyMakkerWatchersForProfile(displayUser.id);
-          const matchMsg = makkerMatchToast(res.matches);
-          showToast(
-            matchMsg
-              || `${seekingChannelLabel(ch)} aktiv — synlig og notifikationer ${duration}`,
-          );
-        } else if (ch === 'kamp') {
-          showToast(
-            enabled
-              ? 'Du får besked, når der kommer en ny kamp på dit niveau'
-              : 'Besked om nye kampe er slået fra',
-          );
-        } else {
-          showToast(
-            enabled
-              ? `${seekingChannelLabel(ch)} aktiv — synlig og notifikationer ${duration}`
-              : `${seekingChannelLabel(ch)} slået fra`,
-          );
-        }
-      } catch (err) {
-        setLocalUser(null);
-        console.warn('active seeking toggle:', err?.message || err);
-        showToast('Kunne ikke gemme. Prøv igen.');
-      } finally {
-        setBusyChannel(null);
-        setRegionModal(null);
+  const save = useCallback(async (enabled, region) => {
+    setBusy(true);
+    try {
+      const patch = buildSeekingProfilePatch(displayUser, 'makker', enabled, region);
+      setLocalUser({ ...displayUser, ...patch });
+      await updateProfile(patch);
+      if (!enabled) {
+        showToast('Andre kan ikke længere se, at du søger en makker.');
+      } else {
+        const res = await notifyMakkerWatchersForProfile(displayUser.id);
+        showToast(makkerMatchToast(res.matches) || 'Du er synlig som makker, til du slår det fra.');
       }
-    },
-    [displayUser, showToast, updateProfile],
-  );
-
-  const handleToggle = useCallback(
-    (ch, nextOn) => {
-      if (busyChannel) return;
-      if (!nextOn) {
-        void persistSeeking(ch, false);
-        return;
-      }
-      if (!hasSeekingRegion(displayUser, ch)) {
-        setRegionModal(ch);
-        return;
-      }
-      void persistSeeking(ch, true);
-    },
-    [busyChannel, displayUser, persistSeeking],
-  );
-
-  const channels = useMemo(() => {
-    if (variant === 'compact' && channelProp) return [channelProp];
-    return ['makker', 'kamp'];
-  }, [variant, channelProp]);
-
-  const homeOnline = useMemo(
-    () => isSeekingUiActive(displayUser, 'makker') || isMatchNotifyOn(displayUser),
-    [displayUser],
-  );
-  const homeExpired = useMemo(
-    () => isSeekingTtlExpired(displayUser, 'makker') || isSeekingTtlExpired(displayUser, 'kamp'),
-    [displayUser],
-  );
-  const homeStatus = useMemo(() => seekingHomeStatusLabel(displayUser), [displayUser]);
-
-  const renderRow = (ch) => {
-    // Kamp er ren besked (uden udløb); makker er synlighed + besked.
-    const notifyOnly = ch === 'kamp';
-    const active = notifyOnly ? isMatchNotifyOn(displayUser) : isSeekingUiActive(displayUser, ch);
-    const expired = notifyOnly ? false : isSeekingTtlExpired(displayUser, ch);
-    const desc = describeActiveSeeking(displayUser, ch);
-    const busy = busyChannel === ch;
-
-    if (variant === 'compact') {
-      return (
-        <div
-          key={ch}
-          className={`pm-active-seeking-row pm-active-seeking-row--compact${active ? ' pm-active-seeking-row--on' : ' pm-active-seeking-row--off'}`}
-        >
-          <div className="pm-active-seeking-row__main">
-            <div className="pm-active-seeking-row__head">
-              <span className="pm-active-seeking-row__title pm-active-seeking-row__title--inline">
-                {seekingChannelLabel(ch)}
-              </span>
-              {active ? (
-                <span className="pm-active-seeking-badge pm-active-seeking-badge--active">Aktiv</span>
-              ) : expired ? (
-                <span className="pm-active-seeking-badge pm-active-seeking-badge--expired">Udløbet</span>
-              ) : null}
-            </div>
-            {(active || expired) && !notifyOnly ? (
-              <>
-                <p className="pm-active-seeking-filter">{desc.filterSummary}</p>
-                {active ? <SeekingTtlCountdown user={displayUser} channel={ch} /> : null}
-              </>
-            ) : notifyOnly && active ? null : (
-              // Er besked om nye kampe slået til, er rækken én linje; forklaringen
-              // vises kun, når den er slået fra.
-              <p className="pm-active-seeking-hint">{seekingChannelHint(ch)}</p>
-            )}
-          </div>
-          <ToggleSwitch
-            checked={active}
-            onChange={(on) => handleToggle(ch, on)}
-            disabled={busy}
-            ariaLabel={active ? `Slå ${seekingChannelLabel(ch)} fra` : `Slå ${seekingChannelLabel(ch)} til`}
-          />
-          <button
-            type="button"
-            className="pm-knap pm-knap--kant pm-knap--lille"
-            onClick={() => openFilter(ch)}
-          >
-            Justér
-          </button>
-        </div>
-      );
+    } catch (err) {
+      setLocalUser(null);
+      console.warn('active seeking toggle:', err?.message || err);
+      showToast('Det blev ikke gemt. Prøv igen.', 'error');
+    } finally {
+      setBusy(false);
+      setRegionOpen(false);
     }
+  }, [displayUser, showToast, updateProfile]);
 
-    return (
-      <div key={ch} className="pm-active-seeking-row">
-        <div className="pm-active-seeking-row__main">
-          <div className="pm-active-seeking-row__head">
-            <span className="pm-active-seeking-row__title">{seekingChannelLabel(ch)}</span>
-            {active ? (
-              <span className="pm-active-seeking-badge pm-active-seeking-badge--active">Aktiv</span>
-            ) : expired ? (
-              <span className="pm-active-seeking-badge pm-active-seeking-badge--expired">Udløbet</span>
-            ) : null}
-          </div>
-          {(active || expired) && !notifyOnly ? (
-            <>
-              <p className="pm-active-seeking-filter">{desc.filterSummary}</p>
-              {active ? <SeekingTtlCountdown user={displayUser} channel={ch} /> : null}
-            </>
-          ) : (
-            <p className="pm-active-seeking-hint">
-              {seekingChannelHint(ch)}
-            </p>
-          )}
-        </div>
-        <ToggleSwitch
-          checked={active}
-          onChange={(on) => handleToggle(ch, on)}
-          disabled={busy}
-          ariaLabel={active ? `Slå ${seekingChannelLabel(ch)} fra` : `Slå ${seekingChannelLabel(ch)} til`}
-        />
-      </div>
-    );
+  const toggle = (on) => {
+    if (busy) return;
+    if (on && !hasSeekingRegion(displayUser, 'makker')) setRegionOpen(true);
+    else void save(on);
   };
 
-  /** Uden en region ved vi ikke, hvor man vil have besked fra. Valget slår det til med det samme. */
-  const regionSheet = (
-    <ChoiceSheet
-      open={regionModal != null}
-      title="Hvor vil du spille?"
-      options={REGION_OPTIONS}
-      value=""
-      onPick={(region) => void persistSeeking(regionModal, true, region)}
-      onClose={() => setRegionModal(null)}
-    />
-  );
-
-  if (variant === 'compact') {
-    return (
-      <div className="pm-active-seeking-panel">
-        {channels.map(renderRow)}
-        {regionSheet}
-      </div>
-    );
-  }
-
   return (
-    <div className="pm-active-seeking-panel">
-      <section
-        style={{
-          background: theme.surface,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 'var(--pm-radius-sm)',
-          marginBottom: 14,
-          boxShadow: theme.shadow,
-          overflow: 'hidden',
-        }}
-        aria-label="Aktiv søgning"
-      >
-        <button
-          type="button"
-          onClick={() => setHomeExpanded((v) => !v)}
-          aria-expanded={homeExpanded}
-          className={`pm-active-seeking-home-toggle${homeOnline ? ' pm-active-seeking-home-toggle--on' : ' pm-active-seeking-home-toggle--off'}`}
-        >
-          <StatusDot active={homeOnline} expired={!homeOnline && homeExpired} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="pm-active-seeking-home-kicker">Aktiv søgning</div>
-            <div className="pm-active-seeking-home-status">{homeStatus}</div>
-          </div>
-          <span
-            className={`pm-active-seeking-home-online${homeOnline ? ' pm-active-seeking-home-online--on' : ' pm-active-seeking-home-online--off'}`}
-          >
-            {homeOnline ? 'Online' : 'Offline'}
-          </span>
-          <ChevronDown
-            size={18}
-            aria-hidden
-            style={{
-              flexShrink: 0,
-              color: theme.textMid,
-              transform: homeExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 0.2s',
-            }}
-          />
-        </button>
-
-        {homeExpanded ? (
-          <div className="pm-active-seeking-home-body">
-            <p className="pm-active-seeking-home-intro">
-              Makker og kamp har hver sin switch — synlighed og notifikationer slås til sammen. Justér
-              kriterier under Find makker og Kampe.
-            </p>
-            {channels.map(renderRow)}
-          </div>
-        ) : null}
-      </section>
-
-      {regionSheet}
+    <div className="pm-synlig">
+      <AnswerGroup ariaLabel="Synlig som makker">
+        <AnswerToggle label="Synlig som makker" checked={active} onChange={toggle} />
+        <AnswerRow
+          label="Besked om nye makkere"
+          value={isMakkerNotifyOn(displayUser) ? 'Til' : 'Fra'}
+          aria-haspopup={undefined}
+          onClick={() => navigate(seekingFilterPath('makker'), { state: { filterReturnTo } })}
+        />
+      </AnswerGroup>
+      {/* Uden en region ved vi ikke, hvor man vil have besked fra. Valget slår det til med det samme. */}
+      <ChoiceSheet
+        open={regionOpen}
+        title="Hvor vil du spille?"
+        options={REGION_OPTIONS}
+        value=""
+        onPick={(region) => void save(true, region)}
+        onClose={() => setRegionOpen(false)}
+      />
     </div>
   );
 }

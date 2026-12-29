@@ -30,13 +30,13 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
   // ("Hvad søger du mest?", valgfri), fordi kun 5 af 99 havde den.
   assert.match(onboarding, /Hvad søger du mest\?/);
   assert.doesNotMatch(onboarding, /Matchmaking-præferencer/);
-  assert.match(profilTab, /Vi bruger din by til at vise ca\. afstand/);
   // Tips om åbne kampe ligger sammen med de andre notifikationer (ejeren 22. dec. 2026).
   assert.doesNotMatch(profilTab, /REACTIVATION_OPEN_MATCHES_OPTIONS/);
   const notif = readFileSync(join(dir, '../../src/pages/NotificationSettingsPage.jsx'), 'utf8');
   assert.match(notif, /REACTIVATION_OPEN_MATCHES_OPTIONS/);
   assert.match(notif, /Tips til din første kamp/);
-  assert.match(profilTab, /handleQuickCitySave/);
+  // Byen spørges der om ét sted, i vinduet, der kommer frem, når den mangler (ejeren 29. dec. 2026).
+  assert.doesNotMatch(profilTab, /CityPlaceSearchField/);
   // Mangler regionen, åbner knappen listen med regioner dér, hvor man står.
   assert.match(profilTab, /!isValidProfileRegion\(user\.area\)/);
   assert.match(profilTab, /onClick=\{\(\) => setRegionOpen\(true\)\}/);
@@ -51,7 +51,6 @@ test('region og by påkrævet med DAWA-søgning i onboarding og profil', () => {
 
 test('aktiv søgning på Find makker; besked om nye kampe ikke på Kampe', () => {
   assert.match(makkereTab, /ActiveSeekingPanel/);
-  assert.match(makkereTab, /channel="makker"/);
   assert.doesNotMatch(kampeTab, /channel="kamp"/);
   // Redesign v4: Hjem, Kampe, Makkere og Mere i menuen; Spil er en knap.
   assert.match(dash, /id: "hjem"[\s\S]*id: "kampe"[\s\S]*id: "makkere"[\s\S]*id: "mere"/);

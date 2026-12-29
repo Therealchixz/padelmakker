@@ -8,10 +8,9 @@
  * - Lokal fairness via exposure penalty (samme profiler vises ikke konstant)
  */
 
-import { isSameLevel } from './makkerLevelSplit.js';
 import { SEEK_MAKKER_TTL_DAYS } from './platformConstants.js';
 import { canonicalAppRegion } from './appRegions.js';
-import { formatApproxKm, haversineKm, parseGeoCoords } from './geoDistance.js';
+import { haversineKm, parseGeoCoords } from './geoDistance.js';
 
 /** Kanonisk landsdel for matchmaking (legacy "Region X" → app-region). */
 export function profileMatchRegion(profile) {
@@ -705,33 +704,24 @@ export function rankMakkerSearchResults(myProfile, candidates, opts = {}) {
     .sort((a, b) => compareRankedSuggestions(a, b, myRegion));
 }
 
+/** Så mange tegn er der plads til under navnet på en almindelig telefon. */
+const REASON_CHARS = 27;
+
 /**
- * Læsbar forklaring på hvorfor en spiller er foreslået.
+ * Hvorfor spilleren er foreslået: én grund, eller to, hvis de kan være på linjen under navnet.
+ * Niveau og afstand står i forvejen på linjen og nævnes ikke igen (ejeren 29. dec. 2026).
  */
-export function matchReason(breakdown, candidate, myProfile = null) {
+export function matchReason(breakdown, candidate) {
+  const b = breakdown || {};
   const reasons = [];
-  if ((breakdown?.favoriteBoost || 0) > 0) reasons.push('⭐ Favorit');
-  if ((breakdown?.pastMatchesBoost || 0) >= 0.05) reasons.push('Spillet sammen før');
-  const km = distanceKmBetweenProfiles(myProfile, candidate);
-  if (km != null && km <= 30) reasons.push('Tæt på dig');
-  else if (km != null && km <= 60) reasons.push('I nærheden');
-  // Afrundet som i kortets by-linje. Ellers stod der både "155 km" og "157 km" om den samme spiller.
-  else if (km != null) reasons.push(`${formatApproxKm(km)} væk`);
-  else {
-    const myRegion = profileMatchRegion(myProfile);
-    const theirRegion = profileMatchRegion(candidate);
-    if (myRegion && theirRegion && myRegion === theirRegion) reasons.push('Samme region');
-    else if ((breakdown?.geo || 0) >= 0.75) reasons.push('Tæt på dig');
-  }
-  if ((breakdown?.reciprocal || 0) >= 0.75) reasons.push('Gensidig match');
-  // Nye spillere har alle ELO 1000, så niveauet på profilen skal også passe.
-  if ((breakdown?.skill || 0) >= 0.8 && isSameLevel(myProfile?.level, candidate?.level)) reasons.push('Samme niveau');
-  if ((breakdown?.time || 0) >= 0.75) reasons.push('Samme spilledage');
-  if ((breakdown?.intent || 0) >= 0.8) reasons.push('Samme intention');
-  if ((breakdown?.courtSide || 0) >= 0.95) reasons.push('Komplementær side');
-  if ((breakdown?.activity || 0) >= 0.75) reasons.push('Aktiv spiller');
-  if ((breakdown?.seekingRecency || 0) >= 0.7 || candidate?.seeking_match) reasons.push('Søger kamp nu');
-  if ((breakdown?.inviteAcceptanceAdjustment || 0) >= 0.02) reasons.push('God respons-rate');
-  if (reasons.length === 0) reasons.push('God match');
-  return reasons.join(' · ');
+  if ((b.favoriteBoost || 0) > 0) reasons.push('Favorit');
+  if ((b.pastMatchesBoost || 0) >= 0.05) reasons.push('Spillet sammen');
+  if (candidate?.seeking_match) reasons.push('Søger kamp nu');
+  if ((b.time || 0) >= 0.75) reasons.push('Samme spilledage');
+  if ((b.courtSide || 0) >= 0.95) reasons.push('Passer til din side');
+  if ((b.intent || 0) >= 0.8) reasons.push('Samme slags kampe');
+  if ((b.inviteAcceptanceAdjustment || 0) >= 0.02) reasons.push('Siger ofte ja');
+  if ((b.activity || 0) >= 0.75) reasons.push('Bruger appen tit');
+  const both = reasons.slice(0, 2).join(' · ');
+  return both.length <= REASON_CHARS ? both : reasons[0];
 }

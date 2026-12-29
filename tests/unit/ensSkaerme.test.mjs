@@ -90,8 +90,9 @@ test('"Du er tilmeldt" er det samme kort på 2v2 og turneringer', () => {
 
 test('teksten over knappen på en turnering siger, hvad der sker nu', () => {
   const base = { status: 'registration', slots: 8 };
-  assert.equal(tournamentNextStepNote({ ...base, joined: true, left: 4 }), 'I mangler 4 spillere. Del linket, så I bliver 8.');
-  assert.equal(tournamentNextStepNote({ ...base, joined: true, left: 1 }), 'I mangler 1 spiller. Del linket, så I bliver 8.');
+  // Hvor mange der mangler, står over spillerne og på mærket øverst, ikke en gang til (ejeren 29. dec. 2026).
+  assert.equal(tournamentNextStepNote({ ...base, joined: true, left: 4 }), '');
+  assert.equal(tournamentNextStepNote({ ...base, joined: true, left: 1 }), '');
   assert.equal(tournamentNextStepNote({ ...base, joined: false, left: 4 }), '');
   assert.equal(tournamentNextStepNote({ ...base, joined: false, left: 0 }), 'Alle pladser er taget.');
   assert.equal(tournamentNextStepNote({ ...base, joined: true, canStart: true, left: 0 }), 'I er 8. Start turneringen, når I er klar.');

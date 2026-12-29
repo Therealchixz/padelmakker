@@ -304,7 +304,7 @@ export function OnboardingPage() {
         message: oauthSession
           ? "Vil du annullere oprettelsen? Dine indtastninger bliver ikke gemt, og du bliver logget ud."
           : "Vil du annullere oprettelsen? Dine indtastninger bliver ikke gemt.",
-        confirmLabel: "Ja, annuller",
+        confirmLabel: "Ja, annullér",
         cancelLabel: "Bliv her",
         danger: true,
       });

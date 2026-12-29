@@ -91,7 +91,7 @@ test('kampdetalje bundkort har chat, del, kalender og afmeld', () => {
   assert.doesNotMatch(card, /Ingen beskeder endnu/);
   assert.match(card, /Du er tilmeldt/);
   assert.match(card, /Del kamp/);
-  assert.match(card, /Tilføj kalender/);
+  assert.match(card, /Læg i kalender/);
   assert.match(card, /Afmeld mig/);
   const css = readFileSync('src/styles/kampdetalje.css', 'utf8');
   assert.match(css, /\.pm-kd-action-leave \{[\s\S]*?padding: 10px 16px;/);

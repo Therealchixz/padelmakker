@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, MessageCircle, Play, Plus, RotateCcw, Trash2, Trophy } from 'lucide-react';
+import { Flag, MessageCircle, Play, Plus, RotateCcw, Trash2, Trophy, UserMinus } from 'lucide-react';
 import { AppModal } from '../components/AppModal';
 import PadelMatchResultInput from '../components/PadelMatchResultInput';
 import { ReportResultErrorButton } from '../components/ReportResultErrorButton';
 import { HelpBox } from '../components/ScreenState';
 import { MatchDetailActionCard } from '../components/kampe/MatchDetailActionCard';
+import { OpretterKort, OpretterLinje } from '../components/kampe/OpretterKort';
 import { countLabel } from '../lib/danishCount';
 import { ligaIsKnockout, ligaIsRoundRobin, ligaIsSwiss } from '../lib/ligaDisplayUtils';
 import { correctableLeagueMatch, teamStillIn, winnerFirstScore } from '../lib/ligaRun';
@@ -13,6 +14,7 @@ import { groupByDivision, leagueMatchToPadelResult, leagueScoreFrom } from '../l
 import { completionMsForLeague } from '../lib/resultErrorReports';
 import { LigaMatchRow, LigaStandings, TeamAvatars, TeamRow, teamHasPlayer, teamPlayersLabel } from './LigaParts';
 
+const TABLE = 'I stillingen er V–T vundne og tabte kampe, og Diff er forskellen på vundne og tabte partier.';
 const NEXT_ROUND = 'Når alle kampe i runden har et resultat, kommer næste runde af sig selv. Ligaen slutter efter den sidste.';
 const WITHDRAW = 'Trækker et hold sig, tæller de kampe, det mangler, som sejre til de andre hold.';
 
@@ -26,6 +28,7 @@ const swissRules = ({ points_win: win, points_draw: draw, points_loss: loss }) =
   'I spiller bedst af 3 sæt. Skriv scoren for hvert sæt: 6-0 til 6-4, 7-5 eller 7-6.',
   NEXT_ROUND,
   'Er I et ulige antal hold, sidder ét hold over. Det tæller som en sejr.',
+  TABLE,
   WITHDRAW,
 ];
 
@@ -33,7 +36,7 @@ const RR_RULES = [
   'Hvert hold møder alle andre hold én gang.',
   'Hele kampplanen er klar fra start.',
   'Er I et ulige antal hold, sidder ét hold over i hver runde.',
-  'Stillingen opdateres efter hvert resultat.',
+  TABLE,
   NEXT_ROUND,
   WITHDRAW,
 ];
@@ -77,31 +80,15 @@ function AboutLeague({ league, creatorLabel, creatorInTeams }) {
   );
 }
 
-function ManageTools({ label, open, onToggle, children }) {
-  return (
-    <div className="pm-ld-tools">
-      <button type="button" className="pm-ld-tools-toggle" aria-expanded={open} onClick={onToggle}>
-        <span>{label}</span>
-        {open ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
-      </button>
-      {open ? <div className="pm-ld-tools-body">{children}</div> : null}
-    </div>
-  );
+/** "Slet liga" hos opretteren under tilmelding og altid hos admin. */
+function DeleteLeagueLine({ onClick, disabled }) {
+  return <OpretterLinje icon={Trash2} danger onClick={onClick} disabled={disabled}>Slet liga</OpretterLinje>;
 }
 
-/** "Slet liga" i værktøjerne (opretter under tilmelding, admin altid). */
-function DeleteLeagueButton({ onClick, disabled }) {
-  return (
-    <button type="button" className="pm-ld-tools-danger" onClick={onClick} disabled={disabled}>
-      <Trash2 size={15} aria-hidden /> Slet liga
-    </button>
-  );
-}
-
-function registrationNextStep({ joined, isFull, left }) {
+/** Er der plads, siger den ledige linje og "Del ligaen" det allerede. */
+function registrationNextStep({ joined, isFull }) {
   if (joined && isFull) return 'Alle pladser er taget. I får besked, når ligaen starter.';
-  if (joined && left > 0) return `Der er plads til ${countLabel(left, 'hold', 'hold')} mere. Del ligaen med nogen, der kunne have lyst.`;
-  if (joined) return 'Del ligaen med andre, der kunne have lyst til at være med.';
+  if (joined) return '';
   if (isFull) return 'Alle pladser er taget i denne liga.';
   return 'I er to på et hold. Du vælger din makker, når du tilmelder jer.';
 }
@@ -124,11 +111,11 @@ function RegistrationDetail({
   isAdmin,
   isCreator,
   canManageTeams,
-  manageToolsOpen,
-  toggleManageTools,
   onStartLeague,
   onDeleteLeague,
 }) {
+  /** Admin, der ikke selv har oprettet ligaen, slår "Fjern" til først. */
+  const [removing, setRemoving] = useState(false);
   const filled = regTeams.length;
   const maxTeams = Number(league.max_teams) || 0;
   const left = Math.max(0, maxTeams - filled);
@@ -136,15 +123,16 @@ function RegistrationDetail({
   const joined = Boolean(myTeam);
   const pending = myTeam?.status === 'pending';
   const partner = myTeam && String(myTeam.player1_id) === String(user.id) ? myTeam.player2_name : myTeam?.player1_name;
+  const nextStep = pending
+    ? `${partner || 'Din makker'} skal sige ja, før I er med. Beskeden er sendt.`
+    : registrationNextStep({ joined, isFull });
 
   return (
     <>
       {invite}
 
-      <SectionHead title={maxTeams > 0 ? `Hold (${filled}/${maxTeams})` : `Hold (${filled})`}>
-        {left > 0 ? (
-          <span className="pm-kd-tag pm-kd-tag--amber">{countLabel(left, 'plads', 'pladser')} tilbage</span>
-        ) : null}
+      <SectionHead title="Hold">
+        <span className="pm-kd-count">{maxTeams > 0 ? `${filled} af ${maxTeams}` : filled}</span>
       </SectionHead>
       {league.max_teams ? (
         <div
@@ -159,7 +147,7 @@ function RegistrationDetail({
         </div>
       ) : null}
 
-      <div className="pm-ld-teams">
+      <div className="pm-kd-team pm-ld-teams">
         {regTeams.map((team) => (
           <TeamRow
             key={team.id}
@@ -167,14 +155,14 @@ function RegistrationDetail({
             userId={user.id}
             creatorId={league.created_by}
             onOpen={onTeamProfile}
-            onKick={canManageTeams && manageToolsOpen && !teamHasPlayer(team, user.id) ? onKickTeam : null}
+            onKick={canManageTeams && (isCreator || removing) && !teamHasPlayer(team, user.id) ? onKickTeam : null}
             kickBusy={busyId === `${team.id}-kick`}
           />
         ))}
         {!isFull ? (
           <div className="pm-kd-slot pm-kd-slot--empty">
-            <span className="pm-kd-ghost" aria-hidden><Plus size={18} /></span>
-            <b>
+            <span className="pm-kd-ghost" aria-hidden><Plus size={16} /></span>
+            <b className="pm-kd-slot-name">
               {left > 0
                 ? `Plads til ${left} hold${filled > 0 ? ' mere' : ''}`
                 : filled > 0 ? 'Plads til flere hold' : 'Ingen hold endnu'}
@@ -188,11 +176,7 @@ function RegistrationDetail({
 
       {invite ? null : (
         <>
-          <p className="pm-kd-next-step pm-ld-next-step">
-            {pending
-              ? `${partner || 'Din makker'} skal sige ja, før I er med. Beskeden er sendt.`
-              : registrationNextStep({ joined, isFull, left })}
-          </p>
+          {nextStep ? <p className="pm-kd-next-step pm-ld-next-step">{nextStep}</p> : null}
           {!joined && !isFull ? (
             <button type="button" className="pm-kd-primary" onClick={onSignUp}>Tilmeld dit hold</button>
           ) : null}
@@ -216,19 +200,19 @@ function RegistrationDetail({
       />
 
       {canManageTeams ? (
-        <ManageTools
-          label={isCreator && !isAdmin ? 'Opretter-værktøjer' : 'Admin-værktøjer'}
-          open={manageToolsOpen}
-          onToggle={toggleManageTools}
-        >
+        <OpretterKort title={isCreator ? 'Din liga' : 'Admin'}>
           {isAdmin ? (
-            <button type="button" className="pm-ld-tools-btn" onClick={onStartLeague} disabled={busy}>
-              <Play size={15} aria-hidden /> {String(busyId || '').endsWith('-start') ? 'Starter…' : 'Start ligaen'}
-            </button>
+            <OpretterLinje icon={Play} onClick={onStartLeague} disabled={busy}>
+              {String(busyId || '').endsWith('-start') ? 'Starter…' : 'Start ligaen'}
+            </OpretterLinje>
           ) : null}
-          {onDeleteLeague ? <DeleteLeagueButton onClick={onDeleteLeague} disabled={busy} /> : null}
-          {filled > 0 ? <p className="pm-ld-tools-note">Tryk Fjern ud for et hold for at tage det ud af ligaen.</p> : null}
-        </ManageTools>
+          {filled > 0 && !isCreator ? (
+            <OpretterLinje icon={UserMinus} pressed={removing} onClick={() => setRemoving((v) => !v)}>
+              {removing ? 'Færdig med at fjerne hold' : 'Fjern et hold'}
+            </OpretterLinje>
+          ) : null}
+          {onDeleteLeague ? <DeleteLeagueLine onClick={onDeleteLeague} disabled={busy} /> : null}
+        </OpretterKort>
       ) : null}
     </>
   );
@@ -321,7 +305,7 @@ function CorrectOwnResult({ matches, teams, myTeam, busyId, reportingMatch, setR
   if (!opponent) return null;
   return (
     <>
-      <button type="button" className="pm-kd-btn-ghost pm-ld-write" onClick={() => setReportingMatch(match.id)}>
+      <button type="button" className="pm-knap pm-knap--tekst pm-ld-ret" onClick={() => setReportingMatch(match.id)}>
         Ret resultatet fra runde {match.round_number}
       </button>
       {reportingMatch === match.id ? (
@@ -366,8 +350,6 @@ function ActiveDetail({
   busyId,
   busy,
   isAdmin,
-  manageToolsOpen,
-  toggleManageTools,
   onUndoStart,
   onCompleteLeague,
   onWithdraw,
@@ -439,12 +421,12 @@ function ActiveDetail({
       />
 
       {isAdmin ? (
-        <ManageTools label="Admin-værktøjer" open={manageToolsOpen} onToggle={toggleManageTools}>
+        <>
           {pendingCount > 0 ? (
             <>
-              <p className="pm-ld-tools-note">
-                {countLabel(pendingCount, 'kamp', 'kampe')} mangler et resultat i runde {league.current_round || 1}.
-              </p>
+              <SectionHead title="Mangler resultat">
+                <span className="pm-kd-tag pm-kd-tag--amber">{countLabel(pendingCount, 'kamp', 'kampe')}</span>
+              </SectionHead>
               <div className="pm-kd-card pm-ld-list">
                 <div>
                   {pending.map((m) => (
@@ -476,14 +458,14 @@ function ActiveDetail({
               onClose={() => setHostMatchId(null)}
             />
           ) : null}
-          {nothingPlayed ? (
-            <button type="button" className="pm-ld-tools-btn" onClick={onUndoStart} disabled={busy}>
-              <RotateCcw size={15} aria-hidden /> Fortryd start
-            </button>
-          ) : null}
-          <button type="button" className="pm-ld-tools-btn" onClick={onCompleteLeague} disabled={busy}>Afslut ligaen</button>
-          {onDeleteLeague ? <DeleteLeagueButton onClick={onDeleteLeague} disabled={busy} /> : null}
-        </ManageTools>
+          <OpretterKort title="Admin">
+            {nothingPlayed ? (
+              <OpretterLinje icon={RotateCcw} onClick={onUndoStart} disabled={busy}>Fortryd start</OpretterLinje>
+            ) : null}
+            <OpretterLinje icon={Flag} onClick={onCompleteLeague} disabled={busy}>Afslut ligaen</OpretterLinje>
+            {onDeleteLeague ? <DeleteLeagueLine onClick={onDeleteLeague} disabled={busy} /> : null}
+          </OpretterKort>
+        </>
       ) : null}
     </>
   );
@@ -560,10 +542,8 @@ function CompletedDetail({
 
 export function LigaSelectedDetail(props) {
   const status = props.league?.status;
-  const [openTools, setOpenTools] = useState(false);
-  const shared = { ...props, manageToolsOpen: openTools, toggleManageTools: () => setOpenTools((v) => !v) };
-  if (status === 'registration') return <RegistrationDetail {...shared} />;
-  if (status === 'active') return <ActiveDetail {...shared} />;
-  if (status === 'completed') return <CompletedDetail {...shared} />;
+  if (status === 'registration') return <RegistrationDetail {...props} />;
+  if (status === 'active') return <ActiveDetail {...props} />;
+  if (status === 'completed') return <CompletedDetail {...props} />;
   return null;
 }

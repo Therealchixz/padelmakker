@@ -100,7 +100,7 @@ export function MatchDetailActionCard({
               {showCalendar ? (
                 <button type="button" className="pm-kd-action-btn" onClick={onAddToCalendar}>
                   <CalendarPlus size={15} aria-hidden />
-                  Tilføj kalender
+                  Læg i kalender
                 </button>
               ) : null}
             </div>

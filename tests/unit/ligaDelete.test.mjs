@@ -16,11 +16,11 @@ import { pushPolicy } from '../../supabase/functions/dispatch-push/pushRules.js'
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
-test('"Slet liga" findes i admin-værktøjerne (tilmelding og i gang)', () => {
+test('"Slet liga" findes hos admin (tilmelding og i gang)', () => {
   const detail = read('src/dashboard/LigaSelectedDetail.jsx');
-  assert.match(detail, /function DeleteLeagueButton/);
+  assert.match(detail, /function DeleteLeagueLine/);
   assert.match(detail, /Slet liga/);
-  assert.equal((detail.match(/<DeleteLeagueButton /g) || []).length, 2);
+  assert.equal((detail.match(/<DeleteLeagueLine /g) || []).length, 2);
 });
 
 test('opretteren kan slette under tilmelding, admin altid; holdene får besked først', () => {

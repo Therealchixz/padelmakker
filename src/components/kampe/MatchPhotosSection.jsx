@@ -149,10 +149,7 @@ export function MatchPhotosSection({ matchId, currentUserId, canUpload = false, 
 
         {loaded && canUpload ? (
           <>
-            <p className="pm-fotos-tekst">
-              {list.length ? '' : 'Tog I et billede? Læg det op her. '}
-              Kun kampens spillere, opretteren og admin kan se billederne.
-            </p>
+            <p className="pm-fotos-tekst">Kun jer fra kampen og admin kan se billederne.</p>
             {room > 0 || busy ? (
               <button type="button" className="pm-knap pm-knap--kant" onClick={() => fileRef.current?.click()} disabled={busy}>
                 <ImagePlus size={20} aria-hidden />

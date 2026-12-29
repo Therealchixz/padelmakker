@@ -27,12 +27,10 @@ import {
   TWO_V_TWO_ELO_LABEL,
   TOURNAMENT_ELO_LABEL,
   TOURNAMENT_MODE_LABEL,
-  TOURNAMENT_RANKING_ALL_TIME,
   TOURNAMENT_RANKING_CTA,
   TOURNAMENT_RANKING_EMPTY_MONTH,
   TOURNAMENT_RANKING_EMPTY_WEEK,
 } from '../lib/tournamentCopy';
-import { TabbedFilterCard } from '../components/TabbedFilterCard';
 import { fetchRankingPage, RANKING_START_CURSOR } from '../lib/rankingPages';
 import { countLabel } from '../lib/danishCount';
 
@@ -684,12 +682,6 @@ export function RankingTab({ user, showToast }) {
     all: 'Alle tider',
   };
 
-  const periodInfo = {
-    week: 'Nulstilles hver mandag',
-    month: 'Nulstilles d. 1 i måneden',
-    all: isAmericano ? TOURNAMENT_RANKING_ALL_TIME : `Samlet ${TWO_V_TWO_ELO_LABEL}`,
-  };
-
   const areaRankedCount = displaySorted.filter((p) => !p._unranked).length;
   const rankTotalLabel =
     period === 'all'
@@ -781,14 +773,12 @@ export function RankingTab({ user, showToast }) {
           vaelges nu nede ved perioden, saa titlen ikke bliver afkortet (ejeren 16. dec. 2026). */}
       <ScreenHeader title="Rangliste" back="mobile" />
 
-      <TabbedFilterCard
+      <PillTabs
         tabs={rankModeTabs}
         value={rankMode}
-        onTabChange={setRankMode}
-        tabAriaLabel="Slags rangliste"
-        cardClassName="pm-ui-card pm-kampe-controls pm-filter-card"
-        tabsClassName="pm-kampe-segment pm-filter-card-tabs"
-        cardStyle={{ marginBottom: '10px' }}
+        onChange={setRankMode}
+        ariaLabel="Slags rangliste"
+        className="pm-rank-slags"
       />
 
       <div className="pm-rank-filter-row">
@@ -818,10 +808,6 @@ export function RankingTab({ user, showToast }) {
           onPick={setFilterArea}
           onClose={() => setPickingArea(false)}
         />
-      </div>
-
-      <div style={{ fontSize: '13px', lineHeight: 1.38, color: theme.textLight, marginBottom: '16px', textAlign: 'center' }}>
-        {rankModeLabel} · {periodLabels[period]} · {periodInfo[period]}
       </div>
 
       <div

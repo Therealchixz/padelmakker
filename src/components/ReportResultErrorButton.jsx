@@ -112,11 +112,10 @@ export function ReportResultErrorButton({
 
   return (
     <div className="pm-fejl">
-      <button type="button" className="pm-knap pm-knap--kant pm-knap--lille" onClick={() => setModalOpen(true)}>
+      <button type="button" className="pm-knap pm-knap--tekst pm-knap--lille" onClick={() => setModalOpen(true)}>
         <AlertCircle size={18} aria-hidden />
-        Indberet fejl
+        Er resultatet forkert?
       </button>
-      {deadlineLabel ? <p>Frist: {deadlineLabel}</p> : null}
 
       {modalOpen ? (
         <ReasonDialog
@@ -124,7 +123,7 @@ export function ReportResultErrorButton({
           lead={(
             <>
               <strong>{entityLabel || 'Afsluttet aktivitet'}</strong>. Admin får beskeden og kan rette ELO, point
-              eller resultat. Kun opretteren kan indberette.
+              eller resultat. Kun opretteren kan indberette{deadlineLabel ? `, og fristen er om ${deadlineLabel.replace(/ tilbage$/, '')}` : ''}.
             </>
           )}
           reasons={RESULT_ERROR_REASONS}

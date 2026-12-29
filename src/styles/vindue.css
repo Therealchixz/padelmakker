@@ -178,7 +178,6 @@ fieldset.pm-vindue-choices > .pm-vindue-label { margin-top: 0; }
 /* "Indberet fejl" under et færdigt resultat */
 .pm-fejl { margin: 12px 0 4px; }
 .pm-fejl > .pm-knap { width: 100%; }
-.pm-fejl > p { margin: 6px 0 0; font-size: 13px; text-align: center; color: var(--pm-text-mid); }
 .pm-fejl-status { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 12px 14px; border-radius: var(--pm-radius-sm); background: var(--pm-surface-muted); color: var(--pm-text); font-size: 14px; font-weight: 600; line-height: 1.4; }
 .pm-fejl-status svg { flex-shrink: 0; }
 

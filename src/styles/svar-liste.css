@@ -52,6 +52,10 @@
 .pm-svar-valg--alle { font-weight: 500; color: var(--pm-text-mid); }
 .pm-svar-valg--kort { overflow: hidden; padding-left: 32px; text-overflow: ellipsis; white-space: nowrap; }
 .pm-svar--roed { color: var(--pm-red); font-weight: 600; }
+.pm-svar.pm-svar--handling { justify-content: flex-start; gap: 12px; color: var(--pm-accent); font-weight: 600; }
+.pm-svar.pm-svar--handling:disabled { color: var(--pm-text-light); cursor: default; }
+.pm-svar--handling > svg { margin-left: 0; color: inherit; }
+.pm-svar.pm-svar--slet { color: var(--pm-red); }
 .pm-svar--kontakt { box-sizing: border-box; padding-right: 16px; }
 .pm-svar--kontakt > span { flex: 1; min-width: 0; }
 @media (hover: hover) and (pointer: fine) {
@@ -90,3 +94,6 @@
 .pm-svar-blokeret .pm-knap { flex-shrink: 0; }
 
 @media (prefers-reduced-motion: reduce) { .pm-svar { transition: none; } }
+
+/* "Synlig som makker" på Makkere */
+.pm-synlig { margin: 16px 0; }

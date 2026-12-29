@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AppModal } from './AppModal';
-import { theme } from '../lib/platformTheme';
 import { groupProfileBadgesByCategory } from '../lib/profileBadges';
 import '../styles/maerker.css';
 
@@ -129,86 +128,25 @@ export function ProfileBadgeGallery({ badges, modeLabel }) {
 
   return (
     <>
-      <div style={{ marginTop: 4, marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
-          <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: theme.text, margin: 0 }}>
-            Mærker
-          </h3>
-          <button
-            className="pm-hit-44"
-            type="button"
-            onClick={() => openModal()}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              fontFamily: 'inherit',
-              fontSize: 13,
-              lineHeight: 1.38,
-              fontWeight: 700,
-              color: theme.accent,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
+      <section className="pm-maerker">
+        <div className="pm-maerker-top">
+          <h2>Mærker</h2>
+          <button className="pm-hit-44" type="button" onClick={() => openModal()}>
             Se alle ({earnedCount}/{badges.length})
           </button>
         </div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: 6,
-            overflowX: 'auto',
-            paddingBottom: 2,
-            WebkitOverflowScrolling: 'touch',
-          }}
-        >
+        <div className="pm-maerker-raekke">
           {previewBadges.map((badge) => (
             <BadgeItem key={badge.key} badge={badge} compact onSelect={(b) => openModal(b)} />
           ))}
           {hasMore ? (
-            <button
-              type="button"
-              onClick={() => openModal()}
-              aria-label={`Se alle ${badges.length} badges`}
-              style={{
-                flex: '0 0 56px',
-                minWidth: 56,
-                textAlign: 'center',
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  margin: '0 auto',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: theme.surfaceAlt,
-                  border: `1px dashed ${theme.border}`,
-                  color: theme.textMid,
-                  fontSize: 13,
-                  lineHeight: 1.38,
-                  fontWeight: 800,
-                }}
-              >
-                +{badges.length - previewBadges.length}
-              </div>
-              <span style={{ display: 'block', fontSize: 12, lineHeight: 1.34, fontWeight: 600, marginTop: 4, color: theme.textLight }}>
-                Flere
-              </span>
+            <button type="button" className="pm-maerke pm-maerke--lille" onClick={() => openModal()} aria-label={`Se alle ${badges.length} mærker`}>
+              <span className="pm-maerke-ikon pm-maerke-ikon--lille pm-maerke-ikon--flere" aria-hidden>+{badges.length - previewBadges.length}</span>
+              <b>Flere</b>
             </button>
           ) : null}
         </div>
-      </div>
+      </section>
 
       <AppModal open={open} onClose={closeModal} title={`Mærker · ${modeLabel}`} showClose maxWidthPreset="sm">
         <div ref={scrollRef} className="pm-vindue">

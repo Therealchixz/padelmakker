@@ -5,8 +5,7 @@ import { resolveMatchDirectionsQuery } from '../../lib/kampeListFilterCore';
 import { btn } from '../../lib/platformTheme';
 import { formatMatchLevelRangeLabel } from '../../lib/padelLevelUtils';
 import { useSheet } from '../../lib/useSheet';
-import { MatchResultStrip } from '../MatchResultStrip';
-import { MatchCompletedDetail } from './MatchCompletedDetail';
+import { MatchResult } from './MatchResult';
 import { MatchCourtView } from './MatchCourtView';
 import { ResultatTavle } from './ResultatTavle';
 import { EventDetailHero } from './EventDetailHero';
@@ -31,7 +30,6 @@ export function KampeMatchDetailSheet({
   teamStats,
   winnerTeam,
   matchResult = null,
-  myEloChange = null,
   myTeam = null,
   description,
   primaryAction,
@@ -146,14 +144,8 @@ export function KampeMatchDetailSheet({
         </>
       ) : null}
 
-      {status === 'completed' && matchResult?.confirmed ? (
-        <MatchCompletedDetail
-          matchResult={matchResult}
-          teamStats={teamStats}
-          winnerTeam={winnerTeam}
-          currentUserId={currentUserId}
-          profilesById={profilesById}
-        />
+      {matchResult && (!matchResult.confirmed || (status === 'completed' && winnerTeam)) ? (
+        <MatchResult matchResult={matchResult} teamStats={teamStats} currentUserId={currentUserId} />
       ) : null}
 
       {liveScore ? (
@@ -166,7 +158,6 @@ export function KampeMatchDetailSheet({
       <MatchCourtView
         teamStats={teamStats}
         status={status}
-        winnerTeam={winnerTeam}
         profilesById={profilesById}
         readOnly={status === 'completed'}
         joined={joined}
@@ -185,16 +176,6 @@ export function KampeMatchDetailSheet({
         onJoin={onJoin}
         creatorId={match.creator_id}
       />
-
-      {status === 'completed' && matchResult && !matchResult.confirmed ? (
-        <MatchResultStrip
-          matchResult={matchResult}
-          myTeam={
-            myTeam === 1 ? 'team1' : myTeam === 2 ? 'team2' : null
-          }
-          eloChange={myEloChange}
-        />
-      ) : null}
 
       {isPlayed && (joined || isCreator || isAdmin) ? (
         <MatchPhotosSection

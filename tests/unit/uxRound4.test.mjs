@@ -17,12 +17,15 @@ test('punkt 8: invitér og send besked står fast i bunden af spillerprofilen', 
   assert.match(read('src/responsive.css'), /\.pm-player-profile-actions \{[\s\S]*?env\(safe-area-inset-bottom/);
 });
 
-test('punkt 9: din egen ELO-ændring og holdnavne i stedet for "Vindere/Modstandere"', () => {
-  const src = read('src/components/kampe/MatchCompletedDetail.jsx');
-  assert.doesNotMatch(src, /label="Modstandere"/);
-  assert.match(src, /label: 'Dig'/);
-  assert.match(src, /din ELO-ændring/);
-  assert.match(src, /gennemsnit for holdet/);
+test('punkt 9: holdnavne i stedet for "Vindere/Modstandere", og resultatet står ét sted', () => {
+  const src = read('src/components/kampe/MatchResult.jsx');
+  assert.doesNotMatch(src, /Modstandere"/);
+  assert.match(src, /teamFirstNames\(players, fallback, \[\.\.\.t1, \.\.\.t2\], currentUserId\)/);
+  // Samme tavle som i kvitteringen og "Bekræft resultat".
+  assert.match(src, /<ResultatTavle/);
+  // ELO står ved hver spillers navn, ikke også i sit eget kort (ejeren 29. dec. 2026).
+  assert.doesNotMatch(src, /ELO<\//);
+  assert.match(read('src/components/kampe/MatchCourtView.jsx'), /pm-kd-slot-elo-end/);
   const sheet = read('src/components/kampe/KampeMatchDetailSheet.jsx');
   assert.match(sheet, /const showBooked = matchPrefs\?\.booked != null && !isFinished;/);
 });
@@ -54,6 +57,4 @@ test('punkt 11: kampene kommer før forklaringen', () => {
     tab.indexOf('<div className="pm-kampe-v2-list">') < tab.indexOf('Sådan fungerer 2v2-kampe'),
     'forklaringen skal stå under listen',
   );
-  const panel = read('src/components/ActiveSeekingPanel.jsx');
-  assert.match(panel, /notifyOnly && active \? null :/);
 });

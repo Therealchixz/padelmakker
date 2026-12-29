@@ -54,7 +54,7 @@ test('Kampe og Makkere bruger det samme filter uden forklarende tekster', () => 
     assert.doesNotMatch(src, /Vi går efter banens region|en del af niveauet passer|Præferencer/);
   }
   // Region er én linje med en liste, også når man slår beskeder til uden at have en region.
-  assert.match(read('src/components/ActiveSeekingPanel.jsx'), /<ChoiceSheet\s+open=\{regionModal != null\}/);
+  assert.match(read('src/components/ActiveSeekingPanel.jsx'), /<ChoiceSheet\s+open=\{regionOpen\}/);
 });
 
 test('hvert aktivt filter på Kampe kan fjernes fra siden', () => {

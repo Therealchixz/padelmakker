@@ -70,7 +70,8 @@ test('kun link-robotter sendes til turnerings-kortet, og før app-reglen', () =>
   assert.match(read('api/[slug].js'), /case 'turnering-preview':\s*return handleTournamentPreview\(req, res\);/);
 });
 
-test('opretteren kan se, at slet ligger under opretter-værktøjer', () => {
+test('"Slet turneringen" står fremme hos opretteren, uden at man skal folde noget ud', () => {
   const tab = read('src/features/americano/AmericanoTab.tsx');
-  assert.match(tab, /isCreator \? 'Opretter-værktøjer \(slet m\.m\.\)' : 'Admin-værktøjer'/);
+  assert.match(tab, /<OpretterKort title=\{isCreator \? 'Din turnering' : 'Admin'\}>/);
+  assert.match(tab, /<OpretterLinje icon=\{Trash2\} danger[\s\S]{0,80}deleteTournament\(t\)\}>\s+Slet turneringen/);
 });

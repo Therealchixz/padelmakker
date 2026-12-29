@@ -2,16 +2,17 @@ import { Info, TriangleAlert } from 'lucide-react';
 import { theme } from '../lib/platformTheme';
 import { useBackdropClose } from '../lib/useBackdropClose';
 import { useCloseOnBack } from '../lib/useCloseOnBack';
+import { splitQuestion } from '../lib/confirmText';
 import '../styles/vindue.css';
 
 /**
- * "Er du sikker?" og korte beskeder. Kun beskeder med `title`/`description` har et mærke øverst;
- * et spørgsmål på én linje klarer sig uden.
+ * "Er du sikker?" og korte beskeder. Et spørgsmål har altid en overskrift: `title`, eller selve
+ * spørgsmålet i `message`. En kort besked (`notice`) klarer sig uden.
  */
 export function ConfirmDialog({
   message,
-  title,
-  description,
+  title: givenTitle,
+  description: givenText,
   confirmLabel = 'Ja, fortsæt',
   cancelLabel = 'Fortryd',
   onConfirm,
@@ -19,6 +20,9 @@ export function ConfirmDialog({
   danger = false,
   notice = false,
 }) {
+  const split = givenTitle || givenText || notice ? null : splitQuestion(message);
+  const title = split?.title ?? givenTitle;
+  const description = split?.description ?? givenText;
   const structured = Boolean(title || description);
   const Icon = danger ? TriangleAlert : Info;
   // Telefonens tilbage er det samme som Fortryd (eller OK, når der kun er den knap).

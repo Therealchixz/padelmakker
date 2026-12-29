@@ -1,0 +1,53 @@
+/* ── Min statistik ──────────────────────────────────────────────────────────
+   Samme mørke ELO-kort og hvide tal-felter som Profil (mere.css). Her er kun det, der er
+   særligt for siden: rekorderne og dem, man vinder og taber mest med (dec. 2026). */
+.pm-stat { display: flex; flex-direction: column; gap: 14px; }
+.pm-stat > * { margin-top: 0; margin-bottom: 0; }
+.pm-stat .pm-pill-tabs { margin-bottom: 14px; }
+.pm-stat .pm-stat-elo { margin-bottom: 10px; }
+.pm-stat .pm-prof-elo-num { display: block; margin: 4px 0 12px; }
+.pm-stat .pm-stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+
+.pm-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pm-stat-card,
+.pm-stat-people {
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-surface);
+  box-shadow: var(--pm-shadow-soft);
+}
+.pm-stat-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; }
+.pm-stat-card > span { font-size: 13px; font-weight: 600; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-stat-card > b {
+  display: flex; align-items: center; min-height: 32px;
+  font-family: var(--pm-font-brand); font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--pm-text);
+}
+.pm-stat-card > b.is-text { font-size: 17px; letter-spacing: -0.01em; line-height: 1.15; }
+.pm-stat-card > small { font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+.pm-stat-form { display: flex; align-items: center; gap: 4px; min-height: 32px; }
+.pm-stat-form i {
+  display: grid; place-items: center; flex: 0 1 24px; aspect-ratio: 1; min-width: 0;
+  border-radius: 50%; color: var(--pm-on-accent); font-size: 12px; font-style: normal; font-weight: 700; line-height: 1;
+}
+.pm-stat-form i.is-win { background: var(--pm-form-win); }
+.pm-stat-form i.is-loss { background: var(--pm-form-loss); }
+.pm-stat-form i.is-draw { background: var(--pm-form-draw); }
+
+.pm-stat-people { padding: 14px 0 6px; overflow: hidden; }
+.pm-stat-people h2 { margin: 0 16px 4px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; color: var(--pm-text); }
+.pm-stat-people ul { margin: 0; padding: 0; list-style: none; }
+.pm-stat-people li + li { border-top: 1px solid var(--pm-border); }
+.pm-stat-people button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px;
+  border: 0; background: none; color: var(--pm-text); font: inherit; text-align: left; cursor: pointer;
+}
+.pm-stat-people button:active { background: var(--pm-surface-muted); }
+.pm-stat-people button:focus-visible { outline: 2px solid var(--pm-accent-solid); outline-offset: -2px; border-radius: var(--pm-radius-sm); }
+.pm-stat-people-who { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.pm-stat-people-who b { overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.pm-stat-people-share { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
+.pm-stat-people-share b { font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--pm-loss); }
+.pm-stat-people-share.is-won b { color: var(--pm-green); }
+.pm-stat-people small { font-size: 13px; line-height: 1.38; color: var(--pm-text-mid); }
+@media (hover: hover) and (pointer: fine) {
+  .pm-stat-people button:hover { background: var(--pm-surface-alt); }
+}

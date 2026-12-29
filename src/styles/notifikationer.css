@@ -3,7 +3,7 @@
    har blåt ikon, prik og fed titel. */
 .pm-notif-dag + .pm-notif-dag { margin-top: 16px; }
 .pm-notif-dag > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 6px; font-size: 13px; line-height: 1.38; }
-.pm-notif-dag h3 { margin: 0; font-size: inherit; font-weight: 700; line-height: inherit; color: var(--pm-text-mid); }
+.pm-notif-dag h2 { margin: 0; font-size: inherit; font-weight: 700; line-height: inherit; color: var(--pm-text-mid); }
 .pm-notif-dag > header > button { padding: 0; border: 0; background: none; color: var(--pm-accent); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .pm-notif-kort { overflow: hidden; border-radius: var(--pm-radius-lg); background: var(--pm-surface); box-shadow: var(--pm-shadow); }
 .pm-notif-kort .pm-swipe-slide { background: var(--pm-surface); }
@@ -109,6 +109,4 @@ button.pm-notif-linje:focus-visible { outline: 2px solid var(--pm-accent-solid);
 .pm-notif-slags .pm-svar { padding-inline: 0; color: var(--pm-text); }
 .pm-svar-ark > .pm-svar-note { margin-bottom: 14px; }
 .pm-notif-nat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 14px; font-size: 14px; font-weight: 600; color: var(--pm-text-mid); }
-.pm-svar.pm-svar--handling { justify-content: flex-start; color: var(--pm-accent); font-weight: 600; }
-.pm-svar.pm-svar--handling:disabled { color: var(--pm-text-light); cursor: default; }
 .pm-svar.pm-svar--fast { box-sizing: border-box; padding-right: 16px; cursor: default; }

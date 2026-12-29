@@ -4,10 +4,7 @@ import { supabase } from '../lib/supabase';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
 import { mapUserFacingError, REFRESH_FAILED_TOAST } from '../lib/userFacingErrors';
 import { useConfirm } from '../lib/ConfirmDialogProvider';
-import { btn } from '../lib/platformTheme';
-import { Plus, Check } from 'lucide-react';
-import { ScopeSearchControls } from '../components/ScopeSearchControls';
-import { TabbedFilterCard } from '../components/TabbedFilterCard';
+import { Check } from 'lucide-react';
 import { PlayerProfileModal } from './PlayerProfileModal';
 import { LigaDetailSheet } from './LigaDetailSheet';
 import { LigaScheduleSheet } from './LigaScheduleSheet';
@@ -97,10 +94,8 @@ export function LigaTab({
   onCreateOpenChange,
   embedInKampe = false,
   tabActive = true,
-  scope: scopeProp,
-  onScopeChange,
-  searchQuery: searchQueryProp,
-  onSearchQueryChange,
+  scope = 'alle',
+  searchQuery: search = '',
   listRegionFilter = '',
   onFilteredCountChange,
   listHead = undefined,
@@ -175,12 +170,6 @@ export function LigaTab({
   const loadedLeagueIdsRef = useRef(loadedLeagueIds);
   loadedLeagueIdsRef.current = loadedLeagueIds;
   const [rosterLoading, setRosterLoading] = useState(false);
-  const [scopeLocal, setScopeLocal] = useState('alle');
-  const [searchLocal, setSearchLocal] = useState('');
-  const scope = scopeProp ?? scopeLocal;
-  const search = searchQueryProp ?? searchLocal;
-  const setScope = onScopeChange ?? setScopeLocal;
-  const setSearch = onSearchQueryChange ?? setSearchLocal;
   const [viewPlayer, setViewPlayer] = useState(null);
   const [leagues, setLeagues] = useScreenState(`${cacheKey}:leagues`, []);
   const [teamsByLeague, setTeamsByLeague] = useScreenState(`${cacheKey}:teamsByLeague`, {});
@@ -571,8 +560,8 @@ export function LigaTab({
       return;
     }
     const ok = await ask({
-      message: `Smid "${team.name}" ud af ligaen?`,
-      confirmLabel: 'Ja, smid ud',
+      message: `Fjern "${team.name}" fra ligaen?`,
+      confirmLabel: 'Ja, fjern holdet',
       danger: true,
     });
     if (!ok) return;
@@ -696,7 +685,7 @@ export function LigaTab({
       message: teamCount > 0
         ? `Slet "${league.name}"? ${teamCount} hold er tilmeldt og får besked om, at ligaen er aflyst. Det kan ikke fortrydes.`
         : `Slet "${league.name}"? Det kan ikke fortrydes.`,
-      confirmLabel: 'Ja, slet liga',
+      confirmLabel: 'Ja, slet ligaen',
       danger: true,
     });
     if (!ok) return;
@@ -795,11 +784,6 @@ export function LigaTab({
   useEffect(() => {
     onFilteredCountChange?.(overviewData.open.length + overviewData.active.length);
   }, [overviewData.open.length, overviewData.active.length, onFilteredCountChange]);
-  const leagueScopeTabs = [
-    { id: 'alle', label: 'Alle ligaer' },
-    { id: 'mine', label: 'Mine ligaer' },
-  ];
-  const leagueTopTabs = [{ id: 'liga', label: 'Liga' }];
 
   const activeLeagueId = embedInKampe ? embedDetailLeagueId : selectedLeagueId;
   const selectedLeague = useMemo(
@@ -852,40 +836,6 @@ export function LigaTab({
           player={viewPlayer}
           onClose={() => setViewPlayer(null)}
           showToast={showToast}
-        />
-      )}
-
-      {!embedInKampe && (
-        <TabbedFilterCard
-          tabs={leagueTopTabs}
-          value="liga"
-          onTabChange={() => {}}
-          tabAriaLabel="Liga format"
-          action={isAdmin ? (
-            <button type="button" onClick={() => setCreateOpen((v) => !v)} style={btn(true)}>
-              {createOpen ? 'Annullér' : <><Plus size={15} /> Opret liga</>}
-            </button>
-          ) : null}
-          bottom={(
-            <ScopeSearchControls
-              tabs={leagueScopeTabs}
-              value={scope}
-              onTabChange={(nextScope) => {
-                setScope(nextScope);
-                setSearch('');
-              }}
-              searchValue={search}
-              onSearchChange={setSearch}
-              searchPlaceholder="Søg liga..."
-              tabAriaLabel="Liga scope"
-              className="pm-kampe-controls-bottom"
-              tabsClassName="pm-kampe-segment"
-              searchWrapClassName="pm-kampe-search-wrap"
-              searchInputClassName="pm-kampe-search-input"
-              searchIconClassName="pm-kampe-search-icon"
-            />
-          )}
-          cardStyle={{ marginBottom: '12px' }}
         />
       )}
 

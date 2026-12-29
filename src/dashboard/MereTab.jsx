@@ -12,6 +12,7 @@ import { AvatarCircle } from '../components/AvatarCircle';
 import { knownAboutTags } from '../lib/aboutTags';
 import { useAuth } from '../lib/AuthContext';
 import { AboutWindow } from '../components/AboutWindow';
+import { PlayerProfileModal } from './PlayerProfileModal';
 import { formatPlaytomicLevel } from '../lib/padelLevelUtils';
 import { EloGraph } from '../components/EloGraph';
 import { supabase } from '../lib/supabase';
@@ -190,6 +191,7 @@ export function MereTab({
 
   const { partnerOpponentStats } = usePartnerOpponentStats(user?.id, ratedRows);
   const bestPartner = partnerOpponentStats?.partners?.[0] || null;
+  const [partnerOpen, setPartnerOpen] = useState(null);
   // Banerne og makkeren kommer på én gang og på en plads, der er holdt fri. Før skubbede de resten
   // af siden ned, mens man var ved at trykke (fejljagten 25. dec. 2026).
   const hasPlayed = (Number(user?.games_played) || 0) > 0;
@@ -281,7 +283,7 @@ export function MereTab({
       ) : null}
 
       {bestPartner ? (
-        <button type="button" className="pm-prof-partner" onClick={() => setTab('makkere')}>
+        <button type="button" className="pm-prof-partner" onClick={() => setPartnerOpen({ id: bestPartner.userId, name: bestPartner.name, avatar: bestPartner.emoji })}>
           <span className="pm-prof-partner-text">
             <small>Din bedste makker</small>
             <b>{bestPartner.name} · {bestPartner.asPartner.wins} {bestPartner.asPartner.wins === 1 ? 'sejr' : 'sejre'} sammen</b>
@@ -348,6 +350,7 @@ export function MereTab({
       </button>
       </div>
       </div>
+      {partnerOpen ? <PlayerProfileModal player={partnerOpen} onClose={() => setPartnerOpen(null)} showToast={showToast} /> : null}
     </div>
   );
 }

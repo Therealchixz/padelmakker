@@ -70,6 +70,7 @@ test('aggregateLigaRelationStats does not duplicate best partner in toughest lis
     { id: 'm3', status: 'reported', team1_id: 'tMeHans', team2_id: 'tOpp', winner_id: 'tOpp' },
     { id: 'm4', status: 'reported', team1_id: 'tMeKevin', team2_id: 'tOpp', winner_id: 'tMeKevin' },
     { id: 'm5', status: 'reported', team1_id: 'tMeKevin', team2_id: 'tOpp', winner_id: 'tOpp' },
+    { id: 'm6', status: 'reported', team1_id: 'tMeKevin', team2_id: 'tOpp', winner_id: 'tOpp' },
   ];
 
   const stats = aggregateLigaRelationStats({ matches, teamsById, userId: 'me' });

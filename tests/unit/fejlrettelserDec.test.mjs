@@ -25,8 +25,9 @@ test('en begynder får ikke "på dit niveau" om en spiller på 5,0', () => {
   assert.equal(makkerSheetTitle(2), '2 makkere på dit niveau');
   assert.equal(makkerSheetTitle(1), '1 makker på dit niveau');
   assert.equal(makkerSheetTitle(0), 'Makkere i nærheden');
-  assert.doesNotMatch(matchReason({ skill: 1 }, { level: 5 }, { level: 1 }), /niveau/);
-  assert.match(matchReason({ skill: 1 }, { level: 3 }, { level: 3.2 }), /Samme niveau/);
+  assert.doesNotMatch(matchReason({ skill: 1 }, { level: 5 }), /niveau/);
+  // Niveauet står i forvejen som et mærke på linjen (ejeren 29. dec. 2026).
+  assert.equal(matchReason({ skill: 1 }, { level: 3 }), '');
 });
 
 test('tekster henviser ikke til en plusknap, der ikke findes', () => {
