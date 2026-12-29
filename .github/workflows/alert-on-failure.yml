@@ -17,6 +17,7 @@ on:
     workflows:
       - Apply Supabase migrations
       - Deploy Supabase Functions
+      - Deploy login mails
       - CI
       - E2E Playwright
     types:
