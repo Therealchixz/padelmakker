@@ -33,26 +33,3 @@ test('antal chat-beskeder naar hele vejen ud i "Kamp-chat (N)"', () => {
     'labelen viser ikke tallet',
   );
 });
-
-test('rundvisningen aabner notifikations-panelet paa mobil', () => {
-  const dash = read('src/dashboard/DashboardPage.jsx');
-  const home = read('src/dashboard/HomeTab.jsx');
-  const bell = read('src/components/NotificationBell.jsx');
-
-  // Trinnet peger paa panelet, som kun findes i DOM'en naar klokken er aaben.
-  assert.match(dash, /id: 'notification-bell'/);
-  assert.match(dash, /\[data-tour="notification-panel"\]/);
-
-  // Flaget beregnes og sendes videre - det var netop leddet der manglede.
-  assert.match(dash, /const tourOnNotificationStep =/);
-  assert.match(dash, /tourForceNotificationOpen=\{tourOnNotificationStep\}/);
-
-  // Mobil-klokken bor i HomeTab, ikke i DashboardPage.
-  assert.match(home, /tourForceNotificationOpen = false/);
-  // Klokken bor i den fælles toplinje (ScreenHeader), som HomeTab giver flaget videre til.
-  assert.match(home, /bellTourForceOpen=\{tourForceNotificationOpen\}/);
-  assert.match(read('src/components/ScreenHeader.jsx'), /<NotificationBell tourForceOpen=\{bellTourForceOpen\} \/>/);
-
-  // Og proppen aabner faktisk panelet.
-  assert.match(bell, /if \(!tourForceOpen\) return;\s*\n\s*setOpen\(true\);/);
-});

@@ -28,7 +28,7 @@ const REALTIME_RETRY_DELAY_MS = 1500;
 /** Så mange hentes til klokken. Er der flere, står de på siden Notifikationer. */
 const BELL_LIMIT = 20;
 
-export function NotificationBell({ tourForceOpen = false }) {
+export function NotificationBell() {
   const ask = useConfirm();
   const { user: authUser, profile } = useAuth();
   const navigate = useNavigate();
@@ -124,12 +124,6 @@ export function NotificationBell({ tourForceOpen = false }) {
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    if (!tourForceOpen) return;
-    setOpen(true);
-    void load();
-  }, [tourForceOpen, load]);
 
   /* Realtime på notifications med retry, så mobil ikke kræver app-reopen ved timeout. */
   useEffect(() => {
@@ -267,7 +261,7 @@ export function NotificationBell({ tourForceOpen = false }) {
   }, [setNotifs]);
 
   // Rundvisningen åbner klokken for at vise den frem. Det tæller ikke som set.
-  const seenNow = useSeenNews({ userId, open: (open || sheetOpen) && !tourForceOpen, rows: notifs, onSeen: setReadLocally });
+  const seenNow = useSeenNews({ userId, open: open || sheetOpen, rows: notifs, onSeen: setReadLocally });
 
   const markNotifRead = async (n) => {
     const ids = notificationIds(n);
@@ -364,7 +358,6 @@ export function NotificationBell({ tourForceOpen = false }) {
 
       {open && (
         <div
-          data-tour="notification-panel"
           className="pm-notification-panel pm-notif-v4 pm-notif-v4--dropdown"
           role="dialog"
           aria-label="Notifikationer"

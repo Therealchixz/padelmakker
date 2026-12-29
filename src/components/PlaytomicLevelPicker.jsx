@@ -17,8 +17,9 @@ import '../styles/vindue.css';
  * Ét niveau-felt: træk slideren og læs beskrivelsen undervejs.
  * @param {number|null|undefined} value
  * @param {(n: number) => void} onChange
+ * @param {boolean} [admin] admin retter en andens niveau: ingen "passer på dig", og ingen ekstra ramme i vinduet
  */
-export function PlaytomicLevelPicker({ value, onChange }) {
+export function PlaytomicLevelPicker({ value, onChange, admin = false }) {
   // Intet er valgt på forhånd (ejeren 22. dec. 2026): linjen står i midten, men tallet er
   // tomt, til man selv trækker eller skriver.
   const chosen = value != null && value !== '' && Number.isFinite(Number(value));
@@ -29,8 +30,8 @@ export function PlaytomicLevelPicker({ value, onChange }) {
   const setLevel = (n) => onChange(clampPlaytomicLevel(n));
 
   return (
-    <div className="pm-niveau">
-      <p>Træk i linjen, til beskrivelsen passer på dig lige nu. Vær ærlig, så bliver kampene lige.</p>
+    <div className={admin ? 'pm-niveau pm-niveau--flad' : 'pm-niveau'}>
+      {admin ? null : <p>Træk i linjen, til beskrivelsen passer på dig lige nu. Vær ærlig, så bliver kampene lige.</p>}
 
       <div className="pm-niveau-linje">
         <input
@@ -42,7 +43,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           onChange={(e) => setLevel(Number(e.target.value))}
           onInput={(e) => setLevel(Number(e.target.value))}
           aria-valuetext={chosen ? `Niveau ${formatPlaytomicLevel(level)}${bandTitle ? `, ${bandTitle}` : ''}` : 'Ikke valgt endnu'}
-          aria-label="Træk for at vælge dit padel-niveau"
+          aria-label={admin ? 'Træk for at vælge niveau' : 'Træk for at vælge dit padel-niveau'}
         />
         <LevelNumberInput
           value={chosen ? level : null}
@@ -72,7 +73,7 @@ export function PlaytomicLevelPicker({ value, onChange }) {
           <b>{chosen ? formatPlaytomicLevel(level) : '–'}</b>
           {bandTitle ? <strong>{bandTitle}</strong> : null}
         </div>
-        <p>{desc || 'Træk i linjen, eller skriv dit niveau i feltet.'}</p>
+        <p>{desc || `Træk i linjen, eller skriv ${admin ? 'niveauet' : 'dit niveau'} i feltet.`}</p>
       </div>
     </div>
   );

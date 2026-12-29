@@ -36,9 +36,10 @@ import {
   adminAttentionTotal,
   fetchAdminSubTabBadges,
 } from '../lib/userModeration';
-import { subscribeToPush, isPushSupported, syncPushSubscription } from '../lib/pushNotifications';
+import { getPushPermission, subscribeToPush, isPushSupported, syncPushSubscription } from '../lib/pushNotifications';
 import { setAppBadgePart } from '../lib/appBadge';
-import { IOS_HOME_SCREEN_STEPS, shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
+import { shouldExplainIosPushRequiresHomeScreen } from '../lib/iosInstallPrompt';
+import { tourSteps } from '../lib/tourSteps';
 import { useAdminPinSession } from '../lib/useAdminPinSession';
 import { BADGE_POLL_VISIBLE_MS, usePageVisible } from '../lib/pageVisibility';
 import {
@@ -616,25 +617,6 @@ function useUnreadKampeNotificationsCount(userId) {
 
 const TOUR_VERSION = 4;
 const SCROLL_RETRY_MAX = 40;
-const SCROLL_START_SETTLE_RETRIES = 16;
-
-function scrollTourTarget(target, step, attempts) {
-  if (step.scrollBlock === 'start') {
-    const header = document.querySelector('.pm-dash-header');
-    const headerH = header?.getBoundingClientRect().height ?? 88;
-    const top = target.getBoundingClientRect().top + window.scrollY - headerH - 8;
-    window.scrollTo({
-      top: Math.max(0, top),
-      behavior: attempts === 0 ? 'smooth' : 'auto',
-    });
-    return;
-  }
-  target.scrollIntoView({
-    behavior: attempts === 0 ? 'smooth' : 'auto',
-    block: step.scrollBlock || 'center',
-    inline: 'nearest',
-  });
-}
 
 const FEEDBACK_FAILED = "Din besked blev ikke sendt. Prøv igen, eller skriv til kontakt@padelmakker.dk.";
 
@@ -764,138 +746,12 @@ export function DashboardPage({ user, onLogout, showToast }) {
     }
   }, [tourStorageKey]);
 
-  const tabTourSelector = useCallback((tabId) => {
-    return isMobileView ? `[data-tour="mobile-tab-${tabId}"]` : `[data-tour="tab-${tabId}"]`;
-  }, [isMobileView]);
-
-  const iosNeedsHomeScreen = useMemo(() => shouldExplainIosPushRequiresHomeScreen(), []);
-  const tourSteps = useMemo(() => {
-    const base = [
-      {
-        id: 'intro',
-        title: 'Velkommen til PadelMakker',
-        description: 'Denne korte guide viser de vigtigste funktioner, så du hurtigt kan finde makkere, tilmelde dig kampe og følge din udvikling.',
-      },
-      {
-        id: 'push-notifications',
-        title: 'Hold dig opdateret',
-        // På iPhone virker push først fra hjemmeskærmen. Før bad guiden om noget, der ikke kunne lade sig gøre.
-        description: iosNeedsHomeScreen
-          ? `På iPhone kan vi først sende beskeder, når PadelMakker ligger på din hjemmeskærm. ${IOS_HOME_SCREEN_STEPS} Indtil da sender vi en mail, når der sker noget i dine kampe.`
-          : 'Tryk Næste for at slå beskeder til på telefonen. Så hører du om resultater, kampe og svar fra makkere, også når appen er lukket. Du kan altid slå dem fra igen.',
-      },
-      {
-        id: 'notification-bell',
-        selector: isMobileView ? '[data-tour="notification-panel"]' : '[data-tour="notification-bell"]',
-        interactive: isMobileView,
-        title: 'Dine notifikationer',
-        description: isMobileView
-          ? iosNeedsHomeScreen
-            ? 'Klokken er åben. Her samles alt om dine kampe og beskeder. Notifikationer på telefonen kan slås til her, når appen ligger på hjemmeskærmen.'
-            : 'Klokken er åben. Her samles alt om dine kampe og beskeder. Tandhjulet viser, hvad du får besked om.'
-          : 'Klokken øverst til højre samler alle dine notifikationer. Med tandhjulet vælger du, hvad du får besked om.',
-      },
-      {
-        id: 'home',
-        tab: 'hjem',
-        selector: tabTourSelector('hjem'),
-        title: 'Hjem-overblik',
-        description: 'Her får du et samlet overblik over aktivitet, forslag og det vigtigste der sker lige nu.',
-      },
-      {
-        // Genvejene er fjernet fra Hjem (ejeren 16. dec. 2026); trinnet viser nu de åbne kampe.
-        id: 'open-matches',
-        tab: 'hjem',
-        selector: '[data-tour="home-open-matches"]',
-        title: 'Kampe du kan være med i',
-        description: 'Her står åbne kampe på dit niveau, så du hurtigt kan melde dig til. Er der ingen, trykker du på "Opret kamp", så får spillere på dit niveau besked.',
-      },
-      {
-        // Feltet viser "Søger makker" eller "Makkere nær dig" (src/lib/homeMakkere.js).
-        id: 'home-makkere',
-        tab: 'hjem',
-        selector: '[data-tour="home-makkere"]',
-        scrollBlock: 'center',
-        title: 'Spillere at skrive til',
-        description: 'Her står spillere, der søger makker, og dem i nærheden. Tryk "Skriv", så er samtalen klar med et forslag til den første besked.',
-      },
-      {
-        id: 'makkere',
-        tab: 'makkere',
-        selector: tabTourSelector('makkere'),
-        title: 'Find makker',
-        description: 'Her finder du spillere, der matcher niveau og område, så du hurtigere får sat en kamp op.',
-      },
-      {
-        id: 'spil',
-        selector: tabTourSelector('spil'),
-        title: 'Spil',
-        description: 'Den store Spil-knap: vælg selv, om du vil oprette en 2v2-kamp, en Americano/Mexicano eller en liga.',
-      },
-      {
-        id: 'kampe',
-        tab: 'kampe',
-        selector: tabTourSelector('kampe'),
-        title: 'Kampe',
-        description:
-          'Under “Find kamp” ser du alle åbne kampe og turneringer dag for dag og melder dig til. Under “Mine kampe” står dem, du er med i, og her indtaster du resultatet.',
-      },
-    ];
-
-    if (isMobileView) {
-      base.push({
-        id: 'mere',
-        tab: 'mere',
-        selector: tabTourSelector('mere'),
-        title: 'Profil',
-        description: 'Under Profil finder du dine tal, ranglisten og indstillingerne. Beskeder har sin egen knap øverst på alle sider.',
-      });
-
-      base.push({
-        id: 'profile',
-        tab: 'profil',
-        selector: '[data-tour="profile-main"]',
-        scrollBlock: 'start',
-        clampHighlight: true,
-        waitForMount: true,
-        title: 'Min statistik',
-        description: 'Her er dine bedste resultater, dine mærker og de makkere, du vinder mest med.',
-      });
-    } else {
-      base.push(
-        {
-          id: 'mere',
-          tab: 'mere',
-          selector: tabTourSelector('mere'),
-          title: 'Profil',
-          description: 'Under Profil finder du dine tal, ranglisten og indstillingerne. Beskeder har sin egen knap øverst på alle sider.',
-        },
-        {
-          id: 'account-menu',
-          selector: '[data-tour="account-menu-dropdown"]',
-          openAccountMenu: true,
-          title: 'Konto-menu',
-          description: 'Dropdown-menuen samler de vigtigste hurtige handlinger: Min profil, Start guide, Rapportér fejl og Log ud.',
-        },
-        {
-          id: 'profile',
-          tab: 'profil',
-          selector: '[data-tour="profile-main"]',
-          scrollBlock: 'start',
-          clampHighlight: true,
-          waitForMount: true,
-          title: 'Min statistik',
-          description: 'Her er dine bedste resultater, dine mærker og de makkere, du vinder mest med.',
-        }
-      );
-    }
-
-    return base;
-  }, [isMobileView, tabTourSelector, iosNeedsHomeScreen]);
-
-  const tourOnNotificationStep =
-    tourOpen && tourSteps[tourStepIndex]?.id === 'notification-bell';
-
+  // Spørg kun om notifikationer på telefonen, når den kan svare.
+  const tourPush = shouldExplainIosPushRequiresHomeScreen()
+    ? 'install'
+    : isPushSupported() && getPushPermission() === 'default' ? 'ask' : null;
+  const [tourAsks, setTourAsks] = useState(tourPush);
+  const steps = useMemo(() => tourSteps({ isMobile: isMobileView, push: tourAsks }), [isMobileView, tourAsks]);
 
   const persistTourCompleted = useCallback(() => {
     if (!tourStorageKey) return;
@@ -911,9 +767,10 @@ export function DashboardPage({ user, onLogout, showToast }) {
       setIsMobileView(window.innerWidth <= 768);
     }
     setAccountOpen(false);
+    setTourAsks(tourPush);
     setTourStepIndex(0);
     setTourOpen(true);
-  }, []);
+  }, [tourPush]);
 
   // Luk Velkommen. Rundturen markeres også som set, så den ikke popper op bagefter. Den kan
   // startes fra Profil.
@@ -933,24 +790,17 @@ export function DashboardPage({ user, onLogout, showToast }) {
     });
   }, [dismissWelcome, navigate]);
 
-  const closeTour = useCallback((withToastMessage) => {
+  const closeTour = useCallback(() => {
     persistTourCompleted();
     setTourOpen(false);
     setTourStepIndex(0);
-    setAccountOpen(false);
-    if (withToastMessage) showToast(withToastMessage);
-  }, [persistTourCompleted, showToast]);
+  }, [persistTourCompleted]);
 
-  const handleTourBack = useCallback(() => {
-    setTourStepIndex((prev) => Math.max(0, prev - 1));
-  }, []);
-
-  const handleTourNext = useCallback(() => {
-    if (tourSteps[tourStepIndex]?.id === 'push-notifications' && user?.id && isPushSupported()) {
-      subscribeToPush(user.id).catch(() => {});
-    }
-    setTourStepIndex((prev) => Math.min(tourSteps.length - 1, prev + 1));
-  }, [tourSteps, tourStepIndex, user?.id]);
+  const finishTour = () => {
+    if (steps[tourStepIndex]?.id === 'push-notifications' && user?.id) subscribeToPush(user.id).catch(() => {});
+    closeTour();
+    setTab('hjem');
+  };
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -1043,52 +893,25 @@ export function DashboardPage({ user, onLogout, showToast }) {
     return () => window.clearTimeout(timer);
   }, [tourStorageKey, welcomeStorageKey, playedBefore, dismissWelcome]);
 
-  useEffect(() => {
-    if (!tourOpen) return;
-    const step = tourSteps[tourStepIndex];
-    const shouldOpenAccountMenu = Boolean(step?.openAccountMenu);
-    setAccountOpen((isOpen) => (isOpen === shouldOpenAccountMenu ? isOpen : shouldOpenAccountMenu));
-  }, [tourOpen, tourStepIndex, tourSteps]);
-
+  // Hvert trin åbner sin side og ruller hen til det, der peges på.
   useEffect(() => {
     if (!tourOpen) return undefined;
-    const step = tourSteps[tourStepIndex];
+    const step = steps[tourStepIndex];
     if (!step) return undefined;
-
-    if (step.tab && tab !== step.tab) {
+    if (tab !== step.tab) {
       setTab(step.tab);
       return undefined;
     }
-
-    if (step.skipScroll) return undefined;
-
-    let cancelled = false;
     let attempts = 0;
-    let rafId = null;
-
+    let rafId = 0;
     const tryScroll = () => {
-      if (cancelled) return;
       const target = step.selector ? document.querySelector(step.selector) : null;
-      if (target && typeof target.scrollIntoView === 'function') {
-        scrollTourTarget(target, step, attempts);
-        attempts += 1;
-        if (step.scrollBlock === 'start' && attempts < SCROLL_START_SETTLE_RETRIES) {
-          rafId = requestAnimationFrame(tryScroll);
-        }
-        return;
-      }
-      attempts += 1;
-      if (attempts < SCROLL_RETRY_MAX) {
-        rafId = requestAnimationFrame(tryScroll);
-      }
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      else if (step.selector && (attempts += 1) < SCROLL_RETRY_MAX) rafId = requestAnimationFrame(tryScroll);
     };
-
     rafId = requestAnimationFrame(tryScroll);
-    return () => {
-      cancelled = true;
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [tourOpen, tourStepIndex, tourSteps, tab, setTab]);
+    return () => cancelAnimationFrame(rafId);
+  }, [tourOpen, tourStepIndex, steps, tab, setTab]);
 
   useEffect(() => {
     if (tab === "admin") return;
@@ -1417,40 +1240,13 @@ export function DashboardPage({ user, onLogout, showToast }) {
                 type="button"
                 onClick={() => { void openAdminPanel(); }}
               >
-                <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                  <ShieldCheck size={18} />
-                  {adminAttentionCount > 0 && (
-                    <span
-                      aria-label={`${adminAttentionCount} admin-opgaver kræver opmærksomhed`}
-                      style={{
-                        position: 'absolute',
-                        top: '-6px',
-                        right: '-8px',
-                        minWidth: '16px',
-                        height: '16px',
-                        padding: '0 4px',
-                        borderRadius: '999px',
-                        background: theme.redSolid,
-                        color: theme.onAccent,
-                        fontSize: '9px',
-                        fontWeight: 800,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        lineHeight: 1,
-                        border: '2px solid ' + theme.surface,
-                      }}
-                    >
-                      {adminAttentionCount > 9 ? '9+' : adminAttentionCount}
-                    </span>
-                  )}
-                </span>
+                <ShieldCheck size={18} />
                 Admin
                 {adminAttentionCount > 0 && (
                   <span
                     style={{
                       marginLeft: 'auto',
-                      fontSize: '10px',
+                      fontSize: '12px',
                       fontWeight: 700,
                       color: theme.red,
                       background: theme.redBg,
@@ -1586,7 +1382,7 @@ export function DashboardPage({ user, onLogout, showToast }) {
             />
           )}
         >
-          {tab === "hjem" && <HomeTabLazy user={user} setTab={setTab} showToast={showToast} tourForceNotificationOpen={tourOnNotificationStep} deferOnboardingPrompt={onboardingThisVisit || welcomeOpen || tourOpen} />}
+          {tab === "hjem" && <HomeTabLazy user={user} setTab={setTab} showToast={showToast} deferOnboardingPrompt={onboardingThisVisit || welcomeOpen || tourOpen} />}
             {tab === "makkere"  && <MakkereTabLazy user={user} showToast={showToast} />}
             {tab === "baner"    && <BanerTabLazy />}
             {tab === "kampe"    && <KampeTabLazy user={user} showToast={showToast} tabActive onCreatePanelChange={setKampeCreatePanelOpen} />}
@@ -1653,15 +1449,12 @@ export function DashboardPage({ user, onLogout, showToast }) {
 
       <GuidedTourOverlay
         open={tourOpen}
-        steps={tourSteps}
+        steps={steps}
         stepIndex={tourStepIndex}
-        onBack={handleTourBack}
-        onNext={handleTourNext}
-        onSkip={() => closeTour("Guiden er lukket. Du kan starte den igen i menuen.")}
-        onFinish={() => {
-          closeTour("Guide gennemført. God fornøjelse!");
-          setTab("hjem");
-        }}
+        onBack={() => setTourStepIndex((i) => Math.max(0, i - 1))}
+        onNext={() => setTourStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+        onSkip={closeTour}
+        onFinish={finishTour}
       />
 
       {welcomeOpen && isValidCityPlace(user) && (

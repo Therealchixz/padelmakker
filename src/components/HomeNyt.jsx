@@ -28,7 +28,7 @@ export function HomeNyt({ rows, onOpen }) {
   if (rows.length === 0) return null;
   const shown = rows.slice(0, count);
   return (
-    <section className="pm-home-section pm-tour-scroll-anchor" aria-labelledby="pm-home-nyt-title" data-tour="home-latest-activity">
+    <section className="pm-home-section" aria-labelledby="pm-home-nyt-title">
       <div className="pm-home-section-head pm-home-section-head--ro">
         <h2 id="pm-home-nyt-title" className="pm-home-h">Nyt på PadelMakker</h2>
       </div>

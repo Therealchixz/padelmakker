@@ -6,13 +6,14 @@
  * Siden vises derfor i et vindue nederst på skærmen, og "Åbn på Rankedin"
  * er reserven, hvis de en dag slår det fra.
  */
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronRight, ExternalLink, X } from 'lucide-react';
-import { useBackdropClose } from '../lib/useBackdropClose';
-import { useSheet } from '../lib/useSheet';
-import { useCloseOnBack } from '../lib/useCloseOnBack';
+import { useState } from 'react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
+import { BottomSheet } from './BottomSheet';
+import { PillTabs } from './PillTabs';
 import { RANKEDIN_TABS, rankedinProfileUrl } from '../lib/rankedin.js';
+import '../styles/rankedin.css';
+
+const TABS = RANKEDIN_TABS.map((t) => ({ id: t.key, label: t.label }));
 
 /*
  * Faner i stedet for tilbage-knap (ejeren 8. okt. 2026: "Tilbage knappen
@@ -24,7 +25,6 @@ import { RANKEDIN_TABS, rankedinProfileUrl } from '../lib/rankedin.js';
  */
 export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
   const url = rankedinProfileUrl(rankedinId);
-  const open = Boolean(url);
   const [tab, setTab] = useState('info');
   const [frameKey, setFrameKey] = useState(0);
   const frameUrl = rankedinProfileUrl(rankedinId, tab);
@@ -32,103 +32,34 @@ export function RankedinSheet({ rankedinId, playerName = '', onClose }) {
     setTab(key);
     setFrameKey((k) => k + 1);
   };
-  const { sheetRef, backdropRef } = useSheet(open, onClose);
-  const onBackdropClick = useBackdropClose(open, onClose);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose?.();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [open, onClose]);
-
-  useCloseOnBack(open, onClose);
-
-  if (!open || typeof document === 'undefined') return null;
-
-  const title = playerName ? `${playerName} på Rankedin` : 'Rankedin-profil';
-  return createPortal(
-    <>
-      <button
-        ref={backdropRef}
-        type="button"
-        className="pm-kampe-v2-sheet-backdrop pm-kampe-v2-sheet-backdrop--stacked pm-rankedin-backdrop"
-        aria-label="Luk Rankedin-profil"
-        onClick={onBackdropClick}
+  const title = playerName ? `${playerName} på Rankedin` : 'Rankedin';
+  return (
+    <BottomSheet open={Boolean(url)} onClose={onClose} title={title} className="pm-rankedin">
+      <PillTabs className="pm-rankedin-tabs" ariaLabel="Sider på Rankedin" tabs={TABS} value={tab} onChange={pickTab} />
+      <iframe
+        key={frameKey}
+        className="pm-rankedin-frame"
+        src={frameUrl}
+        title={title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
       />
-      <div
-        ref={sheetRef}
-        className="pm-kampe-v2-sheet pm-rankedin-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <div className="pm-kampe-v2-sheet-top" data-sheet-top>
-          <div className="pm-kampe-v2-sheet-handle" aria-hidden />
-          <div className="pm-rankedin-head">
-            <div className="pm-rankedin-title">{title}</div>
-            <a
-              className="pm-rankedin-open"
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Åbn på Rankedin"
-            >
-              Åbn <ExternalLink size={13} aria-hidden />
-            </a>
-            <button
-              type="button"
-              className="pm-rankedin-close"
-              onClick={onClose}
-              aria-label="Luk"
-            >
-              <X size={18} aria-hidden />
-            </button>
-          </div>
-        </div>
-        <div className="pm-rankedin-tabs" role="tablist" aria-label="Sider på Rankedin">
-          {RANKEDIN_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              className={`pm-rankedin-tab${tab === t.key ? ' pm-rankedin-tab--active' : ''}`}
-              onClick={() => pickTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <iframe
-          key={frameKey}
-          className="pm-rankedin-frame"
-          src={frameUrl}
-          title={title}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-        />
-      </div>
-    </>,
-    document.body,
+      <a className="pm-rankedin-open" href={url} target="_blank" rel="noopener noreferrer">
+        Åbn på Rankedin <ExternalLink size={15} aria-hidden />
+      </a>
+    </BottomSheet>
   );
 }
 
-/** Knap der åbner Rankedin-vinduet. Vises kun, når der er et gyldigt nummer. */
-export function RankedinButton({ rankedinId, onOpen, style }) {
+/** Linjen, der åbner Rankedin. Vises kun, når der er et gyldigt nummer. */
+export function RankedinButton({ rankedinId, onOpen }) {
   if (!rankedinProfileUrl(rankedinId)) return null;
   return (
-    <button type="button" className="pm-rankedin-button" onClick={onOpen} style={style}>
-      <span className="pm-rankedin-button-badge" aria-hidden>R</span>
-      Se Rankedin-profil
-      <span className="pm-rankedin-button-sub">kampe og resultater</span>
-      <ChevronRight size={16} aria-hidden className="pm-rankedin-button-chevron" />
+    <button type="button" className="pm-rankedin-button" aria-haspopup="dialog" onClick={onOpen}>
+      <span aria-hidden>R</span>
+      Rankedin-profil
+      <ChevronRight size={16} aria-hidden />
     </button>
   );
 }

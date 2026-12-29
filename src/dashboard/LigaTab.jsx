@@ -470,7 +470,7 @@ export function LigaTab({
         p_title: inviteTitle,
         p_body: inviteBody,
       });
-      showToast('Hold tilmeldt — invitation sendt til ' + (selectedPartner.full_name || selectedPartner.name) + '!');
+      showToast(`${String(selectedPartner.full_name || selectedPartner.name || 'Din makker').split(' ')[0]} er spurgt. Holdet er med, når I begge har sagt ja.`);
       setTeamFormLeagueId(null);
       setTeamName('');
       setSelectedPartner(null);
@@ -948,6 +948,7 @@ export function LigaTab({
         <LigaTilmeldScreen
           league={leagues.find((l) => l.id === teamFormLeagueId)}
           user={user}
+          teams={allTeamsByLeague[teamFormLeagueId] || teamsByLeague[teamFormLeagueId]}
           teamName={teamName}
           setTeamName={setTeamName}
           selectedPartner={selectedPartner}

@@ -831,11 +831,6 @@ button,
   }
 }
 
-/* Guided tour: align scroll start under sticky dash header on all devices */
-.pm-tour-scroll-anchor {
-  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 58px);
-}
-
 .pm-pill-tab {
   flex: 1 1 0;
   min-width: 0;
@@ -1065,16 +1060,13 @@ button,
 }
 
 .pm-venue-region-picker-trigger {
-  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--pm-text);
 }
 
 .pm-venue-region-picker-trigger--disabled {
@@ -1100,46 +1092,32 @@ button,
   transform: rotate(180deg);
 }
 
+/* Linjer under hinanden. Før var hvert center en boks i landsdelens boks. */
 .pm-venue-region-picker-menu {
   position: absolute;
   z-index: 40;
   left: 0;
   right: 0;
   top: calc(100% + 4px);
-  max-height: min(320px, 50vh);
+  max-height: min(340px, 50vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-md);
+  border-radius: var(--pm-radius-sm);
   background: var(--pm-surface);
-  box-shadow: var(--pm-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
-}
-
-.pm-venue-region-picker-menu-special {
-  padding: 8px;
-  border-bottom: 1px solid var(--pm-border);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pm-venue-region-picker-menu-regions {
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  box-shadow: var(--pm-menu-shadow);
 }
 
 .pm-venue-region-picker-region {
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  overflow: hidden;
-  background: var(--pm-surface-alt);
+  border-top: 1px solid var(--pm-border);
 }
 
 .pm-venue-region-picker-region-summary {
   cursor: pointer;
   list-style: none;
-  padding: 10px 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 6px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1152,16 +1130,15 @@ button,
 }
 
 .pm-venue-region-picker-region-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--pm-text);
 }
 
 .pm-venue-region-picker-region-sub {
   font-weight: 500;
-  font-size: 13px;
-  line-height: 1.38;
-  color: var(--pm-text-light);
+  font-size: 14px;
+  color: var(--pm-text-mid);
 }
 
 .pm-venue-region-picker-region-chevron {
@@ -1175,37 +1152,35 @@ button,
 }
 
 .pm-venue-region-picker-venue-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 8px 8px;
+  padding-bottom: 6px;
 }
 
 .pm-venue-region-picker-option {
+  display: block;
   width: 100%;
-  text-align: left;
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
   color: var(--pm-text);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 9px 10px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pm-venue-region-picker-option:hover {
-    border-color: var(--pm-accent);
+  .pm-venue-region-picker-option:hover,
+  .pm-venue-region-picker-region-summary:hover {
     background: var(--pm-surface-alt);
   }
 }
 
 .pm-venue-region-picker-option--active {
-  border-color: var(--pm-accent);
   background: var(--pm-accent-bg);
   color: var(--pm-accent);
+  font-weight: 700;
 }
 
 .pm-baner-venue-list {
@@ -3981,147 +3956,36 @@ button,
   border-color: var(--pm-accent);
 }
 
-/* Rankedin-spillerside i et vindue (RankedinSheet.jsx). Ligger over spillerprofilen. */
-.pm-kampe-v2-sheet-backdrop.pm-rankedin-backdrop {
-  z-index: 1060;
-}
-
-.pm-kampe-v2-sheet.pm-rankedin-sheet {
-  z-index: 1070;
-  height: min(92dvh, 900px);
-  max-height: min(92dvh, 900px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.pm-rankedin-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 2px 10px;
-}
-
-.pm-rankedin-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--pm-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pm-rankedin-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--pm-accent);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.pm-rankedin-tabs {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.pm-rankedin-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.pm-rankedin-tab {
-  flex: none;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--pm-border);
+/* Cookie-linjen nederst (CookieNoticeBar.jsx): én linje, også på en smal telefon. */
+.pm-cookie {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10000;
+  padding: 6px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border-top: 1px solid var(--pm-border);
   background: var(--pm-surface);
-  color: var(--pm-text-mid);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pm-rankedin-tab--active {
-  background: var(--pm-accent);
-  border-color: var(--pm-accent);
-  color: var(--pm-surface);
-}
-
-.pm-rankedin-close {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface);
-  color: var(--pm-text);
-  cursor: pointer;
-}
-
-.pm-rankedin-frame {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 1px solid var(--pm-border);
-  border-radius: var(--pm-radius-sm);
-  background: var(--pm-surface);
-}
-
-.pm-rankedin-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  margin: 14px 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--pm-border);
-  background: var(--pm-surface-alt);
-  color: var(--pm-text);
-  font: inherit;
+  font-family: var(--pm-font);
   font-size: 14px;
-  font-weight: 600;
-  text-align: left;
+}
+.pm-cookie > div { display: flex; align-items: center; gap: 14px; max-width: 720px; margin: 0 auto; }
+.pm-cookie p { flex: 1; min-width: 0; margin: 0; line-height: 1.35; color: var(--pm-text-mid); }
+.pm-cookie a { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 44px; color: var(--pm-accent); font-weight: 700; text-decoration: none; }
+.pm-cookie button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-solid);
+  color: var(--pm-on-accent);
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.pm-rankedin-button-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--pm-accent);
-  color: var(--pm-surface);
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.pm-rankedin-button-chevron {
-  flex: none;
-  color: var(--pm-text-light);
-}
-
-.pm-rankedin-button-sub {
-  margin-left: auto;
-  font-size: 13px;
-  line-height: 1.38;
-  font-weight: 500;
-  color: var(--pm-text-light);
+@media (max-width: 359px) {
+  .pm-cookie > div { gap: 10px; }
+  .pm-cookie button { padding: 0 14px; }
 }
 
 /* Tekstsiderne: Tailwinds nulstilling fjerner punkt-prikker i lister. */

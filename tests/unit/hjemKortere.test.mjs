@@ -32,9 +32,3 @@ test('kortere lister: højst 2 kampe under din næste kamp, nyt fra banen 6 fra 
   assert.match(await src('src/components/HomeNyt.jsx'), /const FIRST = NYT_MIN;/);
   assert.doesNotMatch(s, /pm-feed-filters/);
 });
-
-test('rundvisningen peger på de åbne kampe i stedet for de fjernede genveje', async () => {
-  const dash = await src('src/dashboard/DashboardPage.jsx');
-  assert.doesNotMatch(dash, /quick-action-makkere/);
-  assert.match(dash, /selector: '\[data-tour="home-open-matches"\]'/);
-});

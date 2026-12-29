@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
+import { DateTime } from 'luxon';
 import { supabase } from '../lib/supabase';
 import { ADMIN_PIN_SESSION_MINUTES, digitsOnly } from '../lib/adminPinConfig';
 import { AppModal } from './AppModal';
@@ -10,20 +11,16 @@ function pinIsValid(pin) {
   return /^\d{6}$/.test(String(pin || ''));
 }
 
-function formatDaTime(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('da-DK', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+/** "14:05". Låsen varer kun kort, så dagen er altid den samme. */
+function clockOf(value) {
+  const time = DateTime.fromISO(String(value || ''));
+  return time.isValid ? time.toFormat('HH:mm') : '';
 }
 
 export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [hasPin, setHasPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
@@ -54,6 +51,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
 
     const loadStatus = async () => {
       setLoading(true);
+      setFailed(false);
       setErrorText('');
       setLockUntil(null);
       try {
@@ -68,6 +66,8 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
         if (cancelled) return;
         const message = toFriendlyError(err, 'Kunne ikke tjekke admin-kode.');
         setErrorText(message);
+        // Vi ved ikke, om der er en kode i forvejen, så der må ikke stå "Vælg din admin-kode".
+        setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -75,7 +75,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
 
     void loadStatus();
     return () => { cancelled = true; };
-  }, [userId, onUnlocked]);
+  }, [userId, attempt]);
 
   const handleSetup = async () => {
     setErrorText('');
@@ -152,6 +152,10 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     if (loading || busy) return;
+    if (failed) {
+      setAttempt((n) => n + 1);
+      return;
+    }
     if (mode === 'setup') {
       void handleSetup();
       return;
@@ -163,7 +167,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
     <AppModal
       open
       onClose={busy ? undefined : onCancel}
-      title={mode === 'setup' ? 'Vælg din admin-kode' : 'Skriv din admin-kode'}
+      title={loading || failed ? 'Admin-kode' : mode === 'setup' ? 'Vælg din admin-kode' : 'Skriv din admin-kode'}
       showClose={!busy}
       maxWidth="420px"
       zIndex={10030}
@@ -171,24 +175,22 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
       closeOnBackdrop={!busy}
     >
       <form onSubmit={handleSubmit} className="pm-vindue">
-        <p className="pm-vindue-lead">
-          {mode === 'setup'
-            ? 'Vælg 6 tal. Du skal skrive dem, hver gang du åbner admin.'
-            : 'Koden er på 6 tal. Den skal skrives, hver gang du åbner admin.'}
-        </p>
+        {!loading && !failed && mode === 'setup' ? (
+          <p className="pm-vindue-lead">Vælg 6 tal. Du skal skrive dem, hver gang du åbner admin.</p>
+        ) : null}
 
         {loading ? (
           <div className="pm-vindue-ghost" role="status" aria-label="Henter" />
         ) : (
           <>
-            <AdminPinField ref={pinFieldRef} label={mode === 'setup' ? 'Ny kode' : 'Admin-kode'} value={pin} onChange={setPin} disabled={busy} autoFocus />
-            {mode === 'setup' ? (
+            {failed ? null : <AdminPinField ref={pinFieldRef} label={mode === 'setup' ? 'Ny kode' : '6 tal'} value={pin} onChange={setPin} disabled={busy} autoFocus />}
+            {!failed && mode === 'setup' ? (
               <AdminPinField ref={pinConfirmFieldRef} label="Skriv den igen" value={pinConfirm} onChange={setPinConfirm} disabled={busy} autoComplete="off" />
             ) : null}
             {errorText ? (
               <p className="pm-vindue-error" role="alert">
                 {errorText}
-                {lockUntil ? ` Du kan prøve igen ${formatDaTime(lockUntil)}.` : ''}
+                {lockUntil ? ` Prøv igen kl. ${clockOf(lockUntil)}.` : ''}
               </p>
             ) : null}
           </>
@@ -199,7 +201,7 @@ export function AdminPinGate({ userId, showToast, onUnlocked, onCancel }) {
             Annuller
           </button>
           <button type="submit" className="pm-knap" disabled={loading || busy}>
-            {busy ? 'Tjekker…' : mode === 'setup' ? 'Gem koden' : 'Fortsæt'}
+            {failed ? 'Prøv igen' : busy ? 'Tjekker…' : mode === 'setup' ? 'Gem koden' : 'Fortsæt'}
           </button>
         </div>
       </form>

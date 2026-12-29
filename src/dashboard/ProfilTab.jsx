@@ -494,7 +494,7 @@ export function ProfilTab({ user, showToast }) {
         onClose={() => setRegionOpen(false)}
       />
 
-      <div data-tour="profile-main" className="pm-tour-scroll-anchor">
+      <div>
         <PillTabs
           tabs={PROFILE_OVERVIEW_TABS}
           value={overviewMode}

@@ -40,13 +40,6 @@ test('tekster henviser ikke til en plusknap, der ikke findes', () => {
   assert.match(read('src/features/americano/AmericanoTab.tsx'), /label: TOURNAMENT_EMPTY\.createButton, onClick: \(\) => void setShowCreate\(true\)/);
 });
 
-test('guiden beder kun om push på iPhone, når det kan lade sig gøre', () => {
-  const page = read('src/dashboard/DashboardPage.jsx');
-  assert.match(page, /shouldExplainIosPushRequiresHomeScreen\(\)/);
-  assert.match(page, /IOS_HOME_SCREEN_STEPS/);
-  assert.match(read('src/lib/iosInstallPrompt.js'), /IOS_HOME_SCREEN_STEPS = '[^\n]*Føj til hjemmeskærm/);
-});
-
 test('forsidens foto hentes kun på forsiden', () => {
   assert.doesNotMatch(read('index.html'), /hero-bg/);
   assert.match(read('public/theme-init.js'), /location\.pathname === '\/'[\s\S]*hero-bg-mobile\.avif/);

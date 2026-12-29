@@ -38,5 +38,5 @@ export function useNearbyPlayers(userId) {
     () => (hidden ? players.filter((p) => !hidden.has(String(p.id))) : []),
     [players, hidden],
   );
-  return { players: visible, loading: !failed && (!hidden || !isScreenLoaded(cacheKey)) };
+  return { players: visible, loading: !failed && (!hidden || !isScreenLoaded(cacheKey)), failed };
 }

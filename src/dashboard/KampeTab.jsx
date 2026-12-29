@@ -27,7 +27,6 @@ export function preloadKampeParts() {
 export function preloadKampeFormats() {
   return Promise.allSettled([AmericanoTab.preload(), LigaTabLazyEmbed.preload()]);
 }
-import { theme, btn } from '../lib/platformTheme';
 import { preloadable } from '../lib/preloadable';
 import { afterSlide } from '../lib/pageSlide';
 import { isScreenLoaded, markScreenLoaded, useScreenState } from '../lib/screenCache';
@@ -101,7 +100,7 @@ import {
 } from '../lib/kampeDetailRoutes';
 import { EMPTY_MINE_OTHER, fetchMineOtherItems } from '../lib/mineKampeOtherFormats';
 import { DateTime } from 'luxon';
-import { Trash2, Zap, RotateCcw, Pencil, Check } from 'lucide-react';
+import { Trash2, Zap, RotateCcw, Pencil, Check, Lock } from 'lucide-react';
 import '../styles/kampe-v4.css';
 
 import { sharePadelMatch, shareResultToastMessage } from '../lib/shareUtils';
@@ -2479,24 +2478,6 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        {needsAdminPinForPage ? (
-          <div className="pm-feedback-panel pm-feedback-panel--warning" style={{ fontSize: "12px", lineHeight: 1.45, padding: "10px 12px" }}>
-            <div style={{ fontWeight: 700, marginBottom: "6px" }}>Admin-adgang påkrævet</div>
-            <div style={{ marginBottom: "10px", color: theme.textMid }}>
-              Du er ikke tilmeldt kampen. Bekræft din admin-kode for at læse chat og bruge admin-værktøjer.
-            </div>
-            <button
-              type="button"
-              onClick={() => openAdminPinGate({
-                matchId: m.id,
-                openChat: needsAdminPinForMatchChat,
-              })}
-              style={{ ...btn(true), width: "100%", justifyContent: "center", fontSize: "12px" }}
-            >
-              Indtast admin-PIN
-            </button>
-          </div>
-        ) : null}
         {showCompletedActions ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {canRematch ? (
@@ -2555,6 +2536,14 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
             </button>
           ) : null}
         />
+
+        {needsAdminPinForPage ? (
+          <OpretterKort title="Admin">
+            <OpretterLinje icon={Lock} onClick={() => openAdminPinGate({ matchId: m.id, openChat: needsAdminPinForMatchChat })}>
+              Åbn chatten og værktøjerne
+            </OpretterLinje>
+          </OpretterKort>
+        ) : null}
 
         {showTools ? (
           <OpretterKort title={isCreator ? "Din kamp" : "Admin"}>
@@ -3372,7 +3361,7 @@ export function KampeTab({ user, showToast, tabActive = true, onCreatePanelChang
           onUnlocked={handleAdminPinUnlocked}
           onCancel={() => {
             adminPinPendingChatMatchIdRef.current = null;
-                  setAdminPinGateOpen(false);
+            setAdminPinGateOpen(false);
           }}
         />
       ) : null}
